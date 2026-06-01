@@ -14,8 +14,6 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
-import { Logger, getLogger } from '@fizz/logger';
-import { ParaComponent } from '../components';
 import { ChartType } from '@fizz/paramanifest'
 import { type Setting } from '../state/settings_types';
 import { SettingsInput } from '../config/config_types';
@@ -24,14 +22,10 @@ import '../paraview';
 import '../components/data_table';
 import '../control_panel';
 import '../control_panel/caption';
-import { type ParaCaptionBox } from '../control_panel/caption';
 import { type ParaView } from '../paraview';
 import { type ParaControlPanel } from '../control_panel';
-import { ParaState } from '../state';
 import { load, LoadError, LoadErrorCode, type SourceKind } from '../loader/paraloader';
 import { GlobalState } from '../state';
-import { CustomPropertyLoader } from '../state/custom_property_loader';
-import { styles } from '../view/styles';
 import '../components/aria_live';
 import { StyleManager, StyleManagerDeclarationValue } from './style_manager';
 import { AvailableCommands, Commander } from './commander';
@@ -55,51 +49,39 @@ import hyperFont from '../assets/Atkinson-Hyperlegible-Regular-102a.woff2';
 
 // @ts-ignore
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
+import { ParaBase } from './parabase';
 
 
 // NOTE: We cannot use the `customElement` decorator here as that would clash with `ParaChartsAi`
 /** @public */
-export class ParaChart extends ParaComponent {
-  @property({ type: Boolean }) headless = false;
+export class ParaChart extends ParaBase {
   @property({ type: Boolean }) scalable = false;
-  @property() accessor manifest = '';
-  @property() manifestType: SourceKind = 'url';
-  /** Manifest update polling interval in seconds */
-  @property({ type: Number }) pollInterval = 0;
   // `data` must be a URL, if set
   @property() data = '';
   @property({type: Object}) accessor config: SettingsInput = {};
-  @property() accessor forcecharttype: ChartType | undefined;
   @property() type?: ChartType;
-  @property() accessor description: string | undefined;
   @property({type: Boolean, attribute: false}) isControlPanelOpen = false;
   @property({type: Boolean, attribute: false}) isDataTableVisible = false;
 
-  readonly captionBox: ParaCaptionBox;
   protected _paraViewRef = createRef<ParaView>();
-  protected _controlPanelRef = createRef<ParaControlPanel>();
-  private _slotLoader = new SlotLoader();
-  protected log: Logger = getLogger("ParaChart");
 
   // protected _suppleteSettingsWith?: DeepReadonly<Settings>;
-  protected _readyPromise: Promise<void>;
-  protected _loaderPromise: Promise<void> | null = null;
-  protected _loaderResolver: (() => void) | null = null;
-  protected _loaderRejector: ((error?: Error) => void) | null = null;
   protected _styleManager!: StyleManager;
-  protected _paraAPI!: ParaAPI;
-  // allow _scrollyteller to be cleared with undefined after destroy() ===
-  protected _scrollyteller: Scrollyteller | undefined;
-  protected _tourBus: TourBus;
+  protected _commander!: Commander;
   protected _hasFocus = false;
 
   constructor(
     seriesAnalyzerConstructor?: SeriesAnalyzerConstructor,
     pairAnalyzerConstructor?: PairAnalyzerConstructor
   ) {
-    super();
-    const customPropLoader = new CustomPropertyLoader();
-    const cssProps = customPropLoader.processProperties();
+    super(seriesAnalyzerConstructor, pairAnalyzerConstructor);
+  }
+
+  protected _createGlobalStates(
+    cssProps: SettingsInput,
+    seriesAnalyzerConstructor?: SeriesAnalyzerConstructor,
+    pairAnalyzerConstructor?: PairAnalyzerConstructor
+  ) {
     const globalState = new GlobalState(
       // XXX config won't get set until connectedCallback()
       Object.assign(cssProps, this.config),
@@ -110,6 +92,7 @@ export class ParaChart extends ParaComponent {
     // Create 2 ParaStates: one for the main chart, one for the explainer
     globalState.createParaState();
     globalState.createParaState();
+    this._globalStates = [globalState];
     // also creates the state controller
     this.globalState = globalState;
     this.globalState.registerCallbacks({
@@ -140,68 +123,10 @@ export class ParaChart extends ParaComponent {
         }
       });
     }
-    this.captionBox = document.createElement('para-caption-box');
-    this.captionBox.globalState = this._globalState;
-    this.captionBox.parachart = this;
+  }
 
-    this._tourBus = new TourBus(this._globalState.paraState, this.captionBox);
-
-    customPropLoader.paraState = this.paraState;
-    customPropLoader.registerColors();
-    customPropLoader.registerSymbols();
-
-    this._loaderPromise = new Promise((resolve, reject) => {
-      this._loaderResolver = resolve;
-      this._loaderRejector = reject;
-    });
-    this._readyPromise = new Promise((resolve) => {
-      this.addEventListener('paraviewready', async () => {
-        this._paraAPI = new ParaAPI(this);
-        resolve();
-        // It's now safe to load a manifest
-        // In headless mode, loadManifest() handles loading via willUpdate, so skip here
-        if (this.manifest && !this.headless) {
-          this.runLoader(this.manifest, this.manifestType).then(() => {
-            this.log.info('ParaCharts fully initialized');
-            if (this.pollInterval && this.manifestType === 'url') {
-              setInterval(() => {
-                this.runLoader(this.manifest, this.manifestType);
-              }, this.pollInterval*1000);
-            }
-            this._scrollyteller = new Scrollyteller(this);
-          });
-        } else if (this.getElementsByTagName("table")[0]) {
-          this.log.info(`loading from slot`);
-          const table = this.getElementsByTagName("table")[0];
-          const manifest = this.getElementsByClassName("manifest")[0] as HTMLElement;
-          this._paraState.dataState = 'pending';
-          if (table) {
-            const loadresult = await this._slotLoader.findManifest(
-              [table, manifest],
-              "some-manifest",
-              this.description
-            )
-            this.log.info('loaded manifest')
-            if (loadresult.result === 'success') {
-              await this.paraState.setManifest(loadresult.manifest!);
-              this._paraState.dataState = 'complete';
-              this._controlPanelRef.value?.descriptionPanel.positionCaptionBox();
-              this._paraAPI = new ParaAPI(this);
-              this._loaderResolver!();
-            } else {
-              //this.log.error(loadresult.error);
-              this._paraState.dataState = 'error';
-              this._paraState.dispatchEvent(new CustomEvent('manifestError'));
-            }
-          }
-        }
-          else {
-            this.log.info("No datatable in slot")
-            this._paraState.dataState = 'error';
-            this._paraState.dispatchEvent(new CustomEvent('manifestError'));
-          }
-      });
-    });
+  protected get _logName() {
+    return 'ParaChart';
   }
 
   @queryAssignedElements({flatten: true})
@@ -382,48 +307,6 @@ export class ParaChart extends ParaComponent {
     }
   }
 
-  async runLoader(
-    manifestInput: string,
-    manifestType: SourceKind,
-    forceType = true,
-    description?: string,
-    resetSettings = true,
-  ): Promise<void> {
-    this._paraState.dataState = 'pending';
-    try {
-      const { manifest, data } = await load(
-        manifestType,
-        manifestInput,
-        forceType ? this.forcecharttype : undefined,
-        description ?? this.description
-      );
-      if (forceType) {
-        this._paraState.clearVisited();
-        this._paraState.clearSelected();
-        this._paraState.clearAllHighlights();
-        this._paraState.clearPopups();
-      }
-      await this._paraState.setManifest(manifest, data, resetSettings);
-      this._paraState.dataState = 'complete';
-      // NB: cpanel doesn't exist in headless mode
-      this._controlPanelRef.value?.descriptionPanel.positionCaptionBox();
-      // this._paraAPI = new ParaAPI(this);
-      await this._tourBus.sendContextPayload();
-      this._loaderResolver!();
-    } catch (error) {
-      this.log.error(error instanceof Error ? error.message : String(error));
-      this._paraState.dataState = 'error';
-      this._paraState.dispatchEvent(new CustomEvent('manifestError'));
-      this._loaderRejector!(error instanceof Error ? error : new LoadError(LoadErrorCode.UNKNOWN, String(error)));
-      this._paraViewRef.value?.rejectJimReady();
-    }
-
-    if (this.api) {
-      // this should be called after chart is rendered, as final step
-      this.enableScrollytelling();
-    }
-  }
-
   settingDidChange(path: string, oldValue?: Setting, newValue?: Setting) {
     this.log.info('setting did change:', path, '=', newValue, `(was ${oldValue})`);
     // Update the style manager before the paraview so, e.g., any font scale
@@ -439,14 +322,8 @@ export class ParaChart extends ParaComponent {
   }
 
   postNotice(key: string, value: any) {
-    if (!this.paraView){
-      return
-    }
+    super.postNotice(key, value);
     this.paraView.documentView?.noticePosted(key, value);
-    this._globalState.paraState.chartInfo.noticePosted(key, value);
-    this.captionBox.noticePosted(key, value);
-    this.dispatchEvent(
-      new CustomEvent('paranotice', {detail: {key, value}, bubbles: true, composed: true}));
   }
 
   render(): TemplateResult {
@@ -508,43 +385,6 @@ export class ParaChart extends ParaComponent {
         }
       </figure>
     ` : html``;
-  }
-
-  /*
-  // Scrollytelling functionality
-  */
-
-
-  /**
-   * Enable scrollytelling with the given options
-   * This should be called after charts and scrolly DOM are rendered.
-   */
-  enableScrollytelling(
-    options: ScrollytellerOptions = {}
-  ): void {
-    if (typeof window === 'undefined' || typeof document === 'undefined') return;
-
-    if (this._paraState.config.scrollytelling.isScrollytellingEnabled) {
-      this._scrollyteller?.destroy();
-      this._scrollyteller = new Scrollyteller(this, options);
-      this._scrollyteller.init();
-    }
-  }
-
-  /**
-   * Should be called when layout changes (e.g., resize, data updates)
-   * so scrollyteller can recompute offsets, heights, and observer geometry.
-   */
-  resizeScrollytelling(): void {
-    this._scrollyteller?.resize();
-  }
-
-  /**
-   * Disable scrollytelling and clean up observers.
-   */
-  disableScrollytelling(): void {
-    this._scrollyteller?.destroy();
-    this._scrollyteller = undefined;
   }
 
   /*

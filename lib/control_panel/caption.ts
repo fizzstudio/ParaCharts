@@ -12,6 +12,7 @@ import { ParaChart } from '../parachart/parachart';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { Setting } from '../state';
 import { createRef, ref } from 'lit/directives/ref.js';
+import { ParaBase } from '../parachart/parabase';
 
 type HoverListener = (event: PointerEvent) => void;
 
@@ -22,7 +23,7 @@ export class ParaCaptionBox extends ParaComponent {
   protected _prevSpanIdx = 0;
   protected _highlightManualOverride = false;
 
-  @property({ attribute: false }) parachart!: ParaChart;
+  @property({ attribute: false }) paraBase!: ParaBase;
 
   protected _globalStateChangeUnsub!: Unsubscribe;
   protected _paraStateChangeUnsub!: Unsubscribe;
@@ -101,7 +102,7 @@ export class ParaCaptionBox extends ParaComponent {
         this._spans.push(span);
         span.addEventListener('pointerenter', (e: PointerEvent) => {
           if (!this._paraState.config.ui.isTourGuideEnabled
-            || this.parachart.paraView.ariaLiveRegion.voicing.isSpeaking) return;
+            || this.paraBase.paraView.ariaLiveRegion.voicing.isSpeaking) return;
           // NB: this requires there be an announcement, so it only works
           // in NH mode
           // const highlight = this._paraState.announcement.highlights[i];
@@ -116,7 +117,7 @@ export class ParaCaptionBox extends ParaComponent {
   }
 
   clearStatusBar() {
-    this.parachart.clearAriaLive();
+    this.paraBase.clearAriaLive();
   }
 
   settingDidChange(path: string, oldValue?: Setting, newValue?: Setting) {
@@ -157,7 +158,7 @@ export class ParaCaptionBox extends ParaComponent {
       return (div.children[idx] as HTMLElement).innerText;
     };
 
-    const voicing = this.parachart.paraView.ariaLiveRegion.voicing;
+    const voicing = this.paraBase.paraView.ariaLiveRegion.voicing;
     let idx = this._prevSpanIdx;
     if (!this._highlightManualOverride) {
       idx = voicing.highlightIndex ?? -1;
@@ -213,7 +214,7 @@ export class ParaCaptionBox extends ParaComponent {
       && this._paraState.announcement.text !== this._paraState.caption.text;
     const isCaptionSolo = !this._isEBarVisible || !this._paraState.config.controlPanel.isExplorationBarVisible;
     return html`
-      <figcaption class=${this.parachart.isControlPanelOpen ? '' : 'external'}>
+      <figcaption class=${this.paraBase.isControlPanelOpen ? '' : 'external'}>
         <div id="caption-box">
           <div
             ${ref(this._captionRef)}
@@ -236,11 +237,11 @@ export class ParaCaptionBox extends ParaComponent {
                 : this.renderSummary(this._paraState.announcement, 'statusbar')}
             </div>
             ${!this._paraState.config.controlPanel.caption.isCaptionExternalWhenControlPanelClosed
-              || this.parachart.isControlPanelOpen
+              || this.paraBase.isControlPanelOpen
               ? html`
                 <button
                   @click=${() => {
-                    this.parachart.showAriaLiveHistory();
+                    this.paraBase.showAriaLiveHistory();
                   }}
                 >
                   History

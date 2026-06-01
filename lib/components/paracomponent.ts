@@ -23,7 +23,7 @@ export class ParaComponent extends LitElement {
     }
   }
 
-  get _paraState(): ParaState {
+  protected get _paraState(): ParaState {
     return this._globalState.paraState;
   }
 

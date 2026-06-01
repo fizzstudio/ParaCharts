@@ -26,6 +26,7 @@ import explainers from '../explainers';
 import type { DatapointManifest, Manifest } from '@fizz/paramanifest';
 import { ConfigSetting } from '../config/config_types';
 import { ConfigGroupMetadata, ConfigGroupSettingsMetadata, configMetadata, ConfigSettingMetadata } from '../config/config_metadata';
+import { ParaBase } from '../parachart/parabase';
 
 type Actions = { [Property in keyof AvailableActions]: ((args?: ActionArgumentMap) => void | Promise<void>) };
 
@@ -41,11 +42,12 @@ export class ParaAPI {
   protected _liveUpdateRecordCount = 0;
   protected _liveUpdateWaiting = false;
 
-  constructor(protected _paraChart: ParaChart) {
-    const paraView = _paraChart.paraView;
+  constructor(protected _paraBase: ParaBase) {
+    const paraView = _paraBase.paraView;
+    const paraState = _paraBase.paraState;
 
     // we use a function here bc the chartInfo object may get replaced
-    const chartInfo = () => _paraChart.globalState.paraState.chartInfo;
+    const chartInfo = () => paraState.chartInfo;
     const self = this;
     this._standardActions = {
       move(args: ActionArgumentMap) {
@@ -106,44 +108,44 @@ export class ParaAPI {
       },
       /** Toggle sonification mode. */
       toggleSonificationMode() {
-        paraView.paraState.updateConfig(draft => {
+        paraState.updateConfig(draft => {
           draft.sonification.isSonificationEnabled = !draft.sonification.isSonificationEnabled;
           const endisable = draft.sonification.isSonificationEnabled ? 'enable' : 'disable';
-          paraView.paraState.announce(`Sonification ${endisable + 'd'}`);
-          _paraChart.postNotice(endisable + 'Sonification', null);
+          paraState.announce(`Sonification ${endisable + 'd'}`);
+          _paraBase.postNotice(endisable + 'Sonification', null);
         });
       },
       /** Toggle trend navigation mode. */
       toggleTrendNavigationMode() {
-        paraView.paraState.updateConfig(draft => {
+        paraState.updateConfig(draft => {
           draft.type.line.isTrendNavigationModeEnabled = !draft.type.line.isTrendNavigationModeEnabled;
           const endisable = draft.type.line.isTrendNavigationModeEnabled ? 'enable' : 'disable';
-          paraView.paraState.announce(`Trend navigation ${endisable + 'd'}`);
-          _paraChart.postNotice(endisable + 'TrendNavigation', null);
+          paraState.announce(`Trend navigation ${endisable + 'd'}`);
+          _paraBase.postNotice(endisable + 'TrendNavigation', null);
         });
       },
       /** Toggle screen reader announcements. */
       toggleAnnouncementMode() {
-        if (paraView.paraState.config.ui.isAnnouncementEnabled) {
-          paraView.paraState.announce('Announcements disabled');
-          paraView.paraState.updateConfig(draft => {
+        if (paraState.config.ui.isAnnouncementEnabled) {
+          paraState.announce('Announcements disabled');
+          paraState.updateConfig(draft => {
             draft.ui.isAnnouncementEnabled = false;
           });
-          _paraChart.postNotice('disableAnnouncements', null);
+          _paraBase.postNotice('disableAnnouncements', null);
         } else {
-          paraView.paraState.updateConfig(draft => {
+          paraState.updateConfig(draft => {
             draft.ui.isAnnouncementEnabled = true;
           });
-          paraView.paraState.announce('Announcements enabled');
-          _paraChart.postNotice('enableAnnouncements', null);
+          paraState.announce('Announcements enabled');
+          _paraBase.postNotice('enableAnnouncements', null);
         }
       },
       /** Toggle self-voicing mode. */
       toggleVoicingMode() {
-        paraView.paraState.updateConfig(draft => {
+        paraState.updateConfig(draft => {
           draft.ui.isVoicingEnabled = !draft.ui.isVoicingEnabled;
           const endisable = draft.ui.isVoicingEnabled ? 'enable' : 'disable';
-          _paraChart.postNotice(endisable + 'Voicing', null);
+          _paraBase.postNotice(endisable + 'Voicing', null);
         });
       },
       /** Toggle dark mode. */
@@ -166,73 +168,73 @@ export class ParaAPI {
       },
       /** Toggle low-vision mode */
       toggleLowVisionMode() {
-        paraView.paraState.updateConfig(draft => {
+        paraState.updateConfig(draft => {
           if (draft.ui.isLowVisionModeEnabled) {
             // Allow the exit from fullscreen to disable LV mode
             draft.ui.isFullscreenEnabled = false;
-            _paraChart.postNotice('disableLowVisionMode', null);
+            _paraBase.postNotice('disableLowVisionMode', null);
           } else {
             draft.ui.isLowVisionModeEnabled = true;
-            _paraChart.postNotice('enableLowVisionMode', null);
+            _paraBase.postNotice('enableLowVisionMode', null);
           }
         });
       },
       /** Open the help dialog. */
       openHelp() {
-        _paraChart.controlPanel.showHelpDialog();
+        _paraBase.controlPanel.showHelpDialog();
       },
       /** Open the chart explainer. */
       openExplainer() {
-        if (_paraChart.globalState.paraState === _paraChart.globalState.paraStates[1]) {
+        if (_paraBase.globalState.paraState === _paraBase.globalState.paraStates[1]) {
           // Open the explainer
           const type = paraView.documentView!.type;
           paraView.destroyDocumentView();
-          _paraChart.globalState.enableParaState(_paraChart.globalState.paraStates[0]);
-          if (!_paraChart.globalState.paraState.model) {
-            if (_paraChart.globalState!.paraStates[1].model!.series.length === 1) {
-              _paraChart.runLoader(
+          _paraBase.globalState.enableParaState(_paraBase.globalState.paraStates[0]);
+          if (!_paraBase.globalState.paraState.model) {
+            if (_paraBase.globalState!.paraStates[1].model!.series.length === 1) {
+              _paraBase.runLoader(
                 JSON.stringify(explainers[type]!.single!.manifest),
                 'content',
                 false,
                 explainers[type]!.single!.summary,
                 false // don't reset settings
               ).then(() => {
-                _paraChart.paraState.updateConfig(draft => {
+                _paraBase.paraState.updateConfig(draft => {
                   draft.chart.padding = '32 120';
                 }, true);
-                _paraChart.styleManager.update();
+                _paraBase.styleManager.update();
                 paraView.createDocumentView();
               });
             }
             else {
-              _paraChart.runLoader(
+              _paraBase.runLoader(
                 JSON.stringify(explainers[type]!.multi!.manifest),
                 'content',
                 false,
                 explainers[type]!.multi!.summary,
                 false // don't reset settings
               ).then(() => {
-                _paraChart.paraState.updateConfig(draft => {
+                _paraBase.paraState.updateConfig(draft => {
                   draft.chart.padding = '32 120';
                 }, true);
-                _paraChart.styleManager.update();
+                _paraBase.styleManager.update();
                 paraView.createDocumentView();
               });
             }
           } else {
             paraView.createDocumentView();
-            _paraChart.paraState.setCaption();
+            _paraBase.paraState.setCaption();
           }
         } else {
           // Close the explainer
-          _paraChart.globalState.enableParaState(_paraChart.globalState.paraStates[1]);
+          _paraBase.globalState.enableParaState(_paraBase.globalState.paraStates[1]);
           paraView.createDocumentView();
-          _paraChart.paraState.setCaption();
+          _paraBase.paraState.setCaption();
         }
       },
       /** Announce the ParaCharts version information. */
       announceVersionInfo() {
-        paraView.paraState.announce(`Version ${__APP_VERSION__}; commit ${__COMMIT_HASH__}`);
+        paraState.announce(`Version ${__APP_VERSION__}; commit ${__COMMIT_HASH__}`);
       },
       /** Toggle chord mode. */
       jumpToChordLanding() {
@@ -248,12 +250,12 @@ export class ParaAPI {
       },
       /** Add an annotation. */
       addAnnotation() {
-        _paraChart.controlPanel.annotationPanel.addAnnotation();
+        _paraBase.controlPanel.annotationPanel.addAnnotation();
       },
       /** Toggle tour guide mode. */
       toggleNarrativeHighlightMode: (args: ActionArgumentMap) => {
         this._tourGuideNoSelfVoicing = args.noSelfVoicing as boolean;
-        paraView.paraState.updateConfig(draft => {
+        paraState.updateConfig(draft => {
           draft.ui.isTourGuideEnabled = true;
           if (!args.noSelfVoicing) {
             this._tourGuideSelfVoicingState = draft.ui.isVoicingEnabled;
@@ -263,7 +265,7 @@ export class ParaAPI {
       },
       /** Toggle data table. */
       toggleDataTable() {
-        _paraChart.isDataTableVisible = ! _paraChart.isDataTableVisible;
+        _paraBase.isDataTableVisible = ! _paraBase.isDataTableVisible;
       },
       /** Play or pause audio. */
       playPauseMedia() {
@@ -271,7 +273,7 @@ export class ParaAPI {
       },
       /** Reset chart selections and navigation. */
       reset() {
-        paraView.paraState.clearSelected();
+        paraState.clearSelected();
         chartInfo().navMap!.root.goTo('top', {});
         paraView.createDocumentView();
       }
@@ -288,13 +290,13 @@ export class ParaAPI {
     this._tourGuideActions.goLast = () => { };
     this._tourGuideActions.repeatLastAnnouncement = () => { };
     this._tourGuideActions.toggleNarrativeHighlightMode = () => {
-      paraView.paraState.updateConfig(draft => {
+      paraState.updateConfig(draft => {
         if (!this._tourGuideNoSelfVoicing) {
           draft.ui.isVoicingEnabled = this._tourGuideSelfVoicingState;
         }
         this._tourGuideNoSelfVoicing = true;
       });
-      paraView.paraState.updateConfig(draft => {
+      paraState.updateConfig(draft => {
         draft.ui.isTourGuideEnabled = false;
       });
     };
@@ -314,11 +316,11 @@ export class ParaAPI {
   }
 
   get paraChart(): ParaChart {
-    return this._paraChart;
+    return this._paraBase;
   }
 
   get chartInfo(): BaseChartInfo {
-    return this._paraChart.globalState.paraState.chartInfo;
+    return this._paraBase.globalState.paraState.chartInfo;
   }
 
   get actions(): Actions {
@@ -332,17 +334,17 @@ export class ParaAPI {
 
   /** Set the chart manifest. */
   setManifest(manifestUrl: string) {
-    this._paraChart.setAttribute('manifest', manifestUrl);
+    this._paraBase.setAttribute('manifest', manifestUrl);
   }
 
   /** Wait for a manifest to be loaded. Resolves immediately if already loaded. */
   waitForManifest(): Promise<void> {
-    return this._paraChart.waitForManifest();
+    return this._paraBase.waitForManifest();
   }
 
   protected async _slideWindow(points: Record<string, {x: string, y: string}>, forward = true) {
     // mani.jim.datasets[0].series[0].records[0].x
-    const mani = this._paraChart.paraState.manifest!;
+    const mani = this._paraBase.paraState.manifest!;
     for (const [k, v] of Object.entries(points)) {
       let data: DatapointManifest[] | undefined;
       for (const series of mani.jim.datasets[0].series) {
@@ -368,7 +370,7 @@ export class ParaAPI {
       }
     }
     const maniStr = JSON.stringify(mani, null, 2);
-    await this._paraChart.runLoader(maniStr, 'content', undefined, undefined, false);
+    await this._paraBase.runLoader(maniStr, 'content', undefined, undefined, false);
   }
 
   /** Add a record to the end of the chart and remove the first record. */
@@ -384,30 +386,30 @@ export class ParaAPI {
     };
     const waitKey = (key: string) => {
       return new Promise<void>((resolve, reject) => {
-        this._paraChart.paraState.keymapManager.addEventListener('hotkeypress', (ev: HotkeyEvent) => {
+        this._paraBase.paraState.keymapManager.addEventListener('hotkeypress', (ev: HotkeyEvent) => {
           if (ev.key === key) {
             resolve();
           }
         });
       });
     };
-    const liveUpdateDelayMs = this._paraChart.paraState.config.ui.liveUpdateDelay*1000;
+    const liveUpdateDelayMs = this._paraBase.paraState.config.ui.liveUpdateDelay*1000;
     this._liveUpdateRecordCount++;
     if (!this._liveUpdateWaiting) {
       while (this._liveUpdateRecordCount) {
         this._liveUpdateWaiting = true;
-        const concise = await this._paraChart.paraState.chartInfo.summarizer.getConciseSummary();
+        const concise = await this._paraBase.paraState.chartInfo.summarizer.getConciseSummary();
         const announcement = `Live update: ${this._liveUpdateRecordCount} record${this._liveUpdateRecordCount > 1 ? 's' : ''} added. ${concise.text}`;
         this._liveUpdateRecordCount = 0;
-        if (this._paraChart.paraState.config.ui.isVoicingEnabled) {
-          await this._paraChart.paraView.ariaLiveRegion.voicing.speak(announcement, []);
+        if (this._paraBase.paraState.config.ui.isVoicingEnabled) {
+          await this._paraBase.paraView.ariaLiveRegion.voicing.speak(announcement, []);
           await sleep(liveUpdateDelayMs);
         } else {
-          this._paraChart.paraState.announce(announcement + ' Press spacebar for next update.');
+          this._paraBase.paraState.announce(announcement + ' Press spacebar for next update.');
           // Await spacebar OR ui.isVoicingEnabled becoming true
           await Promise.any([
             waitKey(' '),
-            this._paraChart.paraState.waitForSetting('ui.isVoicingEnabled', true)]);
+            this._paraBase.paraState.waitForSetting('ui.isVoicingEnabled', true)]);
         }
         this._liveUpdateWaiting = false;
       }
@@ -476,18 +478,18 @@ export class ParaAPI {
 
   /** Get the serialized SVG version of the chart. */
   serializeChart() {
-    return this._paraChart.paraView.serialize();
+    return this._paraBase.paraView.serialize();
   }
 
   /** Get the chart description. */
   async getDescription(): Promise<string | undefined> {
-    const summary = await this._paraChart.globalState.paraState.chartInfo.summarizer.getChartSummary();
+    const summary = await this._paraBase.globalState.paraState.chartInfo.summarizer.getChartSummary();
     return summary?.text;
   }
 
   /** Get the chart alt text. */
   async getAltText(): Promise<string | undefined> {
-    const chartType = this._paraChart.paraState.type;
+    const chartType = this._paraBase.paraState.type;
     const orientationSentences = ['pie', 'donut', 'gauge'].includes(chartType)
       ? PASTRY_ORIENTATION_SENTENCES
       : ORIENTATION_SENTENCES;
@@ -497,7 +499,7 @@ export class ParaAPI {
 
   /** Get the chart short description. */
   async getShortDescription(): Promise<string | undefined> {
-    const summary = await this._paraChart.paraState.chartInfo.summarizer.getRequestedSummaries(['$.datasets[0]._short']);
+    const summary = await this._paraBase.paraState.chartInfo.summarizer.getRequestedSummaries(['$.datasets[0]._short']);
     return summary?.text;
   }
 
@@ -510,43 +512,43 @@ export class ParaAPI {
 
   /** Download the chart in SVG format. */
   downloadSVG() {
-    this._paraChart.paraView.downloadSVG();
+    this._paraBase.paraView.downloadSVG();
   }
 
   /** Download the chart in PNG format. */
   downloadPNG() {
-    this._paraChart.paraView.downloadPNG();
+    this._paraBase.paraView.downloadPNG();
   }
 
   /** Get a setting. */
   getSetting(settingPath: string): Setting {
-    return SettingsManager.get(settingPath, this._paraChart.paraState.settings);
+    return SettingsManager.get(settingPath, this._paraBase.paraState.settings);
   }
 
   /** Get multiple settings. */
   getSettings(settingPaths: string[]): SettingsInput {
     const out: SettingsInput = {};
     settingPaths.forEach(path => {
-      out[path] = SettingsManager.get(path, this._paraChart.paraState.settings);
+      out[path] = SettingsManager.get(path, this._paraBase.paraState.settings);
     });
     return out;
   }
 
   /** Get all settings. */
   getAllSettings(): SettingsInput {
-    return SettingsManager.getAllSettings(this._paraChart.paraState.settings);
+    return SettingsManager.getAllSettings(this._paraBase.paraState.settings);
   }
 
   /** Set a setting. */
   setSetting(settingPath: string, value: Setting) {
-    this._paraChart.paraState.updateSettings(draft => {
+    this._paraBase.paraState.updateSettings(draft => {
       SettingsManager.set(settingPath, value, draft);
     });
   }
 
   /** Set multiple settings. */
   setSettings(settingsInput: SettingsInput) {
-    this._paraChart.paraState.updateSettings(draft => {
+    this._paraBase.paraState.updateSettings(draft => {
       Object.entries(settingsInput).forEach(([path, value]) => {
         SettingsManager.set(path, value, draft);
       });
@@ -555,33 +557,33 @@ export class ParaAPI {
 
   /** Get a setting. */
   getConfigSetting(settingPath: string): ConfigSetting {
-    return SettingsManager.get(settingPath, this._paraChart.paraState.config);
+    return SettingsManager.get(settingPath, this._paraBase.paraState.config);
   }
 
   /** Get multiple settings. */
   getConfigSettings(settingPaths: string[]): SettingsInput {
     const out: SettingsInput = {};
     settingPaths.forEach(path => {
-      out[path] = SettingsManager.get(path, this._paraChart.paraState.config);
+      out[path] = SettingsManager.get(path, this._paraBase.paraState.config);
     });
     return out;
   }
 
   /** Get all settings. */
   getAllConfigSettings(): SettingsInput {
-    return SettingsManager.getAllSettings(this._paraChart.paraState.config);
+    return SettingsManager.getAllSettings(this._paraBase.paraState.config);
   }
 
   /** Set a setting. */
   setConfigSetting(settingPath: string, value: ConfigSetting) {
-    this._paraChart.paraState.updateConfig(draft => {
+    this._paraBase.paraState.updateConfig(draft => {
       SettingsManager.set(settingPath, value, draft);
     });
   }
 
   /** Set multiple settings. */
   setConfigSettings(settingsInput: SettingsInput) {
-    this._paraChart.paraState.updateConfig(draft => {
+    this._paraBase.paraState.updateConfig(draft => {
       Object.entries(settingsInput).forEach(([path, value]) => {
         SettingsManager.set(path, value, draft);
       });
@@ -608,21 +610,21 @@ export class ParaAPI {
 
   /** Set chart width. */
   setWidth(width: number) {
-    this._paraChart.paraState.updateConfig(draft => {
+    this._paraBase.paraState.updateConfig(draft => {
       draft.chart.width = width;
     });
   }
 
   /** Set chart height. */
   setHeight(height: number) {
-    this._paraChart.paraState.updateConfig(draft => {
+    this._paraBase.paraState.updateConfig(draft => {
       draft.chart.height = height;
     });
   }
 
   /** Set chart width and height. */
   setSize(width: number, height: number) {
-    this._paraChart.paraState.updateConfig(draft => {
+    this._paraBase.paraState.updateConfig(draft => {
       draft.chart.width = width;
       draft.chart.height = height;
     });
@@ -720,54 +722,54 @@ export class ParaAPI {
 
   /** Clear all chart horizontal range highlights. */
   clearAllRangeHighlights() {
-    this._paraChart.paraState.clearAllRangeHighlights();
+    this._paraBase.paraState.clearAllRangeHighlights();
   }
 
   /** Clear all datapoint highlights. */
   clearAllDatapointHighlights() {
-    this._paraChart.paraState.clearAllDatapointHighlights();
+    this._paraBase.paraState.clearAllDatapointHighlights();
   }
 
   /** Clear all sequence highlights. */
   clearAllSequenceHighlights() {
-    this._paraChart.paraState.clearAllSequenceHighlights();
+    this._paraBase.paraState.clearAllSequenceHighlights();
   }
 
   /** Clear all series highlights. */
   clearAllSeriesHighlights() {
-    this._paraChart.paraState.clearAllSeriesDimming();
+    this._paraBase.paraState.clearAllSeriesDimming();
   }
 
   /** Clear all series intersection highlights. */
   clearAllIntersectionHighlights() {
-    this._paraChart.paraState.clearAllIntersectionHighlights();
+    this._paraBase.paraState.clearAllIntersectionHighlights();
   }
 
   /** Clear all chart highlights. */
   clearAllHighlights() {
-    this._paraChart.paraState.clearAllHighlights();
+    this._paraBase.paraState.clearAllHighlights();
   }
 
   /** Clear all chart highlights. */
   clearAllPopups() {
-    this._paraChart.paraState.clearPopups();
+    this._paraBase.paraState.clearPopups();
   }
   clearVisited() {
-    this._paraChart.paraState.clearVisited();
+    this._paraBase.paraState.clearVisited();
   }
 
   clearSelected() {
-    this._paraChart.paraState.clearSelected();
+    this._paraBase.paraState.clearSelected();
   }
 
   /** Hide all chart series. */
   hideAllSeries() {
-    this._paraChart.paraState.hideAllSeries();
+    this._paraBase.paraState.hideAllSeries();
   }
 
   /** Unhide all chart series. */
   unhideAllSeries() {
-    this._paraChart.paraState.unhideAllSeries();
+    this._paraBase.paraState.unhideAllSeries();
   }
 
   addCrosshair(xAxis: string | number, yAxis: string | number) {
@@ -791,7 +793,7 @@ export class ParaAPI {
   }
 
   refresh() {
-    this._paraChart.paraView.createDocumentView();
+    this._paraBase.paraView.createDocumentView();
   }
 }
 
