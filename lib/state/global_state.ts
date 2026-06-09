@@ -8,9 +8,15 @@ import { property } from '@lit-app/state';
 
 import { Localization } from '@elemental/localization';
 
+export interface ParaStatePair {
+  paraStates: [ParaState, ParaState];
+  activeIndex: 0 | 1;
+}
+
 export class GlobalState extends BaseState {
-  protected _paraStates: ParaState[] = [];
-  @property() protected _currentParaState!: ParaState;
+  protected _paraStatePairs: ParaStatePair[] = [];
+  protected _currentIndex = -1;
+  //@property() protected _currentParaState!: ParaState;
   protected _l10n!: Localization;
 
   constructor(
