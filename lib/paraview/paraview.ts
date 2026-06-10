@@ -57,7 +57,7 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   paraChart!: ParaChart;
 
-  @property() type: ChartType = 'bar';
+  @property() type: ChartType | null = null;
   @property({type: Boolean}) scalable = false;
   @property() chartTitle?: string;
   @property() xAxisLabel?: string;
@@ -1158,7 +1158,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         aria-label=${this._documentView ? `${this._documentView.titleText}, accessible chart` : 'loading...'}
         ${ref(this._rootRef)}
         xmlns=${SVGNS}
-        data-charttype=${this.paraChart.type ?? this.type}
+        data-charttype=${this.type || this.paraChart.type}
         width=${this.scalable ? '100%' : fixed`${this._viewBox.width}px`}
         height=${this.scalable ? '100%' : fixed`${this._viewBox.height}px`}
         class=${classMap(this._rootClasses())}
@@ -1201,7 +1201,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         <rect
           ${ref(this._frameRef)}
           id="frame"
-          class=${this._paraState.index === 0 ? 'explainer' : nothing}
+          class=${this._paraState.index === 1 ? 'explainer' : nothing}
           pointer-events="all"
           x="0"
           y="0"

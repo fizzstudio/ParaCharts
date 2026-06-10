@@ -19,12 +19,14 @@ import type { Ref } from 'lit/directives/ref.js';
 import type { ParaChart } from '../parachart/parachart';
 import type { ParaState } from '../state';
 import type { DocumentView } from './document_view';
+import { ChartType } from '@fizz/paramanifest';
 
 /**
  * Narrow host interface used by View and its subclasses.
  * ParaView implements this; tests can use a plain stub object.
  */
 export interface ViewContext {
+  readonly type: ChartType | null;
   readonly paraState: ParaState;
   readonly documentView: DocumentView | undefined;
   /** SVG root element, used for off-screen measurement. */

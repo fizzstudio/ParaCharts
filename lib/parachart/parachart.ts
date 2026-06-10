@@ -56,6 +56,11 @@ import hyperFont from '../assets/Atkinson-Hyperlegible-Regular-102a.woff2';
 // @ts-ignore
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
 
+interface DashboardChartSpec {
+  type: ChartType;
+  seriesKeys: string[];
+}
+
 
 // NOTE: We cannot use the `customElement` decorator here as that would clash with `ParaChartsAi`
 /** @public */
@@ -74,8 +79,9 @@ export class ParaChart extends ParaComponent {
   @property() accessor description: string | undefined;
   @property({type: Boolean, attribute: false}) isControlPanelOpen = false;
   @property({type: Boolean, attribute: false}) isDataTableVisible = false;
+  @property() dashboard = '';
 
-  readonly captionBox: ParaCaptionBox;
+  protected _captionBox!: ParaCaptionBox;
   protected _paraViewRef = createRef<ParaView>();
   protected _controlPanelRef = createRef<ParaControlPanel>();
   private _slotLoader = new SlotLoader();
@@ -90,65 +96,16 @@ export class ParaChart extends ParaComponent {
   protected _paraAPI!: ParaAPI;
   // allow _scrollyteller to be cleared with undefined after destroy() ===
   protected _scrollyteller: Scrollyteller | undefined;
-  protected _tourBus: TourBus;
+  protected _tourBus!: TourBus;
   protected _hasFocus = false;
+  protected _chartSpecs!: DashboardChartSpec[];
+  protected _cssProps!: SettingsInput;
 
   constructor(
-    seriesAnalyzerConstructor?: SeriesAnalyzerConstructor,
-    pairAnalyzerConstructor?: PairAnalyzerConstructor
+    protected _seriesAnalyzerConstructor?: SeriesAnalyzerConstructor,
+    protected _pairAnalyzerConstructor?: PairAnalyzerConstructor
   ) {
     super();
-    const customPropLoader = new CustomPropertyLoader();
-    const cssProps = customPropLoader.processProperties();
-    const globalState = new GlobalState(
-      // XXX config won't get set until connectedCallback()
-      Object.assign(cssProps, this.config),
-      // this._suppleteSettingsWith,
-      seriesAnalyzerConstructor,
-      pairAnalyzerConstructor
-    );
-    // Create 2 ParaStates: one for the main chart, one for the explainer
-    globalState.createParaState();
-    globalState.createParaState();
-    // also creates the state controller
-    this.globalState = globalState;
-    this.globalState.registerCallbacks({
-      onUpdate: () => {
-        this._paraViewRef.value?.requestUpdate();
-      },
-      onNotice: (key, value) => {
-        this.postNotice(key, value);
-      },
-      onSettingChange: (path, oldVal, newVal) => {
-        this.settingDidChange(path, oldVal, newVal);
-      }
-    });
-    for (let i = 0; i < 2; i++) {
-      this.globalState.paraStates[i].registerCallbacks({
-        onUpdate: () => {
-          this._paraViewRef.value?.requestUpdate();
-        },
-        onRefreshParaView: () => {
-          this._paraViewRef.value?.createDocumentView();
-          this._paraViewRef.value?.requestUpdate();
-        },
-        onNotice: (key, value) => {
-          this.postNotice(key, value);
-        },
-        onSettingChange: (path, oldVal, newVal) => {
-          this.settingDidChange(path, oldVal, newVal);
-        }
-      });
-    }
-    this.captionBox = document.createElement('para-caption-box');
-    this.captionBox.globalState = this._globalState;
-    this.captionBox.parachart = this;
-
-    this._tourBus = new TourBus(this._globalState.paraState, this.captionBox);
-
-    customPropLoader.paraState = this.paraState;
-    customPropLoader.registerColors();
-    customPropLoader.registerSymbols();
 
     this._loaderPromise = new Promise((resolve, reject) => {
       this._loaderResolver = resolve;
@@ -202,6 +159,75 @@ export class ParaChart extends ParaComponent {
           }
       });
     });
+  }
+
+  protected _createStates() {
+    const globalState = new GlobalState(
+      // NB: config won't get set until connectedCallback()
+      Object.assign(this._cssProps, this.config),
+      // this._suppleteSettingsWith,
+      this._seriesAnalyzerConstructor,
+      this._pairAnalyzerConstructor
+    );
+    console.log('DASHBOARD', this.dashboard);
+    if (this.dashboard) {
+      this._chartSpecs = this._parseDashboard();
+      console.log('SPECS', this._chartSpecs);
+      for (const chartSpec of this._chartSpecs) {
+        globalState.createParaStatePair(chartSpec.type);
+      }
+    } else {
+      this._chartSpecs = [];
+      globalState.createParaStatePair();
+    }
+    // also creates the state controller
+    this.globalState = globalState;
+    this.globalState.registerCallbacks({
+      onUpdate: () => {
+        this._paraViewRef.value?.requestUpdate();
+      },
+      onNotice: (key, value) => {
+        this.postNotice(key, value);
+      },
+      onSettingChange: (path, oldVal, newVal) => {
+        this.settingDidChange(path, oldVal, newVal);
+      }
+    });
+    for (const pair of this._globalState.paraStatePairs) {
+      for (let i = 0; i < 2; i++) {
+        pair.paraStates[i].registerCallbacks({
+          onUpdate: () => {
+            this._paraViewRef.value?.requestUpdate();
+          },
+          onRefreshParaView: () => {
+            this._paraViewRef.value?.createDocumentView();
+            this._paraViewRef.value?.requestUpdate();
+          },
+          onNotice: (key, value) => {
+            this.postNotice(key, value);
+          },
+          onSettingChange: (path, oldVal, newVal) => {
+            this.settingDidChange(path, oldVal, newVal);
+          }
+        });
+      }
+    }
+  }
+
+  protected _parseDashboard(): DashboardChartSpec[] {
+    const specStrs = this.dashboard.split(/;/);
+    const specs: DashboardChartSpec[] = [];
+    for (const specStr of specStrs) {
+      const [type, keys] = specStr.split(/:/);
+      if (!type || !keys) {
+        throw new Error('chart type and series key(s) must be provided');
+      }
+      specs.push({
+        type: type as ChartType,
+        seriesKeys: keys.split(/,/)
+      });
+    }
+    return specs;
   }
 
   @queryAssignedElements({flatten: true})
@@ -262,6 +288,23 @@ export class ParaChart extends ParaComponent {
   async connectedCallback() {
     super.connectedCallback();
     if (this._styleManager) return;
+
+    console.log('CONNECTED');
+    const customPropLoader = new CustomPropertyLoader();
+    this._cssProps = customPropLoader.processProperties();
+
+    this._createStates();
+    this._captionBox = document.createElement('para-caption-box');
+    this._captionBox.globalState = this._globalState;
+    this._captionBox.parachart = this;
+
+    this._tourBus = new TourBus(this._globalState.paraState, this._captionBox);
+
+    customPropLoader.paraState = this.paraState;
+    customPropLoader.registerColors();
+    customPropLoader.registerSymbols();
+
+
     await this._globalState.init();
     this.isControlPanelOpen = this._paraState.config.controlPanel.isControlPanelDefaultOpen;
     this._injectFontFace('braille36', brailleFont);
@@ -338,7 +381,7 @@ export class ParaChart extends ParaComponent {
     }
     if (changedProperties.has('config')) {
       Object.entries(this.config).forEach(([path, value]) =>
-        this._paraState.updateSettings(draft => {
+        this._paraState.updateConfig(draft => {
           SettingsManager.set(path, value, draft);
         }));
     }
@@ -430,7 +473,7 @@ export class ParaChart extends ParaComponent {
     // change can take effect ...
     this._styleManager.update();
     this._paraViewRef.value?.settingDidChange(path, oldValue, newValue);
-    this.captionBox.settingDidChange(path, oldValue, newValue);
+    this._captionBox.settingDidChange(path, oldValue, newValue);
     // ... then update it again to pick up any changed values from the view tree
     this._styleManager.update();
     if (path.startsWith('description.')) {
@@ -444,7 +487,7 @@ export class ParaChart extends ParaComponent {
     }
     this.paraView.documentView?.noticePosted(key, value);
     this._globalState.paraState.chartInfo.noticePosted(key, value);
-    this.captionBox.noticePosted(key, value);
+    this._captionBox.noticePosted(key, value);
     this.dispatchEvent(
       new CustomEvent('paranotice', {detail: {key, value}, bubbles: true, composed: true}));
   }
@@ -464,20 +507,39 @@ export class ParaChart extends ParaComponent {
         class=${classMap(classes)}
         aria-hidden=${this.headless ? 'true' : 'false'}
       >
-        <para-view
-          ${ref(this._paraViewRef)}
-          .paraChart=${this}
-          .globalState=${this._globalState}
-          colormode=${this._paraState?.config.color.colorVisionMode ?? nothing}
-          ?scalable=${this.scalable}
-          ?disableFocus=${this.headless}
-          @focus=${() => {
-            this._hasFocus = true;
-          }}
-          @blur=${() => {
-            this._hasFocus = false;
-          }}
-        ></para-view>
+        ${this._chartSpecs.length
+          ? this._chartSpecs.map(spec => html`
+            <para-view
+              ${ref(this._paraViewRef)}
+              .paraChart=${this}
+              .globalState=${this._globalState}
+              type=${spec.type}
+              colormode=${this._paraState?.config.color.colorVisionMode ?? nothing}
+              ?scalable=${this.scalable}
+              ?disableFocus=${this.headless}
+              @focus=${() => {
+                this._hasFocus = true;
+              }}
+              @blur=${() => {
+                this._hasFocus = false;
+              }}
+            ></para-view>`)
+          : html`
+            <para-view
+              ${ref(this._paraViewRef)}
+              .paraChart=${this}
+              .globalState=${this._globalState}
+              colormode=${this._paraState?.config.color.colorVisionMode ?? nothing}
+              ?scalable=${this.scalable}
+              ?disableFocus=${this.headless}
+              @focus=${() => {
+                this._hasFocus = true;
+              }}
+              @blur=${() => {
+                this._hasFocus = false;
+              }}
+            ></para-view>`
+        }
         ${!(this.headless || this._paraState.config.chart.isStatic)
           ? html`
           <para-data-table

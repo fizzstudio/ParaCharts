@@ -183,13 +183,13 @@ export class ParaAPI {
       },
       /** Open the chart explainer. */
       openExplainer() {
-        if (_paraChart.globalState.paraState === _paraChart.globalState.paraStates[1]) {
+        if (_paraChart.globalState.paraState.index === 0) {
           // Open the explainer
           const type = paraView.documentView!.type;
           paraView.destroyDocumentView();
-          _paraChart.globalState.enableParaState(_paraChart.globalState.paraStates[0]);
+          _paraChart.globalState.enableParaState(1);
           if (!_paraChart.globalState.paraState.model) {
-            if (_paraChart.globalState!.paraStates[1].model!.series.length === 1) {
+            if (_paraChart.globalState!.paraStates.paraStates[0].model!.series.length === 1) {
               _paraChart.runLoader(
                 JSON.stringify(explainers[type]!.single!.manifest),
                 'content',
@@ -203,8 +203,7 @@ export class ParaAPI {
                 _paraChart.styleManager.update();
                 paraView.createDocumentView();
               });
-            }
-            else {
+            } else {
               _paraChart.runLoader(
                 JSON.stringify(explainers[type]!.multi!.manifest),
                 'content',
@@ -225,7 +224,7 @@ export class ParaAPI {
           }
         } else {
           // Close the explainer
-          _paraChart.globalState.enableParaState(_paraChart.globalState.paraStates[1]);
+          _paraChart.globalState.enableParaState(0);
           paraView.createDocumentView();
           _paraChart.paraState.setCaption();
         }

@@ -7,6 +7,7 @@ import { SeriesAnalyzerConstructor, PairAnalyzerConstructor } from '@fizz/paramo
 import { property } from '@lit-app/state';
 
 import { Localization } from '@elemental/localization';
+import { ChartType } from '@fizz/paramanifest';
 
 export interface ParaStatePair {
   paraStates: [ParaState, ParaState];
@@ -35,29 +36,46 @@ export class GlobalState extends BaseState {
   }
 
   get paraState(): ParaState {
-    return this._currentParaState;
+    const pair = this._paraStatePairs[this._currentIndex];
+    return pair.paraStates[pair.activeIndex];
   }
 
-  get paraStates(): readonly ParaState[] {
-    return this._paraStates;
+  get paraStates(): Readonly<ParaStatePair> {
+    return this._paraStatePairs[this._currentIndex];
+  }
+
+  get paraStatePairs(): readonly ParaStatePair[] {
+    return this._paraStatePairs;
   }
 
   get l10n(): Localization {
     return this._l10n;
   }
 
-  createParaState() {
-    this._paraStates.push(
-      new ParaState(
-        this,
-        this._inputSettings,
-        this._seriesAnalyzerConstructor,
-        this._pairAnalyzerConstructor));
-    this._currentParaState = this._paraStates.at(-1)!;
+  createParaStatePair(typeOverride?: ChartType) {
+    const pair: ParaStatePair = {
+      activeIndex: 0,
+      paraStates: [
+        new ParaState(
+          this,
+          this._inputSettings,
+          this._seriesAnalyzerConstructor,
+          this._pairAnalyzerConstructor,
+          typeOverride),
+        new ParaState(
+          this,
+          this._inputSettings,
+          this._seriesAnalyzerConstructor,
+          this._pairAnalyzerConstructor,
+          typeOverride)
+      ]
+    };
+    this._paraStatePairs.push(pair);
+    this._currentIndex = this._paraStatePairs.length - 1;
   }
 
-  enableParaState(paraState: ParaState) {
-    this._currentParaState = paraState;
+  enableParaState(index: 0 | 1) {
+    this._paraStatePairs[this._currentIndex].activeIndex = index;
   }
 
 }

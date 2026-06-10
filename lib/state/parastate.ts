@@ -270,7 +270,8 @@ export class ParaState extends BaseState {
     protected _inputSettings: SettingsInput,
     // suppleteSettingsWith?: DeepReadonly<Settings>,
     seriesAnalyzerConstructor?: SeriesAnalyzerConstructor,
-    pairAnalyzerConstructor?: PairAnalyzerConstructor
+    pairAnalyzerConstructor?: PairAnalyzerConstructor,
+    protected _typeOverride?: ChartType
   ) {
     super();
     this._createSettings(_inputSettings);
@@ -376,8 +377,8 @@ export class ParaState extends BaseState {
     return this._annotID++;
   }
 
-  get index(): number {
-    return this._globalState.paraStates.indexOf(this);
+  get index(): 0 | 1 {
+    return this._globalState.paraStates.paraStates.indexOf(this) as 0 | 1;
   }
 
   get chartInfo() {
@@ -428,7 +429,7 @@ export class ParaState extends BaseState {
     const [newSettings, patches, inversePatches] = produceWithPatches(this.settings, updater);
     this.settings = newSettings;
     const filtered = patches.filter(p => synchronizedSettings.includes(p.path.join('.')));
-    const counterpart = this._globalState.paraStates[1 - this.index];
+    const counterpart = this._globalState.paraStates.paraStates[1 - this.index];
     if (counterpart) {
       counterpart.settings = applyPatches(counterpart.settings, filtered);
     }
@@ -527,6 +528,7 @@ export class ParaState extends BaseState {
   }
 
   async setManifest(manifest: Manifest, data?: AllSeriesData, resetSettings = true) {
+    console.log('SET MANIFEST');
     this._manifest = manifest;
     const dataset = firstDataset(this._manifest);
 
@@ -534,8 +536,10 @@ export class ParaState extends BaseState {
       this._createSettings(this._inputSettings);
     }
 
-    if (chartTypeDefaults[dataset.representation.subtype]) {
-      Object.entries(chartTypeDefaults[dataset.representation.subtype]!).forEach(([path, value]) => {
+    const resolvedType = this._typeOverride ?? dataset.representation.subtype;
+    console.log('RESOLVED TYPE', resolvedType);
+    if (chartTypeDefaults[resolvedType]) {
+      Object.entries(chartTypeDefaults[resolvedType]!).forEach(([path, value]) => {
         // this.updateSettings(draft => {
         //   SettingsManager.set(path, value, draft);
         // }, true);
@@ -562,7 +566,7 @@ export class ParaState extends BaseState {
 
     this.seriesAnalyses = {};
 
-    this._type = dataset.representation.subtype;
+    this._type = resolvedType;
     this._title = dataset.title;
     this._facets = facetsFromDataset(dataset);
 
@@ -576,6 +580,7 @@ export class ParaState extends BaseState {
           this._pairAnalyzerConstructor
         );
       }
+      console.log('CREATE CHART INFO');
       this.createChartInfo();
       await this._chartInfo.setup();
       // `data` is the subscribed property that causes the paraview

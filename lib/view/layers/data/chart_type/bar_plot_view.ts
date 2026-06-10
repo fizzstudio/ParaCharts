@@ -154,6 +154,7 @@ export class BarPlotView extends PlanePlotView {
 
   protected _beginDatapointLayout() {
     // Datapoint layout depends on this happening first
+    console.log('INFO', this._chartInfo.clusteredData);
     const numClusters = Object.values(this._chartInfo.clusteredData).length;
     // Assume all clusters have same number of stacks
     //const stacksPerCluster = Object.values(Object.values(this._clusteredData)[0].stacks).length;

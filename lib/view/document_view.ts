@@ -57,7 +57,7 @@ export class DocumentView extends Container(View) {
     this.log = getLogger('DocumentView');
     this._paraState = paraview.paraState;
     this.observeNotices();
-    this.type = this._paraState.type;
+    this.type = paraview.type || this._paraState.type;
     this._closeX = new CloseXView(paraview, () => {
       paraview.paraChart.api.doAction('openExplainer');
     });
@@ -669,7 +669,7 @@ export class DocumentView extends Container(View) {
         ? this._legends.north.renderHighlight('bg') : ''}
       ${this._legends.south && this._paraState.isSouthLegendHighlighted
         ? this._legends.south.renderHighlight('bg') : ''}
-      ${this._paraState.index === 0 ? this._closeX.render() : ''}
+      ${this._paraState.index === 1 ? this._closeX.render() : ''}
       ${super.content()}
       ${this._titleLabel && this._paraState.isTitleHighlighted
         ? this._titleLabel.renderHighlight('fg') : ''}
