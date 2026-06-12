@@ -63,15 +63,15 @@ export class ColorsPanel extends ControlPanelTabPanel {
 
   connectedCallback() {
     super.connectedCallback();
-    const nonCvdPalettes = this._paraState.colors.palettes.filter(palette => !palette.cvd);
+    const nonCvdPalettes = this.paraState.colors.palettes.filter(palette => !palette.cvd);
     const colorPaletteLabels = [...nonCvdPalettes.map(p => p.title), 'Custom'];
     const colorPaletteKeys = [...nonCvdPalettes.map(p => p.key), 'custom'];
 
-    this._paraState.settingControls.insert('color.themeMode');
-    //this._paraState.settingControls.insert('color.isDarkModeEnabled');
-    //this._paraState.settingControls.insert('color.contrastLevel');
-    this._paraState.settingControls.insert('ui.isLowVisionModeEnabled');
-    this._paraState.settingControls.insert('color.colorVisionMode', {
+    this.paraState.settingControls.insert('color.themeMode');
+    //this.paraState.settingControls.insert('color.isDarkModeEnabled');
+    //this.paraState.settingControls.insert('color.contrastLevel');
+    this.paraState.settingControls.insert('ui.isLowVisionModeEnabled');
+    this.paraState.settingControls.insert('color.colorVisionMode', {
       buttons: {
         normal: {
           label: 'Normal',
@@ -100,13 +100,13 @@ export class ColorsPanel extends ControlPanelTabPanel {
         }
       }
     });
-    this._paraState.settingControls.insert('color.colorPalette', {options: colorPaletteLabels, values: colorPaletteKeys});
-    this._state = new StateController(this, this._paraState.settingControls);
+    this.paraState.settingControls.insert('color.colorPalette', {options: colorPaletteLabels, values: colorPaletteKeys});
+    this._state = new StateController(this, this.paraState.settingControls);
   }
 
   private get _palettesAsButtons(): { [key: string]: CardDescriptor } {
     const buttons: { [key: string]: CardDescriptor } = {};
-    for (const palette of this._paraState.colors.palettes.filter(p => !p.cvd)) {
+    for (const palette of this.paraState.colors.palettes.filter(p => !p.cvd)) {
       const c4 = palette.colors.slice(0, 4).map(c => c.value);
       if (palette.isPattern) {
         const p = palette.patterns!;
@@ -133,7 +133,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
         swatches: c4,
       };
     }
-    const cc = this._paraState.config.color;
+    const cc = this.paraState.config.color;
     const customSwatches = (
       [cc.custom1, cc.custom2, cc.custom3, cc.custom4] as string[]
     ).filter(Boolean);
@@ -147,7 +147,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
   }
 
   private _onPaletteSelect(e: CustomEvent<string>) {
-    this._paraState.updateConfig(draft => { draft.color.colorPalette = e.detail; });
+    this.paraState.updateConfig(draft => { draft.color.colorPalette = e.detail; });
   }
 
   showColorPrefsDialog() {
@@ -163,7 +163,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
       <div class="tab-content">
         <div class="control-column">
           <div class="section">
-            ${this._paraState.settingControls.getContent('controlPanel.tabs.color.colorPrefs.dialog')}
+            ${this.paraState.settingControls.getContent('controlPanel.tabs.color.colorPrefs.dialog')}
           </div>
 
           <div class="section">
@@ -173,7 +173,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
           </div>
 
           <div class="section">
-            ${this._paraState.settingControls.getContent('controlPanel.tabs.color.lowVision')}
+            ${this.paraState.settingControls.getContent('controlPanel.tabs.color.lowVision')}
             <button @click=${() => this._lowVisionDialogRef.value?.show()}>
               Customize low vision mode
             </button>
@@ -181,14 +181,14 @@ export class ColorsPanel extends ControlPanelTabPanel {
         </div>
         <div>
           ${this.controlPanel.config.isCVDControlVisible
-            ? this._paraState.settingControls.getContent('controlPanel.tabs.color.colorVision')
+            ? this.paraState.settingControls.getContent('controlPanel.tabs.color.colorVision')
             : nothing
           }
           ${this.controlPanel.config.isColorPaletteControlVisible
             ? html`
               <para-card-selector
                 .buttons=${this._palettesAsButtons}
-                selected=${this._paraState.config.color.colorPalette}
+                selected=${this.paraState.config.color.colorPalette}
                 ?wrap=${true}
                 @select=${this._onPaletteSelect}
               >

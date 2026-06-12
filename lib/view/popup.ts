@@ -472,23 +472,23 @@ export class PopupSettingsDialog extends ParaComponent {
 
     connectedCallback() {
         super.connectedCallback();
-        this._paraState.settingControls.insert('popup.shape');
-        this._paraState.settingControls.insert('popup.activation');
-        this._paraState.settingControls.insert('popup.opacity');
-        this._paraState.settingControls.insert('popup.maxWidth');
-        this._paraState.settingControls.insert('popup.leftPadding');
-        this._paraState.settingControls.insert('popup.rightPadding');
-        this._paraState.settingControls.insert('popup.upPadding');
-        this._paraState.settingControls.insert('popup.downPadding');
-        this._paraState.settingControls.insert('popup.margin');
-        this._paraState.settingControls.insert('popup.borderRadius');
-        this._paraState.settingControls.insert('popup.backgroundColor');
+        this.paraState.settingControls.insert('popup.shape');
+        this.paraState.settingControls.insert('popup.activation');
+        this.paraState.settingControls.insert('popup.opacity');
+        this.paraState.settingControls.insert('popup.maxWidth');
+        this.paraState.settingControls.insert('popup.leftPadding');
+        this.paraState.settingControls.insert('popup.rightPadding');
+        this.paraState.settingControls.insert('popup.upPadding');
+        this.paraState.settingControls.insert('popup.downPadding');
+        this.paraState.settingControls.insert('popup.margin');
+        this.paraState.settingControls.insert('popup.borderRadius');
+        this.paraState.settingControls.insert('popup.backgroundColor');
 
         document.addEventListener('paranotice', (e: CustomEvent<any>) => {
             if (e.detail.value?.key == 'manifestSet') {
-                if (['bar', 'column', 'line', 'waterfall', 'scatter'].includes(this._paraState.type)) {
-                    this._paraState.settingControls.insert('popup.isShowCrosshair');
-                    this._paraState.settingControls.insert('popup.isCrosshairFollowPointer');
+                if (['bar', 'column', 'line', 'waterfall', 'scatter'].includes(this.paraState.type)) {
+                    this.paraState.settingControls.insert('popup.isShowCrosshair');
+                    this.paraState.settingControls.insert('popup.isCrosshairFollowPointer');
                 }
             }
         });
@@ -501,7 +501,7 @@ export class PopupSettingsDialog extends ParaComponent {
         title="Popup Settings"
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
-        ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.dialog.popups')}
+        ${this.paraState.settingControls.getContent('controlPanel.tabs.chart.dialog.popups')}
       </fizz-dialog>
     `;
     }

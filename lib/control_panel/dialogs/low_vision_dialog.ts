@@ -89,8 +89,8 @@ export class LowVisionModeDialog extends SettingControlContainer {
   `;
 
   render() {
-    const cc  = this._paraState.config.color;
-    const uic = this._paraState.config.ui;
+    const cc  = this.paraState.config.color;
+    const uic = this.paraState.config.ui;
 
     const themeDefault    = cc.lowVisionThemeDefault    as ThemeMode;
     const contrastDefault = cc.lowVisionContrastDefault as ContrastMode;
@@ -196,35 +196,35 @@ export class LowVisionModeDialog extends SettingControlContainer {
   }
 
   private _setThemeDefault(mode: ThemeMode) {
-    this._paraState.updateConfig(draft => { draft.color.lowVisionThemeDefault = mode; });
+    this.paraState.updateConfig(draft => { draft.color.lowVisionThemeDefault = mode; });
   }
 
   private _setContrastDefault(mode: ContrastMode) {
-    this._paraState.updateConfig(draft => { draft.color.lowVisionContrastDefault = mode; });
+    this.paraState.updateConfig(draft => { draft.color.lowVisionContrastDefault = mode; });
   }
 
   private _setContrastLevel(level: number) {
-    this._paraState.updateConfig(draft => { draft.color.lowVisionContrastLevel = level; });
+    this.paraState.updateConfig(draft => { draft.color.lowVisionContrastLevel = level; });
   }
 
   private _setColorPalette(enabled: boolean) {
-    this._paraState.updateConfig(draft => { draft.color.lowVisionColorPalette = enabled; });
+    this.paraState.updateConfig(draft => { draft.color.lowVisionColorPalette = enabled; });
   }
 
   private _setFontScale(scale: number) {
-    this._paraState.updateConfig(draft => { draft.ui.lowVisionFontScale = scale; });
+    this.paraState.updateConfig(draft => { draft.ui.lowVisionFontScale = scale; });
   }
 
   private _setVertGridlines(enabled: boolean) {
-    this._paraState.updateConfig(draft => { draft.ui.lowVisionIsVertGridlines = enabled; });
+    this.paraState.updateConfig(draft => { draft.ui.lowVisionIsVertGridlines = enabled; });
   }
 
   private _setDisableAnimations(enabled: boolean) {
-    this._paraState.updateConfig(draft => { draft.ui.lowVisionDisableAnimations = enabled; });
+    this.paraState.updateConfig(draft => { draft.ui.lowVisionDisableAnimations = enabled; });
   }
 
   private _setFullscreen(enabled: boolean) {
-    this._paraState.updateConfig(draft => { draft.ui.lowVisionIsFullscreen = enabled; });
+    this.paraState.updateConfig(draft => { draft.ui.lowVisionIsFullscreen = enabled; });
   }
 
   async show() {

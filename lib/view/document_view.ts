@@ -58,6 +58,7 @@ export class DocumentView extends Container(View) {
     this._paraState = paraview.paraState;
     this.observeNotices();
     this.type = paraview.type || this._paraState.type;
+    console.log('DOC VIEW TYPE', this.type, this._paraState.type);
     this._closeX = new CloseXView(paraview, () => {
       paraview.paraChart.api.doAction('openExplainer');
     });

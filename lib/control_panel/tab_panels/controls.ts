@@ -28,8 +28,8 @@ export class ControlsPanel extends ControlPanelTabPanel {
 
   connectedCallback() {
     super.connectedCallback();
-    this._paraState.settingControls.insert('ui.isFullscreenEnabled');
-    this._paraState.settingControls.insert('animation.isAnimationEnabled');
+    this.paraState.settingControls.insert('ui.isFullscreenEnabled');
+    this.paraState.settingControls.insert('animation.isAnimationEnabled');
   }
 
   protected _getHelp() {
@@ -99,7 +99,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
             ${this._globalState.l10n.localize('cpanel.tabs.controls.keyboard_controls')}
           </button>
           <button
-            @click=${() => this._paraState.updateConfig(draft => {
+            @click=${() => this.paraState.updateConfig(draft => {
               draft.ui.isFullscreenEnabled = true;
             })}
           >
@@ -108,11 +108,11 @@ export class ControlsPanel extends ControlPanelTabPanel {
         </div>
 
         <div>
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.controls')}
+          ${this.paraState.settingControls.getContent('controlPanel.tabs.controls')}
         </div>
 
         <section id="animation">
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.animation')}
+          ${this.paraState.settingControls.getContent('controlPanel.tabs.controls.animation')}
           <button
             @click=${() => {
         this._animationDialogRef.value?.show()

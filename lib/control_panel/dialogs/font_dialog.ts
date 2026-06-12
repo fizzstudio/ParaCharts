@@ -30,11 +30,11 @@ export class FontSettingsDialog extends SettingControlContainer {
 
   connectedCallback() {
     super.connectedCallback();
-    this._paraState.settingControls.insert('chart.fontFamily');
-    this._paraState.settingControls.insert('chart.fontScale');
-    this._paraState.settingControls.insert('chart.isUseBraille');
-    this._paraState.settingControls.insert('chart.isUseBrailleAndPrint');
-    this._paraState.settingControls.insert('chart.pageSize');
+    this.paraState.settingControls.insert('chart.fontFamily');
+    this.paraState.settingControls.insert('chart.fontScale');
+    this.paraState.settingControls.insert('chart.isUseBraille');
+    this.paraState.settingControls.insert('chart.isUseBrailleAndPrint');
+    this.paraState.settingControls.insert('chart.pageSize');
   }
 
   render() {
@@ -44,7 +44,7 @@ export class FontSettingsDialog extends SettingControlContainer {
         title="Font Settings"
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
-        ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.font.dialog')}
+        ${this.paraState.settingControls.getContent('controlPanel.tabs.chart.font.dialog')}
       </fizz-dialog>
     `;
   }

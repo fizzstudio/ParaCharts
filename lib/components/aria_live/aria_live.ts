@@ -30,7 +30,7 @@ export class AriaLive extends ParaComponent {
   //   caused errors when I tried.
   connectedCallback(): void {
     super.connectedCallback();
-    this._voicing = new Voicing(this._paraState);
+    this._voicing = new Voicing(this.paraState);
   }
 
   protected _setHistory(history: readonly string[]) {
@@ -80,8 +80,8 @@ export class AriaLive extends ParaComponent {
         const sendToSV = target === 'all' || target === 'sv' || target === 'voice';
         if (msg
           && sendToSV
-          && this._paraState.config.ui.isVoicingEnabled
-          && this._paraState.config.ui.isAnnouncementEnabled) {
+          && this.paraState.config.ui.isVoicingEnabled
+          && this.paraState.config.ui.isAnnouncementEnabled) {
           this._voicing.speak(msg, JSON.parse(highlights!));
         }
       })
@@ -106,7 +106,7 @@ export class AriaLive extends ParaComponent {
   replay() {
     const msg = this.lastAnnouncement;
     if (msg) {
-      this._paraState.announce(msg);
+      this.paraState.announce(msg);
     }
   }
 
@@ -121,7 +121,7 @@ export class AriaLive extends ParaComponent {
 
   render() {
     // XXX hack
-    this._voicing.rate = this._paraState.config.ui.speechRate;
+    this._voicing.rate = this.paraState.config.ui.speechRate;
     return html`
       <div
         ${ref(this._ariaLiveRef)}

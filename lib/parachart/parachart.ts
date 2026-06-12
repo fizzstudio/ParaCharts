@@ -131,7 +131,7 @@ export class ParaChart extends ParaComponent {
           this.log.info(`loading from slot`);
           const table = this.getElementsByTagName("table")[0];
           const manifest = this.getElementsByClassName("manifest")[0] as HTMLElement;
-          this._paraState.dataState = 'pending';
+          this.paraState.dataState = 'pending';
           if (table) {
             const loadresult = await this._slotLoader.findManifest(
               [table, manifest],
@@ -141,21 +141,21 @@ export class ParaChart extends ParaComponent {
             this.log.info('loaded manifest')
             if (loadresult.result === 'success') {
               await this.paraState.setManifest(loadresult.manifest!);
-              this._paraState.dataState = 'complete';
+              this.paraState.dataState = 'complete';
               this._controlPanelRef.value?.descriptionPanel.positionCaptionBox();
               this._paraAPI = new ParaAPI(this);
               this._loaderResolver!();
             } else {
               //this.log.error(loadresult.error);
-              this._paraState.dataState = 'error';
-              this._paraState.dispatchEvent(new CustomEvent('manifestError'));
+              this.paraState.dataState = 'error';
+              this.paraState.dispatchEvent(new CustomEvent('manifestError'));
             }
           }
         }
           else {
             this.log.info("No datatable in slot")
-            this._paraState.dataState = 'error';
-            this._paraState.dispatchEvent(new CustomEvent('manifestError'));
+            this.paraState.dataState = 'error';
+            this.paraState.dispatchEvent(new CustomEvent('manifestError'));
           }
       });
     });
@@ -174,6 +174,7 @@ export class ParaChart extends ParaComponent {
       this._chartSpecs = this._parseDashboard();
       console.log('SPECS', this._chartSpecs);
       for (const chartSpec of this._chartSpecs) {
+        console.log('CREATE PAIR', chartSpec.type);
         globalState.createParaStatePair(chartSpec.type);
       }
     } else {
@@ -241,6 +242,10 @@ export class ParaChart extends ParaComponent {
     return this._controlPanelRef.value!;
   }
 
+  get captionBox() {
+    return this._captionBox;
+  }
+
   get ready() {
     return this._readyPromise;
   }
@@ -267,10 +272,6 @@ export class ParaChart extends ParaComponent {
 
   get tourBus() {
     return this._tourBus;
-  }
-
-  get paraState() {
-    return this._paraState;
   }
 
   get hasFocus() {
@@ -306,7 +307,7 @@ export class ParaChart extends ParaComponent {
 
 
     await this._globalState.init();
-    this.isControlPanelOpen = this._paraState.config.controlPanel.isControlPanelDefaultOpen;
+    this.isControlPanelOpen = this.paraState.config.controlPanel.isControlPanelDefaultOpen;
     this._injectFontFace('braille36', brailleFont);
     this._injectFontFace('Atkinson Hyperlegible', hyperFont);
     this._styleManager = new StyleManager();
@@ -318,36 +319,36 @@ export class ParaChart extends ParaComponent {
       '--background-color': 'white',
       '--fizz-theme-color': 'var(--paracharts-theme-color, navy)',
       '--fizz-theme-color-light': 'var(--paracharts-theme-color-light, hsl(210.5, 100%, 88%))',
-      '--visited-color': () => this._paraState.colors.colorValue('visit'),
+      '--visited-color': () => this.paraState.colors.colorValue('visit'),
       '--visited-stroke-width': () =>
         this._paraViewRef.value?.documentView?.chartLayers.dataLayer.visitedStrokeWidth ?? 0,
       '--selected-color': 'var(--label-color)',
       '--chart-cursor': 'pointer',
       '--data-cursor': 'cell',
-      '--caption-border': () => this._paraState.config.controlPanel.caption.hasBorder
+      '--caption-border': () => this.paraState.config.controlPanel.caption.hasBorder
         ? 'solid 2px var(--fizz-theme-color)'
         : 'none',
       '--caption-grid-template-columns': () =>
-        this._paraState.config.controlPanel.isExplorationBarVisible
-        && this._paraState.config.controlPanel.isCaptionVisible
-        && this._paraState.config.controlPanel.caption.isExplorationBarBeside
+        this.paraState.config.controlPanel.isExplorationBarVisible
+        && this.paraState.config.controlPanel.isCaptionVisible
+        && this.paraState.config.controlPanel.caption.isExplorationBarBeside
           ? '2fr 1fr' //'auto auto'
           : '1fr',
-      '--exploration-bar-display': () => this._paraState.config.controlPanel.isExplorationBarVisible
+      '--exploration-bar-display': () => this.paraState.config.controlPanel.isExplorationBarVisible
         ? 'flex'
         : 'none',
-      '--chart-font-scale': () => this._paraState.config.chart.fontScale,
-      '--chart-title-font-size': () => this._paraState.config.chart.title.fontSize,
-      '--chart-subtitle-font-size': () => this._paraState.config.chart.subtitle.fontSize,
-      '--horiz-axis-title-font-size': () => this._paraState.config.axis.horiz.title.fontSize,
-      '--vert-axis-title-font-size': () => this._paraState.config.axis.vert.title.fontSize,
-      '--horiz-axis-tick-label-font-size': () => this._paraState.config.axis.horiz.ticks.labels.fontSize,
-      '--vert-axis-tick-label-font-size': () => this._paraState.config.axis.vert.ticks.labels.fontSize,
-      '--direct-label-font-size': () => this._paraState.config.chart.directLabelFontSize,
-      '--legend-label-font-size': () => this._paraState.config.legend.fontSize,
-      '--bar-label-font-size': () => this._paraState.config.type.bar.labelFontSize,
-      '--column-label-font-size': () => this._paraState.config.type.column.labelFontSize,
-      '--waterfall-label-font-size': () => this._paraState.config.type.waterfall.labelFontSize,
+      '--chart-font-scale': () => this.paraState.config.chart.fontScale,
+      '--chart-title-font-size': () => this.paraState.config.chart.title.fontSize,
+      '--chart-subtitle-font-size': () => this.paraState.config.chart.subtitle.fontSize,
+      '--horiz-axis-title-font-size': () => this.paraState.config.axis.horiz.title.fontSize,
+      '--vert-axis-title-font-size': () => this.paraState.config.axis.vert.title.fontSize,
+      '--horiz-axis-tick-label-font-size': () => this.paraState.config.axis.horiz.ticks.labels.fontSize,
+      '--vert-axis-tick-label-font-size': () => this.paraState.config.axis.vert.ticks.labels.fontSize,
+      '--direct-label-font-size': () => this.paraState.config.chart.directLabelFontSize,
+      '--legend-label-font-size': () => this.paraState.config.legend.fontSize,
+      '--bar-label-font-size': () => this.paraState.config.type.bar.labelFontSize,
+      '--column-label-font-size': () => this.paraState.config.type.column.labelFontSize,
+      '--waterfall-label-font-size': () => this.paraState.config.type.waterfall.labelFontSize,
       'display': 'block',
       'font-family': '"Trebuchet MS", Helvetica, sans-serif',
       'font-size': 'var(--chart-view-font-size, 1rem)'
@@ -357,7 +358,7 @@ export class ParaChart extends ParaComponent {
     }
     this._styleManager.set(':host', hostDeclarations);
 
-    if (this._paraState.config.chart.isShowVisitedDatapointsOnly) {
+    if (this.paraState.config.chart.isShowVisitedDatapointsOnly) {
       this._styleManager.set('.datapoint:not(.visited)', {
         'display': 'none'
       });
@@ -381,7 +382,7 @@ export class ParaChart extends ParaComponent {
     }
     if (changedProperties.has('config')) {
       Object.entries(this.config).forEach(([path, value]) =>
-        this._paraState.updateConfig(draft => {
+        this.paraState.updateConfig(draft => {
           SettingsManager.set(path, value, draft);
         }));
     }
@@ -397,6 +398,9 @@ export class ParaChart extends ParaComponent {
       }
       figure.scalable {
         width: 100%;
+      }
+      #paraviews {
+        display: flex;
       }
     `
   ];
@@ -432,7 +436,7 @@ export class ParaChart extends ParaComponent {
     description?: string,
     resetSettings = true,
   ): Promise<void> {
-    this._paraState.dataState = 'pending';
+    this.paraState.dataState = 'pending';
     try {
       const { manifest, data } = await load(
         manifestType,
@@ -441,13 +445,15 @@ export class ParaChart extends ParaComponent {
         description ?? this.description
       );
       if (forceType) {
-        this._paraState.clearVisited();
-        this._paraState.clearSelected();
-        this._paraState.clearAllHighlights();
-        this._paraState.clearPopups();
+        this.paraState.clearVisited();
+        this.paraState.clearSelected();
+        this.paraState.clearAllHighlights();
+        this.paraState.clearPopups();
       }
-      await this._paraState.setManifest(manifest, data, resetSettings);
-      this._paraState.dataState = 'complete';
+      this._globalState.paraStatePairs.forEach(async pair => {
+        await pair.paraStates[0].setManifest(manifest, data, resetSettings);
+      });
+      this.paraState.dataState = 'complete';
       // NB: cpanel doesn't exist in headless mode
       this._controlPanelRef.value?.descriptionPanel.positionCaptionBox();
       // this._paraAPI = new ParaAPI(this);
@@ -455,8 +461,8 @@ export class ParaChart extends ParaComponent {
       this._loaderResolver!();
     } catch (error) {
       this.log.error(error instanceof Error ? error.message : String(error));
-      this._paraState.dataState = 'error';
-      this._paraState.dispatchEvent(new CustomEvent('manifestError'));
+      this.paraState.dataState = 'error';
+      this.paraState.dispatchEvent(new CustomEvent('manifestError'));
       this._loaderRejector!(error instanceof Error ? error : new LoadError(LoadErrorCode.UNKNOWN, String(error)));
       this._paraViewRef.value?.rejectJimReady();
     }
@@ -477,7 +483,7 @@ export class ParaChart extends ParaComponent {
     // ... then update it again to pick up any changed values from the view tree
     this._styleManager.update();
     if (path.startsWith('description.')) {
-      this._paraState.setCaption();
+      this.paraState.setCaption();
     }
   }
 
@@ -500,7 +506,7 @@ export class ParaChart extends ParaComponent {
       'scalable': this.scalable
     };
     const cpanelStyles = {
-      'width': `${this._paraState.config.chart.width}px`
+      'width': `${this.paraState.config.chart.width}px`
     };
     return this._globalState.l10n ? html`
       <figure
@@ -508,28 +514,34 @@ export class ParaChart extends ParaComponent {
         aria-hidden=${this.headless ? 'true' : 'false'}
       >
         ${this._chartSpecs.length
-          ? this._chartSpecs.map(spec => html`
-            <para-view
-              ${ref(this._paraViewRef)}
-              .paraChart=${this}
-              .globalState=${this._globalState}
-              type=${spec.type}
-              colormode=${this._paraState?.config.color.colorVisionMode ?? nothing}
-              ?scalable=${this.scalable}
-              ?disableFocus=${this.headless}
-              @focus=${() => {
-                this._hasFocus = true;
-              }}
-              @blur=${() => {
-                this._hasFocus = false;
-              }}
-            ></para-view>`)
+          ? html`
+            <div id="paraviews">
+              ${
+                this._chartSpecs.map((spec, i) => html`
+                  <para-view
+                    ${ref(this._paraViewRef)}
+                    .paraChart=${this}
+                    .index=${i}
+                    .globalState=${this._globalState}
+                    type=${spec.type}
+                    colormode=${this.paraState?.config.color.colorVisionMode ?? nothing}
+                    ?scalable=${this.scalable}
+                    ?disableFocus=${this.headless}
+                    @focus=${() => {
+                      this._hasFocus = true;
+                    }}
+                    @blur=${() => {
+                      this._hasFocus = false;
+                    }}
+                  ></para-view>`)
+              }
+            </div>`
           : html`
             <para-view
               ${ref(this._paraViewRef)}
               .paraChart=${this}
               .globalState=${this._globalState}
-              colormode=${this._paraState?.config.color.colorVisionMode ?? nothing}
+              colormode=${this.paraState?.config.color.colorVisionMode ?? nothing}
               ?scalable=${this.scalable}
               ?disableFocus=${this.headless}
               @focus=${() => {
@@ -540,7 +552,7 @@ export class ParaChart extends ParaComponent {
               }}
             ></para-view>`
         }
-        ${!(this.headless || this._paraState.config.chart.isStatic)
+        ${!(this.headless || this.paraState.config.chart.isStatic)
           ? html`
           <para-data-table
             .isVisible=${this.isDataTableVisible}
@@ -586,7 +598,7 @@ export class ParaChart extends ParaComponent {
   ): void {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
-    if (this._paraState.config.scrollytelling.isScrollytellingEnabled) {
+    if (this.paraState.config.scrollytelling.isScrollytellingEnabled) {
       this._scrollyteller?.destroy();
       this._scrollyteller = new Scrollyteller(this, options);
       this._scrollyteller.init();

@@ -48,7 +48,7 @@ export class DataTable extends ParaComponent {
 
   connectedCallback(): void {
     super.connectedCallback();
-    this._paraStateChangeUnsub = this._paraState.subscribe(async (key, value) => {
+    this._paraStateChangeUnsub = this.paraState.subscribe(async (key, value) => {
       if (key === 'dataState') {
         if (value === 'complete') {
           this._initGrid();
@@ -64,9 +64,9 @@ export class DataTable extends ParaComponent {
   }
 
   protected _initGrid() {
-    this._grid = this._paraState.model!.series[0].datapoints.map((dp, i) => {
+    this._grid = this.paraState.model!.series[0].datapoints.map((dp, i) => {
       this._gridEls[i] = [];
-      return this._paraState.model!.series.map((s, j) => {
+      return this.paraState.model!.series.map((s, j) => {
         this._gridEls[i][j] = createRef();
         return {
           datapoint: s.datapoints[i] as PlaneDatapoint,
@@ -78,7 +78,7 @@ export class DataTable extends ParaComponent {
   }
 
   protected _visitedCells(): GridCell[] {
-    return Array.from(this._paraState.visitedDatapoints).map(id => {
+    return Array.from(this.paraState.visitedDatapoints).map(id => {
       const cursor = datapointIdToCursor(id);
       const row = cursor.index;
       const col = this._keyToCol(cursor.seriesKey);
@@ -95,11 +95,11 @@ export class DataTable extends ParaComponent {
   }
 
   protected _keyToCol(seriesKey: string): number {
-    return this._paraState.model!.seriesKeys.indexOf(seriesKey);
+    return this.paraState.model!.seriesKeys.indexOf(seriesKey);
   }
 
   protected _colToKey(col: number): string {
-    return this._paraState.model!.seriesKeys[col];
+    return this.paraState.model!.seriesKeys[col];
   }
 
   protected _onKeydown(event: KeyboardEvent) {
@@ -112,38 +112,38 @@ export class DataTable extends ParaComponent {
       const delta = event.key === 'ArrowLeft' ? -1 : 1;
       if ((delta === -1 && col > 0) || (delta === 1 && col < this._numCols - 1)) {
         // this._tabTargetCellCursor = {row, col: col + delta};
-        this._paraState.chartInfo.navMap!.root.updateCursor([this._grid[row][col + delta].datapoint]);
+        this.paraState.chartInfo.navMap!.root.updateCursor([this._grid[row][col + delta].datapoint]);
         this._gridEls[row][col + delta].value!.focus();
       }
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       const delta = event.key === 'ArrowUp' ? -1 : 1;
       if ((delta === -1 && row > 0) || (delta === 1 && row < this._numRows - 1)) {
         // this._tabTargetCellCursor = {row: row + delta, col};
-        this._paraState.chartInfo.navMap!.root.updateCursor([this._grid[row + delta][col].datapoint]);
+        this.paraState.chartInfo.navMap!.root.updateCursor([this._grid[row + delta][col].datapoint]);
         this._gridEls[row + delta][col].value!.focus();
       }
     } else if (event.key === 'Home') {
       const row = cells[0].datapoint.datapointIndex;
       // this._tabTargetCellCursor = {row, col: 0};
-      this._paraState.chartInfo.navMap!.root.updateCursor([this._grid[row][0].datapoint]);
+      this.paraState.chartInfo.navMap!.root.updateCursor([this._grid[row][0].datapoint]);
       this._gridEls[row][0].value!.focus();
     } else if (event.key === 'End') {
       const row = cells[0].datapoint.datapointIndex;
       // this._tabTargetCellCursor = {row, col: this._numCols - 1};
-      this._paraState.chartInfo.navMap!.root.updateCursor([this._grid[row][this._numCols - 1].datapoint]);
+      this.paraState.chartInfo.navMap!.root.updateCursor([this._grid[row][this._numCols - 1].datapoint]);
       this._gridEls[row][this._numCols - 1].value!.focus();
     } else if (event.key === 'd' || event.key === 'D') {
       this.paraChart.isDataTableVisible = ! this.paraChart.isDataTableVisible;
     } else if (event.key === ' ' || event.key === 'Enter') {
-      this._paraState.chartInfo.selectCurrent(event.shiftKey);
+      this.paraState.chartInfo.selectCurrent(event.shiftKey);
     } else if (event.key === 'u' || event.key === 'U') {
-      this._paraState.chartInfo.clearDatapointSelection();
+      this.paraState.chartInfo.clearDatapointSelection();
     }
   }
 
   protected _onClick(cell: GridCell, row: number, col: number) {
-    this._paraState.visit([cell.datapoint]);
-    this._paraState.chartInfo.navMap!.root.updateCursor([cell.datapoint]);
+    this.paraState.visit([cell.datapoint]);
+    this.paraState.chartInfo.navMap!.root.updateCursor([cell.datapoint]);
     this._gridEls[row][col].value!.focus();
   }
 
@@ -172,7 +172,7 @@ export class DataTable extends ParaComponent {
   ];
 
   protected render() {
-    return this._paraState.model
+    return this.paraState.model
     ? html`
       <div
         class="wrapper"
@@ -187,9 +187,9 @@ export class DataTable extends ParaComponent {
           <thead>
             <tr>
               <th role="columnheader">
-                ${this._paraState.model.getFacet(this._paraState.model.independentFacetKeys[0])!.label} <!-- TODO: Assumes exactly 1 indep facet -->
+                ${this.paraState.model.getFacet(this.paraState.model.independentFacetKeys[0])!.label} <!-- TODO: Assumes exactly 1 indep facet -->
               </th>
-              ${this._paraState.model.series.map(s => html`
+              ${this.paraState.model.series.map(s => html`
                 <th role="columnheader" scope="col">
                   ${s.label}
                 </th>
@@ -203,8 +203,8 @@ export class DataTable extends ParaComponent {
                   ${row[0].x}
                 </td>
                 ${row.map((cell, j) => {
-                  const isVisited = this._paraState.isVisited(cell.datapoint.seriesKey, i);
-                  const isSelected = this._paraState.isSelected(cell.datapoint.seriesKey, i);
+                  const isVisited = this.paraState.isVisited(cell.datapoint.seriesKey, i);
+                  const isSelected = this.paraState.isSelected(cell.datapoint.seriesKey, i);
                   return html`
                     <td
                       ${ref(this._gridEls[i][j])}

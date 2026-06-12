@@ -111,18 +111,18 @@ export class ColorPrefsDialog extends SettingControlContainer {
 
   connectedCallback() {
     super.connectedCallback();
-    this._paraState.settingControls.insert('color.themeMode');
+    this.paraState.settingControls.insert('color.themeMode');
   }
 
   render() {
-    const { contrastMode, contrastLevel } = this._paraState.config.color;
+    const { contrastMode, contrastLevel } = this.paraState.config.color;
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
         title="Color Preference Settings"
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
-        ${this._paraState.settingControls.getContent(THEME_VIEW)}
+        ${this.paraState.settingControls.getContent(THEME_VIEW)}
 
         <fieldset>
           <legend>Contrast preference</legend>
@@ -164,7 +164,7 @@ export class ColorPrefsDialog extends SettingControlContainer {
   }
 
   private _renderContrastWarnings() {
-    const warnings = this._paraState.colorContrastWarnings;
+    const warnings = this.paraState.colorContrastWarnings;
     if (!warnings.length) return null;
 
     const ROLE_LABELS: Record<string, string> = {
@@ -188,7 +188,7 @@ export class ColorPrefsDialog extends SettingControlContainer {
         <ul>
           ${unique.map(w => {
             const dataLabel = w.role === 'series'
-              ? this._paraState.model?.series[w.seriesIndex!]?.getLabel()
+              ? this.paraState.model?.series[w.seriesIndex!]?.getLabel()
               : undefined;
             return html`
             <li>
@@ -207,14 +207,14 @@ export class ColorPrefsDialog extends SettingControlContainer {
   }
 
   private _bgHex(): string {
-    const oklch = parseOklch(this._paraState.config.color.backgroundColor);
+    const oklch = parseOklch(this.paraState.config.color.backgroundColor);
     return oklch ? oklchToHex(oklch) : '#ffffff';
   }
 
   private _setBackgroundColor(hex: string) {
     const oklch = formatOklch(hexToOklch(hex));
-    this._paraState.updateConfig(draft => {
-      if (this._paraState.config.color.isDarkModeEnabled) {
+    this.paraState.updateConfig(draft => {
+      if (this.paraState.config.color.isDarkModeEnabled) {
         draft.color.backgroundColorDark = oklch;
       } else {
         draft.color.backgroundColorLight = oklch;
@@ -223,11 +223,11 @@ export class ColorPrefsDialog extends SettingControlContainer {
   }
 
   private _setContrastMode(mode: ContrastMode) {
-    this._paraState.updateConfig(draft => { draft.color.contrastMode = mode; });
+    this.paraState.updateConfig(draft => { draft.color.contrastMode = mode; });
   }
 
   private _setContrastLevel(level: number) {
-    this._paraState.updateConfig(draft => { draft.color.contrastLevel = level; });
+    this.paraState.updateConfig(draft => { draft.color.contrastLevel = level; });
   }
 
   async show() {

@@ -76,11 +76,11 @@ export class ParaCaptionBox extends ParaComponent {
 
   connectedCallback(): void {
     super.connectedCallback();
-    this._paraState.setCaption();
+    this.paraState.setCaption();
     this._globalStateChangeUnsub = this._globalState.subscribe(() => {
       this.requestUpdate();
     }, '_currentParaState');
-    this._paraStateChangeUnsub = this._paraState.subscribe(() => {
+    this._paraStateChangeUnsub = this.paraState.subscribe(() => {
       this.requestUpdate();
     }, '_caption');
   }
@@ -92,7 +92,7 @@ export class ParaCaptionBox extends ParaComponent {
   }
 
   protected updated(_changedProperties: PropertyValues): void {
-    if (!this._paraState.config.ui.isTourGuideEnabled) return;
+    if (!this.paraState.config.ui.isTourGuideEnabled) return;
     const spans = this.getSpans();
     this._spans = this._spans.filter(span => spans.includes(span));
     spans.forEach((span, i) => {
@@ -100,13 +100,13 @@ export class ParaCaptionBox extends ParaComponent {
       if (!this._spans.includes(span)) {
         this._spans.push(span);
         span.addEventListener('pointerenter', (e: PointerEvent) => {
-          if (!this._paraState.config.ui.isTourGuideEnabled
+          if (!this.paraState.config.ui.isTourGuideEnabled
             || this.parachart.paraView.ariaLiveRegion.voicing.isSpeaking) return;
           // NB: this requires there be an announcement, so it only works
           // in NH mode
           // const highlight = this._paraState.announcement.highlights[i];
-          const highlight = this._paraState.caption.highlights![i];
-          this._paraState.postNotice('landmarkStart', highlight);
+          const highlight = this.paraState.caption.highlights![i];
+          this.paraState.postNotice('landmarkStart', highlight);
         });
         // span.addEventListener('pointerleave', (e: PointerEvent) => {
         //   if (!this._paraState.settings.ui.isNarrativeHighlightEnabled) return;
@@ -128,7 +128,7 @@ export class ParaCaptionBox extends ParaComponent {
   }
 
   noticePosted(key: string, value: any) {
-    if (this._paraState.config.ui.isTourGuideEnabled) {
+    if (this.paraState.config.ui.isTourGuideEnabled) {
       if (key === 'landmarkStart') {
         const highlight: Highlight = value;
         for (const span of this.getSpans()) {
@@ -153,7 +153,7 @@ export class ParaCaptionBox extends ParaComponent {
   highlightSpan(next = true) {
     const getMsg = (idx: number) => {
       const div = document.createElement('div');
-      div.innerHTML = this._paraState.announcement.html;
+      div.innerHTML = this.paraState.announcement.html;
       return (div.children[idx] as HTMLElement).innerText;
     };
 
@@ -167,20 +167,20 @@ export class ParaCaptionBox extends ParaComponent {
     //   this._paraState.announcement.highlights.length - 1,
     //   Math.max(0, idx + (next ? 1 : -1)));
     idx = Math.min(
-      this._paraState.caption.highlights!.length - 1,
+      this.paraState.caption.highlights!.length - 1,
       Math.max(0, idx + (next ? 1 : -1)));
 
     this._prevSpanIdx = idx;
 
     // const highlight = this._paraState.announcement.highlights[idx];
-    const highlight = this._paraState.caption.highlights![idx];
-    if (this._paraState.config.ui.isVoicingEnabled) {
+    const highlight = this.paraState.caption.highlights![idx];
+    if (this.paraState.config.ui.isVoicingEnabled) {
       //const msg = getMsg(idx);
       const msg = this._captionRef.value!.firstElementChild!.children[idx].textContent;
       voicing.shutUp();
       voicing.speakText(msg);
     }
-    this._paraState.postNotice('landmarkStart', highlight);
+    this.paraState.postNotice('landmarkStart', highlight);
   }
 
   clearSpanHighlights() {
@@ -205,13 +205,13 @@ export class ParaCaptionBox extends ParaComponent {
   }
 
   render() {
-    this.style.maxWidth = `${this._paraState.config.chart.width}px`;
-    const announcementTarget = this._paraState.announcement.target;
+    this.style.maxWidth = `${this.paraState.config.chart.width}px`;
+    const announcementTarget = this.paraState.announcement.target;
     const sendToEBar = announcementTarget === 'all' || announcementTarget === 'explorationbar';
     this._isEBarVisible = sendToEBar
-      && !!this._paraState.announcement.text
-      && this._paraState.announcement.text !== this._paraState.caption.text;
-    const isCaptionSolo = !this._isEBarVisible || !this._paraState.config.controlPanel.isExplorationBarVisible;
+      && !!this.paraState.announcement.text
+      && this.paraState.announcement.text !== this.paraState.caption.text;
+    const isCaptionSolo = !this._isEBarVisible || !this.paraState.config.controlPanel.isExplorationBarVisible;
     return html`
       <figcaption class=${this.parachart.isControlPanelOpen ? '' : 'external'}>
         <div id="caption-box">
@@ -219,9 +219,9 @@ export class ParaCaptionBox extends ParaComponent {
             ${ref(this._captionRef)}
             id="caption"
             class=${isCaptionSolo ? 'solo' : ''}
-            ?hidden=${!this._paraState.config.controlPanel.isCaptionVisible}
+            ?hidden=${!this.paraState.config.controlPanel.isCaptionVisible}
           >
-            ${this.renderSummary(this._paraState.caption, 'caption')}
+            ${this.renderSummary(this.paraState.caption, 'caption')}
           </div>
           <div
             id="exploration-bar"
@@ -231,11 +231,11 @@ export class ParaCaptionBox extends ParaComponent {
               id="exploration-bar-text"
               aria-hidden="true"
             >
-              ${this._paraState.announcement.text === this._paraState.caption.text
+              ${this.paraState.announcement.text === this.paraState.caption.text
                 ? ''
-                : this.renderSummary(this._paraState.announcement, 'statusbar')}
+                : this.renderSummary(this.paraState.announcement, 'statusbar')}
             </div>
-            ${!this._paraState.config.controlPanel.caption.isCaptionExternalWhenControlPanelClosed
+            ${!this.paraState.config.controlPanel.caption.isCaptionExternalWhenControlPanelClosed
               || this.parachart.isControlPanelOpen
               ? html`
                 <button

@@ -50,7 +50,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   showAnnotations() {
     return html`
       <ol class="annotations">
-        ${this._paraState.annotations.map(item => html`
+        ${this.paraState.annotations.map(item => html`
             <li
               id="${item.id}"
               data-series="${item.seriesKey}"
@@ -97,11 +97,11 @@ export class AnnotationPanel extends ControlPanelTabPanel {
 
   async addAnnotation() {
     const newAnnotationList: PointAnnotation[] = [];
-    for (const dpId of this._paraState.visitedDatapoints) {
+    for (const dpId of this.paraState.visitedDatapoints) {
       const { seriesKey, index } = datapointIdToCursor(dpId);
-      const series = this._paraState.model!.atKey(seriesKey)!.getLabel();
+      const series = this.paraState.model!.atKey(seriesKey)!.getLabel();
       const recordLabel = formatXYDatapointX(
-        this._paraState.model!.atKeyAndIndex(seriesKey, index) as PlaneDatapoint,
+        this.paraState.model!.atKeyAndIndex(seriesKey, index) as PlaneDatapoint,
         'raw'
       );
       const { result, text } = await this.showAddAnnotDialog(dpId);
@@ -116,18 +116,18 @@ export class AnnotationPanel extends ControlPanelTabPanel {
           index,
           annotation: `${series}, ${recordLabel}: ${annotationText}`,
           text: annotationText,
-          id: `${series}-${recordLabel}-${this._paraState.nextAnnotID()}`,
-          isSelected: this._paraState.config.ui.isLowVisionModeEnabled ? false : true,
+          id: `${series}-${recordLabel}-${this.paraState.nextAnnotID()}`,
+          isSelected: this.paraState.config.ui.isLowVisionModeEnabled ? false : true,
         });
       }
     }
-    this._paraState.annotations = [...this._paraState.annotations, ...newAnnotationList];
+    this.paraState.annotations = [...this.paraState.annotations, ...newAnnotationList];
   }
 
   async editAnnotation(event: Event) {
     const target = (event?.target as HTMLElement);
     if (target) {
-      const annot = this._paraState.annotations.filter(p => (p.id == target.id))[0] as PointAnnotation;
+      const annot = this.paraState.annotations.filter(p => (p.id == target.id))[0] as PointAnnotation;
       if (!annot){
         return;
       }
@@ -136,12 +136,12 @@ export class AnnotationPanel extends ControlPanelTabPanel {
         return;
       }
       if (result == 'remove') {
-        this._paraState.annotations = this._paraState.annotations.filter(p => !(p.id == target.id));
+        this.paraState.annotations = this.paraState.annotations.filter(p => !(p.id == target.id));
         return;
       }
       else {
         annot.text = text;
-        this._paraState.requestUpdate();
+        this.paraState.requestUpdate();
       }
     }
   }
@@ -152,7 +152,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
 
   protected _addAnnot(dpId: string) {
     const { seriesKey, index } = datapointIdToCursor(dpId);
-    const series = this._paraState.model!.atKey(seriesKey)!.getLabel();
+    const series = this.paraState.model!.atKey(seriesKey)!.getLabel();
     return html`
       <div id="annotDialog">
         <div>Datapoint: ${series}, ${index}</div><br>
@@ -170,7 +170,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   protected _editAnnot(annot: PointAnnotation) {
     const seriesKey = annot.seriesKey;
     const index = annot.index;
-    const series = this._paraState.model!.atKey(seriesKey)!.getLabel();
+    const series = this.paraState.model!.atKey(seriesKey)!.getLabel();
     return html`
       <div id="annotDialog">
         <div>Datapoint: ${series}, ${index}</div><br>
@@ -200,7 +200,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
         <div>
           <button
             @click=${() => {
-                this._paraState.addUserLineBreaks()
+                this.paraState.addUserLineBreaks()
               }
             }
           >
@@ -210,8 +210,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
          <div>
           <button
             @click=${() => {
-                this._paraState.clearUserLineBreaks()
-                this._paraState.clearUserTrendLines()
+                this.paraState.clearUserLineBreaks()
+                this.paraState.clearUserTrendLines()
               }
             }
           >
@@ -221,10 +221,10 @@ export class AnnotationPanel extends ControlPanelTabPanel {
          <div>
           <button
             @click=${() => {
-                this._paraState.updateConfig(draft => {
-                  draft.controlPanel.isMDRAnnotationsVisible = !this._paraState.config.controlPanel.isMDRAnnotationsVisible;
+                this.paraState.updateConfig(draft => {
+                  draft.controlPanel.isMDRAnnotationsVisible = !this.paraState.config.controlPanel.isMDRAnnotationsVisible;
                 });
-                this._paraState.showMDRAnnotations()
+                this.paraState.showMDRAnnotations()
               }
             }
           >

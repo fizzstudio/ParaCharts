@@ -30,7 +30,7 @@ export class DataPanel extends ControlPanelTabPanel {
   }
 
   protected _saveData() {
-    const csv = this._paraState.getModelCsv();
+    const csv = this.paraState.getModelCsv();
     const blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
     const url = URL.createObjectURL(blob);
     this._controlPanel.paraChart.paraView.downloadContent(url, 'csv');
@@ -113,7 +113,7 @@ export class DataPanel extends ControlPanelTabPanel {
                 html`
                   <pre>
                     <code>
-                      ${JSON.stringify(this._paraState.jimerator!.manifest, undefined, 2)}
+                      ${JSON.stringify(this.paraState.jimerator!.manifest, undefined, 2)}
                     </code>
                   </pre>`
               )}
@@ -158,13 +158,13 @@ export class DataPanel extends ControlPanelTabPanel {
         -->
         <fizz-sparkbraille
           ${ref(this._sparkBrailleRef)}
-          ?bar=${this._paraState.sparkBrailleInfo?.isBar}
-          ?isProp=${this._paraState.sparkBrailleInfo?.isProportional}
-          data=${this._paraState.sparkBrailleInfo?.isProportional
+          ?bar=${this.paraState.sparkBrailleInfo?.isBar}
+          ?isProp=${this.paraState.sparkBrailleInfo?.isProportional}
+          data=${this.paraState.sparkBrailleInfo?.isProportional
             ? ''
-            : this._paraState.sparkBrailleInfo?.data ?? ''}
-          labeledData=${this._paraState.sparkBrailleInfo?.isProportional
-            ? this._paraState.sparkBrailleInfo?.data ?? ''
+            : this.paraState.sparkBrailleInfo?.data ?? ''}
+          labeledData=${this.paraState.sparkBrailleInfo?.isProportional
+            ? this.paraState.sparkBrailleInfo?.data ?? ''
             : ''}
           @select=${(e: CustomEvent) => {
             const index = e.detail*2;

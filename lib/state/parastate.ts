@@ -567,6 +567,7 @@ export class ParaState extends BaseState {
     this.seriesAnalyses = {};
 
     this._type = resolvedType;
+    console.log('PARASTATE TYPE', this._type);
     this._title = dataset.title;
     this._facets = facetsFromDataset(dataset);
 

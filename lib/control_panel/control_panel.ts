@@ -48,7 +48,7 @@ export class ParaControlPanel extends ParaComponent {
   @state() private _panelOpenOverride: boolean | null = null;
 
   private get _panelOpen(): boolean {
-    return this._panelOpenOverride ?? this._paraState?.config?.controlPanel?.isControlPanelDefaultOpen ?? true;
+    return this._panelOpenOverride ?? this.paraState?.config?.controlPanel?.isControlPanelDefaultOpen ?? true;
   }
   dataError?: unknown;
   paraChart!: ParaChart;
@@ -146,7 +146,7 @@ export class ParaControlPanel extends ParaComponent {
 
   get config() {
     return SettingsManager.getGroupLink<ControlpanelConfig>(
-      this.managedSettingKeys[0], this._paraState.config);
+      this.managedSettingKeys[0], this.paraState.config);
   }
 
   get managedSettingKeys() {
@@ -184,7 +184,7 @@ export class ParaControlPanel extends ParaComponent {
   connectedCallback() {
     super.connectedCallback();
     //this._isOpen = this.settings.isControlPanelDefaultOpen;
-    this._storeChangeUnsub = this._paraState.subscribe((key, value) => {
+    this._storeChangeUnsub = this.paraState.subscribe((key, value) => {
       if (key === 'data') {
         this.dataUpdated();
       }
@@ -200,9 +200,9 @@ export class ParaControlPanel extends ParaComponent {
       let toggleButton = this.shadowRoot?.getElementById("wrapper")?.children[0].shadowRoot?.children[0].getElementsByClassName("toggle")[0]
       if (toggleButton) {
         toggleButton.addEventListener("pointerenter", () => {
-          this._paraState.config.chart.isShowPopups
-            && this._paraState.config.popup.activation === "onHover"
-            && !this._paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen) : undefined
+          this.paraState.config.chart.isShowPopups
+            && this.paraState.config.popup.activation === "onHover"
+            && !this.paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen) : undefined
         })
         toggleButton.addEventListener("pointerleave", () => {
           this.paraChart.paraView.paraState.removePopup(this.id);
@@ -465,7 +465,7 @@ export class ParaControlPanel extends ParaComponent {
             ></para-annotation-panel>
           </fizz-tab-panel>
         </fizz-tabs>
-        ${!this._panelOpen && this._paraState.colorContrastWarnings.length > 0 ? html`
+        ${!this._panelOpen && this.paraState.colorContrastWarnings.length > 0 ? html`
           <button
             class="contrast-warning-badge"
             title="Color contrast issues detected — click to review"

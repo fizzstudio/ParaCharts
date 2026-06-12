@@ -47,14 +47,14 @@ export abstract class SettingControl<T extends SettingControlType> extends ParaC
 
   protected _updateSetting(key: string, value: SettingControlValueType<SettingControlType>) {
     if (this.info.isConfig) {
-      this._paraState.updateConfig(draft => SettingsManager.set(key, value, draft));
+      this.paraState.updateConfig(draft => SettingsManager.set(key, value, draft));
     } else {
-      this._paraState.updateSettings(draft => SettingsManager.set(key, value, draft));
+      this.paraState.updateSettings(draft => SettingsManager.set(key, value, draft));
     }
     if (this.info.refresh === 'chart') {
-      this._paraState.refreshParaView();
+      this.paraState.refreshParaView();
     } else if (this.info.refresh === 'description') {
-      this._paraState.setCaption();
+      this.paraState.setCaption();
     }
   }
 

@@ -37,25 +37,25 @@ export class AudioPanel extends ControlPanelTabPanel {
 
   connectedCallback() {
     super.connectedCallback();
-    this._paraState.settingControls.insert('ui.isVoicingEnabled');
-    this._paraState.settingControls.insert('ui.speechRate');
-    this._paraState.settingControls.insert('ui.isAnnouncementEnabled');
-    this._paraState.settingControls.insert('sonification.isSonificationEnabled');
-    this._paraState.settingControls.insert('ui.isTourGuideEnabled');
-    this._paraState.settingControls.insert('ui.isTourGuidePaused');
+    this.paraState.settingControls.insert('ui.isVoicingEnabled');
+    this.paraState.settingControls.insert('ui.speechRate');
+    this.paraState.settingControls.insert('ui.isAnnouncementEnabled');
+    this.paraState.settingControls.insert('sonification.isSonificationEnabled');
+    this.paraState.settingControls.insert('ui.isTourGuideEnabled');
+    this.paraState.settingControls.insert('ui.isTourGuidePaused');
   }
 
   render() {
     return html`
       <div class="tab-content">
         <section id="voicing">
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.voicing')}
+          ${this.paraState.settingControls.getContent('controlPanel.tabs.audio.voicing')}
         </section>
         <section id="narrative">
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.narrative')}
+          ${this.paraState.settingControls.getContent('controlPanel.tabs.audio.narrative')}
         </section>
         <section id="sonification">
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.sonification')}
+          ${this.paraState.settingControls.getContent('controlPanel.tabs.audio.sonification')}
           <button
             @click=${() => this._soniDialogRef.value?.show()}
           >

@@ -21,7 +21,7 @@ import { type ParaChart } from '../parachart/parachart';
 import { ParaViewController } from '.';
 import { ParaComponent } from '../components';
 import { ChartType, isPastryType, strToId } from '@fizz/paramanifest';
-import { type Setting, type HotkeyEvent } from '../state';
+import { type Setting, type HotkeyEvent, ParaState } from '../state';
 import { ViewBox } from '../config/config_types';
 import { View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
@@ -56,6 +56,7 @@ export type c2mCallbackType = {
 export class ParaView extends ParaComponent implements ViewContext {
 
   paraChart!: ParaChart;
+  index = 0;
 
   @property() type: ChartType | null = null;
   @property({type: Boolean}) scalable = false;
@@ -502,28 +503,29 @@ export class ParaView extends ParaComponent implements ViewContext {
     return this._pointerEventManager;
   }
 
-  get paraState() {
-    return this._paraState;
+  get paraState(): ParaState {
+    const pair = this._globalState.paraStatePairs[this.index];
+    return pair.paraStates[pair.activeIndex];
   }
 
   connectedCallback() {
     super.connectedCallback();
-    this._colorPrefManager = new ColorPrefManager(this._paraState);
+    this._colorPrefManager = new ColorPrefManager(this.paraState);
     this._colorPrefManager.init();
     // create a default view box so the SVG element can have a size
     // while any data is loading
-    this._controller ??= new ParaViewController(this._paraState);
-    this._storeChangeUnsub = this._paraState.subscribe(async (key, value) => {
+    this._controller ??= new ParaViewController(this.paraState);
+    this._storeChangeUnsub = this.paraState.subscribe(async (key, value) => {
       if (key === 'data') {
         await this._dataUpdated();
       }
       await this._documentView?.storeDidChange(key, value);
-      await this._paraState.chartInfo?.storeDidChange(key, value);
+      await this.paraState.chartInfo?.storeDidChange(key, value);
     });
     this.computeViewBox();
     // this._hotkeyActions ??= new NormalHotkeyActions(this);
-    this._paraState.keymapManager.addEventListener('hotkeypress', this._hotkeyListener);
-    if (!this._paraState.config.chart.isStatic) {
+    this.paraState.keymapManager.addEventListener('hotkeypress', this._hotkeyListener);
+    if (!this.paraState.config.chart.isStatic) {
       this._pointerEventManager = new PointerEventManager(this);
     }
   }
@@ -532,13 +534,13 @@ export class ParaView extends ParaComponent implements ViewContext {
     super.disconnectedCallback();
     this._colorPrefManager?.destroy();
     this._storeChangeUnsub();
-    this._paraState.keymapManager.removeEventListener('hotkeyPress', this._hotkeyListener);
+    this.paraState.keymapManager.removeEventListener('hotkeyPress', this._hotkeyListener);
   }
 
   // Anything that needs to be done when data is updated, do here
   protected async _dataUpdated(): Promise<void> {
     try {
-      this._paraState.chartInfo.setParaView(this);
+      this.paraState.chartInfo.setParaView(this);
       this.createDocumentView();
       if (this.paraChart.headless) {
         await this.addJIMSeriesSummaries();
@@ -604,7 +606,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         this._containerRef.value!.requestFullscreen();
       } catch {
         this.log.error('failed to enter fullscreen');
-        this._paraState.updateConfig(draft => {
+        this.paraState.updateConfig(draft => {
           draft.ui.isFullscreenEnabled = false;
         }, true);
       }
@@ -613,7 +615,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         document.exitFullscreen();
       } catch {
         this.log.error('failed to exit fullscreen');
-        this._paraState.updateConfig(draft => {
+        this.paraState.updateConfig(draft => {
           draft.ui.isFullscreenEnabled = true;
         }, true);
       }
@@ -623,21 +625,21 @@ export class ParaView extends ParaComponent implements ViewContext {
   protected _onFullscreenChange() {
     if (document.fullscreenElement) {
       this._isFullscreen = true;
-      if (!this._paraState.config.ui.isFullscreenEnabled) {
+      if (!this.paraState.config.ui.isFullscreenEnabled) {
         // fullscreen was entered manually
-        this._paraState.updateConfig(draft => {
+        this.paraState.updateConfig(draft => {
           draft.ui.isFullscreenEnabled = true;
         }, true);
       }
     } else {
       this._isFullscreen = false;
-      if (this._paraState.config.ui.isLowVisionModeEnabled) {
-        this._paraState.updateConfig(draft => {
+      if (this.paraState.config.ui.isLowVisionModeEnabled) {
+        this.paraState.updateConfig(draft => {
           draft.ui.isLowVisionModeEnabled = false;
         });
-      } else if (this._paraState.config.ui.isFullscreenEnabled) {
+      } else if (this.paraState.config.ui.isFullscreenEnabled) {
         // fullscreen was exited manually
-        this._paraState.updateConfig(draft => {
+        this.paraState.updateConfig(draft => {
           draft.ui.isFullscreenEnabled = false;
         }, true);
       }
@@ -645,14 +647,14 @@ export class ParaView extends ParaComponent implements ViewContext {
     if (this.documentView) {
       const delayedUpdate = () => {
         setTimeout(() => {
-          const newWidth = (window.innerWidth / window.innerHeight) * this._paraState.config.chart.height;
+          const newWidth = (window.innerWidth / window.innerHeight) * this.paraState.config.chart.height;
           if (this._isFullscreen) {
-            this._paraState.updateConfig(draft => {
+            this.paraState.updateConfig(draft => {
               this._modeSaved.set('chart.width', draft.chart.width);
               draft.chart.width = newWidth;
             }, true);
           } else {
-            this._paraState.updateConfig(draft => {
+            this.paraState.updateConfig(draft => {
               draft.chart.width = this._modeSaved.get('chart.width');
               this._modeSaved.delete('chart.width');
             }, true);
@@ -666,9 +668,9 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   protected _handleLowVisionMode(newValue?: Setting) {
-    const cc = this._paraState.config.color;
-    const ui = this._paraState.config.ui;
-    this._paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
+    const cc = this.paraState.config.color;
+    const ui = this.paraState.config.ui;
+    this.paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
     if (newValue) {
       const themeDefault = cc.lowVisionThemeDefault as 'system' | 'light' | 'dark';
       if (themeDefault !== 'system') {
@@ -709,7 +711,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     }
 
     // --- Config (updateConfig path: palette, font scale, gridlines, fullscreen) ---
-    this._paraState.updateConfig(draft => {
+    this.paraState.updateConfig(draft => {
       if (newValue) {
         if (ui.lowVisionDisableAnimations) {
           this._modeSaved.set('animation.isAnimationEnabled', draft.animation.isAnimationEnabled);
@@ -758,23 +760,23 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   protected _handleVoicing() {
-    if (this._paraState.config.ui.isVoicingEnabled) {
-      if (this._paraState.config.ui.isTourGuideEnabled){
+    if (this.paraState.config.ui.isVoicingEnabled) {
+      if (this.paraState.config.ui.isTourGuideEnabled){
         this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
       }
       else{
         this.ariaLiveRegion.voicing.speak('Self-voicing enabled.', []);
       }
     } else {
-      if (this._paraState.config.ui.isTourGuideEnabled){
+      if (this.paraState.config.ui.isTourGuideEnabled){
         this.ariaLiveRegion.voicing.speak('Tour guide disabled.', []);
       }
       else{
         this.ariaLiveRegion.voicing.speak('Self-voicing disabled.', []);
       }
       //this.ariaLiveRegion.voicing.shutUp();
-      // if (this._paraState.settings.ui.isNarrativeHighlightEnabled) {
-      //   this._paraState.updateSettings(draft => {
+      // if (this.paraState.settings.ui.isNarrativeHighlightEnabled) {
+      //   this.paraState.updateSettings(draft => {
       //     draft.ui.isNarrativeHighlightEnabled = false;
       //   });
       // }
@@ -782,24 +784,24 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   protected _handleTourGuide() {
-    if (this._paraState.config.ui.isTourGuideEnabled) {
-      // if (this._paraState.settings.ui.isVoicingEnabled) {
+    if (this.paraState.config.ui.isTourGuideEnabled) {
+      // if (this.paraState.settings.ui.isVoicingEnabled) {
       //   this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
       // }
-      if (this._paraState.config.ui.isVoicingEnabled) {
+      if (this.paraState.config.ui.isVoicingEnabled) {
         this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
-        this._paraState.announce(this.paraChart.paraState.caption);
+        this.paraState.announce(this.paraChart.paraState.caption);
       } else {
-        this._paraState.announce('Tour guide enabled.');
+        this.paraState.announce('Tour guide enabled.');
       }
-      this._paraState.startTourGuide();
+      this.paraState.startTourGuide();
       this.paraChart.api.enableTourGuideActions();
     } else {
-      // if (this._paraState.settings.ui.isVoicingEnabled) {
+      // if (this.paraState.settings.ui.isVoicingEnabled) {
       //   this.ariaLiveRegion.voicing.speak('Tour guide disabled.', []);
       // }
-      this._paraState.announce('Tour guide disabled.');
-      this._paraState.endTourGuide();
+      this.paraState.announce('Tour guide disabled.');
+      this.paraState.endTourGuide();
       this.paraChart.captionBox.clearSpanHighlights();
       this.paraChart.api.disableTourGuideActions();
     }
@@ -880,8 +882,8 @@ export class ParaView extends ParaComponent implements ViewContext {
     this._viewBox = {
       x: 0,
       y: 0,
-      width: this._paraState.config.chart.width,
-      height: this._paraState.config.chart.height
+      width: this.paraState.config.chart.width,
+      height: this.paraState.config.chart.height
     };
     this.log.info('view box:', this._viewBox.width, 'x', this._viewBox.height);
   }
@@ -898,26 +900,26 @@ export class ParaView extends ParaComponent implements ViewContext {
   // }
 
   async addJIMSeriesSummaries() {
-    if (isPastryType(this._paraState.type)) {
+    if (isPastryType(this.paraState.type)) {
       this._addJIMSliceSummaries();
       return;
     }
-    if (!this._paraState.chartInfo.summarizer) {
+    if (!this.paraState.chartInfo.summarizer) {
       this.log.warn('Cannot add JIM series summaries: documentView or summarizer not available');
       return;
     }
-    const summarizer = this._paraState.chartInfo.summarizer;
-    const seriesKeys = this._paraState.model?.originalSeriesKeys || [];
+    const summarizer = this.paraState.chartInfo.summarizer;
+    const seriesKeys = this.paraState.model?.originalSeriesKeys || [];
     for (const seriesKey of seriesKeys) {
       const summary = await summarizer.getSeriesSummary(strToId(seriesKey));
       const summaryText = typeof summary === 'string' ? summary : summary.text;
-      this._paraState.jimerator?.addSeriesSummary(seriesKey, summaryText);
+      this.paraState.jimerator?.addSeriesSummary(seriesKey, summaryText);
     }
     this.requestUpdate();
   }
 
   private _addJIMSliceSummaries() {
-    const model = this._paraState.model;
+    const model = this.paraState.model;
     if (!model) {
       this.log.warn('Cannot add JIM slice summaries: model not available');
       return;
@@ -931,7 +933,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       const value = dp.facetValueNumericized('y') ?? 0;
       const pct = totalValue > 0 ? Math.round(value / totalValue * 100) : 0;
       const description = `${dp.facetValue('x')}, ${pct}%`;
-      this._paraState.jimerator?.addSliceSummary(index, description);
+      this.paraState.jimerator?.addSliceSummary(index, description);
     });
     this.requestUpdate();
   }
@@ -945,7 +947,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     // in the rewritten :host block. Reading from the model (paletteVars()) rather than
     // back from the DOM avoids coupling this code to the naming conventions used by
     // _rootStyle().
-    const paletteVars = this._paraState.colors.paletteVars();
+    const paletteVars = this.paraState.colors.paletteVars();
     const paletteRule = Object.keys(paletteVars).length
       ? `#${svg.id} {\n${Object.entries(paletteVars).map(([k, v]) => `  ${k}: ${v};`).join('\n')}\n}\n`
       : '';
@@ -1057,11 +1059,11 @@ export class ParaView extends ParaComponent implements ViewContext {
       'Georgia': 'serif'
     };
     const style: { [prop: string]: any } = {
-      fontFamily: this._paraState.config.chart.fontFamily
-        + ',' + fontFamilyClasses[this._paraState.config.chart.fontFamily],
-      fontWeight: this._paraState.config.chart.fontWeight
+      fontFamily: this.paraState.config.chart.fontFamily
+        + ',' + fontFamilyClasses[this.paraState.config.chart.fontFamily],
+      fontWeight: this.paraState.config.chart.fontWeight
     };
-    if (this._paraState.config.chart.isUseBraille) {
+    if (this.paraState.config.chart.isUseBraille) {
       style.fontFamily = 'braille36';
     }
     if (this._isFullscreen) {
@@ -1072,8 +1074,8 @@ export class ParaView extends ParaComponent implements ViewContext {
       style.width = "100vw";
       style.height = "100vh";
     }
-    const contrast = this._paraState.config.color.contrastLevel * 50;
-    if (this._paraState.config.color.isDarkModeEnabled) {
+    const contrast = this.paraState.config.color.contrastLevel * 50;
+    if (this.paraState.config.color.isDarkModeEnabled) {
       style["--axis-line-color"] = `hsl(0, 0%, ${50 + contrast}%)`;
       style["--label-color"] = `hsl(0, 0%, ${50 + contrast}%)`;
     } else {
@@ -1083,17 +1085,17 @@ export class ParaView extends ParaComponent implements ViewContext {
     // backgroundColor is always set by ColorPrefManager._resolve() to the
     // theme-appropriate default (white / computed dark) unless the user has
     // explicitly chosen a custom color, in which case their choice wins.
-    style["--background-color"] = this._paraState.config.color.backgroundColor || '#ffffff';
+    style["--background-color"] = this.paraState.config.color.backgroundColor || '#ffffff';
     // Inject per-palette CSS custom properties so .series-N rules resolve
     // correctly for any palette, including author-defined ones.
-    Object.assign(style, this._paraState.colors.paletteVars());
+    Object.assign(style, this.paraState.colors.paletteVars());
     return style;
   }
 
   protected _rootClasses() {
     const sys = this._colorPrefManager?.getSystemState();
     return {
-      darkmode:          this._paraState.config.color.isDarkModeEnabled,
+      darkmode:          this.paraState.config.color.isDarkModeEnabled,
       // These JS classes mirror the @media (forced-colors: active) and
       // @media (inverted-colors: inverted) blocks in static styles. The @media blocks
       // handle standard browser support. These classes exist as the fallback hook for
@@ -1109,7 +1111,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   navToDatapoint(seriesKey: string, index: number) {
-    this._paraState.chartInfo.navToDatapoint(seriesKey, index);
+    this.paraState.chartInfo.navToDatapoint(seriesKey, index);
   }
 
 
@@ -1136,7 +1138,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     }
     loopParaviewRefresh(
       this,
-      this._paraState.config.animation.popInAnimateRevealTimeMs,
+      this.paraState.config.animation.popInAnimateRevealTimeMs,
       50
     );
   }
@@ -1165,10 +1167,10 @@ export class ParaView extends ParaComponent implements ViewContext {
         viewBox=${fixed`${this._viewBox.x} ${this._viewBox.y} ${this._viewBox.width} ${this._viewBox.height}`}
         style=${styleMap(this._rootStyle())}
         @focus=${() => {
-          if (!this._paraState.config.chart.isStatic) {
+          if (!this.paraState.config.chart.isStatic) {
             //this.log.info('focus');
             //this.todo.deets?.onFocus();
-            //this._paraState.chartInfo.navMap?.visitDatapoints();
+            //this.paraState.chartInfo.navMap?.visitDatapoints();
           }
         }}
         @keydown=${(event: KeyboardEvent) => this._controller.handleKeyEvent(event)}
@@ -1196,12 +1198,12 @@ export class ParaView extends ParaComponent implements ViewContext {
       }
         </defs>
         <metadata data-type="application/jim+json">
-          ${this._paraState.jimerator ? JSON.stringify(this._paraState.jimerator.manifest, undefined, 2) : ''}
+          ${this.paraState.jimerator ? JSON.stringify(this.paraState.jimerator.manifest, undefined, 2) : ''}
         </metadata>
         <rect
           ${ref(this._frameRef)}
           id="frame"
-          class=${this._paraState.index === 1 ? 'explainer' : nothing}
+          class=${this.paraState.index === 1 ? 'explainer' : nothing}
           pointer-events="all"
           x="0"
           y="0"
@@ -1210,12 +1212,12 @@ export class ParaView extends ParaComponent implements ViewContext {
           @pointerleave=${(ev: PointerEvent) => { this.paraState.clearPopups() }}
         >
         </rect>
-        ${this._paraState.model ? (this._documentView?.render() ?? '') : ''}
+        ${this.paraState.model ? (this._documentView?.render() ?? '') : ''}
       </svg>
       <para-aria-live-region
         ${ref(this._ariaLiveRegionRef)}
         .globalState=${this._globalState}
-        .announcement=${this._paraState.announcement}
+        .announcement=${this.paraState.announcement}
       ></para-aria-live-region>
       <div
         ${ref(this._fileSavePlaceholderRef)}

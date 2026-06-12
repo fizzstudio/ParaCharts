@@ -30,13 +30,13 @@ export class LegendSettingsDialog extends SettingControlContainer {
 
     connectedCallback() {
         super.connectedCallback();
-        this._paraState.settingControls.insert('legend.isAlwaysDrawLegend');
-        this._paraState.settingControls.insert('legend.itemOrder');
-        this._paraState.settingControls.insert('legend.position');
+        this.paraState.settingControls.insert('legend.isAlwaysDrawLegend');
+        this.paraState.settingControls.insert('legend.itemOrder');
+        this.paraState.settingControls.insert('legend.position');
         document.addEventListener('paranotice', (e: CustomEvent<any>) => {
             if (e.detail.value.key === 'manifestSet') {
-                if (['bar', 'column', 'line'].includes(this._paraState.type)) {
-                    this._paraState.settingControls.insert('legend.useDirectLegends');
+                if (['bar', 'column', 'line'].includes(this.paraState.type)) {
+                    this.paraState.settingControls.insert('legend.useDirectLegends');
                 }
             }
         });
@@ -49,7 +49,7 @@ export class LegendSettingsDialog extends SettingControlContainer {
         title="Legend Settings"
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
-        ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.legend.dialog')}
+        ${this.paraState.settingControls.getContent('controlPanel.tabs.chart.legend.dialog')}
       </fizz-dialog>
     `;
     }

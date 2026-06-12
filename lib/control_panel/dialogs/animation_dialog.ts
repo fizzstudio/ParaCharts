@@ -43,10 +43,10 @@ export class AnimationDialog extends ParaComponent {
     //   label: 'Animation enabled',
     //   parentView: 'controlPanel.tabs.controls.dialog.animation',
     // });
-    this._paraState.settingControls.insert('animation.animationType');
-    this._paraState.settingControls.insert('animation.animateRevealTimeMs');
-    this._paraState.settingControls.insert('animation.animationOrigin');
-    this._paraState.settingControls.insert('animation.animationOriginValue');
+    this.paraState.settingControls.insert('animation.animationType');
+    this.paraState.settingControls.insert('animation.animateRevealTimeMs');
+    this.paraState.settingControls.insert('animation.animationOrigin');
+    this.paraState.settingControls.insert('animation.animationOriginValue');
   }
 
   render() {
@@ -56,7 +56,7 @@ export class AnimationDialog extends ParaComponent {
         title="Animation Settings"
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
-        ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.animation')}
+        ${this.paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.animation')}
       </fizz-dialog>
     `;
   }

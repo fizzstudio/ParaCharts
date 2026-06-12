@@ -33,6 +33,9 @@ export class ParaChartAi extends ParaChart {
       figure.scalable {
         width: 100%;
       }
+      #paraviews {
+        display: flex;
+      }
     `
   ];
 

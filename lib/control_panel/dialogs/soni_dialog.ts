@@ -32,12 +32,12 @@ export class SoniSettingsDialog extends SettingControlContainer {
 
   connectedCallback() {
     super.connectedCallback();
-    this._paraState.settingControls.insert('sonification.isNotificationEnabled');
-    this._paraState.settingControls.insert('sonification.hertzLower');
-    this._paraState.settingControls.insert('sonification.hertzUpper');
-    this._paraState.settingControls.insert('sonification.isRiffEnabled');
-    this._paraState.settingControls.insert('sonification.isArpeggiateChords');
-    this._paraState.settingControls.insert('sonification.riffSpeedIndex');
+    this.paraState.settingControls.insert('sonification.isNotificationEnabled');
+    this.paraState.settingControls.insert('sonification.hertzLower');
+    this.paraState.settingControls.insert('sonification.hertzUpper');
+    this.paraState.settingControls.insert('sonification.isRiffEnabled');
+    this.paraState.settingControls.insert('sonification.isArpeggiateChords');
+    this.paraState.settingControls.insert('sonification.riffSpeedIndex');
   }
 
   render() {
@@ -47,7 +47,7 @@ export class SoniSettingsDialog extends SettingControlContainer {
         title="Sonification Settings"
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
-        ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.sonification.dialog')}
+        ${this.paraState.settingControls.getContent('controlPanel.tabs.audio.sonification.dialog')}
       </fizz-dialog>
     `;
   }

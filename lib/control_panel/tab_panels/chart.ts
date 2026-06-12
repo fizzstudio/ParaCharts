@@ -78,28 +78,28 @@ export class ChartPanel extends ControlPanelTabPanel {
 
   connectedCallback() {
     super.connectedCallback();
-    this._paraState.settingControls.insert('description.captionFormat');
+    this.paraState.settingControls.insert('description.captionFormat');
   }
 
   render() {
-    const chartContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.chart`);
-    const popupsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.popups`);
-    const fontsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.fonts`);
-    const legendContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.legend`);
+    const chartContent = this.paraState.settingControls.getContent(`controlPanel.tabs.chart.chart`);
+    const popupsContent = this.paraState.settingControls.getContent(`controlPanel.tabs.chart.popups`);
+    const fontsContent = this.paraState.settingControls.getContent(`controlPanel.tabs.chart.fonts`);
+    const legendContent = this.paraState.settingControls.getContent(`controlPanel.tabs.chart.legend`);
     return html`
       <section id="panel">
         <div id="columns">
           <div id="width">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.width`)}
+            ${this.paraState.settingControls.getContent(`controlPanel.tabs.chart.general.width`)}
           </div>
           <div id="height">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.height`)}
+            ${this.paraState.settingControls.getContent(`controlPanel.tabs.chart.general.height`)}
           </div>
           <div id="min-y">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.minY`)}
+            ${this.paraState.settingControls.getContent(`controlPanel.tabs.chart.general.minY`)}
           </div>
           <div id="max-y">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.maxY`)}
+            ${this.paraState.settingControls.getContent(`controlPanel.tabs.chart.general.maxY`)}
           </div>
           ${chartContent.map(columnContent => html`
             <div id="chart-content">
