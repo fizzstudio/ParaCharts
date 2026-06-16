@@ -175,7 +175,7 @@ export class ParaChart extends ParaComponent {
       console.log('SPECS', this._chartSpecs);
       for (const chartSpec of this._chartSpecs) {
         console.log('CREATE PAIR', chartSpec.type);
-        globalState.createParaStatePair(chartSpec.type);
+        globalState.createParaStatePair(chartSpec.type, chartSpec.seriesKeys);
       }
     } else {
       this._chartSpecs = [];

@@ -160,6 +160,9 @@ export class PointerEventManager {
    * @param event - The event on the element.
    */
   handleClick(event: PointerEvent | MouseEvent) {
+    if (event.shiftKey) {
+      this._paraView.globalState.currentIndex = this._paraView.index;
+    }
     const target = event.target as SVGGraphicsElement;
     if (event.detail < 2) {
       // not a double click, so do normal behavior

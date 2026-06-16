@@ -271,7 +271,8 @@ export class ParaState extends BaseState {
     // suppleteSettingsWith?: DeepReadonly<Settings>,
     seriesAnalyzerConstructor?: SeriesAnalyzerConstructor,
     pairAnalyzerConstructor?: PairAnalyzerConstructor,
-    protected _typeOverride?: ChartType
+    protected _typeOverride?: ChartType,
+    protected _seriesOverride?: string[]
   ) {
     super();
     this._createSettings(_inputSettings);
@@ -529,15 +530,33 @@ export class ParaState extends BaseState {
 
   async setManifest(manifest: Manifest, data?: AllSeriesData, resetSettings = true) {
     console.log('SET MANIFEST');
+    // Clone the manifest in case different charts on a dashboard need
+    // their own modified version
+    manifest = structuredClone(manifest);
+
+    if (this._typeOverride) {
+      manifest.jim.datasets[0].representation.subtype = this._typeOverride;
+    }
+    if (this._seriesOverride) {
+      const numSeries = manifest.jim.datasets[0].series.length;
+      for (let i = numSeries - 1; i >= 0; i--) {
+        if (!this._seriesOverride.includes(manifest.jim.datasets[0].series[i].key)) {
+          console.log('DELETING SERIES', manifest.jim.datasets[0].series[i].key, this._seriesOverride);
+          manifest.jim.datasets[0].series.splice(i, 1);
+        }
+      }
+    }
+
     this._manifest = manifest;
     const dataset = firstDataset(this._manifest);
+
+    const resolvedType = dataset.representation.subtype;
+    console.log('RESOLVED TYPE', resolvedType);
 
     if (resetSettings) {
       this._createSettings(this._inputSettings);
     }
 
-    const resolvedType = this._typeOverride ?? dataset.representation.subtype;
-    console.log('RESOLVED TYPE', resolvedType);
     if (chartTypeDefaults[resolvedType]) {
       Object.entries(chartTypeDefaults[resolvedType]!).forEach(([path, value]) => {
         // this.updateSettings(draft => {

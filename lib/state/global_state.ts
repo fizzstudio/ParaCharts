@@ -15,8 +15,9 @@ export interface ParaStatePair {
 }
 
 export class GlobalState extends BaseState {
+  @property() currentIndex = -1;
+
   protected _paraStatePairs: ParaStatePair[] = [];
-  protected _currentIndex = -1;
   //@property() protected _currentParaState!: ParaState;
   protected _l10n!: Localization;
 
@@ -36,12 +37,12 @@ export class GlobalState extends BaseState {
   }
 
   get paraState(): ParaState {
-    const pair = this._paraStatePairs[this._currentIndex];
+    const pair = this._paraStatePairs[this.currentIndex];
     return pair.paraStates[pair.activeIndex];
   }
 
   get paraStates(): Readonly<ParaStatePair> {
-    return this._paraStatePairs[this._currentIndex];
+    return this._paraStatePairs[this.currentIndex];
   }
 
   get paraStatePairs(): readonly ParaStatePair[] {
@@ -52,7 +53,7 @@ export class GlobalState extends BaseState {
     return this._l10n;
   }
 
-  createParaStatePair(typeOverride?: ChartType) {
+  createParaStatePair(typeOverride?: ChartType, seriesOverride?: string[]) {
     const pair: ParaStatePair = {
       activeIndex: 0,
       paraStates: [
@@ -61,21 +62,23 @@ export class GlobalState extends BaseState {
           this._inputSettings,
           this._seriesAnalyzerConstructor,
           this._pairAnalyzerConstructor,
-          typeOverride),
+          typeOverride,
+          seriesOverride),
         new ParaState(
           this,
           this._inputSettings,
           this._seriesAnalyzerConstructor,
           this._pairAnalyzerConstructor,
-          typeOverride)
+          typeOverride,
+          seriesOverride)
       ]
     };
     this._paraStatePairs.push(pair);
-    this._currentIndex = this._paraStatePairs.length - 1;
+    this.currentIndex = this._paraStatePairs.length - 1;
   }
 
   enableParaState(index: 0 | 1) {
-    this._paraStatePairs[this._currentIndex].activeIndex = index;
+    this._paraStatePairs[this.currentIndex].activeIndex = index;
   }
 
 }

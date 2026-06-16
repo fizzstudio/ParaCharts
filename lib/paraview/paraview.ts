@@ -102,6 +102,11 @@ export class ParaView extends ParaComponent implements ViewContext {
   static styles = [
     //styles,
     css`
+      #cursor {
+        stroke: red;
+        fill: none;
+        stroke-width: 4;
+      }
       #frame {
         fill: var(--background-color);
         stroke: none;
@@ -1212,6 +1217,20 @@ export class ParaView extends ParaComponent implements ViewContext {
           @pointerleave=${(ev: PointerEvent) => { this.paraState.clearPopups() }}
         >
         </rect>
+        ${this.index === this._globalState.currentIndex
+          ? svg`
+            <rect
+              id="cursor"
+              pointer-events="all"
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+            >
+            </rect>
+          `
+          : svg``
+        }
         ${this.paraState.model ? (this._documentView?.render() ?? '') : ''}
       </svg>
       <para-aria-live-region

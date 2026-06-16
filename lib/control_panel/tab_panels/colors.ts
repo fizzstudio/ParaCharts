@@ -67,40 +67,43 @@ export class ColorsPanel extends ControlPanelTabPanel {
     const colorPaletteLabels = [...nonCvdPalettes.map(p => p.title), 'Custom'];
     const colorPaletteKeys = [...nonCvdPalettes.map(p => p.key), 'custom'];
 
-    this.paraState.settingControls.insert('color.themeMode');
-    //this.paraState.settingControls.insert('color.isDarkModeEnabled');
-    //this.paraState.settingControls.insert('color.contrastLevel');
-    this.paraState.settingControls.insert('ui.isLowVisionModeEnabled');
-    this.paraState.settingControls.insert('color.colorVisionMode', {
-      buttons: {
-        normal: {
-          label: 'Normal',
-          title: 'Trichromat color vision',
-          icon: colorVisionIconNormal
-        },
-        deutan: {
-          label: 'Deutan',
-          title: 'Green-red color blindness',
-          icon: colorVisionIconDeutan
-        },
-        protan: {
-          label: 'Protan',
-          title: 'Red-green color blindness',
-          icon: colorVisionIconProtan
-        },
-        tritan: {
-          label: 'Tritan',
-          title: 'Blue-yellow color blindness',
-          icon: colorVisionIconTritan
-        },
-        grayscale: {
-          label: 'Gray',
-          title: 'Grayscale printing or achromotopsia',
-          icon: colorVisionIconGray
+    this._globalState.paraStatePairs.forEach(pair => {
+      const paraState = pair.paraStates[pair.activeIndex];
+      paraState.settingControls.insert('color.themeMode');
+      //this.paraState.settingControls.insert('color.isDarkModeEnabled');
+      //this.paraState.settingControls.insert('color.contrastLevel');
+      paraState.settingControls.insert('ui.isLowVisionModeEnabled');
+      paraState.settingControls.insert('color.colorVisionMode', {
+        buttons: {
+          normal: {
+            label: 'Normal',
+            title: 'Trichromat color vision',
+            icon: colorVisionIconNormal
+          },
+          deutan: {
+            label: 'Deutan',
+            title: 'Green-red color blindness',
+            icon: colorVisionIconDeutan
+          },
+          protan: {
+            label: 'Protan',
+            title: 'Red-green color blindness',
+            icon: colorVisionIconProtan
+          },
+          tritan: {
+            label: 'Tritan',
+            title: 'Blue-yellow color blindness',
+            icon: colorVisionIconTritan
+          },
+          grayscale: {
+            label: 'Gray',
+            title: 'Grayscale printing or achromotopsia',
+            icon: colorVisionIconGray
+          }
         }
-      }
+      });
+      paraState.settingControls.insert('color.colorPalette', {options: colorPaletteLabels, values: colorPaletteKeys});
     });
-    this.paraState.settingControls.insert('color.colorPalette', {options: colorPaletteLabels, values: colorPaletteKeys});
     this._state = new StateController(this, this.paraState.settingControls);
   }
 
