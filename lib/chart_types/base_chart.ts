@@ -84,6 +84,7 @@ export abstract class BaseChartInfo {
     this._paraState.settingControls.insert('chart.width');
     this._paraState.settingControls.insert('chart.height');
     this._paraState.settingControls.insert('chart.isShowPopups');
+    this._paraState.settingControls.insert('controlPanel.isShowAllAnnotations');
   }
 
   protected _init() {
@@ -184,7 +185,7 @@ export abstract class BaseChartInfo {
         if (highlight.action) {
           const parsed = parseActions(highlight.action);
           if (!parsed) throw new Error(`error parsing action '${highlight.action}'`);
-          executeParaActions(parsed, this._paraView.paraChart.api);
+          executeParaActions(parsed, this._paraView.paraChart.api, 'ParaCharts');
         } else {
           this._paraState.clearAllHighlights();
         }

@@ -1506,10 +1506,10 @@ export class ParaState extends BaseState {
     this._hiddenDatapoints = set;
   }
 
-  highlightDatapoint(seriesKey: string, index: number) {
+  highlightDatapoint(seriesKey: string, index: number, creator: 'User' | 'ParaCharts' = 'ParaCharts') {
     const highlightText = this.chartInfo ? this.chartInfo.summarizer.getDatapointSummary(this.model!.series.filter(s =>
       s.key == seriesKey)[0].datapoints[index], 'statusBar') : '';
-    this.annotatePoint(seriesKey, index, highlightText, true);
+    this.annotatePoint(seriesKey, index, highlightText, true, creator);
   }
 
   clearDatapointHighlight(seriesKey: string, index: number) {
@@ -1605,7 +1605,12 @@ export class ParaState extends BaseState {
     return this._highlightedSequences;
   }
 
-  highlightSequence(seriesKey: string, startIndex: number, endIndex: number) {
+  highlightSequence(
+    seriesKey: string,
+    startIndex: number,
+    endIndex: number,
+    creator: 'User' | 'ParaCharts' = 'ParaCharts'
+  ) {
     const seriesAnalysis = this.seriesAnalyses[seriesKey]!;
     const index = seriesAnalysis.sequences.findIndex(s => s.start === startIndex && s.end === endIndex);
     const labels = this.model!.series[0].datapoints.map(
@@ -1619,7 +1624,7 @@ export class ParaState extends BaseState {
     text = text.concat(`\n${changeVal > 0 ? '+' : ''}${changeVal}`);
     text = text.concat(`\n${labels[seriesAnalysis.sequences[index].start]}-${labels[seriesAnalysis.sequences[index].end - 1]}`);
     text = text.concat(`\n${seriesAnalysis.sequences[index].end - seriesAnalysis.sequences[index].start} records`);
-    this.annotateSequence(seriesKey, startIndex, endIndex, text, true);
+    this.annotateSequence(seriesKey, startIndex, endIndex, text, true, creator);
   }
 
   clearSequenceHighlight(seriesKey: string, startIndex: number, endIndex: number) {
@@ -1638,7 +1643,14 @@ export class ParaState extends BaseState {
     return this._highlightedIntersections;
   }
 
-  highlightIntersection(series1Key: string, series2Key: string, intersectionIndex = 0) {
+  highlightIntersection(
+    series1Key: string,
+    series2Key: string,
+    intersectionIndex = 0,
+    crosshair: boolean,
+    betweenSeriesHighlight: boolean,
+    creator: 'User' | 'ParaCharts' = 'ParaCharts'
+  ) {
     const series = this.model!.series;
     const targetSeries1 = this.model!.atKey(series1Key)!;
     const targetSeries2 = this.model!.atKey(series2Key)!;
@@ -1658,8 +1670,11 @@ export class ParaState extends BaseState {
       intersectionIndex: intersectionIndex,
       intersection: targetIntersection,
       text: text,
+      crosshair: crosshair,
+      highlightAfter: betweenSeriesHighlight,
       id: `intersection-${this.model!.nextAnnotID()}`,
-      temporary: true
+      temporary: true,
+      creator
     }
     this.model?.addAnnotation(annot);
     this.refreshParaView();
@@ -1721,12 +1736,13 @@ export class ParaState extends BaseState {
     this._clusterShellViews.splice(0, this._clusterShellViews.length);
   }
 
-  highlightTitle() {
+  highlightTitle(creator: 'User' | 'ParaCharts' = 'ParaCharts') {
     const annot = {
       type: "title-annotation",
       text: this.title,
       temporary: true,
-      id: `title-${this.model!.nextAnnotID()}`
+      id: `title-${this.model!.nextAnnotID()}`,
+      creator
     };
     this.model!.addAnnotation(annot);
     this.refreshParaView();
@@ -1737,14 +1753,15 @@ export class ParaState extends BaseState {
     this.refreshParaView();
   }
 
-  highlightAxis(axis: "x" | "y") {
+  highlightAxis(axis: "x" | "y", creator: 'User' | 'ParaCharts' = 'ParaCharts') {
     const annot: AxisAnnotation = {
       type: 'axis-annotation',
       axis: axis,
       text: 'test',
       temporary: true,
       kind: 'highlight',
-      id: `vert-axis-${this.model!.nextAnnotID()}`
+      id: `vert-axis-${this.model!.nextAnnotID()}`,
+      creator
     };
     this.model!.addAnnotation(annot);
     this.refreshParaView();
@@ -1856,7 +1873,13 @@ export class ParaState extends BaseState {
       : SettingsManager.get(FORMAT_CONTEXT_SETTINGS[context], this.config) as FormatType;
   }
 
-  annotatePoint(seriesKey: string, datapointIndex: number, text: string, isTemporary = false) {
+  annotatePoint(
+    seriesKey: string,
+    datapointIndex: number,
+    text: string,
+    isTemporary = false,
+    creator: 'User' | 'ParaCharts' = 'User'
+  ) {
     if (this.model?.annotations.find((annot: DatapointAnnotation) =>
       this.model!.seriesKeys[annot.seriesIndex] === seriesKey && annot.datapointIndex === datapointIndex && annot.text === text)) {
       return;
@@ -1871,13 +1894,21 @@ export class ParaState extends BaseState {
       datapointIndex,
       text,
       id: id,
-      temporary: isTemporary
+      temporary: isTemporary,
+      creator
     }
     this._selectedAnnotations.push(id);
     this.model!.addAnnotation(annot);
   }
 
-  annotateSequence(seriesKey: string, startIndex: number, endIndex: number, text: string, isTemporary = false) {
+  annotateSequence(
+    seriesKey: string,
+    startIndex: number,
+    endIndex: number,
+    text: string,
+    isTemporary = false,
+    creator: 'User' | 'ParaCharts' = 'User'
+  ) {
     if (this.model?.allSequenceAnnotations.find((annot: SequenceAnnotation) =>
       this.model!.seriesKeys[annot.seriesIndex] === seriesKey && annot.startIndex === startIndex
       && annot.endIndex == endIndex && annot.text === text)) {
@@ -1892,7 +1923,8 @@ export class ParaState extends BaseState {
       endIndex,
       text,
       id: id,
-      temporary: isTemporary
+      temporary: isTemporary,
+      creator
     };
     this._selectedAnnotations.push(id);
     this.model!.addAnnotation(annot);
@@ -1941,7 +1973,8 @@ export class ParaState extends BaseState {
         const annot = {
           type: 'trend',
           id: `trend-analysis-annotation`,
-          text: message
+          text: message,
+          creator: "ParaCharts"
         };
         this.model?.addAnnotation(annot);
       } else {
@@ -2109,7 +2142,8 @@ export class ParaState extends BaseState {
         seriesIndex,
         index,
         id: `line-break-${index}`,
-        text: `${series.label}, ${series.rawData[index].x}: Added line break`
+        text: `${series.label}, ${series.rawData[index].x}: Added line break`,
+        creator: "User"
       };
       this.model?.addAnnotation(annot);
       this.postNotice('addLineBreak', { seriesKey, index });

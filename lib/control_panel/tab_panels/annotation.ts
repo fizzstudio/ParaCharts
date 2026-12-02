@@ -54,9 +54,13 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     if (!this._paraState.model) {
       return;
     }
+    let annotations = this._paraState.model.annotations;
+    if (!this._paraState.config.controlPanel.isShowAllAnnotations){
+      annotations = annotations.filter(a => a.creator !== 'ParaCharts');
+    }
     return html`
       <ol class="annotations">
-        ${this._paraState.model.annotations.filter((a) => 'text' in a).map(item => html`
+        ${annotations.filter((a) => 'text' in a).map(item => html`
             <li
               id="${item.id}"
               data-series="${(item as DatapointAnnotation).seriesIndex}"
@@ -179,6 +183,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
           datapointIndex: index,
           text: annotationText,
           id: id,
+          creator: "User"
         });
       }
       this._paraState._selectedAnnotations.push(id);
@@ -262,6 +267,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   }
 
   render() {
+    const annotContent = this._paraState.settingControls.getContent(`controlPanel.tabs.annotations`);
     return html`
       <div id="annotation-tab" class="tab-content">
         <section id="annotations">
@@ -276,6 +282,11 @@ export class AnnotationPanel extends ControlPanelTabPanel {
             ${this._globalState.l10n.localize('cpanel.tabs.annotations.add_annotation')}
           </button>
         </div>
+                ${annotContent.map(columnContent => html`
+            <div id="popup-content">
+              ${columnContent}
+            </div>
+          `)}
         <div>
             <button
               @click=${() => this._lineBreakControlsDialogRef.value?.show()}

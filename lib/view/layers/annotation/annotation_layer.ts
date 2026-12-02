@@ -17,6 +17,7 @@ import { Threshold } from './threshold';
 import { ParaChart } from '../../../parachart/parachart';
 import { DatapointAnnotation, PlaneModel, ThresholdAnnotation } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../../symbol';
+import { ArrowShape } from '../../shape/arrow';
 
 export type AnnotationType = 'foreground' | 'background';
 
@@ -104,13 +105,14 @@ export class AnnotationLayer extends PlotLayer {
                   <rect x=${x} y=${y} width=${width} height=${height}></rect>
                 </clipPath>
               `);
+      const fillColor = this.paraview.paraState.colors.palettes[this.paraview.paraState.colors.indexOfPalette('semantic')].colors.find(c => c.name == 'negative');
       const rect = new RectShape(this.paraview, {
         x: x,
         y: y,
         width: width,
         height: height,
         opacity: .15,
-        fill: 'red'
+        fill: fillColor?.value
       })
       rect.options.click = (e) => {
         const paraview = this.paraview as DataLayerContext
@@ -373,33 +375,64 @@ export class AnnotationLayer extends PlotLayer {
       sym.opacity = 0.5;
       sym.colorIndex = 0;
       sym.fill = 'empty';
-      this.group('intersections')?.append(sym);
       const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
-      planeChart.makeCrosshairsAtPixelsCoords(x, y, `intersection-${intersection.intersectionIndex}`);
-      // if (this.type === 'foreground' && !this.paraview.paraState.popups.some(p => p.id == datapointView.id)) {
-      //   datapointView.addDatapointPopup();
-      // }
-      const chart = this.paraview.documentView!.chartLayers.dataLayer as LinePlotView;
-      const series1points = chart.chartLandingView.getSeriesView(series1.key)!.children.filter(dpView => dpView.x >= x);
-      const series2points = chart.chartLandingView.getSeriesView(series2.key)!.children.filter(dpView => dpView.x >= x);
-      const vecs = [];
-      vecs.push(new Vec2(x, y));
-      for (let point of series1points) {
-        vecs.push(new Vec2(point.x, point.y));
+      if (intersection.crosshair) {
+        planeChart.makeCrosshairsAtPixelsCoords(x, y, `intersection-${intersection.intersectionIndex}`);
+        this.group('intersections')?.append(sym);
       }
-      for (let point of series2points.sort((a, b) => b.x - a.x)) {
-        vecs.push(new Vec2(point.x, point.y));
+      if (intersection.highlightAfter) {
+        const betweenSeriesHighlight = this.highlightBetweenSeries(series1.key, series2.key, x, y);
+        const betweenSeriesArrow = this.arrowBetweenSeries(series1.key, series2.key, series1.datapoints.length - 1);
+        console.log("betweenSeriesArrow", betweenSeriesArrow)
+        this.group('intersections')!.append(betweenSeriesHighlight);
+        this.group('intersections')!.append(betweenSeriesArrow);
       }
-      vecs.push(new Vec2(x, y));
-      const path = new PathShape(this.paraview, {
-        points: vecs,
-        fill: "red",
-        opacity: .15,
-        strokeWidth: 5
-      });
-      this.group('intersections')!.append(path);
+
     }
     return;
+  }
+
+  highlightBetweenSeries(series1Key: string, series2Key: string, x: number, y: number): PathShape {
+    const chart = this.paraview.documentView!.chartLayers.dataLayer as LinePlotView;
+    const series1points = chart.chartLandingView.getSeriesView(series1Key)!.children.filter(dpView => dpView.x >= x);
+    const series2points = chart.chartLandingView.getSeriesView(series2Key)!.children.filter(dpView => dpView.x >= x);
+    const vecs = [];
+    vecs.push(new Vec2(x, y));
+    for (let point of series1points) {
+      vecs.push(new Vec2(point.x, point.y));
+    }
+    for (let point of series2points.sort((a, b) => b.x - a.x)) {
+      vecs.push(new Vec2(point.x, point.y));
+    }
+    vecs.push(new Vec2(x, y));
+    const fillColor = this.paraview.paraState.colors.palettes[this.paraview.paraState.colors.indexOfPalette('semantic')].colors.find(c => c.name == 'positive');
+
+    const path = new PathShape(this.paraview, {
+      points: vecs,
+      fill: fillColor?.value,
+      opacity: .15,
+      strokeWidth: 5
+    });
+    return path
+  }
+
+  arrowBetweenSeries(series1Key: string, series2Key: string, index: number): PathShape {
+    const chart = this.paraview.documentView!.chartLayers.dataLayer as LinePlotView;
+    const series1points = chart.chartLandingView.getSeriesView(series1Key)!.children;
+    const series2points = chart.chartLandingView.getSeriesView(series2Key)!.children;
+    const vecs = [];
+    vecs.push(new Vec2(series1points[index]!.x, series1points[index]!.y));
+    vecs.push(new Vec2(series2points[index]!.x, series2points[index]!.y));
+    const fillColor = this.paraview.paraState.colors.palettes[this.paraview.paraState.colors.indexOfPalette('semantic')].colors.find(c => c.name == 'positive');
+    const path = new ArrowShape(this.paraview, {
+      points: vecs,
+      stroke: 'black',
+      fill: "none",
+      opacity: .75,
+      strokeWidth: 3,
+      doubleArrowed: true
+    });
+    return path
   }
 
   addSequences() {

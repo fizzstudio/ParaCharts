@@ -24,6 +24,7 @@ import { ActionArgumentMap, AvailableActions } from '../state/action_map';
 import explainers from '../explainers';
 import { type ConfigGroupMetadata, type ConfigGroupSettingsMetadata, configMetadata } from '../config/config_metadata';
 import { type BrailleTranslationProvider } from '../braille/braille_translation_provider';
+import { getAnnotationCreator } from '../state/annotation_context';
 
 type Actions = { [Property in keyof AvailableActions]: ((args?: ActionArgumentMap) => void | Promise<void>) };
 
@@ -798,7 +799,7 @@ export class ParaAPITitle {
 
   /** Highlight the title. */
   highlight() {
-    this._api.paraChart.paraState.highlightTitle();
+    this._api.paraChart.paraState.highlightTitle(getAnnotationCreator(this._api));
     //this._api.paraChart.paraState.isTitleHighlighted = true;
   }
 
@@ -819,7 +820,7 @@ export class ParaAPIHorizontalAxis {
   /** Highlight the horizontal axis. */
   highlight() {
     //this._api.paraChart.paraState.isHorizontalAxisHighlighted = true;
-    this._api.paraChart.paraState.highlightAxis("x");
+    this._api.paraChart.paraState.highlightAxis("x", getAnnotationCreator(this._api));
   }
 
   /** Clear any horizontal axis highlight. */
@@ -862,7 +863,7 @@ export class ParaAPIVerticalAxis {
   /** Highlight the vertical axis. */
   highlight() {
     //this._api.paraChart.paraState.isVerticalAxisHighlighted = true;
-    this._api.paraChart.paraState.highlightAxis("y");
+    this._api.paraChart.paraState.highlightAxis("y", getAnnotationCreator(this._api));
   }
 
   /** Clear any vertical axis highlight. */
@@ -989,8 +990,15 @@ export class ParaAPIIntersection {
   }
 
   /** Highlight the intersection. */
-  highlight() {
-    this._api.paraChart.paraState.highlightIntersection(this.series1Key, this.series2Key, this.intersectionIndex);
+  highlight(crosshair: boolean = true, betweenSeriesHighlight: boolean = false) {
+    this._api.paraChart.paraState.highlightIntersection(
+      this.series1Key,
+      this.series2Key,
+      this.intersectionIndex,
+      crosshair,
+      betweenSeriesHighlight,
+      getAnnotationCreator(this._api)
+    );
   }
 
   /** Clear any highlight. */
@@ -1163,7 +1171,10 @@ export class ParaAPIPointGroup {
     // this._apiSeriesGroup.api.clearAllSequenceHighlights();
     this._datapoints.forEach(datapoint => {
       this._apiSeriesGroup.api.paraChart.paraState.highlightDatapoint(
-        datapoint.seriesKey, datapoint.datapointIndex);
+        datapoint.seriesKey,
+        datapoint.datapointIndex,
+        getAnnotationCreator(this._apiSeriesGroup.api)
+      );
     });
   }
 
@@ -1188,7 +1199,12 @@ export class ParaAPIPointGroup {
   annotate(text: string) {
     this._datapoints.forEach(datapoint => {
       this._apiSeriesGroup.api.paraChart.paraState.annotatePoint(
-        datapoint.seriesKey, datapoint.datapointIndex, text);
+        datapoint.seriesKey,
+        datapoint.datapointIndex,
+        text,
+        false,
+        getAnnotationCreator(this._apiSeriesGroup.api)
+      );
     });
   }
 
@@ -1248,7 +1264,12 @@ export class ParaAPISequenceGroup {
     // this._apiSeriesGroup.api.clearAllSequenceHighlights();
     this._apiSeriesGroup.keys.forEach(key => {
       this._boundaryPairs.forEach(pair => {
-        this._apiSeriesGroup.api.paraChart.paraState.highlightSequence(key, pair[0], pair[1]);
+        this._apiSeriesGroup.api.paraChart.paraState.highlightSequence(
+          key,
+          pair[0],
+          pair[1],
+          getAnnotationCreator(this._apiSeriesGroup.api)
+        );
       });
     });
   }
@@ -1272,7 +1293,12 @@ export class ParaAPISequenceGroup {
   annotate(text: string) {
     this._datapoints.forEach(datapoint => {
       this._apiSeriesGroup.api.paraChart.paraState.annotatePoint(
-        datapoint.seriesKey, datapoint.datapointIndex, text);
+        datapoint.seriesKey,
+        datapoint.datapointIndex,
+        text,
+        false,
+        getAnnotationCreator(this._apiSeriesGroup.api)
+      );
     });
   }
 }
