@@ -1459,7 +1459,7 @@ export class ParaView extends ParaComponent implements ViewContext {
           @pointerleave=${(ev: PointerEvent) => { this.paraState.clearPopups() }}
         >
         </rect>
-        ${this._svgViews.keys().toArray().sort().map(id => {
+        ${Array.from(this._svgViews.keys()).sort().map(id => {
           const svgView = this._svgViews.get(id)!;
           return svg`
             <view id=${id} viewBox="${fixed`${svgView.x} ${svgView.y} ${svgView.width} ${svgView.height}`}"/>

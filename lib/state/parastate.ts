@@ -1461,12 +1461,20 @@ export class ParaState extends BaseState {
     return collection.has(`${seriesKey}${DATAPOINT_ID_SEP}${index}`);
   }
 
+  protected _datapointSetHasSeries(seriesKey: string, collection: Set<string>): boolean {
+    const prefix = seriesKey + DATAPOINT_ID_SEP;
+    for (const id of collection) {
+      if (id.startsWith(prefix)) return true;
+    }
+    return false;
+  }
+
   isVisited(seriesKey: string, index: number) {
     return this._datapointSetHas(seriesKey, index, this._visitedDatapoints);
   }
 
   isVisitedSeries(seriesKey: string) {
-    return this._visitedDatapoints.values().some(value => value.startsWith(seriesKey + DATAPOINT_ID_SEP));
+    return this._datapointSetHasSeries(seriesKey, this._visitedDatapoints);
   }
 
   wasVisited(seriesKey: string, index: number) {
@@ -1474,7 +1482,7 @@ export class ParaState extends BaseState {
   }
 
   wasVisitedSeries(seriesKey: string) {
-    return this._prevVisitedDatapoints.values().some(value => value.startsWith(seriesKey + DATAPOINT_ID_SEP));
+    return this._datapointSetHasSeries(seriesKey, this._prevVisitedDatapoints);
   }
 
   everVisited(seriesKey: string, index: number): boolean {
@@ -1482,7 +1490,7 @@ export class ParaState extends BaseState {
   }
 
   everVisitedSeries(seriesKey: string): boolean {
-    return this._everVisitedDatapoints.values().some(value => value.startsWith(seriesKey + DATAPOINT_ID_SEP));
+    return this._datapointSetHasSeries(seriesKey, this._everVisitedDatapoints);
   }
 
   clearVisited() {
@@ -1831,7 +1839,7 @@ export class ParaState extends BaseState {
   }
 
   isSelectedSeries(seriesKey: string) {
-    return this._selectedDatapoints.values().some(value => value.startsWith(seriesKey + DATAPOINT_ID_SEP));
+    return this._datapointSetHasSeries(seriesKey, this._selectedDatapoints);
   }
 
   wasSelected(seriesKey: string, index: number) {
@@ -1839,7 +1847,7 @@ export class ParaState extends BaseState {
   }
 
   wasSelectedSeries(seriesKey: string) {
-    return this._prevSelectedDatapoints.values().some(value => value.startsWith(seriesKey + DATAPOINT_ID_SEP));
+    return this._datapointSetHasSeries(seriesKey, this._prevSelectedDatapoints);
   }
 
   clearSelected() {
@@ -1904,7 +1912,7 @@ export class ParaState extends BaseState {
         let seriesAnalysis;
         let seriesKey: string;
         if (this.visitedDatapoints.size > 0) {
-          seriesKey = datapointIdToCursor(this.visitedDatapoints.keys()!.toArray()[0]).seriesKey;
+          seriesKey = datapointIdToCursor(this.visitedDatapoints.keys().next().value!).seriesKey;
           seriesAnalysis = this.model
             ? await (this.model as PlaneModel).getSeriesAnalysis(seriesKey)
             : undefined;
@@ -1964,7 +1972,7 @@ export class ParaState extends BaseState {
     if (this.type !== 'line') {
       // No MDR annotations need to be removed
     } else if (visitedDatapoints.size > 0) {
-      seriesKey = datapointIdToCursor(visitedDatapoints.keys()!.toArray()[0]).seriesKey;
+      seriesKey = datapointIdToCursor(visitedDatapoints.keys().next().value!).seriesKey;
       seriesAnalysis = this.model
         ? await (this.model as PlaneModel).getSeriesAnalysis(seriesKey)
         : null;

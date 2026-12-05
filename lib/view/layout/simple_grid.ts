@@ -1,5 +1,5 @@
 /* ParaCharts: Simple Grid Layout
-Copyright (C) 2026 Fizz Studios
+Copyright (C) 2026 Fizz Studio
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published

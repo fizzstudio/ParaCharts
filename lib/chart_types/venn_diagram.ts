@@ -243,10 +243,10 @@ export class VennDiagramInfo extends BaseChartInfo {
       const datapoint = this._paraState.model!.atKey(seriesKey)!.datapoints[index];
       const datapointView = this._paraView.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
       if (selectedDatapoints.size) {
-        const selectedDatapointViews = selectedDatapoints.values().map((id) => {
+        const selectedDatapointViews = Array.from(selectedDatapoints, (id) => {
           const cursor = datapointIdToCursor(id);
           return this._paraView.documentView!.chartLayers.dataLayer.datapointView(cursor.seriesKey, cursor.index)!;
-        }).toArray();
+        });
         const selectionMsgArray = describeSelections(
           datapointView,
           selectedDatapointViews
