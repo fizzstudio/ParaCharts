@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { svg } from 'lit';
-import { View } from '../base_view';
+import { View, type ContainableI } from '../base_view';
 import { fixed } from '../../common/utils';
 import { type DocumentView } from '../document_view';
 import { type CardinalDirection } from '../../config/config_types';
@@ -227,6 +227,23 @@ export class PlotLayerManager extends View {
 
   updateLoc() {
 
+  }
+
+  // The plot area translates everything inside it by its position and
+  // padding (see render()), like a Container does. Saying so here lets
+  // View.absoluteLoc count that offset; without it, the absolute positions of
+  // datapoints and other plot-area views were short by the plot area's offset
+  // (e.g. the vertical axis width and the title height).
+  isContainer(): this is ContainableI {
+    return true;
+  }
+
+  get tx(): number {
+    return this._x + this._padding.left;
+  }
+
+  get ty(): number {
+    return this._y + this._padding.top;
   }
 
   render() {

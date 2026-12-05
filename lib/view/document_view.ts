@@ -774,6 +774,12 @@ export class DocumentView extends Container(View) {
     this._legends.north = [];
     this._legends.south = [];
     this._paraState._legends = [];
+    // Number the legends from 0 on every build, so a legend keeps its ID
+    // (legend-0, legend-1, …) and the per-legend settings saved under it.
+    // Only some rebuild paths reset the counter, so the first legend could be
+    // legend-1 on one build and legend-0 on the next, losing its settings
+    // (e.g. "Use direct legend" from the Legend dialog).
+    this._paraState.resetLegendID();
     const tactile = this._paraState.config.chart.isTactileEnabled;
     for (const item of this.paraview.paraState.chartInfo.legend()) {
       const position = (tactile && 'south') || item.position;
