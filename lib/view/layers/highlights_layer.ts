@@ -248,7 +248,7 @@ export class HighlightsLayer extends PlotLayer {
       this.paraview.paraState.prevHighlightedElements.add(`cluster-${index}`);
     });
     return svg`
-      ${this.paraview.paraState.visitedDatapoints.values().map(datapointId => {
+      ${Array.from(this.paraview.paraState.visitedDatapoints, datapointId => {
       const { seriesKey, index } = datapointIdToCursor(datapointId);
       return svg`
           <use
