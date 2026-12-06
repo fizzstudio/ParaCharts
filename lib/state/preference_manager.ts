@@ -88,6 +88,8 @@ interface StoredColorPrefs {
   dyslexiaLetterSpacing?: number;
   dyslexiaWordSpacing?: number;
   dyslexiaLineHeight?: number;
+  // Whether Dyslexia mode shows the crosshair
+  dyslexiaCrosshair?: boolean;
   // Whether Dyslexia mode is on, so it stays on for a dyslexic user across
   // visits
   dyslexiaMode?: boolean;
@@ -95,6 +97,13 @@ interface StoredColorPrefs {
   // while changed from the default
   focusRingHaloColor?: string;
   focusRingInnerColor?: string;
+  // The Crosshair Settings dialog's choices, saved only while changed from
+  // the default
+  crosshairIsShown?: boolean;
+  crosshairTarget?: 'allDatapoints' | 'closestDatapoint' | 'pointer';
+  crosshairLineStyle?: 'dashed' | 'solid';
+  crosshairWidth?: number;
+  crosshairColor?: string;
 }
 
 // Setting path -> stored field, for the preferences saved while different
@@ -106,6 +115,7 @@ const DYSLEXIA_PREFS = {
   'ui.dyslexia.letterSpacing': 'dyslexiaLetterSpacing',
   'ui.dyslexia.wordSpacing': 'dyslexiaWordSpacing',
   'ui.dyslexia.lineHeight': 'dyslexiaLineHeight',
+  'ui.dyslexia.isCrosshairShown': 'dyslexiaCrosshair',
 } as const;
 
 // The focus ring colors from the Low Vision dialog's pickers
@@ -114,15 +124,24 @@ const FOCUS_RING_PREFS = {
   'ui.focusRingInnerColor': 'focusRingInnerColor',
 } as const;
 
-// Dyslexia mode itself. Last, so on load its typography is in place before
-// the mode turns on.
+const CROSSHAIR_PREFS = {
+  'crosshair.isShown': 'crosshairIsShown',
+  'crosshair.target': 'crosshairTarget',
+  'crosshair.lineStyle': 'crosshairLineStyle',
+  'crosshair.width': 'crosshairWidth',
+  'crosshair.color': 'crosshairColor',
+} as const;
+
+// Dyslexia mode itself. Last, so on load its typography and the saved
+// crosshair options are in place before the mode turns on (it only fills in
+// crosshair options still at their defaults).
 const MODE_PREFS = {
   'ui.isDyslexiaModeEnabled': 'dyslexiaMode',
 } as const;
 
 // All of the above. The spread keeps their order, which is the order they're
 // applied on load, so MODE_PREFS must stay last.
-const PATH_PREFS = { ...DYSLEXIA_PREFS, ...FOCUS_RING_PREFS, ...MODE_PREFS };
+const PATH_PREFS = { ...DYSLEXIA_PREFS, ...FOCUS_RING_PREFS, ...CROSSHAIR_PREFS, ...MODE_PREFS };
 
 // Control Panel theme color setting key -> stored field
 const PANEL_COLOR_PREFS = {

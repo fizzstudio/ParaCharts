@@ -29,6 +29,7 @@ import { type HotkeyEvent } from '../state';
 import { AvailableActions } from '../state/action_map';
 import { ColorPrefManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
+import { defaultConfig } from '../config/config_defaults';
 import { applyDyslexiaMode } from '../state/dyslexia_mode';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
@@ -434,9 +435,9 @@ export class ParaView extends ParaComponent implements ViewContext {
         stroke-width: 2;
         opacity: 0.5;
       }
+      /* The crosshair's color, width and dashes come from the crosshair.*
+         settings (PlanePlotView._styleCrosshairLine) */
       .crosshair {
-      stroke-dasharray: 12 12;
-      stroke-width: 1.5;
       pointer-events: none;
       }
       /* -----------------------------------------------------------------------
@@ -687,12 +688,20 @@ export class ParaView extends ParaComponent implements ViewContext {
         // KNOWN ISSUE: the announcement is English only
         this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
         this._applyDyslexiaMode(!!newValue);
+        // Turning the mode on shows the crosshair, if the Dyslexia dialog's
+        // Show crosshair is on; turning it off puts crosshair.isShown back
+        this._showDyslexiaCrosshair(!!newValue && this._paraState.config.ui.dyslexia.isCrosshairShown);
         break;
       default:
-        // While Dyslexia mode is on, a change in the Dyslexia dialog (what it
-        // applies to, or its typography) applies at once
+        // While Dyslexia mode is on, a change in the Dyslexia dialog applies
+        // at once: its Show crosshair shows or hides the crosshair; anything
+        // else (what it applies to, or its typography) re-applies the mode
         if (path.startsWith('ui.dyslexia.') && this._paraState.config.ui.isDyslexiaModeEnabled) {
-          this._applyDyslexiaMode(true);
+          if (path === 'ui.dyslexia.isCrosshairShown') {
+            this._showDyslexiaCrosshair(!!newValue);
+          } else {
+            this._applyDyslexiaMode(true);
+          }
         }
         break;
     }
@@ -704,6 +713,10 @@ export class ParaView extends ParaComponent implements ViewContext {
   // Both do save chart.fontScale, though: see the KNOWN ISSUE in
   // applyDyslexiaMode (dyslexia_mode.ts).
   protected _dyslexiaSaved = new Map<string, ConfigSetting>();
+  // crosshair.isShown before Dyslexia mode showed the crosshair (null when
+  // it hasn't). Kept apart from _dyslexiaSaved, which applyDyslexiaMode
+  // replays and clears whenever the typography changes.
+  protected _dyslexiaCrosshairSaved: boolean | null = null;
 
   // Turn Dyslexia mode's settings on or off, in one update (see
   // applyDyslexiaMode). The mode's changes aren't saved as the user's
@@ -715,6 +728,46 @@ export class ParaView extends ParaComponent implements ViewContext {
           draft.ui.dyslexia.applyTo);
       });
     });
+  }
+
+  // Dyslexia mode shows the crosshair the way low-vision mode changes its
+  // settings (_modeSaved): the previous crosshair.isShown is kept in
+  // _dyslexiaCrosshairSaved and put back when the mode (or its Show
+  // crosshair checkbox) turns off, so the Chart tab's checkbox shows the
+  // truth. The mode's change isn't saved as the user's preference, so a
+  // reload doesn't keep it. Showing also starts the crosshair at the closest
+  // datapoint with 2.5px lines where the user hasn't already changed those;
+  // those, and any change the user makes, are saved as usual and stay when
+  // the mode turns off.
+  protected _showDyslexiaCrosshair(show: boolean) {
+    if (show) {
+      if (this._dyslexiaCrosshairSaved === null) {
+        this._dyslexiaCrosshairSaved = this._paraState.config.crosshair.isShown;
+      }
+      this._withoutSaving(() => {
+        this._paraState.updateConfig(draft => { draft.crosshair.isShown = true; });
+      });
+      this._paraState.updateConfig(draft => {
+        if (draft.crosshair.target === defaultConfig.crosshair.target) {
+          draft.crosshair.target = 'closestDatapoint';
+        }
+        if (draft.crosshair.width === defaultConfig.crosshair.width) {
+          draft.crosshair.width = 2.5;
+        }
+      });
+    } else if (this._dyslexiaCrosshairSaved !== null) {
+      const previous = this._dyslexiaCrosshairSaved;
+      this._dyslexiaCrosshairSaved = null;
+      this._withoutSaving(() => {
+        this._paraState.updateConfig(draft => { draft.crosshair.isShown = previous; });
+      });
+      if (!previous) {
+        // A crosshair the mode was showing goes at once, not on the next
+        // pointer move
+        this._paraState.clearCrosshairs();
+        this.requestUpdate();
+      }
+    }
   }
 
   // A settings change made by a mode, not the user, so it isn't saved as
@@ -1043,7 +1096,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   computeViewBox() {
-    if (this._paraState.config.chart.pageSize === 'auto') {
+    if (this._paraState.pageSize === 'auto') {
       this._viewBox = {
         x: 0,
         y: 0,
@@ -1051,7 +1104,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         height: this._paraState.config.chart.height
       };
     } else {
-      const paperInfo = PAPER_INFO[this._paraState.config.chart.pageSize];
+      const paperInfo = PAPER_INFO[this._paraState.pageSize];
       const width = (paperInfo.widthMm / MM_PER_INCH) * CSS_DPI;
       const height = (paperInfo.heightMm / MM_PER_INCH) * CSS_DPI;
       this._viewBox = {
