@@ -9,6 +9,8 @@
 // - The default toggle-button icon is removed. ParaCharts always sets
 //   `--toggle-button-icon`, and the default was an inline SVG interpolated with
 //   `unsafeCSS()`, which is fragile in Lit `css` blocks.
+// - The selected tab is scrolled into view only when the selection changes. Upstream
+//   did it after every render, so any state change made the page jump to the tabs.
 
 import { styles } from './styles';
 
@@ -84,6 +86,7 @@ export class FizzTabs extends LitElement {
     if (i >= this._tabLabels.length) throw new Error(`invalid tab index '${i}'`);
     this._prevSelectedTab = this._selectedTab;
     this._selectedTab = i;
+    this._scrollToSelected = true;
     this._updateActivatePromises();
     this._tabRefs[i].value!.focus();
   }
@@ -95,6 +98,8 @@ export class FizzTabs extends LitElement {
 
   protected _selectedTab!: number;
   protected _prevSelectedTab = -1;
+  // Set when the selection changes, so `updated()` scrolls the new tab into view once.
+  protected _scrollToSelected = false;
   protected _tabRefs: Ref<HTMLButtonElement>[] = [];
   protected _panelsWrapperRef = createRef<HTMLDivElement>();
   protected _allPanelContents: Node[][] = [];
@@ -249,8 +254,9 @@ export class FizzTabs extends LitElement {
       this._activatePromiseResolvers.get(this._selectedTab)!();
       this._activatePromiseResolvers.set(this._selectedTab, null);
     }
-    if (this._tabRefs.length) {
-      this._tabRefs[this.selectedTab].value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (this._scrollToSelected) {
+      this._scrollToSelected = false;
+      this._tabRefs[this.selectedTab]?.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
     if (this._allPanelContents.length && !this._ready) {
       this._ready = true;
