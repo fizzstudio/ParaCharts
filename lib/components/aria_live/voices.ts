@@ -8,6 +8,11 @@ import { PreferenceManager } from '../../state/preference_manager';
 import {
   VOICE_BLOCKLISTS, type VoiceBlocklistEntry, type VoicePlatform, type VoiceVendor
 } from './voice_blocklist';
+// SPEECH PROVIDER: voices are the generic SpeechVoice (SpeechSynthesisVoice's
+// fields, so native voices qualify as they are), and the inventory reads them
+// from a SpeechProvider.
+import type { SpeechProvider, SpeechVoice } from '../../speech/types';
+import { webSpeechProvider } from '../../speech/web_speech_provider';
 
 const log: Logger = getLogger('Voices');
 
@@ -15,7 +20,7 @@ const log: Logger = getLogger('Voices');
 // Inventory: one shared list for the page
 // ---------------------------------------------------------------------------
 
-type VoiceListener = (voices: readonly SpeechSynthesisVoice[]) => void;
+type VoiceListener = (voices: readonly SpeechVoice[]) => void;
 
 /**
  * The browser's voice list, shared by every chart on the page.
@@ -31,20 +36,24 @@ type VoiceListener = (voices: readonly SpeechSynthesisVoice[]) => void;
  * Exported (the class) so tests can create a fresh instance.
  */
 export class VoiceInventory {
-  protected _rawVoices: readonly SpeechSynthesisVoice[] = [];
-  protected _voices: readonly SpeechSynthesisVoice[] = [];
+  // SPEECH PROVIDER: the provider whose voices this tracks (Web Speech by
+  // default; voice policy and the blocklist are Web Speech-specific for now)
+  constructor(protected _provider: SpeechProvider = webSpeechProvider) {}
+
+  protected _rawVoices: readonly SpeechVoice[] = [];
+  protected _voices: readonly SpeechVoice[] = [];
   protected _listeners = new Set<VoiceListener>();
   protected _isListening = false;
 
   get isSupported(): boolean {
-    return typeof window !== 'undefined' && !!window.speechSynthesis;
+    return this._provider.isSupported;
   }
 
   /**
    * VOICE BLOCKLIST: eligible voices (blocklisted ones removed), deduplicated
    * by voiceURI. May be empty while loading, or if every voice is blocked.
    */
-  get voices(): readonly SpeechSynthesisVoice[] {
+  get voices(): readonly SpeechVoice[] {
     this._ensureListening();
     return this._voices;
   }
@@ -54,7 +63,7 @@ export class VoiceInventory {
    * voiceURI, including blocklisted ones. For diagnostics, and as the input to
    * the resolution functions, which apply eligibility themselves.
    */
-  get rawVoices(): readonly SpeechSynthesisVoice[] {
+  get rawVoices(): readonly SpeechVoice[] {
     this._ensureListening();
     return this._rawVoices;
   }
@@ -78,23 +87,20 @@ export class VoiceInventory {
     if (this._isListening || !this.isSupported) return;
     this._isListening = true;
     this._refresh();
-    window.speechSynthesis.addEventListener('voiceschanged', () => this._refresh());
+    this._provider.onVoicesChanged(() => this._refresh());
   }
 
   protected _refresh() {
     const seen = new Set<string>();
-    this._rawVoices = window.speechSynthesis.getVoices().filter(voice => {
+    this._rawVoices = this._provider.voices().filter(voice => {
       if (seen.has(voice.voiceURI)) return false;
       seen.add(voice.voiceURI);
       return true;
     });
     // VOICE BLOCKLIST: the eligible inventory, recomputed on every change
     this._voices = eligibleVoices(this._rawVoices);
-    // Development builds only: make the full inventory easy to inspect.
-    // VOICE BLOCKLIST: the raw inventory, so excluded voices stay visible.
-    if (import.meta.env.DEV) {
-      logVoiceInventory(this._rawVoices);
-    }
+    // VOICE DIAGNOSTICS: print the inventory table on demand with
+    // paraVoices.table() in development builds
     this._listeners.forEach(listener => listener(this._voices));
   }
 }
@@ -105,7 +111,7 @@ export const voiceInventory = new VoiceInventory();
  * VOICE BLOCKLIST: one diagnostics row per voice, including excluded voices
  * and why they're excluded.
  */
-export function voiceDiagnostics(voices: readonly SpeechSynthesisVoice[] = voiceInventory.rawVoices,
+export function voiceDiagnostics(voices: readonly SpeechVoice[] = voiceInventory.rawVoices,
   platform: VoicePlatform | 'unknown' = detectVoicePlatform()) {
   return voices.map(v => {
     const result = checkVoiceEligibility(v, platform);
@@ -125,12 +131,12 @@ export function voiceDiagnostics(voices: readonly SpeechSynthesisVoice[] = voice
 }
 
 /**
- * Print the voice inventory as a table. Called automatically in development
- * builds when the inventory changes; never called in production builds.
+ * Print the voice inventory as a table. VOICE DIAGNOSTICS: on demand only,
+ * through paraVoices.table() in development builds.
  * VOICE BLOCKLIST: shows the raw inventory, with eligibility, the matched
  * blocklist entry and the exclusion reason.
  */
-export function logVoiceInventory(voices: readonly SpeechSynthesisVoice[] = voiceInventory.rawVoices) {
+export function logVoiceInventory(voices: readonly SpeechVoice[] = voiceInventory.rawVoices) {
   console.table(voiceDiagnostics(voices));
 }
 
@@ -179,7 +185,7 @@ function standardLanguageNames(lang: string): string[] {
  * "(Enhanced)" and "(Premium)" are kept, so "Ava (Premium)" never matches
  * "Ava". Finally applies normalizeVoiceText().
  */
-export function normalizeVoiceName(voice: SpeechSynthesisVoice): string {
+export function normalizeVoiceName(voice: SpeechVoice): string {
   let name = normalizeVoiceText(voiceDisplayName(voice));
   for (const langName of standardLanguageNames(voice.lang)) {
     const n = normalizeVoiceText(langName);
@@ -203,7 +209,7 @@ export function normalizeVoiceName(voice: SpeechSynthesisVoice): string {
  * - Google: the name starts with the word "Google" (Chrome's online voices).
  * Chrome on macOS reports voiceURI as the bare name, so it's 'unknown' there.
  */
-export function inferVoiceVendor(voice: SpeechSynthesisVoice): VoiceVendor | 'unknown' {
+export function inferVoiceVendor(voice: SpeechVoice): VoiceVendor | 'unknown' {
   const uri = voice.voiceURI.trim().toLowerCase();
   const name = normalizeVoiceText(voice.name);
   if (/(^|:)com\.apple\./.test(uri)) return 'apple';
@@ -276,7 +282,7 @@ function getBlocklistIndex(): BlocklistIndex {
   return blocklistIndex;
 }
 
-const eligibilityCache = new WeakMap<SpeechSynthesisVoice,
+const eligibilityCache = new WeakMap<SpeechVoice,
   { platform: VoicePlatform | 'unknown', result: VoiceEligibility }>();
 
 /**
@@ -295,7 +301,7 @@ const eligibilityCache = new WeakMap<SpeechSynthesisVoice,
  *
  * Results are cached per voice object and platform.
  */
-export function checkVoiceEligibility(voice: SpeechSynthesisVoice,
+export function checkVoiceEligibility(voice: SpeechVoice,
   platform: VoicePlatform | 'unknown' = detectVoicePlatform()): VoiceEligibility {
   const cached = eligibilityCache.get(voice);
   if (cached && cached.platform === platform) return cached.result;
@@ -322,8 +328,8 @@ export function checkVoiceEligibility(voice: SpeechSynthesisVoice,
 }
 
 /** The eligible voices of a list, in their original order. */
-export function eligibleVoices(voices: readonly SpeechSynthesisVoice[],
-  platform: VoicePlatform | 'unknown' = detectVoicePlatform()): SpeechSynthesisVoice[] {
+export function eligibleVoices(voices: readonly SpeechVoice[],
+  platform: VoicePlatform | 'unknown' = detectVoicePlatform()): SpeechVoice[] {
   return voices.filter(v => checkVoiceEligibility(v, platform).eligible);
 }
 
@@ -405,7 +411,7 @@ const sameLang = (a: string, b: string) => normLang(a) === normLang(b);
  * accepts the raw or the eligible inventory and applies eligibility itself
  * (idempotent), so no path can skip the filter.
  */
-export function voiceLocales(lang: string, voices: readonly SpeechSynthesisVoice[] = voiceInventory.rawVoices): string[] {
+export function voiceLocales(lang: string, voices: readonly SpeechVoice[] = voiceInventory.rawVoices): string[] {
   voices = eligibleVoices(voices);
   const primary = primaryLang(lang);
   const locales = [...new Set(voices.map(v => v.lang))];
@@ -424,7 +430,7 @@ export function voiceLocales(lang: string, voices: readonly SpeechSynthesisVoice
  * locale of the same language, then the first locale with voices.
  */
 // VOICE BLOCKLIST: default is now the raw inventory; voiceLocales() filters
-export function defaultLocale(lang: string, voices: readonly SpeechSynthesisVoice[] = voiceInventory.rawVoices): string {
+export function defaultLocale(lang: string, voices: readonly SpeechVoice[] = voiceInventory.rawVoices): string {
   const locales = voiceLocales(lang, voices);
   const primary = primaryLang(lang);
   const browserLangs = typeof navigator !== 'undefined'
@@ -446,7 +452,7 @@ export function defaultLocale(lang: string, voices: readonly SpeechSynthesisVoic
  * (if it still has voices), else the saved voice's own locale, else the
  * browser-preferred default.
  */
-export function selectedLocale(lang: string, voices: readonly SpeechSynthesisVoice[] = voiceInventory.rawVoices): string {
+export function selectedLocale(lang: string, voices: readonly SpeechVoice[] = voiceInventory.rawVoices): string {
   // VOICE BLOCKLIST: a blocklisted saved voice doesn't decide the locale
   voices = eligibleVoices(voices);
   const locales = voiceLocales(lang, voices);
@@ -472,7 +478,7 @@ export function selectedLocale(lang: string, voices: readonly SpeechSynthesisVoi
 export type VoiceStatus = 'unknown' | 'selected' | 'default' | 'unavailable' | 'no-local';
 
 export interface VoiceResolution {
-  voice: SpeechSynthesisVoice | null;
+  voice: SpeechVoice | null;
   status: VoiceStatus;
   /** False only when speaking would mean an implicit remote voice. */
   canSpeak: boolean;
@@ -488,7 +494,7 @@ let hasWarnedNoLocal = false;
 // VOICE BLOCKLIST: default is now the raw inventory; voicesForLocale() filters,
 // so a blocklisted locale or system default is never chosen
 export function defaultVoiceForLocale(locale: string,
-  voices: readonly SpeechSynthesisVoice[] = voiceInventory.rawVoices): SpeechSynthesisVoice | null {
+  voices: readonly SpeechVoice[] = voiceInventory.rawVoices): SpeechVoice | null {
   const local = voicesForLocale(locale, voices).local;
   return local.find(v => v.default) ?? local[0] ?? null;
 }
@@ -512,7 +518,7 @@ export function defaultVoiceForLocale(locale: string,
  * status is 'no-local'.
  */
 export function resolveVoice(lang: string, savedURI = voicePrefs.get(lang),
-  voices: readonly SpeechSynthesisVoice[] = voiceInventory.rawVoices): VoiceResolution {
+  voices: readonly SpeechVoice[] = voiceInventory.rawVoices): VoiceResolution {
   // VOICE BLOCKLIST: "no voices reported" is decided before filtering, so an
   // all-blocklisted inventory gives 'no-local', not 'unknown'
   if (!voices.length) {
@@ -592,7 +598,7 @@ export function languageName(lang: string, displayLocale = 'en'): string {
  * VOICE SELECTION: the voices of one locale, local and remote kept apart,
  * each sorted by name. VOICE BLOCKLIST: eligible voices only.
  */
-export function voicesForLocale(locale: string, voices: readonly SpeechSynthesisVoice[] = voiceInventory.rawVoices) {
+export function voicesForLocale(locale: string, voices: readonly SpeechVoice[] = voiceInventory.rawVoices) {
   const inLocale = eligibleVoices(voices).filter(v => sameLang(v.lang, locale))
     .sort((a, b) => a.name.localeCompare(b.name));
   return {
@@ -608,7 +614,7 @@ export function voicesForLocale(locale: string, voices: readonly SpeechSynthesis
  * suffix that exactly matches the locale's standard display name is removed,
  * so distinguishing suffixes like "(Enhanced)" are kept.
  */
-export function voiceDisplayName(voice: SpeechSynthesisVoice): string {
+export function voiceDisplayName(voice: SpeechVoice): string {
   let standardName = voice.lang;
   try {
     standardName = new Intl.DisplayNames(['en'], { type: 'language', languageDisplay: 'standard' })
@@ -634,8 +640,6 @@ export function voiceDisplayName(voice: SpeechSynthesisVoice): string {
  * from them. The preview cancels any other speech on the page.
  */
 if (import.meta.env.DEV && typeof window !== 'undefined') {
-  // Keep the utterance referenced while it speaks (see UTTERANCE GC FIX in voicing.ts)
-  let devPreviewUtterance: SpeechSynthesisUtterance | null = null;
   (window as unknown as { paraVoices: unknown }).paraVoices = {
     table: () => logVoiceInventory(),
     excluded: () => voiceDiagnostics().filter(row => !row.eligible),
@@ -649,16 +653,14 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
         console.warn(`paraVoices.preview: no voice named "${nameOrURI}"`);
         return;
       }
-      window.speechSynthesis.cancel();
-      devPreviewUtterance = new SpeechSynthesisUtterance(text);
-      devPreviewUtterance.voice = voice;
-      devPreviewUtterance.lang = voice.lang;
-      window.speechSynthesis.speak(devPreviewUtterance);
+      // SPEECH PROVIDER: speaks through the Web Speech provider, which keeps
+      // the utterance alive (UTTERANCE GC FIX)
+      webSpeechProvider.cancel();
+      webSpeechProvider.speak(text, { voice, lang: voice.lang, rate: 1, pitch: 1, volume: 1 }, {});
       return voiceDiagnostics([voice])[0];
     },
     stop: () => {
-      window.speechSynthesis?.cancel();
-      devPreviewUtterance = null;
+      webSpeechProvider.cancel();
     },
   };
 }
