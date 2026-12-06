@@ -15,6 +15,7 @@
                 "popups": "ポップアップのオプション",
                 "tactile": "触図のオプション",
                 "animation": "アニメーションのオプション",
+                "dyslexia": "ディスレクシアのオプション",
                 "low_vision": "ロービジョンのオプション",
                 "sparkbraille": "SparkBrailleのオプション"
             },
@@ -95,6 +96,7 @@
                 "controls": {
                     "title": "コントロール",
                     "custom_language": "カスタム言語",
+                    "dyslexia_mode": "ディスレクシアモード",
                     "keyboard_controls": "ショートカットキー",
                     "fullscreen": "フルスクリーン",
                     "animation": "アニメーション",
@@ -103,6 +105,11 @@
                     "advanced_controls": "コントロールパネル",
                     "language_dialog": {
                         "title": "言語設定"
+                    },
+                    "dyslexia_dialog": {
+                        "title": "ディスレクシア設定",
+                        "intro": "ディスレクシアモードがオンのときの設定：",
+                        "apply_to": "適用先"
                     },
                     "anim_dialog": {
                         "animation_type": "アニメーション型",

@@ -12,15 +12,17 @@
 // - Overlay cancel options are passed as a property instead of a JSON attribute.
 // - Overlay background reads `--theme-contrast-color`; upstream misspelled it
 //   `--theme-color-constrast`, so it always fell back to ghostwhite.
-// - Dialog buttons use the chart theme color (`--fizz-theme-color`) instead of
-//   hard-coded purple.
-// - `DialogButtonInfo.secondary` gives a button the look of an ordinary button
-//   instead of the theme color, for actions that shouldn't look like the main
-//   one (e.g. Reset to defaults beside OK).
+// - Dialog buttons use the Control Panel's button style (button_styles.ts),
+//   with the main action (e.g. OK) marked by the chart theme color
+//   (`--fizz-theme-color`) instead of hard-coded purple.
+// - `DialogButtonInfo.secondary` shows a button without that emphasis, for
+//   actions that shouldn't look like the main one (e.g. Reset to defaults
+//   beside OK).
 
 import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { panelButtonStyles } from './button_styles';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 import dialogX from './dialog_x.svg';
@@ -334,7 +336,7 @@ export class Dialog extends LitElement {
     { tag: "okay", text: "Okay" }
   ];
 
-  static styles = css`
+  static styles = [panelButtonStyles, css`
     .title {
       font-weight: bold;
       align-self: stretch;
@@ -354,22 +356,25 @@ export class Dialog extends LitElement {
       display: flex;
       gap: 0.5rem;
     }
-    /* --fizz-theme-color is set on the chart host from --paracharts-theme-color
-       (see parachart.ts), so these follow the chart's theme. */
+    /* The buttons use the Control Panel's button style (panelButtonStyles,
+       first in this list): its shape, padding, shadow and focus ring. The
+       main action is filled with the theme color, turning to the light tint
+       on hover like the other buttons; --fizz-theme-color is set on the
+       chart host from --paracharts-theme-color (see parachart.ts). Secondary
+       buttons (e.g. Reset to defaults) keep the plain style. */
     .buttons button {
       margin: 0.2rem;
-      background-color: var(--fizz-theme-color, navy);
+    }
+    .buttons button:not(.secondary) {
+      background: var(--fizz-theme-color, navy);
       color: var(--fizz-theme-contrast-color, ghostwhite);
-      border: thin solid var(--fizz-theme-color, navy);
-      border-radius: 0.2em;
-      padding: 0.2em 0.4em;
+      border-color: var(--fizz-theme-color, navy);
     }
-    .buttons button.secondary {
-      background-color: ButtonFace;
-      color: ButtonText;
-      border-color: ButtonBorder;
+    .buttons button:not(.secondary):hover {
+      background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
+      color: var(--fizz-theme-color, navy);
     }
-  `;
+  `];
 
   constructor() {
     super();

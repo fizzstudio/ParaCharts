@@ -184,6 +184,12 @@ export class ParaAPI {
           }
         });
       },
+      /** Toggle dyslexia mode; ParaView applies or restores its settings and announces the change. */
+      toggleDyslexiaMode() {
+        paraView.paraState.updateConfig(draft => {
+          draft.ui.isDyslexiaModeEnabled = !draft.ui.isDyslexiaModeEnabled;
+        });
+      },
       /** Open the help dialog. */
       openHelp() {
         _paraChart.controlPanel.showHelpDialog();

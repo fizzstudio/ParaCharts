@@ -1,6 +1,6 @@
-// The Control Panel's button style, shared by the tab panels (tab_panel.ts)
-// and the caption box (caption.ts), whose History button sits outside the
-// tabs.
+// The Control Panel's button style, shared by the tab panels (tab_panel.ts),
+// the caption box (caption.ts), whose History button sits outside the tabs,
+// and the dialogs' button rows (dialog.ts).
 
 import { css } from 'lit';
 

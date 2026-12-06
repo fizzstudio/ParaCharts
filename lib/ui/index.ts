@@ -9,3 +9,4 @@ export * from './slider';
 export * from './radio';
 export * from './dialog_layout';
 export * from './gear';
+export * from './button_styles';

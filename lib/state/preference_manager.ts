@@ -1,6 +1,8 @@
 import { Logger, getLogger } from '@fizz/logger';
 import { type ParaState } from './parastate';
-import { ConfigSetting, type ColorPrefSource } from '../config/config_types';
+import { ConfigSetting, type ColorPrefSource, type ConfigGroup } from '../config/config_types';
+import { defaultConfig } from '../config/config_defaults';
+import { SettingsManager } from './settings_manager';
 import { hexToOklch, formatOklch } from '../common/color_space';
 import {
   cssColorToHex, checkContrast,
@@ -70,7 +72,61 @@ interface StoredColorPrefs {
   lowVisionIsVertGridlines?: boolean;
   lowVisionDisableAnimations?: boolean;
   lowVisionIsFullscreen?: boolean;
+  // The Control Panel theme colors from the Control Panel Settings pickers
+  // (controlPanel.themeColor, themeColorLight, themeContrastColor). Saved
+  // only while the user has chosen a color; a color set back to its default
+  // is removed, so the page's theme applies again.
+  panelThemeColor?: string;
+  panelThemeColorLight?: string;
+  panelThemeContrastColor?: string;
+  // What Dyslexia mode applies to, and the typography it uses (ui.dyslexia.*,
+  // set in the Dyslexia Settings dialog). Saved only while different from
+  // the default, like the panel colors.
+  dyslexiaApplyTo?: 'captions' | 'chart' | 'both';
+  dyslexiaFontFamily?: string;
+  dyslexiaFontSize?: number;
+  dyslexiaLetterSpacing?: number;
+  dyslexiaWordSpacing?: number;
+  dyslexiaLineHeight?: number;
+  // Whether Dyslexia mode is on, so it stays on for a dyslexic user across
+  // visits
+  dyslexiaMode?: boolean;
+  // The focus ring colors from the Low Vision dialog's pickers, saved only
+  // while changed from the default
+  focusRingHaloColor?: string;
+  focusRingInnerColor?: string;
 }
+
+// Setting path -> stored field, for the preferences saved while different
+// from their defaults and applied by path on load (PATH_PREFS)
+const DYSLEXIA_PREFS = {
+  'ui.dyslexia.applyTo': 'dyslexiaApplyTo',
+  'ui.dyslexia.fontFamily': 'dyslexiaFontFamily',
+  'ui.dyslexia.fontSize': 'dyslexiaFontSize',
+  'ui.dyslexia.letterSpacing': 'dyslexiaLetterSpacing',
+  'ui.dyslexia.wordSpacing': 'dyslexiaWordSpacing',
+  'ui.dyslexia.lineHeight': 'dyslexiaLineHeight',
+} as const;
+
+const FOCUS_RING_PREFS = {
+  'ui.focusRingHaloColor': 'focusRingHaloColor',
+  'ui.focusRingInnerColor': 'focusRingInnerColor',
+} as const;
+
+// Dyslexia mode itself. Last, so on load its typography is in place before
+// the mode turns on.
+const MODE_PREFS = {
+  'ui.isDyslexiaModeEnabled': 'dyslexiaMode',
+} as const;
+
+const PATH_PREFS = { ...DYSLEXIA_PREFS, ...FOCUS_RING_PREFS, ...MODE_PREFS };
+
+// Control Panel theme color setting key -> stored field
+const PANEL_COLOR_PREFS = {
+  themeColor: 'panelThemeColor',
+  themeColorLight: 'panelThemeColorLight',
+  themeContrastColor: 'panelThemeContrastColor',
+} as const;
 
 /** Live system media-query state (never persisted). */
 export interface SystemColorState {
@@ -160,6 +216,21 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
   // -------------------------------------------------------------------------
   // Mode-driven default changes (no-op when user has explicitly chosen)
   // -------------------------------------------------------------------------
+
+  /**
+   * Run a settings change made by a mode (e.g. Dyslexia mode applying its
+   * typography) without saving it as the user's preference, the same guard
+   * the manager uses for its own mode defaults. The mode restores the
+   * previous values when it turns off.
+   */
+  withoutSaving(change: () => void): void {
+    this._programmaticUpdate = true;
+    try {
+      change();
+    } finally {
+      this._programmaticUpdate = false;
+    }
+  }
 
   /**
    * Apply a mode default (e.g. low-vision dark default).
@@ -399,6 +470,30 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
       this._settingObservers.push({ path, fn: drawnColorsFn });
     }
 
+    // A user's panel color choice is saved; a color back at its default is
+    // forgotten. undefined removes the field, since save() writes JSON.
+    for (const [setting, field] of Object.entries(PANEL_COLOR_PREFS)) {
+      const key = setting as keyof typeof PANEL_COLOR_PREFS;
+      const path = `controlPanel.${key}`;
+      const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
+        if (this._programmaticUpdate) return;
+        this.save({ [field]: newVal === defaultConfig.controlPanel[key] ? undefined : newVal as string });
+      };
+      this._paraState.observeSetting(path, fn);
+      this._settingObservers.push({ path, fn });
+    }
+
+    // The same for the preferences kept by path (PATH_PREFS)
+    for (const [path, field] of Object.entries(PATH_PREFS)) {
+      const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
+        if (this._programmaticUpdate) return;
+        const fallback = SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
+        this.save({ [field]: newVal === fallback ? undefined : newVal } as Partial<StoredColorPrefs>);
+      };
+      this._paraState.observeSetting(path, fn);
+      this._settingObservers.push({ path, fn });
+    }
+
     this._paraState.observeSetting('color.themeMode',                themeFn);
     this._paraState.observeSetting('color.contrastMode',             contrastFn);
     this._paraState.observeSetting('color.backgroundColorLight',     bgLightFn);
@@ -468,6 +563,36 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
         if (prefs.lowVisionDisableAnimations !== undefined) draft.ui.lowVisionDisableAnimations = prefs.lowVisionDisableAnimations;
         if (prefs.lowVisionIsFullscreen !== undefined)    draft.ui.lowVisionIsFullscreen       = prefs.lowVisionIsFullscreen;
       }, true /* ignoreObservers */);
+    }
+
+    // The preferences kept by path (Dyslexia mode's typography, the focus
+    // ring colors, and Dyslexia mode itself) and the panel colors are applied
+    // with observers on, unlike the preferences above: the chart applies
+    // Dyslexia mode, and recomputes its theme CSS variables, only when a
+    // setting change is announced. _programmaticUpdate keeps the observers
+    // above from saving them again. Saved panel colors win over the manifest
+    // and the page's CSS.
+    const savedByPath = Object.entries(PATH_PREFS)
+      .filter(([, field]) => prefs[field] !== undefined);
+    if (savedByPath.length) {
+      this.withoutSaving(() => {
+        this._paraState.updateConfig(draft => {
+          for (const [path, field] of savedByPath) {
+            SettingsManager.set(path, prefs[field]!, draft as unknown as ConfigGroup);
+          }
+        });
+      });
+    }
+    const savedPanelColors = Object.entries(PANEL_COLOR_PREFS)
+      .filter(([, field]) => prefs[field] !== undefined);
+    if (savedPanelColors.length) {
+      this.withoutSaving(() => {
+        this._paraState.updateConfig(draft => {
+          for (const [setting, field] of savedPanelColors) {
+            draft.controlPanel[setting as keyof typeof PANEL_COLOR_PREFS] = prefs[field]!;
+          }
+        });
+      });
     }
 
     this._resolve();
