@@ -13,7 +13,9 @@
                 "captions": "caption options",
                 "sonification": "sonification options",
                 "popups": "popup options",
+                "crosshair": "crosshair options",
                 "tactile": "tactile options",
+                "legend": "legend options",
                 "animation": "animation options",
                 "dyslexia": "dyslexia options",
                 "low_vision": "low vision options",
@@ -122,7 +124,8 @@
                     "dyslexia_dialog": {
                         "title": "Dyslexia Settings",
                         "intro": "When Dyslexia mode is on, it uses these settings:",
-                        "apply_to": "apply to"
+                        "apply_to": "apply to",
+                        "crosshair": "show crosshair"
                     },
                     "anim_dialog": {
                         "animation_type": "animation type",
@@ -147,6 +150,7 @@
                     "title": "chart",
                     "tactile_mode": "tactile mode",
                     "custom_font": "custom font",
+                    "show_legend": "show legend",
                     "width": "width",
                     "height": "height",
                     "min_y": "min y-value",
@@ -159,7 +163,6 @@
                     "font_settings": "font settings",
                     "tactile_settings": "tactile settings",
                     "sparkbraille_settings": "sparkbraille settings",
-                    "legend_settings": "legend settings",
                     "pastry_orientation": "orientation",
                     "pastry_explode": "explode",
                     "pastry_inside_labels": "inside labels",
@@ -186,20 +189,32 @@
                     "bubble_max_bubble_size": "max bubble size",
                     "bubble_min_bubble_size": "min bubble size",
                     "candlestick_hollow": "hollow",
+                    "crosshair_dialog": {
+                        "title": "Crosshair Settings",
+                        "show": "show crosshair",
+                        "target": "crosshair target",
+                        "line_style": "line style",
+                        "width": "line thickness",
+                        "color": "line color"
+                    },
                     "popup_dialog": {
                         "opacity": "opacity",
                         "left_padding": "left padding",
                         "right_padding": "right padding",
-                        "up_padding": "up padding",
-                        "down_padding": "down padding",
+                        "up_padding": "top padding",
+                        "down_padding": "bottom padding",
                         "margin": "vertical margin",
                         "max_width": "max width",
                         "shape": "shape",
                         "activation": "activate popups on",
                         "border_radius": "border radius",
-                        "bg_color": "color mode",
-                        "crosshair": "Show crosshair?",
-                        "crosshair_follow": "Track crosshair to pointer?"
+                        "bg_color": "popup fill",
+                        "padding": "padding",
+                        "pad_top": "top",
+                        "pad_left": "left",
+                        "pad_right": "right",
+                        "pad_bottom": "bottom",
+                        "pad_popup": "popup"
                     },
                     "font_dialog": {
                         "title": "Font Settings",
@@ -217,7 +232,9 @@
                         "margin_bottom": "bottom margin (in)"
                     },
                     "legend_dialog": {
-                        "show": "show legend",
+                        "direct_labels": "direct labels",
+                        "direct_labels_unavailable": "Only line charts with more than one series have direct labels",
+                        "show": "always show legend",
                         "position": "legend position",
                         "item_order": "legend item order",
                         "direct": "use direct legend"

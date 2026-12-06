@@ -75,9 +75,13 @@ export abstract class PlanePlotView extends DataLayer {
   pointerMove() {
     const coords = this.paraview.paraState.pointerCoords;
     const type = this.paraview.paraState.type;
-    if (this.paraview.paraState.config.chart.isShowPopups
-      && this.paraview.paraState.config.popup.activation === "onHover"
-      && !this.paraview.paraState.config.ui.isTourGuideEnabled
+    // Hover also runs when only the crosshair is on, so it can show without
+    // popups (then with just its axis value labels)
+    const config = this.paraview.paraState.config;
+    const showPopups = config.chart.isShowPopups && config.popup.activation === "onHover";
+    const showCrosshair = config.crosshair.isShown;
+    if ((showPopups || showCrosshair)
+      && !config.ui.isTourGuideEnabled
     ) {
       if (coords.x > 0 && coords.x < this.width && coords.y > 0 && coords.y < this.height) {
         const points = this.datapointViews;
@@ -114,12 +118,17 @@ export abstract class PlanePlotView extends DataLayer {
             nearestPoint = nearestPoint.withCousins.sort((a, b) => Math.abs(a.y - coords.y) - Math.abs(b.y - coords.y))[0];
           }
         }
-        if (this.paraview.paraState.config.popup.isShowCrosshair) {
-          if (!this.paraview.paraState.config.popup.isCrosshairFollowPointer) {
+        if (showCrosshair) {
+          if (config.crosshair.target !== 'pointer') {
             nearestPoint.popup?.remove();
-            const isChord = (type == 'line') && (this.paraview.paraState.model!.series.length > 1);
+            // 'allDatapoints' marks every series at this x-value on
+            // multi-series line charts (chord mode); 'closestDatapoint' only
+            // the nearest one
+            const isChord = config.crosshair.target === 'allDatapoints'
+              && (type == 'line') && (this.paraview.paraState.model!.series.length > 1);
             this.removeDatapointPopup(nearestPoint);
-            this.makeCrosshairsLocked([nearestPoint], false, isChord);
+            // The datapoint (or chord) popup only when popups are on
+            this.makeCrosshairsLocked([nearestPoint], false, isChord, showPopups);
           }
           else {
             this.makeCrosshairsAtPointer(nearestPoint);
@@ -127,6 +136,20 @@ export abstract class PlanePlotView extends DataLayer {
         }
       }
     }
+  }
+
+  // A crosshair line's look comes from the crosshair.* settings (color,
+  // thickness, dashed or solid)
+  protected _styleCrosshairLine(line: PathShape) {
+    const { color, width, lineStyle } = this.paraview.paraState.config.crosshair;
+    line.classInfo = { 'crosshair': true };
+    line.styleInfo = {
+      ...line.styleInfo,
+      stroke: color,
+      strokeWidth: width,
+      // Dashes scale with the thickness, so thick lines stay readable
+      strokeDasharray: lineStyle === 'dashed' ? `${width * 8} ${width * 8}` : 'none',
+    };
   }
 
   makeCrosshairsLocked(datapointViews: PlaneDatapointView[], focus?: boolean, chord?: boolean, popup: boolean = true) {
@@ -284,7 +307,7 @@ export abstract class PlanePlotView extends DataLayer {
       vertLabels.forEach(l => vertAdjust(l));
       horizLabels.forEach(l => horizAdjust(l));
       for (let line of [vertLine, ...horizLines]) {
-        line.classInfo = { 'crosshair': true };
+        this._styleCrosshairLine(line);
       }
       this.paraview.paraState.crossHairs.push({ id: datapointViews[0].id, popups: [vertLine, ...horizLines, ...vertLabels, ...horizLabels] });
     }
@@ -344,7 +367,7 @@ export abstract class PlanePlotView extends DataLayer {
     horizAdjust(horizLabel);
     this.paraview.paraState.crossHairs.splice(0, this.paraview.paraState.crossHairs.length);
     for (let line of [vertLine, horizLine]) {
-      line.classInfo = { 'crosshair': true };
+      this._styleCrosshairLine(line);
     }
     this.paraview.paraState.crossHairs.push({ id: `crosshair-${nearestPoint.id}`, popups: [vertLabel, horizLabel, vertLine, horizLine] });
   }
@@ -373,7 +396,7 @@ export abstract class PlanePlotView extends DataLayer {
       stroke: "black"
     });
     for (let line of [vertLine, horizLine]) {
-      line.classInfo = { 'crosshair': true };
+      this._styleCrosshairLine(line);
     }
     let vertLabel;
     let horizLabel;

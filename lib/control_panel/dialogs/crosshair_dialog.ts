@@ -1,0 +1,78 @@
+// CROSSHAIR SETTINGS: the dialog opened by the gear beside "Show crosshair"
+// on the Chart tab: whether the crosshair shows, what it marks, and its line
+// style, thickness and color (the crosshair.* settings). The crosshair shows
+// even when popups are off, then with only its axis value labels.
+
+import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, resetButton } from '../../ui';
+import { resetViews } from './dialog_reset';
+
+import * as ui from '../../ui';
+
+import { html, css } from 'lit';
+import { property, customElement } from 'lit/decorators.js';
+import { ref, createRef } from 'lit/directives/ref.js';
+
+const CROSSHAIR_VIEW = 'controlPanel.tabs.chart.dialog.crosshair';
+
+/**
+ * @public
+ */
+@customElement('para-crosshair-settings-dialog')
+export class CrosshairSettingsDialog extends SettingControlContainer {
+
+  protected _dialogRef = createRef<ui.Dialog>();
+
+  /**
+   * Close button text.
+   */
+  @property() btnText = 'OK';
+
+  static styles = [dialogLayoutStyles, css`
+    fizz-dialog {
+      --item-gap: 1rem;
+    }
+  `];
+
+  connectedCallback() {
+    super.connectedCallback();
+    this._paraState.settingControls.insert('crosshair.isShown');
+    this._paraState.settingControls.insert('crosshair.target');
+    this._paraState.settingControls.insert('crosshair.lineStyle');
+    this._paraState.settingControls.insert('crosshair.width');
+    this._paraState.settingControls.insert('crosshair.color');
+  }
+
+  render() {
+    const l10n = this._globalState.l10n;
+    return html`
+      <fizz-dialog
+        ${ref(this._dialogRef)}
+        heading=${l10n.localize('cpanel.tabs.chart.crosshair_dialog.title')}
+        .buttons=${[
+          resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
+          { tag: 'cancel', text: this.btnText },
+        ]}
+      >
+        ${this._paraState.settingControls.getContent(CROSSHAIR_VIEW)}
+      </fizz-dialog>
+    `;
+  }
+
+  protected _resetToDefaults() {
+    resetViews(this._paraState, [CROSSHAIR_VIEW]);
+  }
+
+  /**
+   * Show the dialog
+   */
+  async show() {
+    await this._dialogRef.value!.show();
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'para-crosshair-settings-dialog': CrosshairSettingsDialog;
+  }
+}

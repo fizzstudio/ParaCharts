@@ -14,6 +14,7 @@
                 "sonification": "ソニフィケーションのオプション",
                 "popups": "ポップアップのオプション",
                 "tactile": "触図のオプション",
+                "legend": "凡例のオプション",
                 "animation": "アニメーションのオプション",
                 "dyslexia": "ディスレクシアのオプション",
                 "low_vision": "ロービジョンのオプション",
@@ -122,6 +123,7 @@
                     "title": "図表",
                     "tactile_mode": "触図モード",
                     "custom_font": "カスタムフォント",
+                    "show_legend": "凡例を表示",
                     "width": "横",
                     "height": "縦",
                     "min_y": "最小のY値",
@@ -132,7 +134,6 @@
                     "show_popups": "ポップアップを表示",
                     "popup_settings": "ポップアップ設定",
                     "font_settings": "フォント設定",
-                    "legend_settings": "凡例設定",
                     "font_dialog": {
                         "title": "フォント設定",
                         "font_family": "フォント",

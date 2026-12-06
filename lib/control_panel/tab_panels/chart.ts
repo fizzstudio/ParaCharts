@@ -12,6 +12,10 @@ import { TactileSettingsDialog } from '../dialogs';
 import { settingWithGear, gearStyles } from '../../ui';
 import { PopupSettingsDialog } from '../../view/popup';
 import { LegendSettingsDialog } from '../dialogs/legend_dialog';
+import { CrosshairSettingsDialog } from '../dialogs/crosshair_dialog';
+
+// Chart types that draw a crosshair
+const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatter', 'histogram', 'heatmap'];
 
 
 @customElement('para-chart-panel')
@@ -20,6 +24,7 @@ export class ChartPanel extends ControlPanelTabPanel {
   protected _tactileDialogRef = createRef<TactileSettingsDialog>();
   protected _popupDialogRef = createRef<PopupSettingsDialog>();
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
+  protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -48,15 +53,70 @@ export class ChartPanel extends ControlPanelTabPanel {
       button::first-letter {
         text-transform: capitalize;
       }
+      /* The hand-built Show legend checkbox, laid out like the generated
+         checkboxes */
+      label.legend-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25em;
+        white-space: nowrap;
+      }
+      label.legend-toggle input {
+        margin-inline-start: 0;
+      }
+      label.legend-toggle span {
+        display: inline-block;
+      }
+      label.legend-toggle span::first-letter {
+        text-transform: uppercase;
+      }
     `
   ];
 
   connectedCallback() {
     super.connectedCallback();
+    // The legend's master switch; the Legend dialog renders its control
+    this._paraState.settingControls.insert('legend.isDrawLegend');
     // Tactile mode is also in the Tactile dialog, which inserts it too
     this._paraState.settingControls.insert('chart.isTactileEnabled');
     // Custom font: a placeholder for now, with no effect yet
     this._paraState.settingControls.insert('chart.isCustomFontEnabled');
+    // Show crosshair (also in Crosshair Settings, which inserts it too)
+    this._paraState.settingControls.insert('crosshair.isShown');
+  }
+
+  // Whether this chart currently draws its legend, asked of the chart itself
+  // (BaseChartInfo.isLegendDrawn), so each chart type's own rule applies
+  protected get _isLegendShown(): boolean {
+    try {
+      return this._paraState.chartInfo.isLegendDrawn();
+    } catch {
+      // No chart yet: fall back to the master switch
+      return this._paraState.config.legend.isDrawLegend;
+    }
+  }
+
+  // Show sets both the master switch (isDrawLegend) and "always"
+  // (isAlwaysDrawLegend) on, so even a single-series chart shows a legend;
+  // hide sets both off. Each legend's own isAlwaysDrawLegend is set first
+  // (the Legend dialog stores that per legend, and a legend's own value
+  // wins), then the chart-wide values. The legend ids are captured before
+  // any change, since changing these settings rebuilds the legends and
+  // resets their ids; and the chart-wide change goes last, so the final
+  // rebuild (data_layer.ts) sees the finished state.
+  protected _setLegendShown(on: boolean) {
+    const ids = this._paraState._legends.length
+      ? this._paraState._legends.map(legend => legend.id)
+      : ['legend-0'];
+    for (const id of ids) {
+      this._paraState.updateConfig(draft => {
+        draft.legend.isAlwaysDrawLegend = on;
+      }, false, id);
+    }
+    this._paraState.updateConfig(draft => {
+      draft.legend.isDrawLegend = on;
+      draft.legend.isAlwaysDrawLegend = on;
+    });
   }
 
   render() {
@@ -80,9 +140,32 @@ export class ChartPanel extends ControlPanelTabPanel {
             popupsContent,
             l10n.localize('cpanel.gear.popups'),
             () => this._popupDialogRef.value?.show())}
+          <!-- Show crosshair with a gear for Crosshair Settings, on chart
+               types that draw a crosshair -->
+          ${CROSSHAIR_TYPES.includes(this._paraState.type)
+            ? settingWithGear(
+                this._paraState.settingControls.info('crosshair.isShown')?.render(),
+                l10n.localize('cpanel.gear.crosshair'),
+                () => this._crosshairDialogRef.value?.show())
+            : ''}
+          <!-- A true show/hide: checked always shows the legend, unchecked
+               never does (see _setLegendShown). The Legend dialog keeps the
+               two settings apart. -->
+          ${settingWithGear(
+            html`
+              <label class="legend-toggle">
+                <input
+                  type="checkbox"
+                  .checked=${this._isLegendShown}
+                  @change=${(e: Event) => this._setLegendShown((e.target as HTMLInputElement).checked)}
+                >
+                <span>${l10n.localize('cpanel.tabs.chart.show_legend')}</span>
+              </label>
+            `,
+            l10n.localize('cpanel.gear.legend'),
+            () => this._legendDialogRef.value?.show())}
         </section>
-        <!-- Tactile mode and Custom font with gears for their dialogs; the
-             legend has no on/off here, so it stays a button -->
+        <!-- Tactile mode and Custom font with gears for their dialogs -->
         <section id="dialogs">
           ${settingWithGear(
             // "Tactile mode" here; the Tactile dialog keeps "Enable tactile mode"
@@ -96,13 +179,13 @@ export class ChartPanel extends ControlPanelTabPanel {
             this._paraState.settingControls.info('chart.isCustomFontEnabled')?.render(),
             l10n.localize('cpanel.gear.font'),
             () => this._fontDialogRef.value?.show())}
-          <button
-            @click=${() => this._legendDialogRef.value?.show()}
-          >
-            ${l10n.localize('cpanel.tabs.chart.legend_settings')}
-          </button>
         </section>
       </div>
+      <para-crosshair-settings-dialog
+        ${ref(this._crosshairDialogRef)}
+        id="crosshair-settings-dialog"
+        .globalState=${this._globalState}
+      ></para-crosshair-settings-dialog>
       <para-popup-settings-dialog
         ${ref(this._popupDialogRef)}
         id="popup-settings-dialog"

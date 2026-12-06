@@ -3,10 +3,14 @@
     "family": "legend",
     "settings": {
         "isDrawLegend": {
-            "description": "Draw chart legend",
+            "label": "cpanel.tabs.chart.show_legend",
+            "description": "Draw chart legend. The master switch: when off, no legend is drawn, whatever isAlwaysDrawLegend says",
             "type": "boolean",
             "default": true,
-            "parentView": "controlPanel.tabs.chart.legend.dialog"
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.legend",
+            "keywords": ["chart", "legend"]
         },
         "isAlwaysDrawLegend": {
             "label": "cpanel.tabs.chart.legend_dialog.show",

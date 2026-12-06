@@ -21,6 +21,7 @@ import ChartTitleJson from "./chart/title.json" with { type: "json" };
 import ColorJson from "./color.json" with { type: "json" };
 import ControlpanelJson from "./controlPanel/index.json" with { type: "json" };
 import ControlpanelCaptionJson from "./controlPanel/caption.json" with { type: "json" };
+import CrosshairJson from "./crosshair.json" with { type: "json" };
 import DescriptionJson from "./description.json" with { type: "json" };
 import GridJson from "./grid.json" with { type: "json" };
 import LegendJson from "./legend/index.json" with { type: "json" };
@@ -79,6 +80,7 @@ export const configMetadata: ConfigMetadata = {
   'color': ColorJson as unknown as ConfigGroupMetadata,
   'controlPanel': ControlpanelJson as unknown as ConfigGroupMetadata,
   'controlPanel.caption': ControlpanelCaptionJson as unknown as ConfigGroupMetadata,
+  'crosshair': CrosshairJson as unknown as ConfigGroupMetadata,
   'description': DescriptionJson as unknown as ConfigGroupMetadata,
   'grid': GridJson as unknown as ConfigGroupMetadata,
   'legend': LegendJson as unknown as ConfigGroupMetadata,
