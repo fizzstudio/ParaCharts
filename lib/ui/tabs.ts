@@ -11,6 +11,9 @@
 //   `unsafeCSS()`, which is fragile in Lit `css` blocks.
 // - The selected tab is scrolled into view only when the selection changes. Upstream
 //   did it after every render, so any state change made the page jump to the tabs.
+// - Setting `selectedTab` no longer moves focus to the tab; only clicking a tab or using
+//   the arrow keys does. Upstream focused it from the setter, which stole focus when
+//   code selected a tab and threw if the tab buttons hadn't rendered yet.
 
 import { styles } from './styles';
 
@@ -88,7 +91,6 @@ export class FizzTabs extends LitElement {
     this._selectedTab = i;
     this._scrollToSelected = true;
     this._updateActivatePromises();
-    this._tabRefs[i].value!.focus();
   }
   get selectedTab() {
     return this._selectedTab;
@@ -291,6 +293,8 @@ export class FizzTabs extends LitElement {
     event.preventDefault();
     event.stopPropagation();
     this.selectedTab = i;
+    // Only user activation moves focus; setting `selectedTab` from code doesn't.
+    this._tabRefs[i].value?.focus();
   }
 
   protected _renderTab(title: string, i: number) {
