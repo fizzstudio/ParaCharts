@@ -10,6 +10,8 @@
 // - `1rlh` title height gets a fallback for browsers without `rlh` (Firefox < 120).
 // - Close button is labeled "Close" for assistive technology; its icon is decorative.
 // - Overlay cancel options are passed as a property instead of a JSON attribute.
+// - Overlay background reads `--theme-contrast-color`; upstream misspelled it
+//   `--theme-color-constrast`, so it always fell back to ghostwhite.
 // - Dialog buttons use the chart theme color (`--fizz-theme-color`) instead of
 //   hard-coded purple.
 
@@ -93,10 +95,7 @@ export class Overlay extends LitElement {
     }
     dialog .content {
       position: relative;
-      /* NB: '--theme-color-constrast' is a long-standing typo, so this is always
-         ghostwhite. Don't "fix" it to --theme-contrast-color without checking:
-         the control panel sets that to the theme color. */
-      background: var(--theme-color-constrast, ghostwhite);
+      background: var(--theme-contrast-color, ghostwhite);
       border: solid var(--theme-color) 1px;
       border-radius: var(--border-radius, 0.15rem);
       min-width: 15rem;
