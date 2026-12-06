@@ -1,6 +1,9 @@
 {
     "ja": {
         "cpanel": {
+            "dialogs": {
+                "reset": "既定値に戻す"
+            },
             "tabs": {
                 "description": {
                     "title": "記述"
@@ -86,7 +89,6 @@
                     "font_settings": "フォント設定",
                     "font_dialog": {
                         "title": "フォント設定",
-                        "reset": "既定値に戻す",
                         "font_family": "フォント",
                         "font_scale": "文字の倍率"
                     }

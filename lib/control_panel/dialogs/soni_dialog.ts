@@ -1,5 +1,7 @@
 
 import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, resetButton, DIALOG_SLIDER_OPTIONS } from '../../ui';
+import { resetViews } from './dialog_reset';
 import { HERTZ } from '../../common/constants';
 import { SONI_RIFF_SPEEDS } from '../../chart_types';
 
@@ -24,11 +26,11 @@ export class SoniSettingsDialog extends SettingControlContainer {
    */
   @property() btnText = 'OK';
 
-  static styles = css`
+  static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
-  `;
+  `];
 
   connectedCallback() {
     super.connectedCallback();
@@ -45,11 +47,18 @@ export class SoniSettingsDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading="Sonification Settings"
-        .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
       >
-        ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.sonification.dialog')}
+        <!-- Sliders show their label above the track, so every track starts
+             at the left edge -->
+        ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.sonification.dialog',
+          [], { slider: DIALOG_SLIDER_OPTIONS })}
       </fizz-dialog>
     `;
+  }
+
+  protected _resetToDefaults() {
+    resetViews(this._paraState, ['controlPanel.tabs.audio.sonification.dialog']);
   }
 
   /**

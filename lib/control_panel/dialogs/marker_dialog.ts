@@ -1,5 +1,7 @@
 
 import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, resetButton } from '../../ui';
+import { resetViews } from './dialog_reset';
 
 import * as ui from '../../ui';
 
@@ -25,11 +27,11 @@ export class MarkerSettingsDialog extends SettingControlContainer {
      */
     @property() btnText = 'OK';
 
-    static styles = css`
+    static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
-  `;
+  `];
 
     createDialogContent() {
         if (!this._paraState.thresholds.length) {
@@ -179,7 +181,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <fizz-dialog
                 ${ref(this._dialogRef)}
                 heading="Marker Settings"
-                .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
             >
                 ${content}
             </fizz-dialog>
@@ -229,7 +231,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <fizz-dialog
                 ${ref(this._dialogRef)}
                 heading="Marker Settings"
-                .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
             >
                 <table style="width:100%; border-collapse:collapse;">
                     ${Array.from({ length: rows }).map((_, r) => {
@@ -248,6 +250,10 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                 </table>
             </fizz-dialog>
         `;
+    }
+
+    protected _resetToDefaults() {
+      resetViews(this._paraState, ['controlPanel.tabs.chart.marker.dialog']);
     }
 
     /**

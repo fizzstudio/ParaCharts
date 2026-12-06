@@ -1,4 +1,6 @@
 import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, resetButton } from '../../ui';
+import { resetSettings } from './dialog_reset';
 
 import * as ui from '../../ui';
 
@@ -23,9 +25,13 @@ export class LowVisionModeDialog extends SettingControlContainer {
 
   @property() btnText = 'Close';
 
-  static styles = css`
+  static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
+    }
+    /* No browser-default start margin, as in the checkbox setting control */
+    input[type="checkbox"] {
+      margin-inline-start: 0;
     }
     fieldset {
       border: none;
@@ -86,7 +92,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
       color: #666;
       margin: 0 0 0.5rem;
     }
-  `;
+  `];
 
   render() {
     const cc  = this._paraState.config.color;
@@ -105,7 +111,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading="Customize Low Vision Mode"
-        .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
       >
         <p class="hint">These are defaults applied when low-vision mode is enabled. Your explicit preferences always take priority.</p>
 
@@ -225,6 +231,17 @@ export class LowVisionModeDialog extends SettingControlContainer {
 
   private _setFullscreen(enabled: boolean) {
     this._paraState.updateConfig(draft => { draft.ui.lowVisionIsFullscreen = enabled; });
+  }
+
+  protected _resetToDefaults() {
+    // This dialog's controls are hand-built, so its settings are named here
+    resetSettings(this._paraState, [
+      'color.lowVisionThemeDefault', 'color.lowVisionContrastDefault',
+      'color.lowVisionContrastLevel', 'color.lowVisionColorPalette',
+      'ui.lowVisionFontScale', 'ui.lowVisionIsVertGridlines',
+      'ui.lowVisionDisableAnimations', 'ui.lowVisionIsFullscreen',
+    ]);
+    this.requestUpdate();
   }
 
   async show() {
