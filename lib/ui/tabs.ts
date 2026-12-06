@@ -383,8 +383,7 @@ export class FizzTabs extends LitElement {
     this._tabLabels = this._panelEls.map(panel => panel.tabLabel);
 
     if (this._panelEls[0]?.icon) {
-      this._tabIcons = this._panelEls.map((panel, i) => {
-        panel.id = `panel${i}`;
+      this._tabIcons = this._panelEls.map(panel => {
         if (panel.icon) return panel.icon;
         throw new Error(`panel '${panel.tabLabel}' icon missing`);
       });

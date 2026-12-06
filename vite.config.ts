@@ -79,7 +79,6 @@ export default defineConfig({
       '@lit-app/state',
       'immer',
       '@fizz/chartsignal-internal',
-      '@fizz/jimerator',
       'decimal.js',
       'papaparse'
     ]
