@@ -9,6 +9,7 @@ import { fixed, Vec2 } from "../../common";
 export interface ArrowOptions extends PathOptions {
     doubleArrowed?: boolean;
     arrowHeadScale?: number;
+    endCap?: boolean;
 }
 export class ArrowShape extends PathShape {
     constructor(paraview: ViewContext, public options: ArrowOptions) {
@@ -16,15 +17,14 @@ export class ArrowShape extends PathShape {
     }
 
 
-    defaultArrowheadLength = 20;
-    defaultPointGap = 15;
-
+    defaultArrowheadLength = 15;
+    defaultPointGap = 20;
 
     arrowPath(point1: Vec2, point2: Vec2): string {
         const angle = this.angle(point1, point2);
-        let leftArrowAngle = angle + (4 * Math.PI / 5);
-        let rightArrowAngle = angle - (4 * Math.PI / 5);
-        let inverseAngle = angle + Math.PI;
+        const leftArrowAngle = angle + (4 * Math.PI / 5);
+        const rightArrowAngle = angle - (4 * Math.PI / 5);
+        const inverseAngle = angle + Math.PI;
         const cosIA = Math.cos(inverseAngle);
         const sinIA = Math.sin(inverseAngle);
         const cosRA = Math.cos(rightArrowAngle);
@@ -37,6 +37,19 @@ export class ArrowShape extends PathShape {
         const rightArrowYPos = point2.y - (sinIA * this.defaultPointGap) - (sinRA * this.defaultArrowheadLength);
         const arrowTipXPos = point2.x + (cosIA * this.defaultPointGap);
         const arrowTipYPos = point2.y - (sinIA * this.defaultPointGap);
+        if (this.options.endCap) {
+            const leftEndCapAngle = angle + (Math.PI / 2);
+            const rightEndCapAngle = angle - (Math.PI / 2);
+            const cosLEC = Math.cos(leftEndCapAngle);
+            const sinLEC = Math.sin(leftEndCapAngle);
+            const cosREC = Math.cos(rightEndCapAngle);
+            const sinREC = Math.sin(rightEndCapAngle);
+            const leftEndCapXPos = point2.x + (cosIA * this.defaultPointGap) + (cosLEC * this.defaultArrowheadLength);
+            const leftEndCapYPos = point2.y - (sinIA * this.defaultPointGap) - (sinLEC * this.defaultArrowheadLength);
+            const rightEndCapXPos = point2.x + (cosIA * this.defaultPointGap) + (cosREC * this.defaultArrowheadLength);
+            const rightEndCapYPos = point2.y - (sinIA * this.defaultPointGap) - (sinREC * this.defaultArrowheadLength);
+            return `M${leftArrowXPos},${leftArrowYPos}L${arrowTipXPos},${arrowTipYPos}L${leftEndCapXPos},${leftEndCapYPos}L${rightEndCapXPos},${rightEndCapYPos}L${arrowTipXPos},${arrowTipYPos}L${rightArrowXPos},${rightArrowYPos}`;
+        }
         return `M${leftArrowXPos},${leftArrowYPos}L${arrowTipXPos},${arrowTipYPos}L${rightArrowXPos},${rightArrowYPos}`;
     }
     get firstArrowPath(): string {

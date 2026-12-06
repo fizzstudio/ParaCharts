@@ -59,6 +59,7 @@ import { ClusterShellView } from '../view/layers';
 import { computeLabels } from '../common/axisinfo';
 import { Legend } from '../view/legend';
 import { Threshold } from '../view/layers/annotation/threshold';
+import { ArrowShape } from '../view/shape/arrow';
 
 export type DataState = 'initial' | 'pending' | 'complete' | 'error';
 
@@ -105,12 +106,6 @@ export interface HighlightAxisOptions {
   tierIndex: number;
   labelIndex: number;
   orientation: "horiz" | "vert";
-}
-export interface ThresholdData {
-  align: number;
-  label: string;
-  orientation: 'vert' | 'horiz';
-  polarity?: 'below-is-better' | 'above-is-better';
 }
 
 const synchronizedSettings = [
@@ -218,8 +213,8 @@ export class ParaState extends BaseState {
   @property() protected _userTrendLines: TrendLine[] = [];
   @property() protected _clusterShellViews: ClusterShellView[] = [];
 
-  @property() protected _thresholdData: ThresholdData[] = [];
   @property() protected _thresholds: Threshold[] = [];
+  @property() protected _arrows: ArrowShape[] = [];
   @property() _selectedAnnotations: string[] = [];
   protected _data: AllSeriesData | null = null;
   protected _dataState: DataState = 'initial';
@@ -369,8 +364,8 @@ export class ParaState extends BaseState {
     return this._thresholds;
   }
 
-  get thresholdData() {
-    return this._thresholdData;
+  get arrows() {
+    return this._arrows;
   }
 
   async setCaption(summary?: HighlightedSummary): Promise<void> {
@@ -1381,6 +1376,10 @@ export class ParaState extends BaseState {
     this._thresholds = [];
   }
 
+   clearArrows() {
+    this._arrows = [];
+  }
+
   announce(
     msg: string | string[] | HighlightedSummary,
     clearAriaLive = false,
@@ -1930,6 +1929,23 @@ export class ParaState extends BaseState {
     this.model!.addAnnotation(annot);
   }
 
+  addArrowAnnotation(startX: number, startY: number, endX: number, endY: number, text: string, isTemporary: boolean = false, creator: 'User' | 'ParaCharts' = 'User') {
+    const id = `arrow-${startX},${startY}-${endX},${endY}-${this.model?.nextAnnotID()}`
+    const annot = {
+      type: 'arrow-annotation',
+      startX,
+      startY,
+      endX,
+      endY,
+      text: text,
+      id: id,
+      temporary: isTemporary,
+      creator
+    };
+    this._selectedAnnotations.push(id);
+    this.model!.addAnnotation(annot);
+
+  }
   async showMDRAnnotations() {
     if (this.type === 'line') {
       if (this.config.controlPanel.isMDRAnnotationsVisible) {

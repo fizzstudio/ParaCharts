@@ -4,7 +4,6 @@ import { DataLayerContext, type ViewContext } from '../../view_context';
 import { RectShape, PathShape, Shape } from '../../shape';
 import { Vec2 } from '../../../common/vector';
 import { datapointIdToCursor } from '../../../state/parastate';
-import { Popup } from '../../popup';
 import { PlaneChartInfo } from '../../../chart_types';
 import { type ScatterPlotView } from '../data/chart_type/scatter_plot_view';
 import { TrendLineView } from '../data/chart_type/point_plot_view';
@@ -15,7 +14,7 @@ import { SettingsManager } from '../../../state';
 import { LinePlotView, LineSection, PlaneDatapointView, PlanePlotView } from '../data';
 import { Threshold } from './threshold';
 import { ParaChart } from '../../../parachart/parachart';
-import { DatapointAnnotation, PlaneModel, ThresholdAnnotation } from '@fizz/chartsignal-internal';
+import { ArrowAnnotation, DatapointAnnotation, PlaneModel, ThresholdAnnotation } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../../symbol';
 import { ArrowShape } from '../../shape/arrow';
 
@@ -33,6 +32,7 @@ export class AnnotationLayer extends PlotLayer {
         }
         const thresholdAnnotations = this.paraview.paraState.model!.allThresholdAnnotations;
         this.paraview.paraState.clearThresholds();
+        this.paraview.paraState.clearArrows();
         for (let i = 0; i < thresholdAnnotations.length; i++) {
           if (this.paraview.paraState.model!.annotations[i].type !== 'axis-annotation') {
             continue;
@@ -47,6 +47,24 @@ export class AnnotationLayer extends PlotLayer {
             this.paraview.paraState.updateConfig(draft => { draft.marker.isChangeThresholdHighlightColor = true; }, undefined, `threshold-${i + 1}`);
           }
         }
+
+        const arrowAnnotations = this.paraview.paraState.model!.allArrowAnnotations;
+        for (let i = 0; i < arrowAnnotations.length; i++) {
+          const arrow = arrowAnnotations[i] as ArrowAnnotation;
+          const dataLayer = this.paraview.documentView!.chartLayers.dataLayer!;
+          const width = dataLayer.width;
+          const height = dataLayer.height;
+          const points = [new Vec2(arrow.startX * width, (1- arrow.startY) * height), new Vec2(arrow.endX * width,(1 - arrow.endY) * height)]
+          this.paraview.paraState.arrows.push(new ArrowShape(this.paraview, {
+            points, stroke: 'black',
+            fill: "none",
+            opacity: .75,
+            strokeWidth: 3,
+            doubleArrowed: true,
+            endCap: true
+          }));
+        }
+
       }
     });
 
@@ -382,10 +400,7 @@ export class AnnotationLayer extends PlotLayer {
       }
       if (intersection.highlightAfter) {
         const betweenSeriesHighlight = this.highlightBetweenSeries(series1.key, series2.key, x, y);
-        const betweenSeriesArrow = this.arrowBetweenSeries(series1.key, series2.key, series1.datapoints.length - 1);
-        console.log("betweenSeriesArrow", betweenSeriesArrow)
         this.group('intersections')!.append(betweenSeriesHighlight);
-        this.group('intersections')!.append(betweenSeriesArrow);
       }
 
     }
@@ -423,7 +438,6 @@ export class AnnotationLayer extends PlotLayer {
     const vecs = [];
     vecs.push(new Vec2(series1points[index]!.x, series1points[index]!.y));
     vecs.push(new Vec2(series2points[index]!.x, series2points[index]!.y));
-    const fillColor = this.paraview.paraState.colors.palettes[this.paraview.paraState.colors.indexOfPalette('semantic')].colors.find(c => c.name == 'positive');
     const path = new ArrowShape(this.paraview, {
       points: vecs,
       stroke: 'black',
@@ -628,6 +642,19 @@ export class AnnotationLayer extends PlotLayer {
             overlays.at(-1)!.fill = "empty"
           }
           overlays.at(-1)!.opacity = 0.5;
+        }
+      }
+      else {
+        if (this._groups.has('datapoint-annotations')) {
+          this.removeGroup('datapoint-annotations', true);
+        }
+      }
+
+      if (this.paraview.paraState.arrows) {
+        this.addGroup('arrows', true);
+        this.group('arrows')!.clearChildren();
+        for( let arrow of this.paraview.paraState.arrows){
+          this.group('arrows')!.append(arrow)
         }
       }
       else {

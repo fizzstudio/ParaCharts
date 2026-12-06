@@ -12,10 +12,11 @@ import { type PathOptions, PathShape, ShapeOptions } from "./shape";
 import { ParaComponent } from "../components/paracomponent";
 import { fixed } from "../common";
 import { GridLayout } from "./layout";
-import { DataSymbol} from "./symbol";
+import { DataSymbol } from "./symbol";
 import { type LegendItem } from "./legend";
 import { type DatapointView } from "./data/datapoint";
 import { type WaterfallBarView } from "./layers";
+import { CardinalDirection } from '../config/config_types';
 
 export interface PopupLabelOptions extends LabelOptions {
     colorIndex?: number;
@@ -24,8 +25,8 @@ export interface PopupLabelOptions extends LabelOptions {
     items?: LegendItem[];
     points?: DatapointView[];
     inbounds?: boolean;
+    arrowPosition?: CardinalDirection
     fill?: string;
-    rotationExempt?: boolean
     pointerControlled?: boolean
 }
 
@@ -33,6 +34,11 @@ export type ShapeTypes = "box" | "boxWithArrow";
 
 export interface PopupShapeOptions extends ShapeOptions {
     shape?: ShapeTypes
+}
+
+export interface PopupPathOptions extends PathOptions {
+    shape: ShapeTypes;
+    arrowPosition?: CardinalDirection;
 }
 
 //NB: this refers to how far the arrow sticks out of the box
@@ -52,7 +58,7 @@ export class Popup extends View {
     protected downPadding = this.paraview.paraState.config.popup.downPadding;
     protected upPadding = this.paraview.paraState.config.popup.upPadding;
     protected _horizShift = 0;
-    protected arrowPosition: "up" | "bottom" | "left" | "right" = "bottom";
+    protected arrowPosition: CardinalDirection = 'south';
     protected _wrapWidth: number = this.paraview.paraState.config.popup.maxWidth;
     protected pointerControlled = false;
 
@@ -126,7 +132,7 @@ export class Popup extends View {
 
         this.append(this._grid);
         if (this.popupLabelOptions.type == 'vertTick' || this.popupLabelOptions.type == 'vertAxis') {
-            this.arrowPosition = "left";
+            this.arrowPosition = "west";
         }
         this.generateBox(popupShapeOptions);
 
@@ -135,11 +141,11 @@ export class Popup extends View {
             const points = this.popupLabelOptions.points!
             if (points.map(p => p.shapes.map(c => c.intersects(this.box))).flat().some(Boolean)) {
                 if (chartWidth - points[points.length - 1].x > this.grid.width) {
-                    this.arrowPosition = "left";
+                    this.arrowPosition = "west";
                     this.grid.x = points[points.length - 1].x + this.leftPadding + BOX_ARROW_HEIGHT
                 }
                 else if (points[0].x > this.grid.width) {
-                    this.arrowPosition = "right";
+                    this.arrowPosition = "east";
                     this.grid.x = points[0].x - this.grid.width - this.leftPadding - BOX_ARROW_HEIGHT
                 }
                 this._children.pop();
@@ -183,9 +189,6 @@ export class Popup extends View {
         if (this.popupLabelOptions.inbounds == undefined) {
             this.popupLabelOptions.inbounds = true;
         }
-        if (this.popupLabelOptions.rotationExempt == undefined) {
-            this.popupLabelOptions.rotationExempt = true;
-        }
         if (this.popupLabelOptions.id) {
             this.id = this.popupLabelOptions.id;
         }
@@ -216,7 +219,7 @@ export class Popup extends View {
         const chartWidth = parseFloat(this.paraview.documentView!.chartLayers.width.toFixed(5));
         if (this.grid.right + this.rightPadding > chartWidth) {
             if (this.popupLabelOptions.type === "chord") {
-                this.arrowPosition = "right";
+                this.arrowPosition = "east";
                 //this.horizShift = this.grid.width + 2 * BOX_ARROW_HEIGHT + this.rightPadding + this.leftPadding;
                 this.grid.x += -(this.grid.width + 2 * BOX_ARROW_HEIGHT + this.rightPadding + this.leftPadding);
             }
@@ -227,8 +230,8 @@ export class Popup extends View {
         }
         let leftBorder = 0
         if (this.popupLabelOptions.type === 'vertAxis') {
-//            leftBorder = 0 - this.paraview.documentView!.vertAxis!.layout.vRules[1]
-           leftBorder = 0 - this.paraview.documentView!.vertAxis!.layout.width/2;
+            //            leftBorder = 0 - this.paraview.documentView!.vertAxis!.layout.vRules[1]
+            leftBorder = 0 - this.paraview.documentView!.vertAxis!.layout.width / 2;
         }
         else if (this.popupLabelOptions.type === 'controlPanelIcon') {
             leftBorder = 0 - this.paraview.documentView!.chartLayers.x
@@ -244,7 +247,7 @@ export class Popup extends View {
         }
         if (this.grid.top - this.upPadding < 0) {
             if (this.popupLabelOptions.type !== "chord") {
-                this.arrowPosition = "up";
+                this.arrowPosition = "north";
                 this.grid.y += (2 * this.margin + this.grid.height);
             }
             else {
@@ -258,7 +261,7 @@ export class Popup extends View {
         }
         else {
             if (this.popupLabelOptions.type !== "chord") {
-                this.arrowPosition = "bottom";
+                this.arrowPosition = "south";
             }
         }
     }
@@ -267,7 +270,7 @@ export class Popup extends View {
         if (this.popupLabelOptions.type === "chord") {
             let views: (DataSymbol | Label)[] = [];
             this.leftPadding += 10;
-            this.arrowPosition = "left";
+            this.arrowPosition = this.popupLabelOptions.arrowPosition ?? "west";
             let rowGaps = [];
             for (let i = 0; i < this.popupLabelOptions.items!.length - 1; i++) {
                 rowGaps.push(DEFAULT_CHORD_POPUP_LINE_WIDTH);
@@ -335,11 +338,9 @@ export class Popup extends View {
         let box;
         let points;
         let shapeType: ShapeTypes;
-        let arrowPosition: "up" | "down" | "right" | "left" = "down";
-
         if (boxType === "boxWithArrow") {
             shapeType = "boxWithArrow";
-            if (this.arrowPosition == "bottom") {
+            if (this.arrowPosition == "south") {
                 points = [topLeft,
                     bottomLeft,
                     new Vec2(Math.max(horizMidpoint - Math.min(width / 2, BOX_ARROW_WIDTH) + hShift, leftBorder), downBorder),
@@ -352,9 +353,8 @@ export class Popup extends View {
                     bottomRight,
                     topRight,
                     topLeft];
-                arrowPosition = "down";
             }
-            else if (this.arrowPosition == "up") {
+            else if (this.arrowPosition == "north") {
                 points = [topLeft,
                     bottomLeft,
                     bottomRight,
@@ -367,9 +367,8 @@ export class Popup extends View {
                             : horizMidpoint + hShift, upBorder - BOX_ARROW_HEIGHT),
                     new Vec2(Math.max(horizMidpoint + - Math.min(width / 4, 15) + hShift, leftBorder), upBorder),
                     topLeft];
-                arrowPosition = "up";
             }
-            else if (this.arrowPosition == "left") {
+            else if (this.arrowPosition == "west") {
                 points = [topLeft,
                     new Vec2(leftBorder, vertMidpoint - Math.min(height / 4, 15)),
                     new Vec2(leftBorder - BOX_ARROW_HEIGHT, vertMidpoint),
@@ -378,7 +377,6 @@ export class Popup extends View {
                     bottomRight,
                     topRight,
                     topLeft];
-                arrowPosition = "left";
             }
             else {
                 points = [topLeft,
@@ -389,7 +387,6 @@ export class Popup extends View {
                     new Vec2(rightBorder, vertMidpoint - Math.min(height / 4, 15)),
                     topRight,
                     topLeft];
-                arrowPosition = "right";
             }
         }
         else {
@@ -405,7 +402,7 @@ export class Popup extends View {
             fill: options.fill,
             stroke: options.stroke,
             shape: shapeType,
-            arrowPosition: arrowPosition
+            arrowPosition: this.arrowPosition
         });
         this._box = box;
         this.prepend(this._box);
@@ -416,25 +413,6 @@ export class Popup extends View {
 
     content() {
         let transform = fixed``;
-        if (this.popupLabelOptions.rotationExempt) {
-            if (this.paraview.documentView?.chartLayers.orientation === 'east') {
-                transform += fixed`
-                 rotate(-90)
-                translate(${-this.paraview.documentView?.chartLayers.logicalHeight},${0})
-            `;
-            } else if (this.paraview.documentView?.chartLayers.orientation === 'west') {
-                transform += fixed`
-                rotate(90)
-              translate(0,${-this.paraview.documentView?.chartLayers.logicalHeight})
-            `;
-            } else if (this.paraview.documentView?.chartLayers.orientation === 'south') {
-                //NB: not entirely sure this works
-                transform += fixed`
-                scale(1,-1)
-              translate(0,${-this.paraview.documentView?.chartLayers.logicalHeight})
-            `;
-            }
-        }
         return svg`
               <g
                 id=${this.id ?? "popup"}
@@ -445,6 +423,88 @@ export class Popup extends View {
             `;
     }
 
+}
+
+export class PopupPathShape extends PathShape {
+    shape: ShapeTypes;
+    constructor(paraview: ViewContext, public options: PopupPathOptions) {
+        super(paraview, options);
+        this._points = options.points.map(p => p.clone());
+        this.shape = this.options.shape;
+    }
+
+    //This defines which points on shapes are curved/border-radiused
+    //0 === hard corner, 1 === curve, the first and last numbers should match because they apply to the same point
+    protected curvePoints: {
+        "boxWithArrow": number[],
+        "boxWithDownArrow": number[],
+        "boxWithUpArrow": number[],
+        "boxWithRightArrow": number[],
+        "boxWithLeftArrow": number[],
+        "box": number[]
+    } = {
+            "boxWithArrow": [1, 1, 0, 0, 0, 1, 1, 1],
+            "boxWithDownArrow": [1, 1, 0, 0, 0, 1, 1, 1],
+            "boxWithUpArrow": [1, 1, 1, 1, 0, 0, 0, 1],
+            "boxWithRightArrow": [1, 1, 1, 0, 0, 0, 1, 1],
+            "boxWithLeftArrow": [1, 0, 0, 0, 1, 1, 1, 1],
+            "box": [1, 1, 1, 1, 1]
+        }
+
+    protected get _pathD() {
+        const rad = this.paraview.paraState.config.popup.borderRadius;
+        let addCurve;
+        if (this.shape == "boxWithArrow" && this.options.arrowPosition === "north") {
+            addCurve = this.curvePoints["boxWithUpArrow"];
+        }
+        else if (this.shape == "boxWithArrow" && this.options.arrowPosition === "south") {
+            addCurve = this.curvePoints["boxWithDownArrow"];
+        }
+        else if (this.shape == "boxWithArrow" && this.options.arrowPosition === "east") {
+            addCurve = this.curvePoints["boxWithRightArrow"];
+        }
+        else if (this.shape == "boxWithArrow" && this.options.arrowPosition === "west") {
+            addCurve = this.curvePoints["boxWithLeftArrow"];
+        }
+        else {
+            addCurve = this.curvePoints[this.shape];
+        }
+        const relPoints = this._points.map(p => p.add(this._loc));
+        let d = fixed``;
+        let length = relPoints.length;
+        if (!addCurve[0]
+            || ((Math.abs(relPoints[0].x - relPoints[length - 2].x) < rad / 2 && Math.abs(relPoints[0].y - relPoints[length - 2].y) < rad / 2))) {
+            d += fixed`M${relPoints[0].x},${relPoints[0].y}`;
+        }
+        else {
+            let p = relPoints[0];
+            let nextP = relPoints[(0 + 1) % length];
+            const diffX1 = Math.sign(p.x - nextP.x);
+            const diffY1 = Math.sign(p.y - nextP.y);
+            d += fixed`M${p.x - diffX1 * rad},${p.y - diffY1 * rad}`;
+        }
+        for (let i = 1; i < length; i++) {
+            let p = relPoints[i % length];
+            let prevP = relPoints[(i - 1 + length) % length];
+            //NB: This line looks like it does because the first and last point of _points are the same
+            //and this is the easiest way to correct for it
+            let nextP = relPoints[(i + 1 + (i === length - 1 ? 1 : 0)) % length];
+            if (!addCurve[i % length]
+                || ((Math.abs(p.x - prevP.x) < rad / 2 && Math.abs(p.y - prevP.y) < rad / 2))
+                || ((Math.abs(p.x - nextP.x) < rad / 2 && Math.abs(p.y - nextP.y) < rad / 2) && i !== length - 1)) {
+                d += fixed`L${p.x},${p.y}`;
+            }
+            else {
+                const diffX1 = Math.sign(p.x - prevP.x);
+                const diffY1 = Math.sign(p.y - prevP.y);
+                const diffX2 = Math.sign(nextP.x - p.x);
+                const diffY2 = Math.sign(nextP.y - p.y);
+                d += fixed`L${p.x - diffX1 * rad},${p.y - diffY1 * rad}`;
+                d += fixed`A ${rad}, ${rad}, 0, 0, 0, ${p.x + diffX2 * rad}, ${p.y + diffY2 * rad}`
+            }
+        }
+        return d;
+    }
 }
 
 /**
@@ -518,91 +578,5 @@ export class PopupSettingsDialog extends ParaComponent {
 declare global {
     interface HTMLElementTagNameMap {
         'para-popup-settings-dialog': PopupSettingsDialog;
-    }
-}
-
-export interface PopupPathOptions extends PathOptions {
-    shape: ShapeTypes;
-    arrowPosition?: "up" | "down" | "right" | "left";
-}
-export class PopupPathShape extends PathShape {
-    shape: ShapeTypes;
-    constructor(paraview: ViewContext, public options: PopupPathOptions) {
-        super(paraview, options);
-        this._points = options.points.map(p => p.clone());
-        this.shape = this.options.shape;
-    }
-
-    //This defines which points on shapes are curved/border-radiused
-    //0 === hard corner, 1 === curve, the first and last numbers should match because they apply to the same point
-    protected curvePoints: {
-        "boxWithArrow": number[],
-        "boxWithDownArrow": number[],
-        "boxWithUpArrow": number[],
-        "boxWithRightArrow": number[],
-        "boxWithLeftArrow": number[],
-        "box": number[]
-    } = {
-            "boxWithArrow": [1, 1, 0, 0, 0, 1, 1, 1],
-            "boxWithDownArrow": [1, 1, 0, 0, 0, 1, 1, 1],
-            "boxWithUpArrow": [1, 1, 1, 1, 0, 0, 0, 1],
-            "boxWithRightArrow": [1, 1, 1, 0, 0, 0, 1, 1],
-            "boxWithLeftArrow": [1, 0, 0, 0, 1, 1, 1, 1],
-            "box": [1, 1, 1, 1, 1]
-        }
-
-    protected get _pathD() {
-        const rad = this.paraview.paraState.config.popup.borderRadius;
-        let addCurve;
-        if (this.shape == "boxWithArrow" && this.options.arrowPosition === "up") {
-            addCurve = this.curvePoints["boxWithUpArrow"];
-        }
-        else if (this.shape == "boxWithArrow" && this.options.arrowPosition === "down") {
-            addCurve = this.curvePoints["boxWithDownArrow"];
-        }
-        else if (this.shape == "boxWithArrow" && this.options.arrowPosition === "right") {
-            addCurve = this.curvePoints["boxWithRightArrow"];
-        }
-        else if (this.shape == "boxWithArrow" && this.options.arrowPosition === "left") {
-            addCurve = this.curvePoints["boxWithLeftArrow"];
-        }
-        else {
-            addCurve = this.curvePoints[this.shape];
-        }
-        const relPoints = this._points.map(p => p.add(this._loc));
-        let d = fixed``;
-        let length = relPoints.length;
-        if (!addCurve[0]
-            || ((Math.abs(relPoints[0].x - relPoints[length - 2].x) < rad / 2 && Math.abs(relPoints[0].y - relPoints[length - 2].y) < rad / 2))) {
-            d += fixed`M${relPoints[0].x},${relPoints[0].y}`;
-        }
-        else {
-            let p = relPoints[0];
-            let nextP = relPoints[(0 + 1) % length];
-            const diffX1 = Math.sign(p.x - nextP.x);
-            const diffY1 = Math.sign(p.y - nextP.y);
-            d += fixed`M${p.x - diffX1 * rad},${p.y - diffY1 * rad}`;
-        }
-        for (let i = 1; i < length; i++) {
-            let p = relPoints[i % length];
-            let prevP = relPoints[(i - 1 + length) % length];
-            //NB: This line looks like it does because the first and last point of _points are the same
-            //and this is the easiest way to correct for it
-            let nextP = relPoints[(i + 1 + (i === length - 1 ? 1 : 0)) % length];
-            if (!addCurve[i % length]
-                || ((Math.abs(p.x - prevP.x) < rad / 2 && Math.abs(p.y - prevP.y) < rad / 2))
-                || ((Math.abs(p.x - nextP.x) < rad / 2 && Math.abs(p.y - nextP.y) < rad / 2) && i !== length - 1)) {
-                d += fixed`L${p.x},${p.y}`;
-            }
-            else {
-                const diffX1 = Math.sign(p.x - prevP.x);
-                const diffY1 = Math.sign(p.y - prevP.y);
-                const diffX2 = Math.sign(nextP.x - p.x);
-                const diffY2 = Math.sign(nextP.y - p.y);
-                d += fixed`L${p.x - diffX1 * rad},${p.y - diffY1 * rad}`;
-                d += fixed`A ${rad}, ${rad}, 0, 0, 0, ${p.x + diffX2 * rad}, ${p.y + diffY2 * rad}`
-            }
-        }
-        return d;
     }
 }

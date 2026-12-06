@@ -507,7 +507,6 @@ export class DatapointView extends DataView {
         id: this.id,
         colorIndex: color,
         points: [this],
-        rotationExempt: true,
         angle: 0,
         pointerControlled
       },

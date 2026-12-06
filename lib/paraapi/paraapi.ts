@@ -785,6 +785,22 @@ export class ParaAPI {
     });
   }
 
+  arrowBetweenPoints(seriesKey1: string, seriesKey2: string, datapointIndex1: number, datapointIndex2: number) {
+    if (!this.paraChart.paraView.documentView?.chartLayers.dataLayer) {
+      throw new Error("DataLayer not yet loaded")
+    }
+    const dataLayer = this.paraChart.paraView.documentView?.chartLayers.dataLayer!
+    const datapoint1 = dataLayer.datapointView(seriesKey1, datapointIndex1)!
+    const datapoint2 = dataLayer.datapointView(seriesKey2, datapointIndex2)!
+    const width = this.paraChart.paraView.documentView?.chartLayers.dataLayer.width;
+    const height = this.paraChart.paraView.documentView?.chartLayers.dataLayer.height;
+    const x1 = datapoint1.x / width;
+    const y1 = 1 - (datapoint1.y / height)
+    const x2 = datapoint2.x / width;
+    const y2 = 1 - (datapoint2.y / height)
+    this.paraChart.paraState.addArrowAnnotation(x1, y1, x2, y2, '', true, getAnnotationCreator(this))
+  }
+
   refresh() {
     this._paraChart.paraView.createDocumentView();
   }

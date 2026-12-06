@@ -220,7 +220,7 @@ export class HighlightsLayer extends PlotLayer {
     });
     this.paraview.paraState._prevHighlightedElements = new Set()
     this.paraview.paraState.highlightedDatapoints.forEach(datapointId => {
-      this._processDatapoint(datapointId, overlays);
+      //this._processDatapoint(datapointId, overlays);
       this.paraview.paraState.prevHighlightedElements.add(datapointId);
     });
     this.paraview.paraState.highlightedSequences.forEach(sequenceId => {
