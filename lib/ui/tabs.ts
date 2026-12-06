@@ -17,6 +17,9 @@
 // - Arrow keys skip hidden tabs, and Home and End move to the first and last visible
 //   tab. Upstream counted hidden tabs, so arrowing onto one selected a tab with no
 //   button.
+// - Hiding the selected tab moves the selection to the next visible tab (or the
+//   previous one, if it was last). Upstream left it selected, so no tab appeared
+//   selected and its panel was hidden.
 // - The open/close toggle's `aria-controls` points at the tab list and panels it shows,
 //   and is omitted while they aren't rendered. Upstream pointed it at its own container.
 // - Clicking the toggle keeps focus on it. The button is re-created on each toggle, and
@@ -284,6 +287,17 @@ export class FizzTabs extends LitElement {
     }
     if (!this._hiddenTabs.includes(tabName)) {
       this._hiddenTabs = [...this._hiddenTabs, tabName];
+    }
+    // If the selected tab was just hidden, select the next visible tab
+    // (or the previous one, if it was last).
+    if (this._tabLabels[this._selectedTab] === tabName) {
+      const visible = this._visibleTabIndices();
+      const next = visible.find(i => i > this._selectedTab) ?? visible.at(-1);
+      if (next !== undefined) {
+        this.selectedTab = next;
+        // Not a user action, so don't scroll the page to the tabs.
+        this._scrollToSelected = false;
+      }
     }
   }
 
