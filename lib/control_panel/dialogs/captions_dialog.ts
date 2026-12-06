@@ -2,6 +2,7 @@
 // options, opened from the Audio tab's narrative section.
 
 import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, resetButton } from '../../ui';
 import { defaultConfig } from '../../config/config_defaults';
 // VOICE SELECTION
 import { type ParaChart } from '../../parachart/parachart';
@@ -64,7 +65,7 @@ export class CaptionsDialog extends SettingControlContainer {
   @state() protected _isPreviewing = false;
   protected _unsubscribeVoices?: () => void;
 
-  static styles = css`
+  static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
@@ -107,7 +108,7 @@ export class CaptionsDialog extends SettingControlContainer {
       margin: 0;
       font-size: 0.875em;
     }
-  `;
+  `];
 
   connectedCallback() {
     super.connectedCallback();
@@ -139,7 +140,7 @@ export class CaptionsDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading=${l10n.localize('cpanel.tabs.audio.captions_dialog.title')}
-        .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(l10n.localize('cpanel.tabs.audio.captions_dialog.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
       >
         ${this._renderColor('phraseHighlightColor', '--caption-phrase-highlight-color',
           l10n.localize('cpanel.tabs.audio.captions_dialog.phrase_highlight_color'))}
@@ -147,9 +148,6 @@ export class CaptionsDialog extends SettingControlContainer {
           l10n.localize('cpanel.tabs.audio.captions_dialog.word_highlight_color'))}
         ${this._paraState.settingControls.getContent(CAPTIONS_VIEW)}
         ${this._renderVoice()}
-        <button @click=${() => this._resetToDefaults()}>
-          ${l10n.localize('cpanel.tabs.audio.captions_dialog.reset')}
-        </button>
       </fizz-dialog>
     `;
   }

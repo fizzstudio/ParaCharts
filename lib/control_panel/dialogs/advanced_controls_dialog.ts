@@ -1,5 +1,7 @@
 
 import { ParaComponent } from '../../components';
+import { dialogLayoutStyles, resetButton } from '../../ui';
+import { resetViews } from './dialog_reset';
 import { Logger, getLogger } from '@fizz/logger';
 
 import { Dialog } from '../../ui';
@@ -22,7 +24,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
    */
   @property() btnText = 'OK';
 
-  static styles = css`
+  static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
@@ -31,7 +33,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       flex-direction: column;
       gap: 0.5rem;
     }
-  `;
+  `];
 
   connectedCallback() {
     super.connectedCallback();
@@ -47,7 +49,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading="Advanced Settings"
-        .buttons=${[{tag: 'close', text: this.btnText}]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), {tag: 'close', text: this.btnText}]}
       >
         <div id="advanced"
           class="advanced-views"
@@ -59,6 +61,10 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
         </div>
       </fizz-dialog>
     `;
+  }
+
+  protected _resetToDefaults() {
+    resetViews(this._paraState, ['controlPanel.tabs.controls.dialog.settings', 'controlPanel.tabs.controls.dialog.tabLabels']);
   }
 
   /**

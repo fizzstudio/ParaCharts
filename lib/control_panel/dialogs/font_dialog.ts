@@ -1,5 +1,6 @@
 
 import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, resetButton } from '../../ui';
 
 import * as ui from '../../ui';
 
@@ -24,15 +25,11 @@ export class FontSettingsDialog extends SettingControlContainer {
    */
   @property() btnText = 'OK';
 
-  static styles = css`
+  static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
-    /* FONT UNIFICATION (Plan A): Reset button, matching the Caption Settings dialog */
-    .reset {
-      align-self: flex-start;
-    }
-  `;
+  `];
 
   connectedCallback() {
     super.connectedCallback();
@@ -42,19 +39,16 @@ export class FontSettingsDialog extends SettingControlContainer {
 
   render() {
     // FONT UNIFICATION (Plan A): title localized (was the literal
-    // "Font Settings"), and a Reset button added. btnText stays unlocalized ('OK'), as in
-    // the other dialogs; localizing it is a separate, cross-dialog change.
+    // "Font Settings"). btnText stays unlocalized ('OK'), as in the other
+    // dialogs; localizing it is a separate, cross-dialog change.
     const l10n = this._globalState.l10n;
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading=${l10n.localize('cpanel.tabs.chart.font_dialog.title')}
-        .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.font.dialog')}
-        <button class="reset" @click=${() => this._resetToDefaults()}>
-          ${l10n.localize('cpanel.tabs.chart.font_dialog.reset')}
-        </button>
       </fizz-dialog>
     `;
   }

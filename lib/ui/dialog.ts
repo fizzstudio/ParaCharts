@@ -14,8 +14,11 @@
 //   `--theme-color-constrast`, so it always fell back to ghostwhite.
 // - Dialog buttons use the chart theme color (`--fizz-theme-color`) instead of
 //   hard-coded purple.
+// - `DialogButtonInfo.secondary` gives a button the look of an ordinary button
+//   instead of the theme color, for actions that shouldn't look like the main
+//   one (e.g. Reset to defaults beside OK).
 
-import { LitElement, html, css, type PropertyValues } from 'lit';
+import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { ref, createRef } from 'lit/directives/ref.js';
@@ -254,6 +257,8 @@ export interface DialogButtonInfo {
   closeHook?: DialogButtonCloseHook;
   /** Whether the button is initially disabled */
   disabled?: boolean;
+  /** Show the button as an ordinary button rather than in the theme color */
+  secondary?: boolean;
 }
 
 /**
@@ -327,6 +332,11 @@ export class Dialog extends LitElement {
       border-radius: 0.2em;
       padding: 0.2em 0.4em;
     }
+    .buttons button.secondary {
+      background-color: ButtonFace;
+      color: ButtonText;
+      border-color: ButtonBorder;
+    }
   `;
 
   constructor() {
@@ -347,7 +357,8 @@ export class Dialog extends LitElement {
         <slot></slot>
         <div class="buttons">
           ${this.buttons.map(b => html`
-            <button id=${b.tag} ?disabled=${b.disabled} @click=${this.btnClicked}>
+            <button id=${b.tag} class=${b.secondary ? 'secondary' : nothing}
+              ?disabled=${b.disabled} @click=${this.btnClicked}>
               ${b.text}
             </button>
           `)}

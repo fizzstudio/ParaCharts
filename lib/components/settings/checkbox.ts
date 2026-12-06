@@ -20,6 +20,11 @@ export class CheckboxSettingControl extends SettingControl<'checkbox'> {
       span::first-letter {
         text-transform: uppercase;
       }
+      /* No browser-default start margin (4px in Chrome), so checkboxes line
+         up with the controls above and below */
+      input[type="checkbox"] {
+        margin-inline-start: 0;
+      }
     `
   ];
 
