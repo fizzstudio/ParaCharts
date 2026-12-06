@@ -1,6 +1,6 @@
 //import { styles } from '../../styles';
 import { ControlPanelTabPanel } from './tab_panel';
-import { SoniSettingsDialog, CaptionsDialog } from '../dialogs';
+import { SoniSettingsDialog, CaptionsDialog, VoicesDialog } from '../dialogs';
 import '../dialogs';
 
 import {
@@ -15,6 +15,7 @@ export class AudioPanel extends ControlPanelTabPanel {
   protected _soniDialogRef = createRef<SoniSettingsDialog>();
   // CAPTIONS DIALOG
   protected _captionsDialogRef = createRef<CaptionsDialog>();
+  protected _voicesDialogRef = createRef<VoicesDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -53,7 +54,19 @@ export class AudioPanel extends ControlPanelTabPanel {
     return html`
       <div class="tab-content">
         <section id="voicing">
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.voicing')}
+          <!-- The Voices button comes right after the Self-voicing toggle, so
+               the view's controls are rendered around it: the toggle, the
+               button, then the speech rate (without its number, to save
+               space; the Voices dialog shows it) and the rest of the view -->
+          ${this._paraState.settingControls.info('ui.voicing.isEnabled')?.render()}
+          <button
+            @click=${() => this._voicesDialogRef.value?.show()}
+          >
+            ${this._globalState.l10n.localize('cpanel.tabs.audio.voices')}
+          </button>
+          ${this._paraState.settingControls.info('ui.voicing.rate')?.render({ showValue: false })}
+          ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.voicing',
+            ['ui.voicing.isEnabled', 'ui.voicing.rate'])}
         </section>
         <section id="narrative">
           ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.narrative')}
@@ -83,10 +96,15 @@ export class AudioPanel extends ControlPanelTabPanel {
         ${ref(this._captionsDialogRef)}
         id="captions-dialog"
         .globalState=${this._globalState}
-        .parachart=${this.controlPanel.paraChart}
       ></para-captions-dialog>
       <!-- VOICE SELECTION: .parachart gives the dialog the chart's Voicing,
            for the voice preview and the speech language -->
+      <para-voices-dialog
+        ${ref(this._voicesDialogRef)}
+        id="voices-dialog"
+        .globalState=${this._globalState}
+        .parachart=${this.controlPanel.paraChart}
+      ></para-voices-dialog>
     `;
   }
 
