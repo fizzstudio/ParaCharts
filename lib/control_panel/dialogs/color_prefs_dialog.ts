@@ -1,4 +1,6 @@
 import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, resetButton } from '../../ui';
+import { resetViews, resetSettings } from './dialog_reset';
 import { hexToOklch, oklchToHex, formatOklch, parseOklch } from '../../common/color_space';
 
 import * as ui from '../../ui';
@@ -28,7 +30,7 @@ export class ColorPrefsDialog extends SettingControlContainer {
 
   @property() btnText = 'OK';
 
-  static styles = css`
+  static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
@@ -107,7 +109,7 @@ export class ColorPrefsDialog extends SettingControlContainer {
       gap: 0;
       vertical-align: -0.09em;
     }
-  `;
+  `];
 
   connectedCallback() {
     super.connectedCallback();
@@ -120,7 +122,7 @@ export class ColorPrefsDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading="Color Preference Settings"
-        .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent(THEME_VIEW)}
 
@@ -224,6 +226,15 @@ export class ColorPrefsDialog extends SettingControlContainer {
 
   private _setContrastLevel(level: number) {
     this._paraState.updateConfig(draft => { draft.color.contrastLevel = level; });
+  }
+
+  protected _resetToDefaults() {
+    // The theme control, then the settings of the hand-built contrast and
+    // background controls
+    resetViews(this._paraState, [THEME_VIEW]);
+    resetSettings(this._paraState, ['color.contrastMode', 'color.contrastLevel',
+      'color.backgroundColorLight', 'color.backgroundColorDark']);
+    this.requestUpdate();
   }
 
   async show() {
