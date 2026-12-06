@@ -155,7 +155,7 @@ export class Voicing {
     const { voice, canSpeak } = this.voiceResolution;
     if (!canSpeak) {
       // No local voice and no explicit remote choice: don't fall back to a
-      // remote voice silently (the Caption Settings dialog explains why)
+      // remote voice silently (the Voice Settings dialog explains why)
       return false;
     }
     // HOSTED VOICES: while downloaded voices are on, the voice list holds

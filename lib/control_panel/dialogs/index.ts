@@ -12,3 +12,4 @@ export * from './sparkbraille_dialog';
 export * from './line_break_controls_dialog'
 // CAPTIONS DIALOG
 export * from './captions_dialog';
+export * from './voices_dialog';
