@@ -4,6 +4,9 @@ export { type FieldInfo, inferDefaultsFromCsvText, parseCSV, type CsvInferredDef
 export { ParaHeadless, type HeadlessPageSize, type HeadlessRenderOptions, type LoadManifestResult, type LoadManifestSuccess, type LoadManifestFailure } from './headless/paraheadless';
 export { ParaAPI } from './paraapi/paraapi';
 export { type BrailleGrade, type BrailleTranslationProvider } from './braille/braille_translation_provider';
+export { ParaAPIUI, ParaAPIVoices, type ParaAPIDownloadedVoicesOptions, type ParaAPIVoiceInfo } from './paraapi/ui';
+export { type HostedVoiceStatus } from './speech/hosted_voice';
+export { SETTING_ALIASES } from './state/settings_manager';
 
 export type * from './state/settings_types';
 export type * from './config/config_types';

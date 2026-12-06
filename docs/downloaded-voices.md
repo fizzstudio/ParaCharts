@@ -1,0 +1,205 @@
+# Downloaded Voices
+
+::: warning Experimental
+Downloaded voices are an experiment. The API, the file layout and the voices themselves may change.
+:::
+
+By default, ParaCharts speaks through the browser's Web Speech API, so what users hear depends on their browser and operating system. A page can also offer **downloaded voices**: a small neural text-to-speech model ([Paradee v1.3](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.3)) that runs entirely in the browser. No chart text leaves the device.
+
+When a page offers them, the **Voice Settings** dialog (the **Voices** button on the Audio tab) shows a **Use downloaded voices** checkbox. Nothing is downloaded until a user ticks it. Then the voice list shows Paradee's eight voices instead of the system ones, with Heart as the American English default. The choice is saved on the user's device, so the voices load automatically on later visits.
+
+Your site serves the voice files itself. This page covers which files to serve, how to point ParaCharts at them, and what your server needs.
+
+## 1. Get the files
+
+Two sets of files are needed:
+
+- **The voice model and pronunciation data:** Paradee v1.3, plus the pronunciation (G2P) data from [Chickadee](https://github.com/sahilmahendrakar/chickadee).
+- **The runtime:** three files from [onnxruntime-web](https://www.npmjs.com/package/onnxruntime-web) 1.31.1, which runs the model.
+
+From a checkout of the ParaCharts repository, one command downloads both, into `voices/paradee-v1.3/` and `voices/ort/`, the layout shown in the next step:
+
+```sh
+npm run fetch-models
+```
+
+Without a checkout, you can get the runtime files from npm instead:
+
+```sh
+npm pack onnxruntime-web@1.31.1
+tar -xzf onnxruntime-web-1.31.1.tgz package/dist/ort.wasm.min.mjs \
+  package/dist/ort-wasm-simd-threaded.mjs package/dist/ort-wasm-simd-threaded.wasm
+```
+
+ParaCharts' own Storybook uses the same files: after `npm run fetch-models`, it offers the voices from `voices/paradee-v1.3/` and `voices/ort/`.
+
+The fetch script downloads the model and pronunciation data from the upstream repositories' `main` branches, not pinned revisions, and lists each file's expected size. If a size differs, upstream has changed. The runtime is pinned to 1.31.1.
+
+Use onnxruntime-web **1.31.1**, the version ParaCharts was tested with.
+
+## 2. Put them on your server
+
+Copy them to two folders on your site, for example:
+
+```
+voices/
+  paradee-v1.3/
+    paradee_int8.onnx        8.5 MB   the voice model
+    config.json                       the model's phoneme vocabulary
+    LICENSE                           Apache-2.0: keep it with the files
+    g2p/
+      g2p.onnx               0.9 MB   pronunciation model
+      g2p.json               2.8 MB
+      en-tags.json           0.3 MB
+    misaki/
+      us_gold.json           3.0 MB   American English dictionary
+      us_silver.json         3.1 MB
+      gb_gold.json           2.8 MB   British English dictionary
+      gb_silver.json         3.7 MB
+      README.md                         source and license of the dictionaries: keep it
+  ort/
+    ort.wasm.min.mjs        54 kB   onnxruntime-web 1.31.1
+    ort-wasm-simd-threaded.mjs  25 kB
+    ort-wasm-simd-threaded.wasm 14.8 MB
+```
+
+The fetch script also saves `MODEL_CARD.md` and `tokenizer.json`. ParaCharts doesn't load them, or the README files, but they're small and document where the files came from.
+
+**What a user downloads:** with an American English voice, about 34 MB the first time they tick the box: the model, the pronunciation data, the American dictionary and the runtime. The British dictionary (6.5 MB) is loaded only if they choose a British voice. After that, the browser's HTTP cache serves the files, so set long cache lifetimes (see [Server requirements](#_4-server-requirements)).
+
+## 3. Offer the voices
+
+Name the two folders in a chart's settings. You can do this in the chart's manifest, or from code. Either way, the voices are offered to the whole page.
+
+### In a manifest
+
+```json
+{
+  "extensions": {
+    "paracharts": {
+      "settings": {
+        "ui.voicing.downloadedModelsUrl": "/voices/paradee-v1.3/",
+        "ui.voicing.downloadedRuntimeUrl": "/voices/ort/"
+      }
+    }
+  }
+}
+```
+
+The same settings work anywhere ParaCharts settings do, for example `chart.api.setConfigSetting()`.
+
+### From code
+
+```ts
+await chart.ready;
+chart.api.ui.voices.offerDownloaded({
+  modelsUrl: '/voices/paradee-v1.3/',
+  runtimeUrl: '/voices/ort/',
+});
+```
+
+This sets the same two settings, so the offer is saved with the chart's manifest. It can also set [tuning](#tuning), which the settings can't.
+
+`chart.api.ui.voices` can also tell you:
+- `downloadedStatus`: `'off'` (not offered, or the user hasn't switched them on), `'loading'`, `'ready'` or `'failed'`;
+- `list()`: the voices users can choose right now, each with `voiceURI`, `name`, `lang` and `isDownloaded`.
+
+### How offers behave
+
+- **Both URLs are needed.**
+- **Nothing downloads until a user switches the voices on.** The voice code (about 100 kB) and the files above load only then.
+- **The offer covers the whole page.** One chart's settings are enough to show the checkbox on every chart.
+- **Charts naming the same folders share one offer and one loaded model,** so moving between charts doesn't reload it.
+- **If charts name different folders,** the last one wins.
+- **Clearing the settings, or loading another manifest, doesn't withdraw an offer.**
+- **Relative URLs resolve against the page,** not the manifest's location.
+
+### Tuning
+
+By default, every voice speaks at its own pitch and at the user's **Speech rate** and **Speech pitch** settings. To adjust particular voices, pass `tuning` to `offerDownloaded()`, keyed by Paradee voice id:
+- Values multiply the user's own pitch and rate settings.
+- Tuning applies to the whole page.
+- A manifest that later names the same folders keeps the tuning.
+
+```ts
+chart.api.ui.voices.offerDownloaded({
+  modelsUrl: '/voices/paradee-v1.3/',
+  runtimeUrl: '/voices/ort/',
+  tuning: {
+    af_heart: { rate: 1.1 },
+    am_puck: { pitch: 0.95 },
+  },
+});
+```
+
+| Voice id | Name | Language |
+|---|---|---|
+| `af_heart` | Heart | American English (default) |
+| `am_puck` | Puck | American English |
+| `bf_isabella` | Isabella | British English |
+| `bm_fable` | Fable | British English |
+| `ff_siwis` | Siwis | French |
+| `em_alex` | Alex | Spanish |
+| `hf_alpha` | Alpha | Hindi |
+| `hm_omega` | Omega | Hindi |
+
+## 4. Server requirements
+
+**MIME types.**
+- Serve `.mjs` as `text/javascript`.
+- Serve `.wasm` as `application/wasm`. Browsers need this to compile WebAssembly efficiently.
+- `.onnx` can be `application/octet-stream`.
+
+**Compression.** Enable gzip or Brotli for `.wasm`, `.json` and `.mjs` files.
+
+**Caching.** The folder names carry the versions (`paradee-v1.3`, onnxruntime 1.31.1), so you can cache the files for a long time. If you update either, use a new folder name.
+
+**ParaCharts' own files.** The voices run in a Web Worker, which ParaCharts' build puts in `dist/assets/paradee_worker-*.js`, next to the code that loads it:
+- If you serve ParaCharts' `dist/` folder as is, include `assets/`.
+- If you bundle ParaCharts with your own build tool, make sure that file is copied to your output, beside the chunk that loads it.
+- Browsers only run workers from the page's own origin, so ParaCharts must be served from your site, not from another domain such as a CDN.
+
+**Other origins.** `modelsUrl` and `runtimeUrl` may point to another origin, as long as it sends CORS headers (`Access-Control-Allow-Origin`). Serving them from your own site is simpler, and means no third party sees your users' requests.
+
+**Content Security Policy.** If your site has one, it must allow:
+
+| Directive | Must allow | Why |
+|---|---|---|
+| `worker-src` | the origin serving ParaCharts (usually `'self'`) | the voice worker |
+| `script-src` | the `runtimeUrl` origin, and `'wasm-unsafe-eval'` | the runtime is imported at load time, and compiles WebAssembly |
+| `connect-src` | the `modelsUrl` and `runtimeUrl` origins | the model, data and `.wasm` files are fetched |
+
+**Cross-origin isolation is not needed.** The voices run on a single thread, which is how they were measured. Isolation headers would let the runtime use more threads, but that hasn't been tested.
+
+## 5. Check that it works
+
+1. Open a chart, then **Voices** on the Audio tab. The **Use downloaded voices** checkbox should be there. If it isn't, no chart on the page sets both `ui.voicing.downloaded…Url` settings.
+2. Tick it. The status line says "Downloading voices…" and system voices are used meanwhile. On a fast connection the voices are ready in a few seconds, and Heart appears in the Voice menu.
+3. Press **Preview voice**.
+
+If loading fails, the status line says so and charts keep using system voices. The browser console shows a warning, "Downloaded voices failed to load; using system voices.", with the reason, usually the URL that failed:
+
+| Console shows | Likely cause |
+|---|---|
+| `404 …/paradee_int8.onnx` (or another file under `modelsUrl`) | `modelsUrl` is wrong, or a file is missing |
+| An error importing `…/ort.wasm.min.mjs` | `runtimeUrl` is wrong, or the server sends the wrong MIME type for `.mjs` |
+| A failed request for `paradee_worker-*.js` | `dist/assets/` isn't being served (see [ParaCharts' own files](#_4-server-requirements)) |
+| A Content Security Policy violation | see the table above |
+| `this browser lacks Worker, WebAssembly or AudioContext` | an unsupported browser; system voices are used |
+
+To start over, untick the box. To clear the saved choice, remove the `paracharts:voicePreferences:v1` key from the site's local storage.
+
+## Limits
+
+- **Languages:** English (American and British), French, Spanish and Hindi. There are no German or Chinese voices. With downloaded voices on, a chart in another language would be read with an English voice, so offer them only on pages whose charts are in those languages.
+- **Browsers:** tested in Chrome on macOS only.
+- **Low-end devices:** speed on low-end hardware hasn't been measured. On a recent Mac, one second of speech takes about 0.075 seconds to make, and the first words of a sentence start about half a second after it's requested.
+
+## Licenses
+
+| Files | License |
+|---|---|
+| Paradee v1.3 model | Apache-2.0, © Sahil Mahendrakar. Keep its `LICENSE` with the files. |
+| Pronunciation model (`g2p/`), and the Chickadee code inside ParaCharts | Apache-2.0, © Sahil Mahendrakar |
+| English dictionaries (`misaki/`), from [misaki](https://github.com/hexgrad/misaki) 0.9.4 | Apache-2.0, © hexgrad. Keep `misaki/README.md`, which says so. |
+| onnxruntime-web | MIT, © Microsoft |

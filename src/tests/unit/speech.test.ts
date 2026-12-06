@@ -7,6 +7,8 @@ import { WebSpeechProvider, boundaryTokenLength } from '../../../lib/speech/web_
 import type { SpeechVoice } from '../../../lib/speech/types';
 import { Voicing, type WordHighlight } from '../../../lib/components/aria_live/voicing';
 import { MockSpeechProvider } from './mock_speech_provider';
+import { hostedVoices } from '../../../lib/speech/hosted_voice';
+import { voiceInventory, voicePrefs } from '../../../lib/components/aria_live/voices';
 
 // "over time from 2005 to 2018." as Chrome on macOS reports it: the year
 // range is one 12-character token
@@ -327,6 +329,104 @@ describe('Voicing on a mock provider', () => {
     expect(voicing.isPaused).toBe(true);
     voicing.togglePaused();
     expect(speech.paused).toBe(false);
+  });
+
+  // HOSTED VOICES: downloaded voices are offered by the page and switched on
+  // by the user; while on, they replace the system voices, and Voicing
+  // speaks the resolved one through their provider.
+  describe('with downloaded voices offered', () => {
+    let hosted: MockSpeechProvider;
+    const HEART: SpeechVoice = {
+      voiceURI: 'fizz-speech:mock/af_heart', name: 'Heart', lang: 'en-US',
+      localService: true, default: true, provider: 'mock',
+    };
+    const PUCK: SpeechVoice = { ...HEART, voiceURI: 'fizz-speech:mock/am_puck', name: 'Puck', default: false };
+    const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+    let load: () => Promise<MockSpeechProvider>;
+
+    beforeEach(() => {
+      localStorage.clear();
+      hosted = new MockSpeechProvider();
+      hosted.voiceList = [HEART, PUCK];
+      load = async () => hosted;
+      hostedVoices.offer({ load: () => load(), tuning: { [HEART.voiceURI]: { pitch: 0.94, rate: 1.2 } } });
+    });
+    afterEach(() => {
+      hostedVoices.setEnabled(false);
+      hostedVoices.offer(null);
+      localStorage.clear();
+    });
+
+    it('are not used until switched on', () => {
+      expect(hostedVoices.status).toBe('off');
+      voicing.speakText('Hello');
+      expect(hosted.spoken).toEqual([]);
+      expect(speech.last.text).toBe('Hello');
+    });
+
+    it('once on and loaded, replace the voice list, and Heart speaks with its tuning times Voicing\'s', async () => {
+      hostedVoices.setEnabled(true);
+      expect(hostedVoices.status).toBe('loading');
+      await settle();
+      expect(hostedVoices.status).toBe('ready');
+      expect(voiceInventory.rawVoices).toEqual([HEART, PUCK]);
+      voicing.rate = 1.5;
+      voicing.pitch = 0.5;
+      void voicing.speak(MSG, [A, B] as never);
+      expect(speech.spoken).toEqual([]);
+      expect(hosted.last.text).toBe(MSG);
+      expect(hosted.last.options).toMatchObject({ voice: HEART, pitch: 0.47 });
+      expect(hosted.last.options.rate).toBeCloseTo(1.8);
+    });
+
+    it('speak a chosen voice without another voice\'s tuning, and keep the choice apart from the system one', async () => {
+      voicePrefs.set('en-US', 'Samantha');
+      hostedVoices.setEnabled(true);
+      await settle();
+      expect(voicePrefs.get('en-US')).toBe('');
+      voicePrefs.set('en-US', PUCK.voiceURI);
+      voicing.speakText('Hello');
+      expect(hosted.last.options).toMatchObject({ voice: PUCK, rate: 1, pitch: 1 });
+      hostedVoices.setEnabled(false);
+      expect(voicePrefs.get('en-US')).toBe('Samantha');
+    });
+
+    it('post notices from the hosted provider, and stop and pause it', async () => {
+      hostedVoices.setEnabled(true);
+      await settle();
+      const done = voicing.speak(MSG, [A, B] as never);
+      hosted.boundary(0, 4);
+      expect(notices).toEqual([['landmarkStart', A], ['wordStart', { phrasecode: 'A', offset: 0, length: 4 }]]);
+      voicing.togglePaused();
+      expect(hosted.paused).toBe(true);
+      expect(speech.paused).toBe(false);
+      voicing.shutUp();
+      expect(hosted.cancelCount).toBe(1);
+      hosted.error('interrupted');
+      await done;
+      expect(voicing.isSpeaking).toBe(false);
+    });
+
+    it('switched off, go back to the system provider, stopping the hosted voice', async () => {
+      hostedVoices.setEnabled(true);
+      await settle();
+      voicing.speakText('Hello');
+      hostedVoices.setEnabled(false);
+      voicing.speakText('Hello again');
+      expect(hosted.cancelCount).toBe(1);
+      expect(speech.last.text).toBe('Hello again');
+    });
+
+    it('if loading fails, report it and keep the system provider', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      load = () => Promise.reject(new Error('404'));
+      hostedVoices.setEnabled(true);
+      await settle();
+      expect(hostedVoices.status).toBe('failed');
+      voicing.speakText('Hello');
+      expect(speech.last.text).toBe('Hello');
+      warn.mockRestore();
+    });
   });
 
   it('speaks nothing, and resolves at once, when the provider is unsupported', async () => {

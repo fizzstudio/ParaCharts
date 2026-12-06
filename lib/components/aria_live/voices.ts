@@ -13,6 +13,9 @@ import {
 // from a SpeechProvider.
 import type { SpeechProvider, SpeechVoice } from '../../speech/types';
 import { webSpeechProvider } from '../../speech/web_speech_provider';
+// HOSTED VOICES: downloaded voices, when the page offers them and the user
+// switches them on, replace the system voices here
+import { hostedVoices } from '../../speech/hosted_voice';
 
 const log: Logger = getLogger('Voices');
 
@@ -45,8 +48,18 @@ export class VoiceInventory {
   protected _listeners = new Set<VoiceListener>();
   protected _isListening = false;
 
+  /**
+   * HOSTED VOICES: the provider whose voices are listed: the hosted one while
+   * downloaded voices are on and loaded, else the constructor's (Web
+   * Speech). Every function below works on whichever list this gives, so the
+   * dialog, locales and resolution work the same for both.
+   */
+  get provider(): SpeechProvider {
+    return hostedVoices.provider ?? this._provider;
+  }
+
   get isSupported(): boolean {
-    return this._provider.isSupported;
+    return this.provider.isSupported;
   }
 
   /**
@@ -88,11 +101,15 @@ export class VoiceInventory {
     this._isListening = true;
     this._refresh();
     this._provider.onVoicesChanged(() => this._refresh());
+    // HOSTED VOICES: switching downloaded voices on or off, or their
+    // finishing loading, changes the list (and tells subscribers, so the
+    // dialog shows the loading state too)
+    hostedVoices.subscribe(() => this._refresh());
   }
 
   protected _refresh() {
     const seen = new Set<string>();
-    this._rawVoices = this._provider.voices().filter(voice => {
+    this._rawVoices = this.provider.voices().filter(voice => {
       if (seen.has(voice.voiceURI)) return false;
       seen.add(voice.voiceURI);
       return true;
@@ -352,6 +369,15 @@ interface StoredVoicePrefs {
    * (e.g. 'en-GB'). Absent means the browser-preferred locale.
    */
   localeByLang?: Record<string, string>;
+  /** HOSTED VOICES: the "Use downloaded voices" checkbox */
+  useHostedVoices?: boolean;
+  /**
+   * HOSTED VOICES: voice and locale choices made while downloaded voices are
+   * on, kept apart from the system ones, so switching back and forth doesn't
+   * make either saved voice look "unavailable"
+   */
+  hostedVoiceURIByLang?: Record<string, string>;
+  hostedLocaleByLang?: Record<string, string>;
 }
 
 class VoicePrefManager extends PreferenceManager<StoredVoicePrefs> {
@@ -359,24 +385,45 @@ class VoicePrefManager extends PreferenceManager<StoredVoicePrefs> {
     super(VOICE_PREFS_KEY);
   }
 
+  // HOSTED VOICES: get/set and getLocale/setLocale read and write the hosted
+  // maps while downloaded voices are in use, else the system maps
+  protected get _voiceKey() {
+    return hostedVoices.provider ? 'hostedVoiceURIByLang' as const : 'voiceURIByLang' as const;
+  }
+
+  protected get _localeKey() {
+    return hostedVoices.provider ? 'hostedLocaleByLang' as const : 'localeByLang' as const;
+  }
+
   /** Saved voiceURI for a language, or '' for the default voice. */
   get(lang: string): string {
-    return this.load().voiceURIByLang?.[lang] ?? '';
+    return this.load()[this._voiceKey]?.[lang] ?? '';
   }
 
   /** Save a voiceURI for a language; '' clears it (default voice). */
   set(lang: string, voiceURI: string) {
-    this.save({ voiceURIByLang: setOrDelete(this.load().voiceURIByLang, lang, voiceURI) });
+    const key = this._voiceKey;
+    this.save({ [key]: setOrDelete(this.load()[key], lang, voiceURI) });
   }
 
   /** Saved voice locale for a language, or '' for the browser-preferred one. */
   getLocale(lang: string): string {
-    return this.load().localeByLang?.[lang] ?? '';
+    return this.load()[this._localeKey]?.[lang] ?? '';
   }
 
   /** Save a voice locale for a language; '' clears it. */
   setLocale(lang: string, locale: string) {
-    this.save({ localeByLang: setOrDelete(this.load().localeByLang, lang, locale) });
+    const key = this._localeKey;
+    this.save({ [key]: setOrDelete(this.load()[key], lang, locale) });
+  }
+
+  /** HOSTED VOICES: whether the user switched downloaded voices on */
+  get useHostedVoices(): boolean {
+    return !!this.load().useHostedVoices;
+  }
+
+  set useHostedVoices(on: boolean) {
+    this.save({ useHostedVoices: on });
   }
 }
 
@@ -391,6 +438,11 @@ function setOrDelete(map: Record<string, string> | undefined, key: string, value
 }
 
 export const voicePrefs = new VoicePrefManager();
+
+// HOSTED VOICES: restore the user's checkbox choice. Has an effect only once
+// a page offers hosted voices (hostedVoices.offer); then they load at once,
+// without opening the dialog.
+hostedVoices.setEnabled(voicePrefs.useHostedVoices);
 
 // ---------------------------------------------------------------------------
 // Locales: the language dropdown

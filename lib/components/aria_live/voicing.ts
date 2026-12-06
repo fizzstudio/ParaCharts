@@ -8,6 +8,8 @@ import { resolveVoice, voiceInventory, type VoiceResolution } from './voices';
 // into landmark and word notices.
 import type { SpeechProvider, SpeechHandlers, SpeechHandle, SpeechBoundary } from '../../speech/types';
 import { webSpeechProvider } from '../../speech/web_speech_provider';
+// HOSTED VOICES: downloaded voices, when offered and switched on
+import { hostedVoices } from '../../speech/hosted_voice';
 
 // WORD HIGHLIGHT: payload of the 'wordStart' notice. `offset` is relative to
 // the phrase's own text (not the whole message), so it can be applied inside
@@ -31,6 +33,10 @@ export class Voicing {
   // ends for any reason (finished, stopped, or replaced by other speech)
   protected _onPreviewEnd: (() => void) | null = null;
   private log: Logger = getLogger("Voicing");
+  // HOSTED VOICES: the provider the latest utterance went to. With
+  // downloaded voices on, that may not be _speech, so stop, pause and resume
+  // go to this one (null: nothing spoken yet, so _speech).
+  protected _active: SpeechProvider | null = null;
 
   // SPEECH PROVIDER: the provider is a parameter so tests can pass a mock;
   // ParaCharts always uses the default, page-wide Web Speech provider
@@ -152,10 +158,19 @@ export class Voicing {
       // remote voice silently (the Caption Settings dialog explains why)
       return false;
     }
+    // HOSTED VOICES: while downloaded voices are on, the voice list holds
+    // them (voices.ts), so the resolved voice is one of them: speak it
+    // through their provider, with any tuning the page gave times our pitch
+    // and rate. Otherwise speak through the default provider.
+    const hosted = hostedVoices.provider;
+    const speech = hosted && voice?.provider === hosted.id ? hosted : this._speech;
+    const tuning = speech === hosted && voice ? hostedVoices.tuning(voice) : {};
+    this._switchTo(speech);
     // SPEECH PROVIDER: the provider builds the utterance, applies the voice
     // and settings, and keeps it alive until it ends (UTTERANCE GC FIX)
-    const utterance = this._speech.speak(text, {
-      voice, lang: this._lang, rate: this._rate, pitch: this._pitch, volume: this._volume,
+    const utterance = speech.speak(text, {
+      voice, lang: this._lang, rate: this._rate * (tuning.rate ?? 1),
+      pitch: this._pitch * (tuning.pitch ?? 1), volume: this._volume,
     }, handlers);
     if (!utterance) return false;
     this._utterance = utterance;
@@ -249,14 +264,33 @@ export class Voicing {
     return Math.max(0, Math.min(boundary.length, maxLength));
   }
 
+  /**
+   * HOSTED VOICES: make `provider` the active one. If the other provider is
+   * still speaking (downloaded voices were switched on or off
+   * mid-utterance), stop it, so two voices never talk at once. A provider
+   * left behind doesn't stay paused either, or it would be silent when
+   * switched back to.
+   */
+  protected _switchTo(provider: SpeechProvider) {
+    const previous = this._active;
+    if (previous && previous !== provider && previous.speaking) previous.cancel();
+    if (previous && previous !== provider && previous.paused) previous.resume();
+    this._active = provider;
+  }
+
+  /** HOSTED VOICES: the provider to stop, pause or resume */
+  protected get _activeSpeech(): SpeechProvider {
+    return this._active ?? this._speech;
+  }
+
   // SPEECH PROVIDER: pause, resume, isPaused and shutUp delegate to the
-  // provider
+  // active provider
   pause() {
-    this._speech.pause();
+    this._activeSpeech.pause();
   }
 
   resume() {
-    this._speech.resume();
+    this._activeSpeech.resume();
   }
 
   togglePaused() {
@@ -268,14 +302,15 @@ export class Voicing {
   }
 
   get isPaused() {
-    return this._speech.paused;
+    return this._activeSpeech.paused;
   }
 
   shutUp() {
-    if (this._speech.speaking) {
+    const speech = this._activeSpeech;
+    if (speech.speaking) {
       // UTTERANCE GC FIX: the provider's cancel() also releases the retained
       // utterances
-      this._speech.cancel();
+      speech.cancel();
       this._highlightIndex = null;
       // WORD HIGHLIGHT: some engines don't fire 'end' on cancel(), so clear
       // the word mark explicitly

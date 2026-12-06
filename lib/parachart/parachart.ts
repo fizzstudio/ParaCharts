@@ -32,6 +32,7 @@ import { CustomPropertyLoader } from '../state/custom_property_loader';
 import '../components/aria_live';
 import { StyleManager, StyleManagerDeclarationValue } from './style_manager';
 import { ParaAPI } from '../paraapi/paraapi';
+import { offerDownloadedVoices } from '../speech/hosted/offer';
 import {
   Scrollyteller,
   type ScrollytellerOptions,
@@ -515,6 +516,9 @@ export class ParaChart extends ParaComponent {
         this._paraState.clearPopups();
       }
       await this._paraState.setManifest(manifest, data, resetSettings, inputSettings);
+      // setManifest applies manifest settings without notifying observers,
+      // so check the downloaded-voice settings here
+      this._offerDownloadedVoicesFromConfig();
       this._paraState.dataState = 'complete';
       // NB: cpanel doesn't exist in headless mode
       this._controlPanelRef.value?.descriptionPanel.positionCaptionBox();
@@ -552,6 +556,25 @@ export class ParaChart extends ParaComponent {
     if (path.startsWith('description.')) {
       this._paraState.setCaption();
     }
+    // Downloaded-voice settings set later, e.g. through the API
+    if (path === 'ui.voicing.downloadedModelsUrl' || path === 'ui.voicing.downloadedRuntimeUrl') {
+      this._offerDownloadedVoicesFromConfig();
+    }
+  }
+
+  /**
+   * If this chart's settings name both downloaded-voice URLs
+   * (ui.voicing.downloadedModelsUrl and downloadedRuntimeUrl), offer the
+   * voices to the page. Settings are the one way to offer them:
+   * chart.api.ui.voices.offerDownloaded() sets these same settings. The
+   * voices are page-wide: charts naming the same URLs share one offer (and
+   * one loaded model); different URLs replace the offer. Settings never
+   * withdraw an offer. Not in headless mode, which doesn't speak.
+   */
+  protected _offerDownloadedVoicesFromConfig() {
+    if (this.headless) return;
+    const { downloadedModelsUrl: modelsUrl, downloadedRuntimeUrl: runtimeUrl } = this._paraState.config.ui.voicing;
+    if (modelsUrl && runtimeUrl) offerDownloadedVoices({ modelsUrl, runtimeUrl });
   }
 
   postNotice(key: string, value: any) {

@@ -39,8 +39,8 @@ export class AudioPanel extends ControlPanelTabPanel {
 
   connectedCallback() {
     super.connectedCallback();
-    this._paraState.settingControls.insert('ui.isVoicingEnabled');
-    this._paraState.settingControls.insert('ui.speechRate');
+    this._paraState.settingControls.insert('ui.voicing.isEnabled');
+    this._paraState.settingControls.insert('ui.voicing.rate');
     this._paraState.settingControls.insert('ui.isAnnouncementEnabled');
     this._paraState.settingControls.insert('sonification.isSonificationEnabled');
     this._paraState.settingControls.insert('ui.isTourGuideEnabled');
