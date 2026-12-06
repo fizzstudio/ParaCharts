@@ -10,6 +10,8 @@
 // - `1rlh` title height gets a fallback for browsers without `rlh` (Firefox < 120).
 // - Close button is labeled "Close" for assistive technology; its icon is decorative.
 // - Overlay cancel options are passed as a property instead of a JSON attribute.
+// - Dialog buttons use the chart theme color (`--fizz-theme-color`) instead of
+//   hard-coded purple.
 
 import { LitElement, html, css, type PropertyValues } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -316,14 +318,13 @@ export class Dialog extends LitElement {
       display: flex;
       gap: 0.5rem;
     }
+    /* --fizz-theme-color is set on the chart host from --paracharts-theme-color
+       (see parachart.ts), so these follow the chart's theme. */
     .buttons button {
-      --theme-color: purple;
-      --theme-contrast-color: ghostwhite;
-
       margin: 0.2rem;
-      background-color: var(--theme-color);
-      color: var(--theme-contrast-color);
-      border: thin solid var(--theme-color);
+      background-color: var(--fizz-theme-color, navy);
+      color: var(--fizz-theme-contrast-color, ghostwhite);
+      border: thin solid var(--fizz-theme-color, navy);
       border-radius: 0.2em;
       padding: 0.2em 0.4em;
     }
