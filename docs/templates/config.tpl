@@ -4,14 +4,14 @@ Customize chart appearance, behavior, and accessibility with settings identified
 
 ## Using Configuration
 
-Configuration is stored as a hierarchical tree. A dotted setting path identifies a leaf in that tree: for example, `ui.isVoicingEnabled` refers to `config.ui.isVoicingEnabled`.
+Configuration is stored as a hierarchical tree. A dotted setting path identifies a leaf in that tree: for example, `ui.voicing.isEnabled` refers to `config.ui.voicing.isEnabled`.
 
 Use the chart's [ParaAPI](paraapi.md) to read or change configuration from application code:
 
 ```ts
 const chart = document.querySelector('para-chart')!;
 
-chart.api.setConfigSetting('ui.isVoicingEnabled', true);
+chart.api.setConfigSetting('ui.voicing.isEnabled', true);
 chart.api.setConfigSettings({
   'chart.fontScale': 1.5,
   'grid.isDrawVertLines': false
@@ -22,6 +22,15 @@ const allSettings = chart.api.getAllConfigSettings();
 ```
 
 `getConfigSettings()` reads selected paths. `getConfigGroupMetadata()` returns the descriptor for a group, and `getConfigSettingsMetadata()` finds setting descriptors matching all supplied keywords.
+
+### Moved settings
+
+Some settings have moved. Their old paths are still accepted in manifests, the `config` attribute and `getConfigSetting()`/`setConfigSetting()`, but changes are reported, and saved to the manifest, under the new path:
+
+| Old path | New path |
+|---|---|
+| `ui.isVoicingEnabled` | `ui.voicing.isEnabled` |
+| `ui.speechRate` | `ui.voicing.rate` |
 
 ## Settings Reference
 

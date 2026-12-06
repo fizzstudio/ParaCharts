@@ -78,7 +78,7 @@ export class AriaLive extends ParaComponent {
         const sendToSV = target === 'all' || target === 'sv' || target === 'voice';
         if (msg
           && sendToSV
-          && this._paraState.config.ui.isVoicingEnabled
+          && this._paraState.config.ui.voicing.isEnabled
           && this._paraState.config.ui.isAnnouncementEnabled) {
           this._voicing.speak(msg, JSON.parse(highlights!));
         }
@@ -119,7 +119,9 @@ export class AriaLive extends ParaComponent {
 
   render() {
     // XXX hack
-    this._voicing.rate = this._paraState.config.ui.speechRate;
+    this._voicing.rate = this._paraState.config.ui.voicing.rate;
+    // Voicing multiplies the pitch by a downloaded voice's tuning
+    this._voicing.pitch = this._paraState.config.ui.voicing.pitch;
     return html`
       <div
         ${ref(this._ariaLiveRef)}

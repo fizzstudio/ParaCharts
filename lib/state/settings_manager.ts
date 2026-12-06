@@ -20,10 +20,27 @@ import { SettingsInput, DeepReadonly, ConfigGroup, Config, ConfigSetting } from 
 type SettingsStack = Array<{ group: Partial<ConfigGroup>; prefix: string }>;
 
 /**
+ * Setting paths that moved, mapped to where they are now. Every read and
+ * write by path (manifest settings, the `config` attribute, ParaAPI's
+ * get/setConfigSetting) goes through get() or set(), which accept the old
+ * path, so existing manifests and code keep working.
+ * @public
+ */
+export const SETTING_ALIASES: Readonly<Record<string, string>> = {
+  'ui.isVoicingEnabled': 'ui.voicing.isEnabled',
+  'ui.speechRate': 'ui.voicing.rate',
+};
+
+/**
  * Helps set settings.
  * @internal
  */
 export class SettingsManager {
+
+  /** The current path for a setting path that may have moved (SETTING_ALIASES) */
+  static canonicalPath(path: string): string {
+    return SETTING_ALIASES[path] ?? path;
+  }
 
   static hydrateInput(input: SettingsInput): Partial<Config> {
     const out: Partial<Config> = {};
@@ -120,6 +137,8 @@ export class SettingsManager {
   }
 
   static get(path: string, group: ConfigGroup) {
+    // Accept moved paths
+    path = SettingsManager.canonicalPath(path);
     const value = SettingsManager.getGroupForSetting(path, group)[path.split('.').at(-1)!];
     if (typeof value === 'object') {
       throw new Error('can only get settings, not groups');
@@ -148,6 +167,8 @@ export class SettingsManager {
   }
 
   static set(path: string, value: ConfigSetting | undefined, group: ConfigGroup, create = false) {
+    // Accept moved paths
+    path = SettingsManager.canonicalPath(path);
     const segs = path.split('.');
     // If caller passed a single segment, treat it as a key relative to the provided group.
     if (segs.length === 1) {

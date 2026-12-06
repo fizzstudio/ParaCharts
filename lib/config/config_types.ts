@@ -1136,8 +1136,6 @@ export interface TypeWaterfallConfig extends TypePlaneConfig {
  * @public
  */
 export interface UiConfig extends ConfigGroup {
-  /** Enable voice output for screen reader users */
-  isVoicingEnabled: boolean;
   /** Enable visual highlighting when narrative elements are announced */
   isTourGuideEnabled: boolean;
   /** Pause Tour Guide */
@@ -1146,8 +1144,6 @@ export interface UiConfig extends ConfigGroup {
   isTourGuideWordHighlightEnabled: boolean;
   /** Enable aria-live announcements */
   isAnnouncementEnabled: boolean;
-  /** Self-voicing speech rate. Range: 0.5 to 2 */
-  speechRate: number;
   /** Delay in seconds between live update announcements */
   liveUpdateDelay: number;
   /** Enable fullscreen mode */
@@ -1168,4 +1164,22 @@ export interface UiConfig extends ConfigGroup {
   focusRingGap: number;
   /** Timeout in milliseconds for navigation runs */
   navRunTimeoutMs: number;
+  /** Self-voicing: speaking the chart aloud, and the voices it can use. */
+  voicing: UiVoicingConfig;
+}
+/**
+ * Self-voicing: speaking the chart aloud, and the voices it can use.
+ * @public
+ */
+export interface UiVoicingConfig extends ConfigGroup {
+  /** Enable voice output for screen reader users. Replaces ui.isVoicingEnabled, which is still accepted */
+  isEnabled: boolean;
+  /** Self-voicing speech rate. Range: 0.5 to 2.5. Replaces ui.speechRate, which is still accepted */
+  rate: number;
+  /** Self-voicing speech pitch. Range: 0.7 to 1.3. Multiplied by a downloaded voice's own pitch adjustment */
+  pitch: number;
+  /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Settings dialog. Relative URLs resolve against the page. See the Downloaded Voices guide */
+  downloadedModelsUrl: string;
+  /** Experimental. URL of the folder serving the downloaded voices' runtime (onnxruntime-web 1.31.1's files). Used with downloadedModelsUrl */
+  downloadedRuntimeUrl: string;
 }
