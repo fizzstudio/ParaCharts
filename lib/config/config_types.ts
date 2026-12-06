@@ -376,6 +376,8 @@ export interface ChartConfig extends ConfigGroup {
   orientation: CardinalDirection;
   /** Padding around chart content (CSS format) */
   padding: string;
+  /** Experimental. Custom font: a placeholder for applying the Fonts dialog's choices only when on; it has no effect yet (the Fonts dialog's settings always apply) */
+  isCustomFontEnabled: boolean;
   /** Font family for all chart text */
   fontFamily: string;
   /** Font weight for chart text */
@@ -1148,6 +1150,8 @@ export interface UiConfig extends ConfigGroup {
   liveUpdateDelay: number;
   /** Enable fullscreen mode */
   isFullscreenEnabled: boolean;
+  /** Experimental. Custom language: a placeholder for using the Language dialog's choices instead of the browser's language; it has no effect yet */
+  isCustomLanguageEnabled: boolean;
   /** Enable low vision accessibility enhancements */
   isLowVisionModeEnabled: boolean;
   /** Font scale multiplier to apply when low-vision mode is enabled */

@@ -2,14 +2,31 @@
     "en": {
         "cpanel": {
             "dialogs": {
-                "reset": "reset to defaults"
+                "reset": "reset to defaults",
+                "no_options": "No options yet."
+            },
+            "gear": {
+                "voices": "voice options",
+                "language": "language options",
+                "font": "font options",
+                "tour_guide": "tour guide options",
+                "captions": "caption options",
+                "sonification": "sonification options",
+                "popups": "popup options",
+                "tactile": "tactile options",
+                "animation": "animation options",
+                "low_vision": "low vision options",
+                "sparkbraille": "SparkBraille options"
             },
             "tabs": {
                 "description": {
+                    "history": "history",
                     "title": "description"
                 },
                 "data": {
                     "title": "data",
+                    "save": "save",
+                    "sparkbraille": "SparkBraille",
                     "source": "source",
                     "unknown": "unknown",
                     "save_data": "save data",
@@ -39,6 +56,9 @@
                     "captions": "captions",
                     "captions_dialog": {
                         "title": "Caption Settings",
+                        "advanced": "advanced",
+                        "advanced_title": "Advanced Caption Settings",
+                        "preview": "preview caption",
                         "phrase_highlight_color": "phrase highlight color",
                         "word_highlight_color": "word highlight color",
                         "font_family": "font family",
@@ -49,6 +69,9 @@
                         "reset": "reset to defaults"
                     },
                     "voices": "voices",
+                    "guide_dialog": {
+                        "title": "Tour Guide Options"
+                    },
                     "voices_dialog": {
                         "title": "Voice Settings",
                         "reset": "reset to defaults",
@@ -84,12 +107,16 @@
                 },
                 "controls": {
                     "title": "controls",
+                    "custom_language": "custom language",
                     "keyboard_controls": "keyboard controls",
                     "fullscreen": "fullscreen",
                     "animation": "animation",
                     "animation_settings": "animation settings",
                     "help": "help",
-                    "advanced_controls": "advanced controls",
+                    "advanced_controls": "Control Panel",
+                    "language_dialog": {
+                        "title": "Language Settings"
+                    },
                     "anim_dialog": {
                         "animation_type": "animation type",
                         "animation_rate": "animation rate",
@@ -97,6 +124,7 @@
                         "animation_origin_value": "animation origin value"
                     },
                     "advanced_dialog": {
+                        "title": "Control Panel Settings",
                         "tab_label_style": "tab label style",
                         "caption_visible": "caption visible",
                         "expl_bar_visible": "exploration bar is visible",
@@ -106,6 +134,8 @@
                 },
                 "chart": {
                     "title": "chart",
+                    "tactile_mode": "tactile mode",
+                    "custom_font": "custom font",
                     "width": "width",
                     "height": "height",
                     "min_y": "min y-value",
@@ -118,6 +148,7 @@
                     "font_settings": "font settings",
                     "tactile_settings": "tactile settings",
                     "sparkbraille_settings": "sparkbraille settings",
+                    "legend_settings": "legend settings",
                     "pastry_orientation": "orientation",
                     "pastry_explode": "explode",
                     "pastry_inside_labels": "inside labels",
@@ -192,7 +223,14 @@
                 },
                 "annotations": {
                     "title": "annotations",
+                    "add_hint": "Move to a data point in the chart first, then press Add annotation.",
+                    "edit": "edit annotation",
+                    "delete": "delete annotation",
+                    "cancel": "cancel new annotation",
+                    "annotation_text": "annotation text",
+                    "advanced": "advanced",
                     "add_annotation": "add annotation",
+                    "marker_settings": "marker settings",
                     "add_line_breaks": "add line breaks",
                     "remove_line_breaks": "remove added line breaks",
                     "show_annotations": "show trend annotations"
