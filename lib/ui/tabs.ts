@@ -19,6 +19,8 @@
 //   button.
 // - The open/close toggle's `aria-controls` points at the tab list and panels it shows,
 //   and is omitted while they aren't rendered. Upstream pointed it at its own container.
+// - Clicking the toggle keeps focus on it. The button is re-created on each toggle, and
+//   upstream let focus drop to the page body.
 
 import { styles } from './styles';
 
@@ -109,6 +111,7 @@ export class FizzTabs extends LitElement {
   protected _scrollToSelected = false;
   protected _tabRefs: Ref<HTMLButtonElement>[] = [];
   protected _panelsWrapperRef = createRef<HTMLDivElement>();
+  protected _toggleRef = createRef<HTMLButtonElement>();
   protected _allPanelContents: Node[][] = [];
   protected _ready = false;
   protected _activatePromises = new Map<number, Promise<void>>();
@@ -302,6 +305,17 @@ export class FizzTabs extends LitElement {
     this._tabRefs[i].value?.focus();
   }
 
+  // The toggle renders in a different place when open than when closed, so Lit
+  // replaces the button on every toggle. Move focus to the new button so it isn't
+  // dropped to the page body.
+  protected async _onToggleClick() {
+    this.open = !this.open;
+    this.dispatchEvent(new CustomEvent(
+      this.open ? 'open' : 'close', {bubbles: true, composed: true}));
+    await this.updateComplete;
+    this._toggleRef.value?.focus();
+  }
+
   /** Indices of the tabs that aren't hidden, in order. */
   protected _visibleTabIndices(): number[] {
     return this._tabLabels.flatMap((label, i) => this._hiddenTabs.includes(label) ? [] : [i]);
@@ -413,12 +427,9 @@ export class FizzTabs extends LitElement {
   protected render() {
     const toggleButton = html`
       <button
+        ${ref(this._toggleRef)}
         class="toggle"
-        @click=${() => {
-          this.open = !this.open;
-          this.dispatchEvent(new CustomEvent(
-            this.open ? 'open' : 'close', {bubbles: true, composed: true}));
-        }}
+        @click=${this._onToggleClick}
         aria-label=${this.openButtonAriaLabel}
         aria-expanded=${this.open}
         aria-controls=${this.open ? 'tablist tabpanels' : nothing}
