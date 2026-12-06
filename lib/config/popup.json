@@ -100,7 +100,8 @@
             "default": "boxWithArrow",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["box", "boxWithArrow"]
+                "options": ["box", "box with arrow"],
+                "values": ["box", "boxWithArrow"]
             },
             "parentView": "controlPanel.tabs.chart.dialog.popups"
         },
@@ -111,7 +112,8 @@
             "default": "onHover",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["onHover", "onFocus", "onSelect"]
+                "options": ["hover", "focus", "selection"],
+                "values": ["onHover", "onFocus", "onSelect"]
             },
             "parentView": "controlPanel.tabs.chart.dialog.popups"
         },
@@ -130,29 +132,14 @@
         },
         "backgroundColor": {
             "label": "cpanel.tabs.chart.popup_dialog.bg_color",
-            "description": "Background color scheme",
+            "description": "How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color). Ignored in low-vision mode",
             "type": "'dark' | 'light'",
             "default": "dark",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["dark", "light"]
+                "options": ["series color", "light tint"],
+                "values": ["dark", "light"]
             },
-            "parentView": "controlPanel.tabs.chart.dialog.popups"
-        },
-        "isShowCrosshair": {
-            "label": "cpanel.tabs.chart.popup_dialog.crosshair",
-            "description": "Show crosshair",
-            "type": "boolean",
-            "default": true,
-            "control": "checkbox",
-            "parentView": "controlPanel.tabs.chart.dialog.popups"
-        },
-        "isCrosshairFollowPointer": {
-            "label": "cpanel.tabs.chart.popup_dialog.crosshair_follow",
-            "description": "Make crosshair follow pointer",
-            "type": "boolean",
-            "default": false,
-            "control": "checkbox",
             "parentView": "controlPanel.tabs.chart.dialog.popups"
         }
     }

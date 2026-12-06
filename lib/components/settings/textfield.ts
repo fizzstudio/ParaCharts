@@ -8,8 +8,18 @@ export interface TextfieldSettingControlOptions {
   inputType: 'number' | 'text' | 'color';
   min?: number;
   max?: number;
+  /** The number input's step (default 1) */
+  step?: number;
   size?: number;
   instanceID?: string;
+  /** The label above the input (default: before it) */
+  stacked?: boolean;
+  /**
+   * The input's accessible name, when the visible label is a short form of
+   * it (e.g. "Top" for "top padding"). It should contain the visible label,
+   * so speech users can say what they see.
+   */
+  ariaLabel?: string;
 }
 
 @customElement('para-textfield-setting-control')
@@ -25,6 +35,12 @@ export class TextfieldSettingControl extends SettingControl<'textfield'> {
       span::first-letter {
         text-transform: uppercase;
       }
+      label.stacked {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.15rem;
+      }
     `
   ];
 
@@ -33,13 +49,15 @@ export class TextfieldSettingControl extends SettingControl<'textfield'> {
     const isNumber = opts?.inputType === 'number';
     const isColor = opts?.inputType === 'color';
     return html`
-      <label>
+      <label class=${opts?.stacked ? 'stacked' : nothing}>
         <span>${this.label}</span>
         <input
+          aria-label=${opts?.ariaLabel ?? nothing}
           type=${opts?.inputType ?? 'text'}
           .value=${this._value as string}
           min=${isNumber ? opts!.min : nothing}
           max=${isNumber ? opts!.max : nothing}
+          step=${isNumber && opts?.step !== undefined ? opts.step : nothing}
           size=${isColor ? nothing : (opts?.size ?? '8')}
           style=${isColor ? nothing : 'max-width: 60px;'}
           @input=${(e: Event) => {

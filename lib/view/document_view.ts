@@ -87,14 +87,14 @@ export class DocumentView extends Container(View) {
   computeSize(): [number, number] {
     const paddingHoriz = this._padding.left + this._padding.right;
     const paddingVert = this._padding.top + this._padding.bottom;
-    if (this._paraState.config.chart.pageSize === 'auto') {
+    if (this._paraState.pageSize === 'auto') {
       this._x = 0;
       this._y = 0;
       const docWidth = this._paraState.config.chart.width - paddingHoriz;
       const docHeight = this._paraState.config.chart.height - paddingVert;
       return [docWidth, docHeight];
     } else {
-      const paperInfo = PAPER_INFO[this._paraState.config.chart.pageSize];
+      const paperInfo = PAPER_INFO[this._paraState.pageSize];
       const pageWidth = (paperInfo.widthMm / MM_PER_INCH) * CSS_DPI;
       const pageHeight = (paperInfo.heightMm / MM_PER_INCH) * CSS_DPI;
       const marginLeft = this._paraState.config.chart.pageMarginLeft * CSS_DPI;
@@ -353,7 +353,7 @@ export class DocumentView extends Container(View) {
 
   protected _createSVGViews() {
     if (!this._paraState.config.chart.isTactileEnabled) return;
-    const paperInfo = PAPER_INFO[this._paraState.config.chart.pageSize];
+    const paperInfo = PAPER_INFO[this._paraState.pageSize];
     const pageWidth = (paperInfo.widthMm / MM_PER_INCH) * CSS_DPI;
     const pageHeight = (paperInfo.heightMm / MM_PER_INCH) * CSS_DPI;
     if (this._legends.south?.length && this._legends.south[0].height > pageHeight * 0.1) {
@@ -537,11 +537,10 @@ export class DocumentView extends Container(View) {
     this._secondaryVertAxis.updateSize();
   }
 
+  // The chart info decides, so the Legend dialog's direct labels checkbox
+  // reports exactly what is drawn
   protected get _shouldAddDirectLabelStrip(): boolean {
-    return this._paraState.config.chart.hasDirectLabels
-      && this.type === 'line'
-      && /*this._chartLayers.dataLayer.settings.isAlwaysShowSeriesLabel || */
-      this._paraState.model!.multi;
+    return this._paraState.chartInfo.isDirectLabelsDrawn();
   }
 
   protected get _shouldAddLegend(): boolean {
@@ -561,7 +560,7 @@ export class DocumentView extends Container(View) {
     // FONT UNIFICATION (Plan A): 'chart.fontFamily' added. Label sizes are
     // measured in JS, so a new family needs the same rebuild as a new scale.
     if (['chart.width', 'chart.height', 'chart.fontScale', 'chart.fontFamily', 'chart.isTactileEnabled',
-      'chart.tactileBrailleGrade', 'chart.tactileLabelMode', 'chart.pageSize',
+      'chart.tactileBrailleGrade', 'chart.tactileLabelMode', 'chart.pageSize', 'chart.tactilePageSize',
       'chart.pageMarginLeft', 'chart.pageMarginRight', 'chart.pageMarginTop', 'chart.pageMarginBottom'
     ].includes(path)) {
       this.updateSize();

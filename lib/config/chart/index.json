@@ -112,7 +112,7 @@
             "label": "cpanel.tabs.chart.tactile_dialog.label_mode",
             "description": "Include Latin text along with Braille",
             "type": "'Braille'|'Latin'|'Both'|'None'",
-            "default": "Both",
+            "default": "Braille",
             "control": "dropdown",
             "controlOptions": {
                 "options": ["Braille", "Latin", "Both", "None"]
@@ -121,10 +121,15 @@
             "parentView": "controlPanel.tabs.chart.tactile.dialog"
         },
         "pageSize": {
-            "label": "cpanel.tabs.chart.tactile_dialog.page_size",
-            "description": "Document page size",
+            "description": "Page size outside tactile mode; 'auto' uses the chart's width and height. Tactile mode uses tactilePageSize instead",
             "type": "'auto'|'letter_portrait'|'letter_landscape'|'tractor_us_standard'|'tractor_us_rotated'|'tractor_de_standard'|'tractor_de_rotated'|'a4_portrait'|'a4_landscape'|'tabloid_portrait'|'tabloid_landscape'|'monarch_portrait'|'monarch_landscape'",
-            "default": "auto",
+            "default": "auto"
+        },
+        "tactilePageSize": {
+            "label": "cpanel.tabs.chart.tactile_dialog.page_size",
+            "description": "Page size in tactile mode (pageSize applies otherwise)",
+            "type": "'auto'|'letter_portrait'|'letter_landscape'|'tractor_us_standard'|'tractor_us_rotated'|'tractor_de_standard'|'tractor_de_rotated'|'a4_portrait'|'a4_landscape'|'tabloid_portrait'|'tabloid_landscape'|'monarch_portrait'|'monarch_landscape'",
+            "default": "letter_landscape",
             "control": "dropdown",
             "controlOptions": {
                 "options": ["auto", "letter_portrait", "letter_landscape", "tractor_us_standard", "tractor_us_rotated", "tractor_de_standard", "tractor_de_rotated", "a4_portrait", "a4_landscape", "tabloid_portrait", "tabloid_landscape", "monarch_portrait", "monarch_landscape"]

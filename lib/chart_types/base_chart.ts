@@ -240,6 +240,32 @@ export abstract class BaseChartInfo {
     return should;
   }
 
+  /**
+   * Whether this chart draws its legend, by its own chart type's rule (line
+   * charts override _shouldDrawLegend). Used by the Chart tab's Show legend
+   * checkbox.
+   */
+  isLegendDrawn(): boolean {
+    return this._shouldDrawLegend();
+  }
+
+  /**
+   * Whether this chart can draw direct labels (the series names at the ends
+   * of the lines): only line charts with more than one series do.
+   */
+  canDrawDirectLabels(): boolean {
+    return this._paraState.type === 'line' && !!this._paraState.model?.multi;
+  }
+
+  /**
+   * Whether this chart draws direct labels: chart.hasDirectLabels, where the
+   * chart can draw them. Used by the chart (DocumentView) and the Legend
+   * dialog's checkbox, so they agree.
+   */
+  isDirectLabelsDrawn(): boolean {
+    return this._paraState.config.chart.hasDirectLabels && this.canDrawDirectLabels();
+  }
+
   legend(): LegendItemsWithPosition[] {
     return [];
   }

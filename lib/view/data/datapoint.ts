@@ -525,8 +525,8 @@ export class DatapointView extends DataView {
     if (['bar', 'column', 'scatter', 'waterfall', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
       return (this.paraview.paraState.config.chart.isShowPopups
         && this.paraview.paraState.config.popup.activation == 'onHover'
-        && (!this.paraview.paraState.config.popup.isShowCrosshair
-          || this.paraview.paraState.config.popup.isCrosshairFollowPointer));
+        && (!this.paraview.paraState.config.crosshair.isShown
+          || this.paraview.paraState.config.crosshair.target === 'pointer'));
     }
     else if (['pie', 'donut'].includes(this.paraview.paraState.type)) {
       return (this.paraview.paraState.config.chart.isShowPopups
