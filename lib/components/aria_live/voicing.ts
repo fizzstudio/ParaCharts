@@ -3,6 +3,11 @@ import { Logger, getLogger } from '@fizz/logger';
 import { ParaState } from '../../state';
 // VOICE SELECTION
 import { resolveVoice, voiceInventory, type VoiceResolution } from './voices';
+// SPEECH PROVIDER: Voicing speaks through a SpeechProvider. It is the
+// ParaCharts adapter: it turns the provider's generic boundary and end events
+// into landmark and word notices.
+import type { SpeechProvider, SpeechHandlers, SpeechHandle, SpeechBoundary } from '../../speech/types';
+import { webSpeechProvider } from '../../speech/web_speech_provider';
 
 // WORD HIGHLIGHT: payload of the 'wordStart' notice. `offset` is relative to
 // the phrase's own text (not the whole message), so it can be applied inside
@@ -13,39 +18,13 @@ export interface WordHighlight {
   length: number;
 }
 
-// UTTERANCE GC FIX: strong references to every utterance from speak() until it
-// ends. Chrome can garbage-collect a SpeechSynthesisUtterance that nothing
-// references while it is still speaking; its event handlers then stop firing
-// (no more 'boundary', so phrase and word highlights freeze) although the audio
-// continues. Suspected cause of the intermittent "word highlight stops midway"
-// problem; see _ignore/ai/claude/word-highlight-stops-midway-report.md.
-// `_utterance` alone isn't enough: it holds only the latest utterance, and it
-// belongs to a Voicing instance, which is replaced if the aria-live region
-// reconnects (AriaLive.connectedCallback). This set is module-level, so it
-// outlives both.
-const liveUtterances = new Set<SpeechSynthesisUtterance>();
-// Safety cap in case an engine never fires 'end'/'error' for some utterance
-const MAX_LIVE_UTTERANCES = 50;
-
-function retainUtterance(utterance: SpeechSynthesisUtterance) {
-  liveUtterances.add(utterance);
-  // addEventListener, not onend/onerror, so other code can still assign those
-  const release = () => liveUtterances.delete(utterance);
-  utterance.addEventListener('end', release);
-  utterance.addEventListener('error', release);
-  if (liveUtterances.size > MAX_LIVE_UTTERANCES) {
-    // Sets iterate in insertion order, so this drops the oldest
-    liveUtterances.delete(liveUtterances.values().next().value!);
-  }
-}
-
 export class Voicing {
-  protected _voice: SpeechSynthesis | null = null;
   protected _lang: string = 'en-US';
   protected _rate: number = 1.0;
   protected _volume: number = 1.0;
   protected _pitch: number = 1.0;
-  protected _utterance: SpeechSynthesisUtterance | null = null;
+  // SPEECH PROVIDER: identifies the latest utterance (compared by identity)
+  protected _utterance: SpeechHandle | null = null;
   protected _highlightIndex: number | null = null;
   protected _speakingCount = 0;
   // VOICE SELECTION (preview start/stop): called once when the current preview
@@ -53,9 +32,11 @@ export class Voicing {
   protected _onPreviewEnd: (() => void) | null = null;
   private log: Logger = getLogger("Voicing");
 
-  constructor(protected _paraState: ParaState) {
-    this._voice = window.speechSynthesis;
-    if (!this._voice) {
+  // SPEECH PROVIDER: the provider is a parameter so tests can pass a mock;
+  // ParaCharts always uses the default, page-wide Web Speech provider
+  constructor(protected _paraState: ParaState,
+    protected _speech: SpeechProvider = webSpeechProvider) {
+    if (!this._speech.isSupported) {
       this.log.warn('Speech Synthesis unsupported');
     }
     // VOICE SELECTION: start voice discovery now, so the (often asynchronous)
@@ -73,77 +54,95 @@ export class Voicing {
   }
 
   speak(msg: string, highlights: Highlight[]): Promise<void> {
-    if (this._voice) {
+    if (this._speech.isSupported) {
       this.shutUp();
       // WORD HIGHLIGHT: landmarkStart is now posted only when the phrase index
       // changes, so reset it; otherwise a new message starting on the same
       // index as the last one would never post its first landmarkStart
       this._highlightIndex = null;
 
-      // VOICE SELECTION: speakText() refuses to speak when only an implicit
-      // remote voice is available; don't count it as speaking or wait on an
-      // 'end' event that will never fire
-      if (!this.speakText(msg)) {
-        return Promise.resolve();
-      }
-      this._speakingCount++;
       // Get the index of the highlight containing the word
       const getHighlightIndex = (wordIndex: number) =>
         highlights.findIndex(hl => wordIndex >= hl.start && wordIndex < hl.end);
 
-      this._utterance!.onboundary = (event: SpeechSynthesisEvent) => {
-        const highlightIndex = getHighlightIndex(event.charIndex);
-        if (highlightIndex === -1) {
-          this._highlightIndex = null;
-          return;
-        }
-        const highlight = highlights[highlightIndex];
-        // WORD HIGHLIGHT: boundaries now fire per word, so only post
-        // landmarkStart when the phrase changes. Previously it was re-posted on
-        // every boundary, re-running the phrase's ParaAPI action for each word.
-        if (highlightIndex !== this._highlightIndex) {
-          this._highlightIndex = highlightIndex;
-          this._paraState.postNotice('landmarkStart', highlight);
-        }
-        // WORD HIGHLIGHT: post the word being spoken, relative to its phrase
-        if (event.name === 'word') {
-          this._paraState.postNotice('wordStart', {
-            phrasecode: highlight.phrasecode,
-            offset: event.charIndex - highlight.start,
-            // Cap at the phrase end: msg holds the whole message, and a merged
-            // token (e.g. "2005 to 2018") must not run into the next phrase
-            length: this._wordLength(msg, event, highlight.end - event.charIndex),
-          } satisfies WordHighlight);
-        }
+      // SPEECH PROVIDER: the handlers are built before speaking and passed to
+      // speakText(). They read the provider's generic boundary
+      // (start/length/kind).
+      let resolveEnd!: () => void;
+      const prom = new Promise<void>(resolve => resolveEnd = resolve);
+      // STUCK SPEAKING FIX: an utterance can finish with either onEnd or
+      // onError, and must stop counting as speaking exactly once. Stopped or
+      // replaced speech ends with an 'interrupted' error, not 'end' (Chrome's
+      // voices, e.g. Samantha, do this). If only onEnd counted, isSpeaking
+      // would stay true for the session (blocking Tour Guide caption hover,
+      // caption.ts) and the returned promise would never resolve (blocking
+      // self-voiced live updates, paraapi.ts).
+      let settled = false;
+      const settle = () => {
+        if (settled) return;
+        settled = true;
+        this._speakingCount--;
+        resolveEnd();
       };
-
-      const prom = new Promise<void>((resolve, reject) => {
-        this._utterance!.onend = (event: SpeechSynthesisEvent) => {
+      const handlers: SpeechHandlers = {
+        onBoundary: (boundary: SpeechBoundary) => {
+          const highlightIndex = getHighlightIndex(boundary.start);
+          if (highlightIndex === -1) {
+            this._highlightIndex = null;
+            return;
+          }
+          const highlight = highlights[highlightIndex];
+          // WORD HIGHLIGHT: boundaries now fire per word, so only post
+          // landmarkStart when the phrase changes. Previously it was re-posted on
+          // every boundary, re-running the phrase's ParaAPI action for each word.
+          if (highlightIndex !== this._highlightIndex) {
+            this._highlightIndex = highlightIndex;
+            this._paraState.postNotice('landmarkStart', highlight);
+          }
+          // WORD HIGHLIGHT: post the word being spoken, relative to its phrase
+          if (boundary.kind === 'word') {
+            this._paraState.postNotice('wordStart', {
+              phrasecode: highlight.phrasecode,
+              offset: boundary.start - highlight.start,
+              // Cap at the phrase end: msg holds the whole message, and a merged
+              // token (e.g. "2005 to 2018") must not run into the next phrase
+              length: this._capLength(boundary, highlight.end - boundary.start),
+            } satisfies WordHighlight);
+          }
+        },
+        onEnd: () => {
           // WORD HIGHLIGHT: clear the word mark when speech finishes
           this._paraState.postNotice('wordEnd', null);
           this._paraState.postNotice('landmarkEnd', null);
-          this._speakingCount--;
-          resolve();
-        };
-      });
+          settle();
+        },
+        // STUCK SPEAKING FIX: an error (usually 'interrupted', when shutUp()
+        // or the next speak() cancels this utterance) also ends the speech.
+        // Deliberately posts no wordEnd/landmarkEnd: the error can arrive
+        // after the next message has started, and those notices would clear
+        // the new phrase's highlight. shutUp() already posts wordEnd.
+        onError: () => settle(),
+      };
+
+      // VOICE SELECTION: speakText() refuses to speak when only an implicit
+      // remote voice is available; don't count it as speaking or wait on an
+      // 'end' event that will never fire
+      if (!this.speakText(msg, handlers)) {
+        return Promise.resolve();
+      }
+      this._speakingCount++;
       return prom;
     }
     return Promise.resolve();
   }
 
   // VOICE SELECTION: now returns whether speech was started
-  speakText(text: string): boolean {
+  // SPEECH PROVIDER: takes the utterance's handlers (none by default)
+  speakText(text: string, handlers: SpeechHandlers = {}): boolean {
     // VOICE SELECTION (preview start/stop): any new utterance replaces a
     // running preview, so report the preview as ended. Needed because engines
     // don't reliably fire 'end' or 'error' on a cancelled utterance.
     this._endPreview();
-    // Keep the utterance around until it finishes playing so it doesn't
-    // get GC'd
-    this._utterance = new SpeechSynthesisUtterance(text);
-    this._utterance.rate = this._rate;
-    this._utterance.lang = this._lang;
-    this._utterance.pitch = this._pitch;
-    this._utterance.volume = this._volume;
     // VOICE SELECTION: use the saved voice for this language, or a local
     // System default. Previously no voice was set, so the browser chose one,
     // possibly a remote (online) voice. Rate, pitch and volume are unchanged.
@@ -153,12 +152,13 @@ export class Voicing {
       // remote voice silently (the Caption Settings dialog explains why)
       return false;
     }
-    if (voice) {
-      this._utterance.voice = voice;
-    }
-    // UTTERANCE GC FIX: keep it alive until it ends
-    retainUtterance(this._utterance);
-    this._voice!.speak(this._utterance);
+    // SPEECH PROVIDER: the provider builds the utterance, applies the voice
+    // and settings, and keeps it alive until it ends (UTTERANCE GC FIX)
+    const utterance = this._speech.speak(text, {
+      voice, lang: this._lang, rate: this._rate, pitch: this._pitch, volume: this._volume,
+    }, handlers);
+    if (!utterance) return false;
+    this._utterance = utterance;
     return true;
   }
 
@@ -178,16 +178,17 @@ export class Voicing {
    * speech. Returns false (and doesn't call onEnd) if nothing was spoken.
    */
   preview(text: string, onEnd?: () => void): boolean {
-    if (!this._voice) return false;
+    if (!this._speech.isSupported) return false;
     this.shutUp();
-    if (!this.speakText(text)) return false;
-    this._onPreviewEnd = onEnd ?? null;
-    const utterance = this._utterance!;
     // 'error' covers engines that report cancellation as an 'interrupted' error.
     // The identity check ignores late events from an utterance already replaced.
-    utterance.onend = utterance.onerror = () => {
+    let utterance: SpeechHandle | null = null;
+    const ended = () => {
       if (this._utterance === utterance) this._endPreview();
     };
+    if (!this.speakText(text, { onEnd: ended, onError: ended })) return false;
+    utterance = this._utterance;
+    this._onPreviewEnd = onEnd ?? null;
     return true;
   }
 
@@ -218,64 +219,44 @@ export class Voicing {
    */
   speakPhrase(text: string, highlight: Highlight) {
     // VOICE SELECTION: speakText() may refuse (see there)
-    if (!this.speakText(text)) return;
-    this._utterance!.onboundary = (event: SpeechSynthesisEvent) => {
-      if (event.name !== 'word') return;
-      this._paraState.postNotice('wordStart', {
-        phrasecode: highlight.phrasecode,
-        // text is the phrase itself, so charIndex is already phrase-relative
-        offset: event.charIndex,
-        // text is a single phrase, so its end is the phrase end
-        length: this._wordLength(text, event, text.length - event.charIndex),
-      } satisfies WordHighlight);
-    };
-    this._utterance!.onend = () => this._paraState.postNotice('wordEnd', null);
+    this.speakText(text, {
+      onBoundary: (boundary: SpeechBoundary) => {
+        if (boundary.kind !== 'word') return;
+        this._paraState.postNotice('wordStart', {
+          phrasecode: highlight.phrasecode,
+          // text is the phrase itself, so the offset is already phrase-relative
+          offset: boundary.start,
+          // text is a single phrase, so its end is the phrase end
+          length: this._capLength(boundary, text.length - boundary.start),
+        } satisfies WordHighlight);
+      },
+      onEnd: () => this._paraState.postNotice('wordEnd', null),
+    });
   }
 
   /**
-   * WORD HIGHLIGHT: length, in characters of `text`, of the token a 'word'
-   * boundary event refers to, capped at `maxLength` (the characters left in
-   * the current phrase) so the mark never spills into the next phrase.
+   * WORD HIGHLIGHT: the spoken token's length, capped at `maxLength` (the
+   * characters left in the current phrase) so the mark never spills into the
+   * next phrase.
    *
-   * A "token" is not always one word. Speech engines normalize text before
-   * speaking it, and can treat several words as one unit. Example, observed in
-   * Chrome on macOS for "over time from 2005 to 2018.":
-   *
-   *   word 10 4  "from"
-   *   word 15 12 "2005 to 2018"   <- one event for the whole year range
-   *   word 27 1  "."
-   *
-   * There is no event for "to" or "2018", so the range must be highlighted as
-   * a single unit while it is spoken (which matches what the listener hears).
-   * An earlier version clamped every token to the first run of non-space
-   * characters, which marked only "2005" and then nothing until the next phrase.
-   *
-   * So `charLength` is trusted as the token length when it is plausible:
-   * - Engines that report the real token length (Chrome, per the log above):
-   *   use it.
-   * - MDN describes charLength as the characters *left to be spoken*, and some
-   *   engines may report it that way. That value equals the rest of the
-   *   utterance (`text.length - charIndex`), so when charLength reaches the end
-   *   of `text`, it is ignored. (For the last word of an utterance both readings
-   *   give the same answer, so nothing is lost.)
-   * - Engines that omit charLength or report 0 (Safari and Firefox are
-   *   unreliable): fall back to the run of non-space characters at charIndex.
-   *   A merged token like the range above can't be detected this way; only its
-   *   first word is marked.
+   * SPEECH PROVIDER: the engine-specific rules for the token length
+   * (charLength plausibility, the "2005 to 2018" merged token, the fallback to
+   * a run of non-space characters) belong to the provider; see
+   * boundaryTokenLength() in lib/speech/web_speech_provider.ts. The cap is
+   * ParaCharts-specific, so it lives here.
    */
-  protected _wordLength(text: string, event: SpeechSynthesisEvent, maxLength: number): number {
-    const runLength = text.slice(event.charIndex).match(/^\S+/)?.[0].length ?? 0;
-    const remaining = text.length - event.charIndex;
-    const isTokenLength = !!event.charLength && event.charLength < remaining;
-    return Math.max(0, Math.min(isTokenLength ? event.charLength : runLength, maxLength));
+  protected _capLength(boundary: SpeechBoundary, maxLength: number): number {
+    return Math.max(0, Math.min(boundary.length, maxLength));
   }
 
+  // SPEECH PROVIDER: pause, resume, isPaused and shutUp delegate to the
+  // provider
   pause() {
-    this._voice?.pause();
+    this._speech.pause();
   }
 
   resume() {
-    this._voice?.resume();
+    this._speech.resume();
   }
 
   togglePaused() {
@@ -287,15 +268,14 @@ export class Voicing {
   }
 
   get isPaused() {
-    return this._voice?.paused;
+    return this._speech.paused;
   }
 
   shutUp() {
-    if (this._voice && this._voice.speaking) {
-      this._voice.cancel();
-      // UTTERANCE GC FIX: cancel() drops every queued and speaking utterance,
-      // and engines don't reliably fire 'end' for them, so release them all
-      liveUtterances.clear();
+    if (this._speech.speaking) {
+      // UTTERANCE GC FIX: the provider's cancel() also releases the retained
+      // utterances
+      this._speech.cancel();
       this._highlightIndex = null;
       // WORD HIGHLIGHT: some engines don't fire 'end' on cancel(), so clear
       // the word mark explicitly
