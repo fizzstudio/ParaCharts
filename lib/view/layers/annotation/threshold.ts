@@ -61,7 +61,7 @@ export class Threshold extends View {
                 sliderShape.isDraggable = true;
                 sliderShape.dragSettings = {
                     lockX: true, yBounds: { start: 0, end: this.dataLayer.height },
-                    afterDragFunction: () => (this.paraview as ParaView).paraChart.controlPanel.chartPanel.markerDialogRef.value?.createDialogContent()
+                    afterDragFunction: () => (this.paraview as ParaView).paraChart.controlPanel.annotationPanel.markerDialogRef.value?.createDialogContent()
                 }
                 this.slider = sliderShape
                 this.append(this.slider)
@@ -109,7 +109,7 @@ export class Threshold extends View {
                 sliderShape.isDraggable = true;
                 sliderShape.dragSettings = {
                     lockY: true, xBounds: { start: 0, end: this.dataLayer.width },
-                    afterDragFunction: () => (this.paraview as ParaView).paraChart.controlPanel.chartPanel.markerDialogRef.value?.createDialogContent()
+                    afterDragFunction: () => (this.paraview as ParaView).paraChart.controlPanel.annotationPanel.markerDialogRef.value?.createDialogContent()
                 }
                 this.slider = sliderShape
                 this.append(this.slider)

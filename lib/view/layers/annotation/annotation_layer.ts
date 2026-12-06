@@ -114,7 +114,7 @@ export class AnnotationLayer extends PlotLayer {
       })
       rect.options.click = (e) => {
         const paraview = this.paraview as DataLayerContext
-        (paraview.paraChart as ParaChart).controlPanel.chartPanel.markerDialogRef.value?.show(keyIndex).then(() => { (paraview.paraChart as ParaChart).controlPanel.chartPanel.markerDialogRef.value!.tempMarkerIndex = undefined })
+        (paraview.paraChart as ParaChart).controlPanel.annotationPanel.markerDialogRef.value?.show(keyIndex).then(() => { (paraview.paraChart as ParaChart).controlPanel.annotationPanel.markerDialogRef.value!.tempMarkerIndex = undefined })
       }
       backgroundHighlights.push(rect);
     }
@@ -328,8 +328,8 @@ export class AnnotationLayer extends PlotLayer {
             });
             path.options.click = (e) => {
               const paraview = this.paraview as DataLayerContext
-              (paraview.paraChart as ParaChart).controlPanel.chartPanel.markerDialogRef.value?.show(horizIndex).then(() => {
-                (paraview.paraChart as ParaChart).controlPanel.chartPanel.markerDialogRef.value!.tempMarkerIndex = undefined
+              (paraview.paraChart as ParaChart).controlPanel.annotationPanel.markerDialogRef.value?.show(horizIndex).then(() => {
+                (paraview.paraChart as ParaChart).controlPanel.annotationPanel.markerDialogRef.value!.tempMarkerIndex = undefined
               })
             }
             this.group('thresholds')!.append(path);
