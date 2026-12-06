@@ -443,12 +443,10 @@ export const defaultConfig: Config = {
       },
     },
     ui: {
-      isVoicingEnabled: false,
       isTourGuideEnabled: false,
       isTourGuidePaused: false,
       isTourGuideWordHighlightEnabled: true,
       isAnnouncementEnabled: true,
-      speechRate: 1,
       liveUpdateDelay: 1,
       isFullscreenEnabled: false,
       isLowVisionModeEnabled: false,
@@ -459,5 +457,12 @@ export const defaultConfig: Config = {
       isFocusRingEnabled: false,
       focusRingGap: 10,
       navRunTimeoutMs: 125,
+      voicing: {
+        isEnabled: false,
+        rate: 1,
+        pitch: 1,
+        downloadedModelsUrl: "",
+        downloadedRuntimeUrl: "",
+      },
     },
 }

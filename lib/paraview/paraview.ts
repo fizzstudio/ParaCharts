@@ -673,7 +673,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       case 'ui.isLowVisionModeEnabled':
         this._handleLowVisionMode(newValue);
         break;
-      case 'ui.isVoicingEnabled':
+      case 'ui.voicing.isEnabled':
         this._handleVoicing();
         break;
       case 'ui.isTourGuideEnabled':
@@ -847,7 +847,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   protected _handleVoicing() {
-    if (this._paraState.config.ui.isVoicingEnabled) {
+    if (this._paraState.config.ui.voicing.isEnabled) {
       if (this._paraState.config.ui.isTourGuideEnabled) {
         this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
       }
@@ -875,7 +875,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       // if (this._paraState.settings.ui.isVoicingEnabled) {
       //   this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
       // }
-      if (this._paraState.config.ui.isVoicingEnabled) {
+      if (this._paraState.config.ui.voicing.isEnabled) {
         this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
         this._paraState.announce(this.paraChart.paraState.caption);
       } else {
@@ -903,8 +903,8 @@ export class ParaView extends ParaComponent implements ViewContext {
     this._paraState.updateConfig(draft => {
       draft.ui.isTourGuideEnabled = true;
       if (!noSelfVoicing) {
-        this._tourGuideSelfVoicingState = draft.ui.isVoicingEnabled;
-        draft.ui.isVoicingEnabled = true;
+        this._tourGuideSelfVoicingState = draft.ui.voicing.isEnabled;
+        draft.ui.voicing.isEnabled = true;
       }
     });
   }
@@ -912,7 +912,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   disableTourGuide() {
     this._paraState.updateConfig(draft => {
       if (!this._tourGuideNoSelfVoicing) {
-        draft.ui.isVoicingEnabled = this._tourGuideSelfVoicingState;
+        draft.ui.voicing.isEnabled = this._tourGuideSelfVoicingState;
       }
       this._tourGuideNoSelfVoicing = true;
     });

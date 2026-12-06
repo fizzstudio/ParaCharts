@@ -167,4 +167,32 @@ describe('SettingsManager', () => {
       expect((group.x as SettingGroup).val).toBeUndefined();
     });
   });
+
+  // Moved settings keep their old paths
+  describe('moved settings', () => {
+    const config = () => ({ ui: { voicing: { isEnabled: false, rate: 1 } } }) as unknown as SettingGroup;
+
+    it('maps old paths to new ones', () => {
+      expect(SettingsManager.canonicalPath('ui.isVoicingEnabled')).toBe('ui.voicing.isEnabled');
+      expect(SettingsManager.canonicalPath('ui.speechRate')).toBe('ui.voicing.rate');
+      expect(SettingsManager.canonicalPath('ui.voicing.rate')).toBe('ui.voicing.rate');
+    });
+
+    it('sets and gets through an old path', () => {
+      const c = config();
+      SettingsManager.set('ui.speechRate', 1.5, c);
+      expect(((c.ui as SettingGroup).voicing as SettingGroup).rate).toBe(1.5);
+      expect(SettingsManager.get('ui.speechRate', c)).toBe(1.5);
+      expect((c.ui as SettingGroup).speechRate).toBeUndefined();
+    });
+
+    it('applies old paths from manifest settings, flat or nested', () => {
+      const c = config();
+      SettingsManager.applySettings({ 'ui.isVoicingEnabled': true } as never, c);
+      expect(SettingsManager.get('ui.voicing.isEnabled', c)).toBe(true);
+      const d = config();
+      SettingsManager.applySettings({ ui: { speechRate: 0.8 } } as never, d);
+      expect(SettingsManager.get('ui.voicing.rate', d)).toBe(0.8);
+    });
+  });
 });

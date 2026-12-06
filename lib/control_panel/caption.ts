@@ -222,7 +222,7 @@ export class ParaCaptionBox extends ParaComponent {
 
     // const highlight = this._paraState.announcement.highlights[idx];
     const highlight = this._paraState.caption.highlights![idx];
-    if (this._paraState.config.ui.isVoicingEnabled) {
+    if (this._paraState.config.ui.voicing.isEnabled) {
       //const msg = getMsg(idx);
       const msg = this._captionRef.value!.firstElementChild!.children[idx].textContent;
       voicing.shutUp();

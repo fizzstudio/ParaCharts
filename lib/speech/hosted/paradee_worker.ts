@@ -1,0 +1,195 @@
+// DOWNLOADED VOICES: runs Paradee v1.3 (text -> phonemes -> audio + per-word
+// timing) in a Web Worker, so synthesis never blocks the page. The per-word
+// timing keeps the caption highlight in step with the audio.
+//
+// onnxruntime-web isn't bundled or a ParaCharts runtime dependency. The page
+// serves its files next to the models and tells us where
+// (WorkerLoad.ortUrl), and the worker imports it from there at load time. So
+// ParaCharts' package only grows by this worker, and pages that never offer
+// downloaded voices load none of it.
+//
+// Built on Chickadee (https://github.com/sahilmahendrakar/chickadee,
+// Apache-2.0, Copyright Sahil Mahendrakar): its G2P and word-timing modules
+// are vendored, unchanged, in vendor/chickadee/ (see SOURCE.md there).
+
+import { DURATIONS, withOutput, wordTimes, textWords, phonemeWords } from './vendor/chickadee/wordtimes.js';
+import { ParadeeG2P } from './vendor/chickadee/paradee-g2p.js';
+import { MisakiEnglish, englishFallback } from './vendor/chickadee/misaki-en.js';
+
+/** The G2P language: Chickadee's misaki English (us/gb), or Paradee's G2P */
+export type G2PLang = 'en-us' | 'en-gb' | 'hi' | 'fr' | 'es';
+
+export interface WorkerLoad {
+  type: 'load'; id: number;
+  /** Absolute URL of the folder holding Paradee's files (model, config, g2p/, misaki/) */
+  modelsUrl: string;
+  /** Absolute URL of the folder holding onnxruntime-web's dist files */
+  ortUrl: string;
+}
+/** voice: Paradee's voice index */
+export interface WorkerSynth { type: 'synth'; id: number; text: string; voice: number; lang: G2PLang; speed: number }
+export type WorkerRequest = WorkerLoad | WorkerSynth;
+
+/** A word of the sentence: characters [from, to) of the text, seconds [start, end) of its audio */
+export interface TimedWord { from: number; to: number; start: number; end: number }
+
+export interface LoadResult { id: number; modelMs: number; g2pLoadMs: number }
+
+export interface SynthResult {
+  id: number;
+  waveform: Float32Array;
+  words: TimedWord[];
+  /** True if the phonemes were cut to the model's limit */
+  truncated: boolean;
+}
+
+/** Sample rate of Paradee's output */
+export const SAMPLE_RATE = 24000;
+/** Most phonemes one model run takes; longer sentences are cut */
+const MAX_PHONEMES = 510;
+/** Paradee's file within modelsUrl */
+const MODEL_FILE = 'paradee_int8.onnx';
+/** onnxruntime-web's WASM-only entry within ortUrl (it loads its .wasm from the same folder) */
+const ORT_FILE = 'ort.wasm.min.mjs';
+
+// The parts of onnxruntime-web this worker uses. Declared here instead of
+// importing its types, so ParaCharts needs no dependency on it.
+interface OrtTensor { data: unknown }
+interface OrtSession {
+  run(feeds: Record<string, OrtTensor>): Promise<Record<string, OrtTensor>>;
+}
+interface Ort {
+  env: { wasm: { wasmPaths?: string; numThreads?: number } };
+  Tensor: new (type: string, data: unknown, dims: number[]) => OrtTensor;
+  InferenceSession: { create(model: Uint8Array, options?: object): Promise<OrtSession> };
+}
+
+const json = (url: string) => fetch(url).then(r => {
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  return r.json();
+});
+const bytesOf = (url: string) => fetch(url).then(r => {
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  return r.arrayBuffer();
+});
+
+let ort: Ort;
+let session: OrtSession | null = null;
+let vocab: Record<string, number> = {};
+let dataUrl = '';
+let g2p: Promise<ParadeeG2P> | null = null;
+const english: Record<string, Promise<MisakiEnglish>> = {};
+
+function loadG2P() {
+  return g2p ??= (async () => {
+    const [model, data] = await Promise.all([bytesOf(dataUrl + 'g2p/g2p.onnx'), json(dataUrl + 'g2p/g2p.json')]);
+    return ParadeeG2P.create(ort, new Uint8Array(model), data);
+  })();
+}
+
+function loadEnglish(lang: 'en-us' | 'en-gb') {
+  return english[lang] ??= (async () => {
+    const key = lang === 'en-gb' ? 'gb' : 'us';
+    const british = key === 'gb';
+    const [gold, silver, tags, own] = await Promise.all([
+      json(`${dataUrl}misaki/${key}_gold.json`), json(`${dataUrl}misaki/${key}_silver.json`),
+      json(dataUrl + 'g2p/en-tags.json'), loadG2P()]);
+    const data = { gold, silver };
+    // Reads digits inside words misaki doesn't know (as in Chickadee)
+    const plain = new MisakiEnglish(british, data, tags);
+    return new MisakiEnglish(british, data, tags, englishFallback(own, british, plain));
+  })();
+}
+
+async function phonemize(text: string, lang: G2PLang): Promise<string> {
+  if (lang === 'en-us' || lang === 'en-gb') return (await loadEnglish(lang)).phonemize(text);
+  return (await loadG2P()).phonemize(text, lang);
+}
+
+/** Phonemes the model can read: characters outside its vocabulary dropped */
+const keep = (ps: string) => [...ps].filter(c => c in vocab).join('');
+
+async function synth(req: WorkerSynth): Promise<SynthResult> {
+  const full = keep(await phonemize(req.text, req.lang));
+  const chars = [...full].slice(0, MAX_PHONEMES);
+  const phonemes = chars.join('');
+  const ids = BigInt64Array.from([0, ...chars.map(c => vocab[c]), 0].map(BigInt));
+  const out = await session!.run({
+    input_ids: new ort.Tensor('int64', ids, [1, ids.length]),
+    speed: new ort.Tensor('float32', new Float32Array([req.speed]), [1]),
+    voice: new ort.Tensor('int64', BigInt64Array.from([BigInt(req.voice)]), [1]),
+  });
+  const waveform = out.waveform.data as Float32Array;
+  const durations = Array.from(out[DURATIONS].data as ArrayLike<number>, Number);
+  // Chickadee's timeWords(): if the sentence's phoneme words don't line up one
+  // to one with its text words (numbers, "U.S.A.", merged words), phonemize
+  // each word alone to see how much of the sentence it takes
+  const words = textWords(req.text);
+  let timed: TimedWord[] = [];
+  if (words.length && phonemes) {
+    let counts = words.map(() => 1);
+    let lens = counts;
+    if (phonemeWords(phonemes).length !== words.length) {
+      counts = [];
+      lens = [];
+      for (const w of words) {
+        const own = phonemeWords(keep(await phonemize(req.text.slice(w.from, w.to), req.lang)));
+        counts.push(own.length);
+        lens.push(own.reduce((a, p) => a + p.len, 0));
+      }
+    }
+    const times = wordTimes(phonemes, durations, counts, lens);
+    const playedSec = waveform.length / SAMPLE_RATE;
+    timed = words.map((w, k) => ({
+      from: w.from, to: w.to,
+      start: Math.min(playedSec, times[k][0]), end: Math.min(playedSec, times[k][1]),
+    }));
+  }
+  return { id: req.id, waveform, words: timed, truncated: full.length > chars.length };
+}
+
+// The worker's own postMessage (the DOM typings describe Window's)
+const post = (message: unknown, transfer: Transferable[] = []) =>
+  (self as unknown as Worker).postMessage(message, transfer);
+
+// One request at a time: onnxruntime-web refuses a run while another is in
+// flight on the same session
+let queue: Promise<unknown> = Promise.resolve();
+
+self.onmessage = ({ data }: MessageEvent<WorkerRequest>) => {
+  // WORKER REQUEST GUARD: ignore anything that isn't one of our requests.
+  // Other code can post messages here too (Storybook does), and treating
+  // them as synth requests would fetch G2P files relative to the worker
+  // script and fail.
+  if (!data || typeof data !== 'object'
+      || (data.type !== 'load' && data.type !== 'synth') || typeof data.id !== 'number') {
+    return;
+  }
+  queue = queue.then(async () => {
+    try {
+      if (data.type === 'load') {
+        const t0 = performance.now();
+        // From the page's server, not bundled (see the header)
+        ort = await import(/* @vite-ignore */ data.ortUrl + ORT_FILE) as Ort;
+        ort.env.wasm.wasmPaths = data.ortUrl;
+        dataUrl = data.modelsUrl;
+        vocab = (await json(dataUrl + 'config.json')).vocab;
+        // Paradee's durations are inside the graph but not an output (see wordtimes.js)
+        const bytes = withOutput(new Uint8Array(await bytesOf(dataUrl + MODEL_FILE)), DURATIONS);
+        session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
+        const t1 = performance.now();
+        // Load the English G2P now too, so the first utterance doesn't pay for it
+        await loadEnglish('en-us');
+        post({ id: data.id, modelMs: t1 - t0, g2pLoadMs: performance.now() - t1 } satisfies LoadResult);
+      } else {
+        // WORKER REQUEST GUARD: synthesis needs a finished load
+        // (the model session and the location of the files)
+        if (!session || !dataUrl) throw new Error('Paradee is not loaded');
+        const result = await synth(data);
+        post(result, [result.waveform.buffer]);
+      }
+    } catch (e) {
+      post({ id: data.id, error: String((e as Error)?.message ?? e) });
+    }
+  });
+};
