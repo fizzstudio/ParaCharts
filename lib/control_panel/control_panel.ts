@@ -7,8 +7,8 @@ import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { Logger, getLogger } from '@fizz/logger';
-import { MessageDialog, FizzTabs, TabLabelMode } from '@fizz/ui-components';
-import '@fizz/ui-components';
+import { MessageDialog, FizzTabs, TabLabelMode } from '../ui';
+import '../ui';
 import { type ParaChart } from '../parachart/parachart';
 import { ParaDialog, ParaComponent } from '../components';
 import { SettingsManager } from '../state/settings_manager';
@@ -31,8 +31,6 @@ import tabAnalysisIcon from '../assets/tab-analysis-icon.svg';
 import cpanelIcon from '../assets/info-icon.svg';
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import warningIcon from '../assets/warning-icon.svg?raw';
-
-import '@fizz/ui-components';
 
 @customElement('para-control-panel')
 export class ParaControlPanel extends ParaComponent {

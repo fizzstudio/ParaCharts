@@ -3,8 +3,8 @@ import { SettingControl } from '.';
 import { customElement } from 'lit/decorators.js';
 import { html, css } from 'lit';
 
-import { Dropdown } from '@fizz/ui-components';
-import '@fizz/ui-components';
+import { Dropdown } from '../../ui';
+import '../../ui';
 
 export interface DropdownSettingControlOptions {
   /** Visible dropdown options; used as setting values if `values` not given. */

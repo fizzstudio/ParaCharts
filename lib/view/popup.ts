@@ -2,8 +2,8 @@ import { html, css, svg } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Logger, getLogger } from '@fizz/logger';
-import { Dialog } from '@fizz/ui-components';
-import '@fizz/ui-components';
+import { Dialog } from '../ui';
+import '../ui';
 import { Vec2 } from "../common/vector";
 import { type ViewContext } from './view_context';
 import { View } from "./base_view";
@@ -499,7 +499,7 @@ export class PopupSettingsDialog extends ParaComponent {
         return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="Popup Settings"
+        heading="Popup Settings"
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.dialog.popups')}

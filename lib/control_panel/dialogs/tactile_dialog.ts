@@ -1,7 +1,7 @@
 
 import { SettingControlContainer } from '../setting_control_container';
 
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -44,7 +44,7 @@ export class TactileSettingsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="Tactile Settings"
+        heading="Tactile Settings"
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.tactile.dialog')}

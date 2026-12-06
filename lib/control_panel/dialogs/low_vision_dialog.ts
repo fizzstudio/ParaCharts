@@ -1,6 +1,6 @@
 import { SettingControlContainer } from '../setting_control_container';
 
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -104,7 +104,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="Customize Low Vision Mode"
+        heading="Customize Low Vision Mode"
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
         <p class="hint">These are defaults applied when low-vision mode is enabled. Your explicit preferences always take priority.</p>
