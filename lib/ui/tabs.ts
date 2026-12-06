@@ -14,6 +14,9 @@
 // - Setting `selectedTab` no longer moves focus to the tab; only clicking a tab or using
 //   the arrow keys does. Upstream focused it from the setter, which stole focus when
 //   code selected a tab and threw if the tab buttons hadn't rendered yet.
+// - Arrow keys skip hidden tabs, and Home and End move to the first and last visible
+//   tab. Upstream counted hidden tabs, so arrowing onto one selected a tab with no
+//   button.
 
 import { styles } from './styles';
 
@@ -297,6 +300,38 @@ export class FizzTabs extends LitElement {
     this._tabRefs[i].value?.focus();
   }
 
+  /** Indices of the tabs that aren't hidden, in order. */
+  protected _visibleTabIndices(): number[] {
+    return this._tabLabels.flatMap((label, i) => this._hiddenTabs.includes(label) ? [] : [i]);
+  }
+
+  // Arrow keys move to the previous or next visible tab, wrapping around;
+  // Home and End move to the first and last visible tab.
+  protected _onTabKeydown(event: KeyboardEvent, i: number) {
+    const visible = this._visibleTabIndices();
+    const pos = visible.indexOf(i);
+    let target: number | undefined;
+    switch (event.key) {
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        target = visible[(pos - 1 + visible.length) % visible.length];
+        break;
+      case 'ArrowRight':
+      case 'ArrowDown':
+        target = visible[(pos + 1) % visible.length];
+        break;
+      case 'Home':
+        target = visible[0];
+        break;
+      case 'End':
+        target = visible.at(-1);
+        break;
+    }
+    if (target !== undefined) {
+      this._activateTab(event, target);
+    }
+  }
+
   protected _renderTab(title: string, i: number) {
     this._tabRefs[i] ??= createRef();
     if (this._hiddenTabs.includes(title)) {
@@ -324,13 +359,7 @@ export class FizzTabs extends LitElement {
           aria-selected=${selected ? 'true' : 'false'}
           aria-controls="panel${i}"
           class="tab"
-          @keydown=${(event: KeyboardEvent) => {
-            if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-              this._activateTab(event, i === 0 ? this._tabLabels.length - 1 : i - 1);
-            } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-              this._activateTab(event, (i + 1) % this._tabLabels.length);
-            }
-          }}
+          @keydown=${(event: KeyboardEvent) => this._onTabKeydown(event, i)}
           @click=${(event: MouseEvent) => this._activateTab(event, i)}
         >
           ${showIcon && this._tabIcons[i]
