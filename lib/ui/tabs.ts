@@ -17,6 +17,8 @@
 // - Arrow keys skip hidden tabs, and Home and End move to the first and last visible
 //   tab. Upstream counted hidden tabs, so arrowing onto one selected a tab with no
 //   button.
+// - The open/close toggle's `aria-controls` points at the tab list and panels it shows,
+//   and is omitted while they aren't rendered. Upstream pointed it at its own container.
 
 import { styles } from './styles';
 
@@ -419,7 +421,7 @@ export class FizzTabs extends LitElement {
         }}
         aria-label=${this.openButtonAriaLabel}
         aria-expanded=${this.open}
-        aria-controls="tabs-container"
+        aria-controls=${this.open ? 'tablist tabpanels' : nothing}
       ></button>
     `;
     return html`
@@ -429,6 +431,7 @@ export class FizzTabs extends LitElement {
             ${toggleButton}
             <ul
               role="tablist"
+              id="tablist"
               class="tablist"
               aria-label=${this.tabListAriaLabel}
             >
@@ -436,7 +439,7 @@ export class FizzTabs extends LitElement {
             </ul>
           </div>
 
-          <div class="panels" ${ref(this._panelsWrapperRef)}>
+          <div id="tabpanels" class="panels" ${ref(this._panelsWrapperRef)}>
             ${this._allPanelContents.map((nodes, i) => html`
               <section
                 id="panel${i}"
