@@ -8,3 +8,4 @@ export * from './dropdown';
 export * from './slider';
 export * from './radio';
 export * from './dialog_layout';
+export * from './gear';

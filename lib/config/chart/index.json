@@ -45,6 +45,16 @@
             "type": "string",
             "default": "8 30"
         },
+        "isCustomFontEnabled": {
+            "label": "cpanel.tabs.chart.custom_font",
+            "description": "Experimental. Custom font: a placeholder for applying the Fonts dialog's choices only when on; it has no effect yet (the Fonts dialog's settings always apply)",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.font",
+            "keywords": ["chart", "font"]
+        },
         "fontFamily": {
             "label": "cpanel.tabs.chart.font_dialog.font_family",
             "description": "Font family for all chart text",

@@ -155,7 +155,11 @@ export class SettingControlManager extends State {
         return html`
           <${tag}
             .value=${value}
-            .label=${this._paraState.globalState.l10n.localize(metadata.label!)}
+            .label=${this._paraState.globalState.l10n.localize(
+              // optionsOverride.labelKey shows a different label in one place
+              // (e.g. "Captions" on the Audio tab for
+              // controlPanel.isCaptionVisible, "Caption visible" elsewhere)
+              (optionsOverride?.labelKey as string | undefined) ?? metadata.label!)}
             .info=${info}
             .globalState=${this._paraState.globalState}
             ?hidden=${metadata.hidden}

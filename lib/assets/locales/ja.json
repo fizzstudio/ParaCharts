@@ -2,14 +2,31 @@
     "ja": {
         "cpanel": {
             "dialogs": {
-                "reset": "既定値に戻す"
+                "reset": "既定値に戻す",
+                "no_options": "まだオプションはありません。"
+            },
+            "gear": {
+                "voices": "音声のオプション",
+                "language": "言語のオプション",
+                "font": "フォントのオプション",
+                "tour_guide": "ツアーガイドのオプション",
+                "captions": "キャプションのオプション",
+                "sonification": "ソニフィケーションのオプション",
+                "popups": "ポップアップのオプション",
+                "tactile": "触図のオプション",
+                "animation": "アニメーションのオプション",
+                "low_vision": "ロービジョンのオプション",
+                "sparkbraille": "SparkBrailleのオプション"
             },
             "tabs": {
                 "description": {
+                    "history": "履歴",
                     "title": "記述"
                 },
                 "data": {
                     "title": "データ",
+                    "save": "保存",
+                    "sparkbraille": "SparkBraille",
                     "source": "情報源",
                     "unknown": "不明",
                     "save_data": "データを保存",
@@ -34,6 +51,9 @@
                     "captions": "キャプション",
                     "captions_dialog": {
                         "title": "キャプション設定",
+                        "advanced": "詳細設定",
+                        "advanced_title": "キャプションの詳細設定",
+                        "preview": "キャプションをプレビュー",
                         "phrase_highlight_color": "フレーズのハイライト色",
                         "word_highlight_color": "単語のハイライト色",
                         "font_family": "フォント",
@@ -44,6 +64,9 @@
                         "reset": "既定値に戻す"
                     },
                     "voices": "音声",
+                    "guide_dialog": {
+                        "title": "ツアーガイドのオプション"
+                    },
                     "voices_dialog": {
                         "title": "音声設定",
                         "reset": "既定値に戻す",
@@ -71,12 +94,16 @@
                 },
                 "controls": {
                     "title": "コントロール",
+                    "custom_language": "カスタム言語",
                     "keyboard_controls": "ショートカットキー",
                     "fullscreen": "フルスクリーン",
                     "animation": "アニメーション",
                     "animation_settings": "アニメーション設定",
                     "help": "ヘルプ",
-                    "advanced_controls": "詳細設定",
+                    "advanced_controls": "コントロールパネル",
+                    "language_dialog": {
+                        "title": "言語設定"
+                    },
                     "anim_dialog": {
                         "animation_type": "アニメーション型",
                         "animation_rate": "アニメーション速度",
@@ -86,6 +113,8 @@
                 },
                 "chart": {
                     "title": "図表",
+                    "tactile_mode": "触図モード",
+                    "custom_font": "カスタムフォント",
                     "width": "横",
                     "height": "縦",
                     "min_y": "最小のY値",
@@ -96,6 +125,7 @@
                     "show_popups": "ポップアップを表示",
                     "popup_settings": "ポップアップ設定",
                     "font_settings": "フォント設定",
+                    "legend_settings": "凡例設定",
                     "font_dialog": {
                         "title": "フォント設定",
                         "font_family": "フォント",
@@ -104,11 +134,17 @@
                 },
                 "annotations": {
                     "title": "注釈",
+                    "add_hint": "まずグラフのデータ点に移動してから、「注釈を追加」を押してください。",
+                    "edit": "注釈を編集",
+                    "delete": "注釈を削除",
+                    "cancel": "新しい注釈を取り消す",
+                    "annotation_text": "注釈のテキスト",
+                    "advanced": "詳細設定",
                     "add_annotation": "注釈を追加",
+                    "marker_settings": "マーカー設定",
                     "add_line_breaks": "線切断を追加",
                     "remove_line_breaks": "線切断を除去",
                     "show_annotations": "トレンド注釈を表示"
-
                 }
             }
         }

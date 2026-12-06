@@ -54,15 +54,26 @@
             "keywords": ["audio", "liveupdate"]
         },
         "isFullscreenEnabled": {
-            "label": "Fullscreen",
+            "label": "cpanel.tabs.controls.fullscreen",
             "description": "Enable fullscreen mode",
             "type": "boolean",
             "default": false,
-            "control": "button",
+            "control": "checkbox",
             "advanced": false,
             "panel": "controls",
             "parentView": "controlPanel.tabs.controls.fullscreen",
             "keywords": ["controls", "fullscreen"]
+        },
+        "isCustomLanguageEnabled": {
+            "label": "cpanel.tabs.controls.custom_language",
+            "description": "Experimental. Custom language: a placeholder for using the Language dialog's choices instead of the browser's language; it has no effect yet",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language",
+            "keywords": ["controls", "language"]
         },
         "isLowVisionModeEnabled": {
             "label": "cpanel.tabs.colors.low_vision",

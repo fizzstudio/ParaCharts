@@ -7,7 +7,7 @@
             "type": "boolean",
             "default": true,
             "control": "checkbox",
-            "parentView": "controlPanel.tabs.controls.dialog.settings"
+            "parentView": "controlPanel.tabs.audio.captions.advanced.dialog"
         },
         "hasBorder": {
             "description": "Show border around caption box",
@@ -20,7 +20,7 @@
             "type": "boolean",
             "default": true,
             "control": "checkbox",
-            "parentView": "controlPanel.tabs.controls.dialog.settings"
+            "parentView": "controlPanel.tabs.audio.captions.advanced.dialog"
         },
         "fontFamily": {
             "label": "cpanel.tabs.audio.captions_dialog.font_family",

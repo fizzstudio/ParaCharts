@@ -35,7 +35,7 @@
             "type": "boolean",
             "default": true,
             "control": "checkbox",
-            "parentView": "controlPanel.tabs.controls.dialog.settings"
+            "parentView": "controlPanel.tabs.audio.captions.advanced.dialog"
         },
         "isExplorationBarVisible": {
             "label": "cpanel.tabs.controls.advanced_dialog.expl_bar_visible",
@@ -43,7 +43,7 @@
             "type": "boolean",
             "default": true,
             "control": "checkbox",
-            "parentView": "controlPanel.tabs.controls.dialog.settings"
+            "parentView": "controlPanel.tabs.audio.captions.advanced.dialog"
         },
         "isSparkBrailleVisible": {
             "description": "Show spark braille display",
