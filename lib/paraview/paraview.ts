@@ -28,7 +28,8 @@ import { ParaComponent, type AriaLive } from '../components';
 import { type HotkeyEvent } from '../state';
 import { AvailableActions } from '../state/action_map';
 import { ColorPrefManager } from '../state/preference_manager';
-import { ConfigSetting, ViewBox } from '../config/config_types';
+import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
+import { applyDyslexiaMode } from '../state/dyslexia_mode';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
 import { type ViewContext } from '../view/view_context';
@@ -682,8 +683,46 @@ export class ParaView extends ParaComponent implements ViewContext {
       case 'ui.isTourGuidePaused':
         this._handleTourGuidePaused();
         break;
-      default:
+      case 'ui.isDyslexiaModeEnabled':
+        this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
+        this._applyDyslexiaMode(!!newValue);
         break;
+      default:
+        // While Dyslexia mode is on, a change in the Dyslexia dialog (what it
+        // applies to, or its typography) applies at once
+        if (path.startsWith('ui.dyslexia.') && this._paraState.config.ui.isDyslexiaModeEnabled) {
+          this._applyDyslexiaMode(true);
+        }
+        break;
+    }
+  }
+
+  // DYSLEXIA MODE: the settings it overrides, and their values before it did,
+  // so turning it off restores them. Kept apart from low-vision mode's
+  // _modeSaved, so neither mode restores the other's values.
+  protected _dyslexiaSaved = new Map<string, ConfigSetting>();
+
+  // Turn Dyslexia mode's settings on or off, in one update (see
+  // applyDyslexiaMode). The mode's changes aren't saved as the user's
+  // preferences.
+  protected _applyDyslexiaMode(on: boolean) {
+    this._withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        applyDyslexiaMode(draft as unknown as ConfigGroup, this._dyslexiaSaved, on,
+          draft.ui.dyslexia.applyTo);
+      });
+    });
+  }
+
+  // A settings change made by a mode, not the user, so it isn't saved as
+  // their preference. Runs it directly if the preference manager doesn't
+  // exist yet (a mode switched on by the page's config before the chart
+  // finished setting up).
+  protected _withoutSaving(change: () => void) {
+    if (this._colorPrefManager) {
+      this._colorPrefManager.withoutSaving(change);
+    } else {
+      change();
     }
   }
 

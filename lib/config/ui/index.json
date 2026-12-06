@@ -86,6 +86,17 @@
             "parentView": "controlPanel.tabs.color.lowVision",
             "keywords": ["color", "accessibility"]
         },
+        "isDyslexiaModeEnabled": {
+            "label": "cpanel.tabs.controls.dyslexia_mode",
+            "description": "Dyslexia mode: applies the Dyslexia Settings typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dyslexia",
+            "keywords": ["controls", "accessibility", "dyslexia"]
+        },
         "lowVisionFontScale": {
             "description": "Font scale multiplier to apply when low-vision mode is enabled",
             "type": "number",
@@ -124,6 +135,22 @@
             "type": "number",
             "default": 10,
             "control": "textfield",
+            "advanced": true
+        },
+        "focusRingHaloColor": {
+            "label": "Focus halo color",
+            "description": "Color of the wide halo around the focus ring (set in the Low Vision dialog)",
+            "type": "string",
+            "default": "#ffff00",
+            "control": "colorPicker",
+            "advanced": true
+        },
+        "focusRingInnerColor": {
+            "label": "Focus ring color",
+            "description": "Color of the thin line inside the focus halo (set in the Low Vision dialog)",
+            "type": "string",
+            "default": "#000000",
+            "control": "colorPicker",
             "advanced": true
         },
         "navRunTimeoutMs": {

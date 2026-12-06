@@ -2,7 +2,7 @@
 import { ControlPanelTabPanel } from './tab_panel';
 import { AdvancedControlSettingsDialog } from '../dialogs';
 import { AnimationDialog } from '../dialogs';
-import { LanguageDialog } from '../dialogs';
+import { LanguageDialog, DyslexiaDialog } from '../dialogs';
 import { settingWithGear, gearStyles } from '../../ui';
 import { actionMap } from '../../state/action_map';
 
@@ -18,6 +18,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
   protected _advancedControlDialogRef = createRef<AdvancedControlSettingsDialog>();
   protected _animationDialogRef = createRef<AnimationDialog>();
   protected _languageDialogRef = createRef<LanguageDialog>();
+  protected _dyslexiaDialogRef = createRef<DyslexiaDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -52,6 +53,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
     super.connectedCallback();
     this._paraState.settingControls.insert('ui.isFullscreenEnabled');
     this._paraState.settingControls.insert('animation.isAnimationEnabled');
+    this._paraState.settingControls.insert('ui.isDyslexiaModeEnabled');
     // Custom language: a placeholder for now, with no effect yet
     this._paraState.settingControls.insert('ui.isCustomLanguageEnabled');
   }
@@ -73,6 +75,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
         <li><b>S key</b>: toggle sonification on or off</li>
         <li><b>V key</b>: toggle self-voicing on or off</li>
         <li><b>L key</b>: low vision mode</li>
+        <li><b>P key</b>: dyslexia mode</li>
         <li><b>C key</b>: chord mode</li>
         <li>High/low jump keys:
           <ul>
@@ -116,7 +119,8 @@ export class ControlsPanel extends ControlPanelTabPanel {
   render() {
     return html`
       <!-- Three columns, like the Audio and Chart tabs: checkboxes for
-           Fullscreen and Animation; Custom language; the button-only items -->
+           Fullscreen and Animation; Dyslexia mode and Custom language; the
+           button-only items -->
       <div id="controls-tab" class="tab-content">
         <section id="settings">
           ${this._paraState.settingControls.info('ui.isFullscreenEnabled')?.render()}
@@ -129,6 +133,10 @@ export class ControlsPanel extends ControlPanelTabPanel {
         </section>
 
         <section id="reading">
+          ${settingWithGear(
+            this._paraState.settingControls.info('ui.isDyslexiaModeEnabled')?.render(),
+            this._globalState.l10n.localize('cpanel.gear.dyslexia'),
+            () => this._dyslexiaDialogRef.value?.show())}
           ${settingWithGear(
             this._paraState.settingControls.info('ui.isCustomLanguageEnabled')?.render(),
             this._globalState.l10n.localize('cpanel.gear.language'),
@@ -171,6 +179,11 @@ export class ControlsPanel extends ControlPanelTabPanel {
         id="language-dialog"
         .globalState=${this._globalState}
       ></para-language-dialog>
+      <para-dyslexia-dialog
+        ${ref(this._dyslexiaDialogRef)}
+        id="dyslexia-dialog"
+        .globalState=${this._globalState}
+      ></para-dyslexia-dialog>
     `;
   }
 

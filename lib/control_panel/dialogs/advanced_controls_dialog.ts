@@ -28,11 +28,25 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     fizz-dialog {
       --item-gap: 1rem;
     }
+    #theme-colors {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+      border-radius: 0.3em;
+    }
+    #theme-colors legend::first-letter {
+      text-transform: capitalize;
+    }
   `];
 
   connectedCallback() {
     super.connectedCallback();
     this._paraState.settingControls.insert('controlPanel.tabLabelStyle');
+    this._paraState.settingControls.insert('controlPanel.themeColor');
+    this._paraState.settingControls.insert('controlPanel.themeColorLight');
+    this._paraState.settingControls.insert('controlPanel.themeContrastColor');
     // The caption and exploration bar settings are in Advanced Caption
     // Settings (advanced_captions_dialog.ts), opened from the Captions dialog
   }
@@ -47,12 +61,22 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
         <div>
           ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.tabLabels')}
         </div>
+        <!-- Color pickers for the Control Panel's theme colors. At their
+             defaults, the page's CSS applies (see parachart.ts). -->
+        <fieldset id="theme-colors">
+          <legend>${this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.theme_colors')}</legend>
+          ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.theme')}
+        </fieldset>
       </fizz-dialog>
     `;
   }
 
   protected _resetToDefaults() {
-    resetViews(this._paraState, ['controlPanel.tabs.controls.dialog.tabLabels']);
+    // Tab label style and the panel colors. Back at their defaults, the
+    // colors follow the page's CSS again, and the saved colors are forgotten
+    // (ColorPrefManager).
+    resetViews(this._paraState, ['controlPanel.tabs.controls.dialog.tabLabels',
+      'controlPanel.tabs.controls.dialog.theme']);
   }
 
   /**

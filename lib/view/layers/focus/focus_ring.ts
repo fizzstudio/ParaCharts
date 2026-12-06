@@ -12,16 +12,20 @@ export class FocusRing extends Container(View) {
   constructor(paraview: ViewContext, focusView: View) {
     super(paraview);
     const gap = paraview.paraState.config.ui.focusRingGap;
+    // The halo and inner line colors are settings, set with pickers in the
+    // Low Vision dialog. One halo color for every ring.
+    const haloColor = paraview.paraState.config.ui.focusRingHaloColor;
+    const innerColor = paraview.paraState.config.ui.focusRingInnerColor;
     let shape = focusView.focusRingShape();
     if (shape) {
       // `shape` may have been the child of a previous focus ring
       shape.remove();
-      shape.stroke = 'white';
+      shape.stroke = haloColor;
       shape.strokeWidth = strokeWidthOuter;
       shape.fill = 'none';
       this.append(shape);
       const inner = shape.clone();
-      inner.stroke = 'black';
+      inner.stroke = innerColor;
       inner.strokeWidth = strokeWidthInner;
       inner.fill = 'none';
       this.append(inner);
@@ -36,7 +40,7 @@ export class FocusRing extends Container(View) {
         y,
         width,
         height,
-        stroke: 'yellow',
+        stroke: haloColor,
         strokeWidth: strokeWidthOuter,
         fill: 'none'
       }));
@@ -45,7 +49,7 @@ export class FocusRing extends Container(View) {
         y,
         width,
         height,
-        stroke: 'black',
+        stroke: innerColor,
         strokeWidth: strokeWidthInner,
         fill: 'none'
       }));

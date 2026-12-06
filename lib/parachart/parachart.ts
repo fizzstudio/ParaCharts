@@ -321,10 +321,23 @@ export class ParaChart extends ParaComponent {
         ? `var(--paracharts-caption-${name}, ${cssDefault})`
         : format(value);
     };
+    // The Control Panel's theme colors, from the Control Panel Settings
+    // pickers (controlPanel.themeColor, themeColorLight, themeContrastColor).
+    // As with the caption properties, a setting at its default defers to page
+    // CSS, then the built-in color; a chosen color wins.
+    const themeVar = (
+      key: 'themeColor' | 'themeColorLight' | 'themeContrastColor', name: string, cssDefault: string
+    ) => () => {
+      const value = this._paraState.config.controlPanel[key];
+      return value === defaultConfig.controlPanel[key]
+        ? `var(--paracharts-${name}, ${cssDefault})`
+        : value;
+    };
     const hostDeclarations: Record<string, StyleManagerDeclarationValue> = {
       '--background-color': 'white',
-      '--fizz-theme-color': 'var(--paracharts-theme-color, navy)',
-      '--fizz-theme-color-light': 'var(--paracharts-theme-color-light, hsl(210.5, 100%, 88%))',
+      '--fizz-theme-color': themeVar('themeColor', 'theme-color', 'navy'),
+      '--fizz-theme-color-light': themeVar('themeColorLight', 'theme-color-light', 'hsl(210.5, 100%, 88%)'),
+      '--fizz-theme-contrast-color': themeVar('themeContrastColor', 'theme-contrast-color', 'ghostwhite'),
       // The Control Panel's gear buttons (lib/ui/gear.ts): the theme color,
       // or its light variant in dark mode so it stays visible on a dark
       // background. Follows the resolved dark mode (color.isDarkModeEnabled,
