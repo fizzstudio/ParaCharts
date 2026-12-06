@@ -524,7 +524,7 @@ export interface ColorConfig extends ConfigGroup {
   lowVisionContrastDefault: 'system' | 'lower' | 'normal' | 'higher' | 'custom';
   /** Contrast level for custom low-vision contrast (0-1) */
   lowVisionContrastLevel: number;
-  /** Resolved active background color (oklch string, set by ColorPrefManager) */
+  /** Resolved active background color (oklch string, set by UserPreferenceManager) */
   backgroundColor: string;
   /** Explicit background color for light mode as an oklch() string. Empty string uses the theme default. */
   backgroundColorLight: string;

@@ -65,7 +65,7 @@ updateResolvedState();
 // localStorage display
 // ---------------------------------------------------------------------------
 
-const STORAGE_KEY = 'paracharts:colorPreferences:v1';
+const STORAGE_KEY = 'paracharts:preferences:v1';
 
 function updateStorageDisplay() {
   const el = document.getElementById('storage-contents');

@@ -3,7 +3,7 @@
 // chart's text, or both) and the typography it uses: font family, font
 // size, and letter, word and line spacing, the same controls as Caption
 // Settings. The values are the ui.dyslexia.* settings, saved on the device
-// by ColorPrefManager, like the low-vision defaults. Their defaults follow
+// by UserPreferenceManager, like the low-vision defaults. Their defaults follow
 // WCAG 2.2's text spacing criterion (1.4.12). Its Show crosshair option
 // shows the crosshair while the mode is on, with a gear for Crosshair
 // Settings.
@@ -97,7 +97,7 @@ export class DyslexiaDialog extends SettingControlContainer {
     `;
   }
 
-  // Back to the defaults; ColorPrefManager forgets the saved values
+  // Back to the defaults; UserPreferenceManager forgets the saved values
   protected _resetToDefaults() {
     resetViews(this._paraState, [DYSLEXIA_VIEW]);
   }

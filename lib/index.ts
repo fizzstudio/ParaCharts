@@ -7,6 +7,10 @@ export { type BrailleGrade, type BrailleTranslationProvider } from './braille/br
 export { ParaAPIUI, ParaAPIVoices, type ParaAPIDownloadedVoicesOptions, type ParaAPIVoiceInfo } from './paraapi/ui';
 export { type HostedVoiceStatus } from './speech/hosted_voice';
 export { SETTING_ALIASES } from './state/settings_manager';
+export {
+  type PreferencesFile, type PreferencesImportResult, type PreferencesImportPreview,
+  type PreferencesImportOptions, type PreferenceChange,
+} from './state/preference_manager';
 
 export type * from './state/settings_types';
 export type * from './config/config_types';

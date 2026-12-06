@@ -338,14 +338,21 @@ export class ParaChart extends ParaComponent {
       '--fizz-theme-color': themeVar('themeColor', 'theme-color', 'navy'),
       '--fizz-theme-color-light': themeVar('themeColorLight', 'theme-color-light', 'hsl(210.5, 100%, 88%)'),
       '--fizz-theme-contrast-color': themeVar('themeContrastColor', 'theme-contrast-color', 'ghostwhite'),
-      // The Control Panel's gear buttons (lib/ui/gear.ts): the theme color,
-      // or its light variant in dark mode so it stays visible on a dark
-      // background. Follows the resolved dark mode (color.isDarkModeEnabled,
-      // which includes "auto"). Pages can set --paracharts-gear-color and
+      // The Control Panel's gear buttons (lib/ui/gear.ts): the theme color.
+      // Pages can set --paracharts-gear-color.
+      //
+      // TEMPORARILY DISABLED: the dark-mode variant below. It works, but it
+      // assumes a dark Control Panel, and the panel has no dark mode yet (its
+      // background stays white), so in dark mode it drew a light gear on a
+      // light panel. Restore it in the Control Panel theming PR, together
+      // with the panel's dark mode. It followed the resolved dark mode
+      // (color.isDarkModeEnabled, which includes "auto") and let pages set
       // --paracharts-gear-color-dark.
-      '--para-gear-color': () => this._paraState.config.color.isDarkModeEnabled
-        ? 'var(--paracharts-gear-color-dark, var(--fizz-theme-color-light))'
-        : 'var(--paracharts-gear-color, var(--fizz-theme-color))',
+      //
+      // '--para-gear-color': () => this._paraState.config.color.isDarkModeEnabled
+      //   ? 'var(--paracharts-gear-color-dark, var(--fizz-theme-color-light))'
+      //   : 'var(--paracharts-gear-color, var(--fizz-theme-color))',
+      '--para-gear-color': 'var(--paracharts-gear-color, var(--fizz-theme-color))',
       '--visited-color': () => this._paraState.colors.colorValue('visit'),
       '--visited-stroke-width': () =>
         this._paraViewRef.value?.documentView?.chartLayers.dataLayer.visitedStrokeWidth ?? 0,

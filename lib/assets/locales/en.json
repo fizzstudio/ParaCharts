@@ -143,7 +143,30 @@
                         "caption_visible": "caption visible",
                         "expl_bar_visible": "exploration bar is visible",
                         "caption_external": "caption external when control panel closed",
-                        "expl_bar_beside": "exploration bar is beside caption"
+                        "expl_bar_beside": "exploration bar is beside caption",
+                        "preferences": "your preferences",
+                        "preferences_hint": "Your settings are saved in this browser. Export them to a file to keep or move them; importing a file replaces your current settings.",
+                        "export_preferences": "export preferences",
+                        "import_preferences": "import preferences",
+                        "exported": "Preferences exported.",
+                        "imported": "Preferences imported.",
+                        "import_failed": "No preferences in that file were recognized. Nothing was changed.",
+                        "import_skipped": "{count} weren't recognized and were skipped.",
+                        "import_error": "Something went wrong applying those preferences. Details are in the browser console.",
+                        "import_unchanged": "Nothing in that file differs from your current preferences.",
+                        "import_cancelled": "Import cancelled. Nothing was changed."
+                    },
+                    "import_dialog": {
+                        "title": "Import Preferences",
+                        "intro": "Importing will change these preferences. Uncheck any you want to keep as they are.",
+                        "skipped": "{count} entries in the file weren't recognized and will be skipped.",
+                        "select_all": "select all",
+                        "select_none": "select none",
+                        "import": "import",
+                        "cancel": "cancel",
+                        "default": "default",
+                        "on": "on",
+                        "off": "off"
                     }
                 },
                 "chart": {

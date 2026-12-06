@@ -1,8 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ParaState } from '../../../../lib/state/parastate';
 import { GlobalState } from '../../../../lib/state';
-import { PreferenceManager, ColorPrefManager } from '../../../../lib/state/preference_manager';
+import { PreferenceManager, UserPreferenceManager, SAVED_SETTING_PATHS } from '../../../../lib/state/preference_manager';
 import type { SettingsInput } from '../../../../lib/config/config_types';
+import { defaultConfig } from '../../../../lib/config/config_defaults';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -90,12 +91,12 @@ describe('PreferenceManager', () => {
 });
 
 // ---------------------------------------------------------------------------
-// ColorPrefManager
+// UserPreferenceManager
 // ---------------------------------------------------------------------------
 
-describe('ColorPrefManager', () => {
+describe('UserPreferenceManager', () => {
   let state: ParaState;
-  let manager: ColorPrefManager;
+  let manager: UserPreferenceManager;
   let mqlStub: ReturnType<typeof stubMatchMedia>;
 
   beforeEach(() => {
@@ -103,7 +104,7 @@ describe('ColorPrefManager', () => {
     mqlStub = stubMatchMedia();
     vi.stubGlobal('matchMedia', mqlStub.impl);
     state = makeState();
-    manager = new ColorPrefManager(state);
+    manager = new UserPreferenceManager(state);
     manager.init();
   });
 
@@ -125,7 +126,7 @@ describe('ColorPrefManager', () => {
     mqlStub = stubMatchMedia({ '(prefers-color-scheme: dark)': true });
     vi.stubGlobal('matchMedia', mqlStub.impl);
     state = makeState();
-    manager = new ColorPrefManager(state);
+    manager = new UserPreferenceManager(state);
     manager.init();
     expect(state.config.color.isDarkModeEnabled).toBe(true);
   });
@@ -144,7 +145,7 @@ describe('ColorPrefManager', () => {
     mqlStub = stubMatchMedia({ '(prefers-color-scheme: dark)': true });
     vi.stubGlobal('matchMedia', mqlStub.impl);
     state = makeState();
-    manager = new ColorPrefManager(state);
+    manager = new UserPreferenceManager(state);
     manager.init();
     // User picks light
     state.updateConfig(draft => { draft.color.themeMode = 'light'; });
@@ -168,7 +169,7 @@ describe('ColorPrefManager', () => {
 
   it('persists theme to localStorage when themeMode changes', () => {
     state.updateConfig(draft => { draft.color.themeMode = 'dark'; });
-    const stored = JSON.parse(localStorage.getItem('paracharts:colorPreferences:v1')!);
+    const stored = JSON.parse(localStorage.getItem('paracharts:preferences:v1')!);
     expect(stored.theme).toBe('dark');
   });
 
@@ -200,7 +201,7 @@ describe('ColorPrefManager', () => {
     mqlStub = stubMatchMedia({ '(prefers-contrast: more)': true });
     vi.stubGlobal('matchMedia', mqlStub.impl);
     state = makeState();
-    manager = new ColorPrefManager(state);
+    manager = new UserPreferenceManager(state);
     manager.init();
     expect(state.config.color.contrastLevel).toBeCloseTo(1.0);
   });
@@ -210,7 +211,7 @@ describe('ColorPrefManager', () => {
     mqlStub = stubMatchMedia({ '(prefers-contrast: less)': true });
     vi.stubGlobal('matchMedia', mqlStub.impl);
     state = makeState();
-    manager = new ColorPrefManager(state);
+    manager = new UserPreferenceManager(state);
     manager.init();
     expect(state.config.color.contrastLevel).toBeCloseTo(0.3);
   });
@@ -248,7 +249,7 @@ describe('ColorPrefManager', () => {
 
   it('setModeDefault does not persist to localStorage', () => {
     manager.setModeDefault('themeMode', 'dark');
-    expect(localStorage.getItem('paracharts:colorPreferences:v1')).toBeNull();
+    expect(localStorage.getItem('paracharts:preferences:v1')).toBeNull();
   });
 
   // -------------------------------------------------------------------------
@@ -274,12 +275,12 @@ describe('ColorPrefManager', () => {
   it('restores stored user preferences on init', () => {
     // Simulate a stored preference from a previous session
     localStorage.setItem(
-      'paracharts:colorPreferences:v1',
+      'paracharts:preferences:v1',
       JSON.stringify({ theme: 'dark', contrast: 'higher' })
     );
     manager.destroy();
     state = makeState();
-    manager = new ColorPrefManager(state);
+    manager = new UserPreferenceManager(state);
     manager.init();
 
     expect(state.config.color.themeMode).toBe('dark');
@@ -292,18 +293,18 @@ describe('ColorPrefManager', () => {
   it('does not save resolved state to localStorage', () => {
     // isDarkModeEnabled resolves; it must not appear in localStorage
     mqlStub.fire('(prefers-color-scheme: dark)', true);
-    const stored = localStorage.getItem('paracharts:colorPreferences:v1');
+    const stored = localStorage.getItem('paracharts:preferences:v1');
     expect(stored).toBeNull();
   });
 });
 
 // ---------------------------------------------------------------------------
-// ColorPrefManager — contrast warnings
+// UserPreferenceManager — contrast warnings
 // ---------------------------------------------------------------------------
 
-describe('ColorPrefManager contrast warnings', () => {
+describe('UserPreferenceManager contrast warnings', () => {
   let state: ReturnType<typeof makeState>;
-  let manager: ColorPrefManager;
+  let manager: UserPreferenceManager;
   let mqlStub: ReturnType<typeof stubMatchMedia>;
 
   beforeEach(() => {
@@ -311,7 +312,7 @@ describe('ColorPrefManager contrast warnings', () => {
     vi.stubGlobal('matchMedia', mqlStub.impl);
     localStorage.clear();
     state = makeState();
-    manager = new ColorPrefManager(state);
+    manager = new UserPreferenceManager(state);
     manager.init();
   });
 
@@ -374,5 +375,186 @@ describe('ColorPrefManager contrast warnings', () => {
       w => w.role === 'label' || w.role === 'axis',
     );
     expect(criticalAfter).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Saved preferences: export and tolerant import
+// ---------------------------------------------------------------------------
+
+describe('UserPreferenceManager preferences import', () => {
+  let state: ParaState;
+  let manager: UserPreferenceManager;
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('matchMedia', stubMatchMedia().impl);
+    state = makeState();
+    manager = new UserPreferenceManager(state);
+    manager.init();
+  });
+
+  afterEach(() => {
+    manager.destroy();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('saves self-voicing and its rate, but not chart size or the low-vision switch', () => {
+    expect(SAVED_SETTING_PATHS).toContain('ui.voicing.isEnabled');
+    expect(SAVED_SETTING_PATHS).toContain('ui.voicing.rate');
+    expect(SAVED_SETTING_PATHS).not.toContain('chart.width');
+    expect(SAVED_SETTING_PATHS).not.toContain('ui.isLowVisionModeEnabled');
+  });
+
+  it('applies recognized preferences, by name and by setting path', () => {
+    const result = manager.importPreferences({
+      display: {
+        lowVisionFontScale: 1.75,
+        dyslexiaFontSize: 1.4,
+        settings: { 'ui.voicing.isEnabled': true },
+      },
+    });
+    expect(result).toEqual({ ok: true, applied: 3, skipped: 0 });
+    expect(state.config.ui.lowVisionFontScale).toBe(1.75);
+    expect(state.config.ui.dyslexia.fontSize).toBe(1.4);
+    expect(state.config.ui.voicing.isEnabled).toBe(true);
+  });
+
+  it('finds renamed settings under their new names', () => {
+    const result = manager.importPreferences({ display: { settings: { 'ui.speechRate': 1.5 } } });
+    expect(result.ok).toBe(true);
+    expect(state.config.ui.voicing.rate).toBe(1.5);
+    expect(manager.load().settings).toEqual({ 'ui.voicing.rate': 1.5 });
+  });
+
+  it('skips and counts unknown and mistyped entries, keeping the rest', () => {
+    const result = manager.importPreferences({
+      display: {
+        lowVisionFontScale: 'big',
+        notAPreference: 1,
+        dyslexiaLineHeight: 2,
+        settings: { 'chart.width': 900, 'no.such.setting': true, 'ui.voicing.isEnabled': 'yes' },
+      },
+    });
+    expect(result).toEqual({ ok: true, applied: 1, skipped: 5 });
+    expect(state.config.ui.dyslexia.lineHeight).toBe(2);
+    // The mistyped value was skipped, so the setting keeps its default
+    expect(state.config.ui.lowVisionFontScale).toBe(defaultConfig.ui.lowVisionFontScale);
+    expect(state.config.chart.width).not.toBe(900);
+  });
+
+  it('applies nothing, and keeps what was saved, when nothing is recognized', () => {
+    manager.importPreferences({ display: { dyslexiaFontSize: 1.3 } });
+    const before = localStorage.getItem('paracharts:preferences:v1');
+    const result = manager.importPreferences({ display: { bogus: true }, voices: { alsoBogus: 1 } });
+    expect(result).toEqual({ ok: false, applied: 0, skipped: 2 });
+    expect(localStorage.getItem('paracharts:preferences:v1')).toBe(before);
+    expect(state.config.ui.dyslexia.fontSize).toBe(1.3);
+  });
+
+  it('rejects anything that isn\'t an object', () => {
+    expect(manager.importPreferences('preferences')).toEqual({ ok: false, applied: 0, skipped: 0 });
+    expect(manager.importPreferences([1, 2])).toEqual({ ok: false, applied: 0, skipped: 0 });
+  });
+
+  it('replaces: settings the file doesn\'t mention go back to their defaults', () => {
+    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 2 } });
+    manager.importPreferences({ display: { lowVisionFontScale: 1.5 } });
+    expect(state.config.ui.lowVisionFontScale).toBe(1.5);
+    expect(state.config.ui.dyslexia.fontSize).toBe(1.1);
+  });
+
+  it('reads voice choices, and a bare display store with no sections', () => {
+    const voices = manager.importPreferences({
+      voices: { voiceURIByLang: { 'en-US': 'Samantha', 'fr-FR': 3 }, useHostedVoices: true },
+    });
+    expect(voices).toEqual({ ok: true, applied: 2, skipped: 1 });
+    const bare = manager.importPreferences({ lowVisionFontScale: 1.25 });
+    expect(bare.ok).toBe(true);
+    expect(state.config.ui.lowVisionFontScale).toBe(1.25);
+  });
+
+  it('previews every change, including saved preferences that would go back to their defaults', () => {
+    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, settings: { 'ui.voicing.rate': 1.5 } } });
+    const preview = manager.previewImport({
+      display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 1.5 },
+      voices: { useHostedVoices: true },
+    });
+    expect(preview.ok).toBe(true);
+    const byKey = Object.fromEntries(preview.changes.map(c => [c.key, c]));
+    // Same value: not listed
+    expect(byKey['display.dyslexiaFontSize']).toBeUndefined();
+    // New
+    expect(byKey['display.lowVisionFontScale']).toMatchObject({ from: undefined, to: 1.5, path: 'ui.lowVisionFontScale' });
+    expect(byKey['voices.useHostedVoices']).toMatchObject({ from: undefined, to: true });
+    // Saved now, not in the file: back to its default
+    expect(byKey['settings.ui.voicing.rate']).toMatchObject({ from: 1.5, to: undefined, defaultValue: 1 });
+    // A preview changes nothing
+    expect(state.config.ui.lowVisionFontScale).toBe(defaultConfig.ui.lowVisionFontScale);
+    expect(state.config.ui.voicing.rate).toBe(1.5);
+  });
+
+  it('applies only the chosen changes, keeping the rest as they are', () => {
+    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, settings: { 'ui.voicing.rate': 1.5 } } });
+    const file = { display: { lowVisionFontScale: 1.5, dyslexiaLineHeight: 2 } };
+    const result = manager.importPreferences(file, { only: ['display.lowVisionFontScale'] });
+    expect(result.ok).toBe(true);
+    expect(state.config.ui.lowVisionFontScale).toBe(1.5);
+    // Not chosen: the file's value isn't taken
+    expect(state.config.ui.dyslexia.lineHeight).toBe(defaultConfig.ui.dyslexia.lineHeight);
+    // Not in the file, and not chosen: kept, not reset
+    expect(state.config.ui.dyslexia.fontSize).toBe(1.3);
+    expect(state.config.ui.voicing.rate).toBe(1.5);
+  });
+
+  it('can apply a chosen change back to a default', () => {
+    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 1.5 } });
+    manager.importPreferences({ display: { lowVisionFontScale: 1.5 } }, { only: ['display.dyslexiaFontSize'] });
+    expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
+    expect(manager.load().dyslexiaFontSize).toBeUndefined();
+  });
+
+  it('changes nothing when no changes are chosen', () => {
+    const result = manager.importPreferences({ display: { lowVisionFontScale: 1.5 } }, { only: [] });
+    expect(result.ok).toBe(false);
+    expect(state.config.ui.lowVisionFontScale).toBe(defaultConfig.ui.lowVisionFontScale);
+  });
+
+  // Regression: resetting a saved theme during the import ran _resolve(),
+  // which switched the save guard off mid-reset, so the panel colors' reset
+  // to their defaults was saved over the imported ones
+  it('imports panel colors over chosen ones when a theme is saved too', () => {
+    const purple = { display: { theme: 'light', panelThemeColor: '#710080', panelThemeColorLight: '#f8c2ff' } };
+    const seagreen = { display: { theme: 'light', panelThemeColor: '#007d80', panelThemeColorLight: '#c2ffeb' } };
+    manager.importPreferences(purple);
+    expect(state.config.controlPanel.themeColor).toBe('#710080');
+    const keys = manager.previewImport(seagreen).changes.map(change => change.key);
+    expect(keys.sort()).toEqual(['display.panelThemeColor', 'display.panelThemeColorLight']);
+    expect(manager.importPreferences(seagreen, { only: keys }).ok).toBe(true);
+    expect(state.config.controlPanel.themeColor).toBe('#007d80');
+    expect(state.config.controlPanel.themeColorLight).toBe('#c2ffeb');
+    expect(manager.load().panelThemeColor).toBe('#007d80');
+    expect(manager.load().panelThemeColorLight).toBe('#c2ffeb');
+  });
+
+  it('keeps the save guard on after a mode default runs inside withoutSaving', () => {
+    manager.withoutSaving(() => {
+      manager.setModeDefault('themeMode', 'dark');
+      state.updateConfig(draft => { draft.controlPanel.themeColor = '#123456'; });
+    });
+    expect(manager.load().panelThemeColor).toBeUndefined();
+  });
+
+  it('round-trips through export', () => {
+    manager.importPreferences({ display: { dyslexiaFontSize: 1.6, settings: { 'ui.voicing.rate': 2 } } });
+    const file = UserPreferenceManager.exportPreferences();
+    expect(file.format).toBe('paracharts-preferences');
+    localStorage.clear();
+    manager.reapplySavedPreferences();
+    expect(state.config.ui.voicing.rate).toBe(1);
+    expect(manager.importPreferences(file).ok).toBe(true);
+    expect(state.config.ui.dyslexia.fontSize).toBe(1.6);
+    expect(state.config.ui.voicing.rate).toBe(2);
   });
 });
