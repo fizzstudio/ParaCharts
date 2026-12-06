@@ -1,7 +1,7 @@
 
 import { SettingControlContainer } from '../setting_control_container';
 
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 
 import { html, css, svg, TemplateResult } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -178,7 +178,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             return html`
             <fizz-dialog
                 ${ref(this._dialogRef)}
-                title="Marker Settings"
+                heading="Marker Settings"
                 .buttons=${[{ tag: 'cancel', text: this.btnText }]}
             >
                 ${content}
@@ -228,7 +228,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         return html`
             <fizz-dialog
                 ${ref(this._dialogRef)}
-                title="Marker Settings"
+                heading="Marker Settings"
                 .buttons=${[{ tag: 'cancel', text: this.btnText }]}
             >
                 <table style="width:100%; border-collapse:collapse;">

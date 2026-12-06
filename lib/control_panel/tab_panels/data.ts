@@ -7,7 +7,6 @@ import * as sb from '../../components/sparkbraille';
 import '../../components/sparkbraille';
 import { ControlPanelTabPanel } from './tab_panel';
 import { type ParaView } from '../../paraview';
-import '../datatable';
 
 @customElement('para-data-panel')
 export class DataPanel extends ControlPanelTabPanel {

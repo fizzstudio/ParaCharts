@@ -1,7 +1,7 @@
 import { SettingControlContainer } from '../setting_control_container';
 import { hexToOklch, oklchToHex, formatOklch, parseOklch } from '../../common/color_space';
 
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 
 import warningIcon from '../../assets/warning-icon.svg?raw';
 
@@ -119,7 +119,7 @@ export class ColorPrefsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="Color Preference Settings"
+        heading="Color Preference Settings"
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent(THEME_VIEW)}

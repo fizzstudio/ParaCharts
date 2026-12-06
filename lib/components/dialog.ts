@@ -1,9 +1,9 @@
 import { html, css, type TemplateResult } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { type Ref, ref, createRef } from 'lit/directives/ref.js';
-import { type Dialog } from '@fizz/ui-components';
+import { type Dialog } from '../ui';
 import { ParaComponent } from '../components';
-import '@fizz/ui-components';
+import '../ui';
 
 export interface DialogReturn {
   result: string;
@@ -97,7 +97,7 @@ export class ParaDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="${this.title}"
+        heading="${this.title}"
         .buttons=${buttons}
       >
         ${this._content}

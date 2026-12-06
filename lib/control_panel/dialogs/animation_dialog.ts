@@ -2,8 +2,8 @@
 import { ParaComponent } from '../../components';
 import { Logger, getLogger } from '@fizz/logger';
 
-import { Dialog } from '@fizz/ui-components';
-import '@fizz/ui-components';
+import { Dialog } from '../../ui';
+import '../../ui';
 
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -53,7 +53,7 @@ export class AnimationDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="Animation Settings"
+        heading="Animation Settings"
         .buttons=${[{ tag: 'close', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.animation')}

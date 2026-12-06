@@ -1,7 +1,7 @@
 
 import { SettingControlContainer } from '../setting_control_container';
 
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -48,7 +48,7 @@ export class FontSettingsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title=${l10n.localize('cpanel.tabs.chart.font_dialog.title')}
+        heading=${l10n.localize('cpanel.tabs.chart.font_dialog.title')}
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.font.dialog')}

@@ -11,7 +11,7 @@ import {
   defaultVoiceForLocale, languageName, voiceDisplayName,
 } from '../../components/aria_live/voices';
 
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 
 import { html, css, nothing } from 'lit';
 import { property, customElement, state } from 'lit/decorators.js';
@@ -138,7 +138,7 @@ export class CaptionsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title=${l10n.localize('cpanel.tabs.audio.captions_dialog.title')}
+        heading=${l10n.localize('cpanel.tabs.audio.captions_dialog.title')}
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
         ${this._renderColor('phraseHighlightColor', '--caption-phrase-highlight-color',

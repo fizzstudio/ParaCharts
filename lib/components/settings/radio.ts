@@ -1,6 +1,6 @@
 import { SettingControl } from '.';
 
-import { ButtonDescriptor } from '@fizz/ui-components';
+import { ButtonDescriptor } from '../../ui';
 
 import { customElement } from 'lit/decorators.js';
 import { html, css, nothing } from 'lit';

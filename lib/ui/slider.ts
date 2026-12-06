@@ -1,0 +1,143 @@
+// Vendored from @fizz/ui-components 0.74.1 (fizzstudio/ui-components), 2026-12-05.
+// Changes from upstream: unused imports and commented-out code removed.
+
+import { styles } from './styles';
+
+import { LitElement, html, css, nothing } from 'lit';
+import { property, customElement } from 'lit/decorators.js';
+import { ref, createRef } from 'lit/directives/ref.js';
+
+/**
+ * Slider bar for modifying a value.
+ * @public
+ */
+@customElement('fizz-slider')
+export class Slider extends LitElement {
+
+  @property()
+  label = 'LABEL';
+
+  @property({type: String})
+  key = 'slider';
+
+  @property({type: Number})
+  set value(value: number) {
+    this._value = value;
+  }
+  get value() {
+    return this._value;
+  }
+
+  @property({type: Boolean})
+  showValue = false;
+
+  @property({type: Boolean})
+  compact = false;
+
+  @property({type: Number})
+  min = 0;
+
+  @property({type: Number})
+  max = 100;
+
+  @property({type: Number})
+  lowBound?: number;
+
+  @property({type: Number})
+  highBound?: number;
+
+  @property({type: Number})
+  step = 1;
+
+  @property({type: Boolean})
+  percent = false;
+
+  private inputRef = createRef<HTMLInputElement>();
+  private _value = 50;
+
+  static styles = [
+    styles,
+    css`
+      div {
+        display: flex;
+        flex-direction: row;
+        gap: 0.5rem;
+        align-items: flex-start;
+      }
+      div.compact {
+        flex-direction: column;
+        gap: 0;
+      }
+      /* ::first-letter only works on block containers */
+      label {
+        display: inline-block;
+      }
+      label::first-letter {
+        text-transform: var(--first-letter-text-transform, none);
+      }
+      input {
+        width: var(--width, unset);
+      }
+    `
+  ];
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.lowBound ??= this.min;
+    this.highBound ??= this.max;
+  }
+
+  private formatLabel() {
+    const val = this.value;
+    return this.percent ? `${Math.round(val*100)}%` : `${val}`;
+  }
+
+  protected render() {
+    return html`
+      <div
+        class=${this.compact ? 'compact' : nothing}
+      >
+        <span>
+          <label for=${this.key}>${this.label}:</label>
+          ${this.showValue && this.compact ? html`
+            <output for=${this.key}>
+              ${this.formatLabel()}
+            </output>
+          ` : ''}
+        </span>
+        <input
+          ${ref(this.inputRef)}
+          id=${this.key}
+          type="range"
+          min=${this.min} max=${this.max} step=${this.step}
+          .value=${this.value}
+          @input=${() => {
+            const newValue = +this.inputRef.value!.value;
+            if (newValue < this.lowBound! || newValue > this.highBound!) {
+              this.inputRef.value!.value = this._value.toString();
+            } else {
+              this._value = +this.inputRef.value!.value;
+              this.dispatchEvent(new CustomEvent(
+                'update', {bubbles: true, composed: true, detail: this._value}));
+              this.requestUpdate();
+            }
+          }}
+        >
+        ${this.showValue && !this.compact ? html`
+            <output for=${this.key}>
+              ${this.formatLabel()}
+            </output>
+          ` : ''}
+      </div>
+    `;
+  }
+
+}
+
+declare global {
+
+  interface HTMLElementTagNameMap {
+    'fizz-slider': Slider;
+  }
+
+}

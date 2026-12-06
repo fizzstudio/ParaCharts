@@ -1,6 +1,6 @@
 import { SettingControl } from '.';
 
-import { Slider } from '@fizz/ui-components';
+import { Slider } from '../../ui';
 
 import { customElement } from 'lit/decorators.js';
 import { html, nothing, css } from 'lit';

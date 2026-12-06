@@ -6,7 +6,6 @@
 
 import { AllSeriesData } from '@fizz/chartsignal-internal';
 import { BaseAnnotation } from '@fizz/chartsignal-internal';
-import { ButtonDescriptor } from '@fizz/ui-components';
 import { ChartType } from '@fizz/chartsignal-internal';
 import { ClassInfo } from 'lit/directives/class-map.js';
 import { ClassInfo as ClassInfo_2 } from 'lit-html/directives/class-map.js';
@@ -15,12 +14,10 @@ import { CSSResult } from 'lit';
 import { Datapoint } from '@fizz/chartsignal-internal';
 import { Datatype } from '@fizz/dataframe';
 import { Datatype as Datatype_2 } from '@fizz/chartsignal-internal';
-import { Dialog } from '@fizz/ui-components';
 import { DirectiveResult } from 'lit-html/directive.js';
 import { ExtendedSummarizer } from '@fizz/chartsignal-internal';
 import { Facet } from '@fizz/chartsignal-internal';
 import { FacetSignature } from '@fizz/chartsignal-internal';
-import { FizzTabs } from '@fizz/ui-components';
 import { FormatType } from '@fizz/chartsignal-internal';
 import { Highlight as Highlight_2 } from '@fizz/chartsignal-internal';
 import { HighlightedSummary } from '@fizz/chartsignal-internal';
@@ -29,7 +26,6 @@ import { Jimerator } from '@fizz/chartsignal-internal';
 import { LitElement } from 'lit';
 import { Logger } from '@fizz/logger';
 import { Manifest } from '@fizz/chartsignal-internal';
-import { MessageDialog } from '@fizz/ui-components';
 import { Model } from '@fizz/chartsignal-internal';
 import { Patch } from 'immer';
 import { PlaneDatapoint } from '@fizz/chartsignal-internal';
@@ -52,7 +48,6 @@ import { StyleInfo as StyleInfo_2 } from 'lit-html/directives/style-map.js';
 import { SVGTemplateResult } from 'lit';
 import { TemplateResult } from 'lit';
 import { TemplateResult as TemplateResult_2 } from 'lit-html';
-import * as ui from '@fizz/ui-components';
 import { Unsubscribe } from '@lit-app/state';
 
 // @public

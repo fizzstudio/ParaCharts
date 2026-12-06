@@ -140,7 +140,6 @@
     "@fizz/chartsignal-internal": "^0.1.13",
     "@fizz/dataframe": "^0.27.2",
     "@fizz/logger": "^0.1.0",
-    "@fizz/ui-components": "^0.74.1",
     "@lit-app/state": "^1.0.1",
     "decimal.js": "^10.4.3",
     "immer": "^10.1.1",
