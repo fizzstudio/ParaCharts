@@ -2,6 +2,7 @@
 // Shared theme tokens for the components in lib/ui.
 // Changes from upstream:
 // - Theme color fallbacks match the chart defaults in parachart.ts instead of purple.
+// - Unused `.sr-only` class removed.
 
 import { css } from 'lit';
 
@@ -21,11 +22,5 @@ export const styles = css`
 
   .hidden {
     display: none !important;
-  }
-
-  .sr-only {
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
   }
 `;
