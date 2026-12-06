@@ -536,6 +536,12 @@ export interface ControlpanelConfig extends ConfigGroup {
   isControlPanelDefaultOpen: boolean;
   /** Style for tab labels (icon, text, or both) */
   tabLabelStyle: TabLabelStyle;
+  /** Control Panel theme color: its border, tab bar and selected text. At the default, the page's --paracharts-theme-color applies */
+  themeColor: string;
+  /** Control Panel highlight color: hover tints and selections. At the default, the page's --paracharts-theme-color-light applies */
+  themeColorLight: string;
+  /** Control Panel contrast color: text on the theme color, such as the tab labels. At the default, the page's --paracharts-theme-contrast-color applies */
+  themeContrastColor: string;
   /** Show chart caption */
   isCaptionVisible: boolean;
   /** Show exploration status bar */
@@ -1154,6 +1160,8 @@ export interface UiConfig extends ConfigGroup {
   isCustomLanguageEnabled: boolean;
   /** Enable low vision accessibility enhancements */
   isLowVisionModeEnabled: boolean;
+  /** Dyslexia mode: applies the Dyslexia Settings typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off */
+  isDyslexiaModeEnabled: boolean;
   /** Font scale multiplier to apply when low-vision mode is enabled */
   lowVisionFontScale: number;
   /** Enable vertical gridlines when low-vision mode is enabled */
@@ -1166,10 +1174,34 @@ export interface UiConfig extends ConfigGroup {
   isFocusRingEnabled: boolean;
   /** Gap size around focus ring in pixels */
   focusRingGap: number;
+  /** Color of the wide halo around the focus ring (set in the Low Vision dialog) */
+  focusRingHaloColor: string;
+  /** Color of the thin line inside the focus halo (set in the Low Vision dialog) */
+  focusRingInnerColor: string;
   /** Timeout in milliseconds for navigation runs */
   navRunTimeoutMs: number;
+  /** Dyslexia mode: what it applies to, and the typography it applies (saved on the device, like the low-vision defaults). */
+  dyslexia: UiDyslexiaConfig;
   /** Self-voicing: speaking the chart aloud, and the voices it can use. */
   voicing: UiVoicingConfig;
+}
+/**
+ * Dyslexia mode: what it applies to, and the typography it applies (saved on the device, like the low-vision defaults).
+ * @public
+ */
+export interface UiDyslexiaConfig extends ConfigGroup {
+  /** What Dyslexia mode changes: the caption, the chart's text, or both. The chart takes only the font family and size (applied as its font scale); the spacing applies to captions only, since chart labels are laid out by measuring their text */
+  applyTo: 'captions' | 'chart' | 'both';
+  /** Dyslexia mode: caption font family */
+  fontFamily: string;
+  /** Dyslexia mode: caption font size, in em */
+  fontSize: number;
+  /** Dyslexia mode: caption letter spacing, in em. Default 0.12, WCAG 2.2 text spacing (1.4.12) */
+  letterSpacing: number;
+  /** Dyslexia mode: caption word spacing, in em. Default 0.16, WCAG 2.2 text spacing (1.4.12); finer steps than the caption control so it can sit at 0.16 */
+  wordSpacing: number;
+  /** Dyslexia mode: caption line spacing (unitless line height). Default 1.5, WCAG 2.2 text spacing (1.4.12) */
+  lineHeight: number;
 }
 /**
  * Self-voicing: speaking the chart aloud, and the voices it can use.

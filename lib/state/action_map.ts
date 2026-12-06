@@ -25,6 +25,7 @@ export interface AvailableActions {
   toggleVoicingMode(): void;
   toggleDarkMode(): void;
   toggleLowVisionMode(): void;
+  toggleDyslexiaMode(): void;
   openHelp(): void;
   openExplainer(): void;
   announceVersionInfo(): void;

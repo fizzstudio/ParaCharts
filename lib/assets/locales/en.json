@@ -15,6 +15,7 @@
                 "popups": "popup options",
                 "tactile": "tactile options",
                 "animation": "animation options",
+                "dyslexia": "dyslexia options",
                 "low_vision": "low vision options",
                 "sparkbraille": "SparkBraille options"
             },
@@ -108,6 +109,7 @@
                 "controls": {
                     "title": "controls",
                     "custom_language": "custom language",
+                    "dyslexia_mode": "dyslexia mode",
                     "keyboard_controls": "keyboard controls",
                     "fullscreen": "fullscreen",
                     "animation": "animation",
@@ -117,6 +119,11 @@
                     "language_dialog": {
                         "title": "Language Settings"
                     },
+                    "dyslexia_dialog": {
+                        "title": "Dyslexia Settings",
+                        "intro": "When Dyslexia mode is on, it uses these settings:",
+                        "apply_to": "apply to"
+                    },
                     "anim_dialog": {
                         "animation_type": "animation type",
                         "animation_rate": "animation rate",
@@ -125,6 +132,10 @@
                     },
                     "advanced_dialog": {
                         "title": "Control Panel Settings",
+                        "theme_colors": "control panel colors",
+                        "theme_color": "theme color",
+                        "theme_color_light": "highlight color",
+                        "theme_contrast_color": "contrast color",
                         "tab_label_style": "tab label style",
                         "caption_visible": "caption visible",
                         "expl_bar_visible": "exploration bar is visible",

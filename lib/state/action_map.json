@@ -48,6 +48,10 @@
     "label": "Toggle low-vision mode",
     "hotkeys": ["l"]
   },
+  "toggleDyslexiaMode": {
+    "label": "Toggle dyslexia mode",
+    "hotkeys": ["p"]
+  },
   "switchToOtherData": {
     "label": "Switch to other data set",
     "hotkeys": ["o"]
