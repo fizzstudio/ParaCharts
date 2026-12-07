@@ -21,8 +21,8 @@ import { type ConfirmDialog } from '../../ui';
  * annotation puts an edit box in the list for each visited datapoint; each
  * row's edit button turns its text into an edit box. Enter saves, Escape
  * cancels, and moving focus out of the row saves. When the tab isn't on
- * screen (the add-annotation keyboard action), adding uses the annotation
- * dialog instead.
+ * screen (the add-annotation keyboard action), adding opens the Control
+ * Panel to this tab first.
  */
 @customElement('para-annotation-panel')
 export class AnnotationPanel extends ControlPanelTabPanel {
@@ -108,6 +108,13 @@ export class AnnotationPanel extends ControlPanelTabPanel {
         box-shadow: none;
         border: 1px solid transparent;
       }
+      /* The OK button keeps the panel's button look, so it reads as a
+         button, but is as small as the icon buttons */
+      ol.annotations button.annot-ok {
+        min-width: 0;
+        padding: 0 0.4em;
+        line-height: 1.3;
+      }
       ol.annotations button.annot-action:hover {
         border-color: color-mix(in srgb, currentColor 40%, transparent);
         background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
@@ -180,8 +187,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     `;
   }
 
-  // Each row shows its text and an edit button; the delete × appears only
-  // while editing, beside the textarea. An edit ends when focus leaves the
+  // Each row shows its text and an edit button; OK and the delete × appear
+  // only while editing, beside the textarea. An edit ends when focus leaves the
   // whole row, not just the textarea, so Tab can reach the × without ending
   // the edit and removing it.
   protected _renderAnnotation(item: BaseAnnotation) {
@@ -202,6 +209,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
               .value=${item.text ?? ''}
               @keydown=${(e: KeyboardEvent) => this._onEditKeydown(e, item)}
             ></textarea>
+            ${this._renderOk(message, (row) => this._finishEdit(item, this._rowText(row), true))}
             <button
               class="annot-action"
               aria-label=${`${cap(l10n.localize('cpanel.tabs.annotations.delete'))}: ${message}`}
@@ -245,7 +253,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     return `${series}, datapoint ${index}`;
   }
 
-  // A new annotation: its datapoint, a textarea, and a × that cancels it
+  // A new annotation: its datapoint, a textarea, an OK that saves it, and a
+  // × that cancels it
   protected _renderDraft(draft: { dpId: string, done: boolean }) {
     const l10n = this._globalState.l10n;
     const label = this._draftLabel(draft.dpId);
@@ -263,6 +272,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
             aria-label=${`${cap(l10n.localize('cpanel.tabs.annotations.annotation_text'))}: ${label}`}
             @keydown=${(e: KeyboardEvent) => this._onDraftKeydown(e, draft)}
           ></textarea>
+          ${this._renderOk(label, (row) => this._finishDraft(draft, this._rowText(row), true))}
           <button
             class="annot-action"
             aria-label=${`${cap(l10n.localize('cpanel.tabs.annotations.cancel'))}: ${label}`}
@@ -276,7 +286,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   }
 
   // Run `finish` when focus leaves the row (an <li>) for somewhere outside
-  // it. The × buttons also prevent mousedown, so clicking one doesn't move
+  // it. The OK and × buttons also prevent mousedown, so clicking one doesn't move
   // focus out of the textarea first.
   protected _onRowFocusOut(e: FocusEvent, finish: () => void) {
     const row = e.currentTarget as HTMLElement;
@@ -306,10 +316,9 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   }
 
   // Save a draft as a datapoint annotation if it has text, then drop it from
-  // the list. The new annotation is selected, as in the dialog flow
-  // (_addAnnotationsWithDialog), whose ID format it shares. moveFocus is
-  // true for Enter, Escape and the × button, and false when focus has
-  // already left the row on its own.
+  // the list. The new annotation is selected. moveFocus is true for Enter,
+  // Escape and the × button, and false when focus has already left the row
+  // on its own.
   protected async _finishDraft(draft: { dpId: string, done: boolean }, text: string, moveFocus = false) {
     // Enter or Escape removes the box, which can then fire blur: once only
     if (draft.done) return;
@@ -341,14 +350,48 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     }
     this._drafts = this._drafts.filter(d => !d.done);
     await this.updateComplete;
+    const nextBox = this.renderRoot.querySelector<HTMLTextAreaElement>('li.draft .annot-input');
     if (moveFocus) {
-      const nextBox = this.renderRoot.querySelector<HTMLTextAreaElement>('li.draft .annot-input');
       if (nextBox) {
         nextBox.focus();
       } else {
-        this._focusAfterChange(id);
+        this._focusDatapoint(draft.dpId);
       }
     }
+  }
+
+  // Back to the chart, on the datapoint just annotated (or not, if canceled):
+  // focus first, then move the cursor, so the datapoint is announced after
+  // the focus change
+  protected _focusDatapoint(dpId: string) {
+    const paraView = this.controlPanel.paraChart.paraView;
+    const { seriesKey, index } = datapointIdToCursor(dpId);
+    paraView.root?.focus();
+    try {
+      paraView.navToDatapoint(seriesKey, index);
+    } catch (err) {
+      // goTo() throws if the chart has no such datapoint; focus stays on the
+      // chart where its cursor was
+      console.warn('Annotations: could not move to the annotated datapoint', err);
+    }
+  }
+
+  // A small OK button that saves the row (as Enter does). Its name starts
+  // with its visible text. Like the ×, it keeps focus in the textarea on
+  // mousedown, so the row's focusout doesn't save it first.
+  protected _renderOk(label: string, save: (row: HTMLElement) => void) {
+    const l10n = this._globalState.l10n;
+    const ok = l10n.localize('cpanel.tabs.annotations.ok');
+    const saveText = l10n.localize('cpanel.tabs.annotations.save');
+    return html`
+      <button
+        class="annot-ok"
+        aria-label=${`${ok}, ${saveText}: ${label}`}
+        title=${saveText.charAt(0).toUpperCase() + saveText.slice(1)}
+        @mousedown=${(e: MouseEvent) => e.preventDefault()}
+        @click=${(e: MouseEvent) => save((e.currentTarget as HTMLElement).closest('li')!)}
+      >${ok}</button>
+    `;
   }
 
   // Turn an annotation's row into an edit box, with its text selected so
@@ -400,7 +443,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
       const ok = await this._confirmRef.value!.show(
         html`${before}<strong>${this.getAnnotationMessage(annot)}</strong>${after}`,
         l10n.localize('cpanel.tabs.annotations.confirm_cancel'),
-        l10n.localize('cpanel.tabs.annotations.confirm_ok'));
+        l10n.localize('cpanel.tabs.annotations.ok'));
       if (!ok) {
         await this._startEdit(id);
         return;
@@ -509,16 +552,15 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     this._controlPanel.paraChart.paraView.navToDatapoint(seriesKey, index);
   }
 
-  // When this tab is on screen, add an edit box to the list for each
-  // visited datapoint and focus the first. Otherwise (e.g. the keyboard
-  // action in paraapi.ts with the panel closed or another tab open) use the
-  // dialog.
+  // Add an edit box to the list for each visited datapoint and focus the
+  // first. If this tab isn't on screen (e.g. the keyboard action in
+  // paraapi.ts with the panel closed or another tab open), open the Control
+  // Panel to it first, as the contrast warning badge opens the Colors tab.
   async addAnnotation() {
-    const isShown = typeof this.checkVisibility === 'function'
-      ? this.checkVisibility()
-      : this.offsetParent !== null;
-    if (!isShown) {
-      return this._addAnnotationsWithDialog();
+    if (!this._isShown()) {
+      await this.controlPanel.showAnnotationsTab();
+      // Nothing to do if the tab couldn't be shown (the author hid it)
+      if (!this._isShown()) return;
     }
     const pending = new Set(this._drafts.map(d => d.dpId));
     const fresh = [...this._paraState.visitedDatapoints].filter(dpId => !pending.has(dpId));
@@ -530,114 +572,10 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     this.renderRoot.querySelector<HTMLTextAreaElement>('li.draft .annot-input')?.focus();
   }
 
-  // Adding annotations through the dialog, for when the tab isn't on screen
-  protected async _addAnnotationsWithDialog() {
-    const newAnnotationList: DatapointAnnotation[] = [];
-    for (const dpId of this._paraState.visitedDatapoints) {
-      const { seriesKey, index } = datapointIdToCursor(dpId);
-      const seriesIndex = this._paraState.model!.seriesKeys.indexOf(seriesKey);
-      const series = this._paraState.model!.atKey(seriesKey)!.label;
-      const recordLabel = formatXYDatapointX(
-        this._paraState.model!.atKeyAndIndex(seriesKey, index) as PlaneDatapoint,
-        'raw'
-      );
-      const { result, text } = await this.showAddAnnotDialog(dpId);
-      if (result == 'cancel') {
-        continue;
-      }
-      const annotationText = text;
-      const id = `${series}-${recordLabel}-${this._paraState.model?.nextAnnotID()}`;
-      if (annotationText) {
-        newAnnotationList.push({
-          type: "datapoint-annotation",
-          datasetIndex: 0,
-          seriesIndex,
-          datapointIndex: index,
-          text: annotationText,
-          id: id,
-        });
-      }
-      this._paraState._selectedAnnotations.push(id);
-    }
-    for (let annot of newAnnotationList) {
-      this._paraState.model?.addAnnotation(annot);
-    }
-    this._paraState.refreshParaView();
-  }
-
-  // KNOWN ISSUE: dead code. Editing happens in the list (_startEdit), and
-  // nothing calls editAnnotation(), showEditAnnotDialog() or
-  // _editAnnotDialogContent() any more.
-  async editAnnotation(event: Event) {
-    const target = (event?.target as HTMLElement);
-    if (target) {
-      const annot = this._paraState.model!.annotations.filter(p => (p.id == target.id))[0] as BaseAnnotation;
-      if (!annot) {
-        return;
-      }
-      const { result, text } = await this.showEditAnnotDialog(annot);
-      if (result == 'cancel') {
-        return;
-      }
-      if (result == 'remove') {
-        this._paraState.model!.removeAnnotation(target.id);
-        this._paraState.refreshParaView();
-        return;
-      }
-      else {
-        this._paraState.model?.editAnnotationText(annot.id, text);
-        this._paraState.refreshParaView();
-      }
-    }
-  }
-
-  async showAddAnnotDialog(dpId: string) {
-    return await this.controlPanel.annotationDialog.show('Add Annotation', this._addAnnot(dpId), { showRemove: false });
-  }
-
-  protected _addAnnot(dpId: string) {
-    const { seriesKey, index } = datapointIdToCursor(dpId);
-    const series = this._paraState.model!.atKey(seriesKey)!.getLabel();
-    return html`
-      <div id="annotDialog">
-        <div>Datapoint: ${series}, ${index}</div><br>
-        <label for="annot">Text:</label><br>
-        <input type="text" id="annot" name="annot">
-        <br><br>
-      </div>
-    `;
-  }
-
-  async showEditAnnotDialog(annot: BaseAnnotation) {
-    return await this.controlPanel.annotationDialog.show('Edit Annotation', this._editAnnotDialogContent(annot), { showRemove: true });
-  }
-
-  protected _editAnnotDialogContent(annot: BaseAnnotation) {
-    if (annot.type == 'datapoint') {
-      const datapointAnnot = annot as DatapointAnnotation
-      const seriesKey = this._paraState.model!.seriesKeys[datapointAnnot.seriesIndex];
-      const index = datapointAnnot.datapointIndex;
-      const series = this._paraState.model!.atKey(seriesKey)!.label;
-      return html`
-      <div id="annotDialog">
-        <div>Datapoint: ${series}, ${index}</div><br>
-        <div>Current text: ${datapointAnnot.text}</div><br>
-        <label for="annot">New text:</label><br>
-        <input type="text" id="annot" name="annot">
-        <br><br>
-      </div>
-    `;
-    }
-    else {
-      return html`
-      <div id="annotDialog">
-        <div>Current text: ${annot.text}</div><br>
-        <label for="annot">New text:</label><br>
-        <input type="text" id="annot" name="annot">
-        <br><br>
-      </div>
-    `;
-    }
+  protected _isShown(): boolean {
+    return typeof this.checkVisibility === 'function'
+      ? this.checkVisibility()
+      : this.offsetParent !== null;
   }
 
   render() {

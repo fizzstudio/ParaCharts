@@ -18,7 +18,6 @@ import {
   AnnotationPanel, ControlsPanel
 } from '.';
 import { Popup } from '../view/popup';
-import { AnnotationDialog } from './dialogs/annotation_dialog';
 // The caption, voice and Tour Guide dialogs live here, outside the tabs (see
 // renderAudioDialogs)
 import { CaptionsDialog } from './dialogs/captions_dialog';
@@ -60,7 +59,6 @@ export class ParaControlPanel extends ParaComponent {
   protected _annotationPanelRef = createRef<AnnotationPanel>();
   protected _controlsPanelRef = createRef<ControlsPanel>();
   protected _dialogRef = createRef<ParaDialog>();
-  protected _annotationDialogRef = createRef<AnnotationDialog>();
   protected _captionsDialogRef = createRef<CaptionsDialog>();
   protected _voicesDialogRef = createRef<VoicesDialog>();
   protected _advancedCaptionsDialogRef = createRef<AdvancedCaptionsDialog>();
@@ -174,10 +172,6 @@ export class ParaControlPanel extends ParaComponent {
 
   get dialog() {
     return this._dialogRef.value!;
-  }
-
-  get annotationDialog() {
-    return this._annotationDialogRef.value!;
   }
 
   connectedCallback() {
@@ -359,6 +353,24 @@ export class ParaControlPanel extends ParaComponent {
     await this._tabsReady;
     await tabs.updateComplete;
     await this.activateTab(0);
+  }
+
+  // Open the panel if it's closed and switch to the Annotations tab (index
+  // 4), the same way as showDescriptionTab(). Does nothing if the author has
+  // hidden that tab.
+  async showAnnotationsTab() {
+    if (!this.config.isAnnotationsTabVisible) return;
+    const tabs = this._tabsRef.value!;
+    if (!this._panelOpen) {
+      tabs.open = true;
+      tabs.dispatchEvent(new CustomEvent('open', { bubbles: true, composed: true }));
+      await this.updateComplete;
+    }
+    await this._tabsReady;
+    await tabs.updateComplete;
+    await this.activateTab(4);
+    // As in openColorPrefsViaAlert(): let the tabs render the panel content
+    await tabs.updateComplete;
   }
 
   // PREVIEW CAPTION: close the Control Panel, so just the chart, its caption
@@ -580,7 +592,6 @@ export class ParaControlPanel extends ParaComponent {
         ` : nothing}
       </div>
       ${this.renderDialog()}
-      ${this.renderAnnotationDialog()}
       ${this.renderAudioDialogs()}
     `;
   }
@@ -649,15 +660,6 @@ export class ParaControlPanel extends ParaComponent {
       <fizz-msg-dialog
         ${ref(this._msgDialogRef)}
       ></fizz-msg-dialog>
-    `;
-  }
-
-  private renderAnnotationDialog() {
-    return html`
-      <para-annotation-dialog
-        ${ref(this._annotationDialogRef)}
-        id="generic-annotation-dialog"
-      ></para-annotation-dialog>
     `;
   }
 
