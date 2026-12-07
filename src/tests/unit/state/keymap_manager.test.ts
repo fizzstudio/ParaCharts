@@ -67,16 +67,55 @@ describe('KeymapManager', () => {
       expect(event.args).toEqual({ direction: 'right', steps: 2 });
     });
 
-    it('should auto-register Shift+ for lowercase letters only', () => {
+    it('should auto-register Shift+ for letters only', () => {
       manager.registerHotkey('a', 'action');
-      manager.registerHotkey('A', 'actionUpper');
       manager.registerHotkey('1', 'number');
       manager.registerHotkey('Enter', 'enter');
-      
+
       expect(manager.onKeydown('Shift+a')).toBe(true);
-      expect(manager.onKeydown('Shift+A')).toBe(false);
       expect(manager.onKeydown('Shift+1')).toBe(false);
       expect(manager.onKeydown('Shift+Enter')).toBe(false);
+    });
+
+    it('treats letters case-insensitively: Shift must be written', () => {
+      manager.registerHotkey('A', 'action');
+      expect(expectDispatched(manager, 'a').action).toBe('action');
+    });
+
+    it('keeps an explicit Shift+letter binding over the implicit one', () => {
+      manager.registerHotkey('Shift+g', 'shifted');
+      manager.registerHotkey('g', 'plain');
+      expect(expectDispatched(manager, 'Shift+g').action).toBe('shifted');
+      expect(expectDispatched(manager, 'g').action).toBe('plain');
+    });
+
+    it('normalizes key IDs: aliases, modifier order, shifted punctuation', () => {
+      manager.registerHotkey('shift+alt+left', 'jump');
+      manager.registerHotkey('Shift+{', 'min');
+      manager.registerHotkey('cmd+esc', 'meta');
+      expect(expectDispatched(manager, 'Alt+Shift+arrowleft').action).toBe('jump');
+      expect(expectDispatched(manager, 'Shift+[').action).toBe('min');
+      expect(expectDispatched(manager, 'Meta+escape').action).toBe('meta');
+    });
+
+    it('skips a key ID it can\'t read', () => {
+      manager.registerHotkey('Hyper+a', 'bad');
+      expect(manager.onKeydown('a')).toBe(false);
+      expect(manager.keysForAction('bad')).toEqual([]);
+    });
+
+    it('lists the keys bound to an action, without implicit Shift+letter keys', () => {
+      manager.registerHotkey({ keyID: 'ArrowLeft', args: { direction: 'left' } }, 'move');
+      manager.registerHotkey({ keyID: 'ArrowRight', args: { direction: 'right' } }, 'move');
+      manager.registerHotkey('s', 'sonify');
+      expect(manager.keysForAction('move')).toEqual([
+        { keyId: 'arrowleft', args: { direction: 'left' } },
+        { keyId: 'arrowright', args: { direction: 'right' } },
+      ]);
+      expect(manager.keysForAction('sonify')).toEqual([{ keyId: 's', args: undefined }]);
+      // A key taken over by another action is no longer listed for the first
+      manager.registerHotkey('s', 'other');
+      expect(manager.keysForAction('sonify')).toEqual([]);
     });
 
     it('should override existing registrations', () => {

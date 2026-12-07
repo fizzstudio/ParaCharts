@@ -1,5 +1,6 @@
 import { Logger, getLogger } from '@fizz/logger';
 import { ParaState } from '../state';
+import { keyIdFromEvent } from '../state/key_combo';
 
 export class ParaViewController {
   protected log: Logger = getLogger("ParaViewController");
@@ -8,17 +9,10 @@ export class ParaViewController {
     if (this._paraState.config.chart.isStatic) {
       return;
     }
-    let key = event.key === 'Control' ? 'Ctrl' : event.key.toLocaleLowerCase();
-    let mods = [
-      event.altKey ? 'Alt' : '',
-      event.ctrlKey ? 'Ctrl' : '',
-      event.shiftKey ? 'Shift' : '',
-      event.metaKey ? 'Meta' : '',
-    ].filter(mod => mod);
-    if (mods.includes(key)) {
-      key = '';
-    }
-    const keyId = (key ? [...mods, key] : mods).join('+');
+    // Digits and punctuation by their position, letters by the letter typed,
+    // other keys by name (see key_combo.ts)
+    const keyId = keyIdFromEvent(event);
+    if (!keyId) return;
     // if (this._paraState.paraChart.command('key', [keyId])) {
     if (this._paraState.keymapManager.onKeydown(keyId)) {
       event.stopPropagation();

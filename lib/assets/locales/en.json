@@ -167,6 +167,83 @@
                         "default": "default",
                         "on": "on",
                         "off": "off"
+                    },
+                    "keys_dialog": {
+                        "title": "Keyboard controls",
+                        "action": "action",
+                        "keys": "keys",
+                        "none": "none",
+                        "groups": {
+                            "navigation": "Navigation",
+                            "selection": "Selection and data",
+                            "sound": "Sound and speech",
+                            "display": "Display",
+                            "other": "Other"
+                        },
+                        "actions": {
+                            "addAnnotation": "Add an annotation",
+                            "toggleSparkBraille": "Toggle SparkBraille",
+                            "jumpToChordLanding": "Jump to chord landing",
+                            "toggleDataTable": "Toggle data table",
+                            "toggleAnnouncementMode": "Toggle screen reader announcements",
+                            "toggleTourGuide": "Toggle Tour Guide",
+                            "openHelp": "Show the help dialog",
+                            "toggleDarkMode": "Toggle dark mode",
+                            "toggleLowVisionMode": "Toggle low-vision mode",
+                            "toggleDyslexiaMode": "Toggle dyslexia mode",
+                            "switchToOtherData": "Switch to other data set",
+                            "queryData": "Query data",
+                            "repeatLastAnnouncement": "Repeat last message",
+                            "toggleSonificationMode": "Toggle sonification mode",
+                            "toggleTrendNavigationMode": "Toggle trend navigation mode",
+                            "clearSelection": "Clear the datapoint selection",
+                            "toggleVoicingMode": "Toggle self-voicing mode",
+                            "openExplainer": "Open chart explainer",
+                            "move": "Move the cursor",
+                            "jump": "Jump to an adjacent navigation layer",
+                            "playRight": "Play datapoints to the right",
+                            "playLeft": "Play datapoints to the left",
+                            "stopPlay": "Stop playing",
+                            "goFirst": "Go to first point in series",
+                            "goLast": "Go to last point in series",
+                            "playPauseMedia": "Play or pause audio",
+                            "reset": "Reset the chart",
+                            "select": "Select a datapoint",
+                            "extendSelection": "Extend the datapoint selection",
+                            "goMinimum": "Go to the series minimum",
+                            "goMaximum": "Go to the series maximum",
+                            "goTotalMinimum": "Go to the chart minimum",
+                            "goTotalMaximum": "Go to the chart maximum",
+                            "announceVersionInfo": "Announce version info",
+                            "shutUp": "Stop speaking and playing"
+                        },
+                        "args": {
+                            "move": {
+                                "direction": {
+                                    "right": "right",
+                                    "left": "left",
+                                    "up": "up",
+                                    "down": "down",
+                                    "out": "out, to the level above",
+                                    "in": "in, to the level below",
+                                    "shiftleft": "previous region",
+                                    "shiftright": "next region"
+                                }
+                            },
+                            "jump": {
+                                "direction": {
+                                    "right": "right",
+                                    "left": "left",
+                                    "up": "up",
+                                    "down": "down"
+                                }
+                            },
+                            "toggleTourGuide": {
+                                "noSelfVoicing": {
+                                    "true": "without self-voicing"
+                                }
+                            }
+                        }
                     }
                 },
                 "chart": {
@@ -287,6 +364,30 @@
                     "show_annotations": "show trend annotations"
                 }
             }
+        },
+        "keys": {
+            "alt": "Alt",
+            "ctrl": "Ctrl",
+            "shift": "Shift",
+            "meta": "Meta",
+            "apple_alt": "Option",
+            "apple_ctrl": "Control",
+            "apple_meta": "Command",
+            "arrowleft": "Left Arrow",
+            "arrowright": "Right Arrow",
+            "arrowup": "Up Arrow",
+            "arrowdown": "Down Arrow",
+            "home": "Home",
+            "end": "End",
+            "pageup": "Page Up",
+            "pagedown": "Page Down",
+            "enter": "Enter",
+            "escape": "Escape",
+            "tab": "Tab",
+            "backspace": "Backspace",
+            "delete": "Delete",
+            "insert": "Insert",
+            "space": "Space"
         }
     }
 }

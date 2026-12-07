@@ -261,6 +261,7 @@ export class ParaAPI {
       /** Silence any speech or sonification. */
       shutUp() {
         paraView.ariaLiveRegion.voicing.shutUp();
+        chartInfo().clearPlay();
       },
       /** Repeat the last announcement. */
       repeatLastAnnouncement() {

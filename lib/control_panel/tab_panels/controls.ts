@@ -4,7 +4,7 @@ import { AdvancedControlSettingsDialog } from '../dialogs';
 import { AnimationDialog } from '../dialogs';
 import { LanguageDialog, DyslexiaDialog } from '../dialogs';
 import { settingWithGear, gearStyles } from '../../ui';
-import { actionMap } from '../../state/action_map';
+import '../key_bindings_table';
 
 import {
   html, css,
@@ -105,21 +105,11 @@ export class ControlsPanel extends ControlPanelTabPanel {
     this.controlPanel.dialog.show('Help', this._getHelp());
   }
 
-  protected _getKeyTable() {
-    return html`
-      <table>
-        <tbody>
-          ${Object.entries(actionMap).map(([action, info]) => html`
-              <tr>
-                <th scope="row">${info.label}</th>
-                <td>${info.hotkeys}</td>
-                <td><button disable>edit</button></td>
-              </tr>
-            `)
-          }
-        </tbody>
-      </table>
-    `;
+  // The reference list of keyboard controls
+  showKeyBindingsDialog() {
+    this.controlPanel.dialog.show(
+      this._globalState.l10n.localize('cpanel.tabs.controls.keys_dialog.title'),
+      html`<para-key-bindings-table .globalState=${this._globalState}></para-key-bindings-table>`);
   }
 
   render() {
@@ -153,7 +143,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
 
         <section id="buttons">
           <button
-            @click=${() => this.controlPanel.dialog.show('Key Bindings', this._getKeyTable())}
+            @click=${() => this.showKeyBindingsDialog()}
           >
             ${this._globalState.l10n.localize('cpanel.tabs.controls.keyboard_controls')}
           </button>

@@ -3,17 +3,18 @@
 import { Logger, getLogger } from '@fizz/logger';
 
 import { ActionMap, ActionArgumentMap, HotkeyWithArgument } from './action_map';
+import { normalizeKeyId } from './key_combo';
 
 interface BaseKeyDetails {
   /**
-   * String representing a key to be struck, possibly with modifiers held down.
-   * The key itself is the same string returned in the `key` property of
-   * a `KeyboardEvent`. Supported modifiers are `Alt`, `Ctrl`, and `Shift`.
-   * If any of the modifiers are to be pressed, they must appear before the
-   * string specifying the key, followed by a `+`, in the above order. E.g.,
-   *   Alt+Shift+ArrowRight
-   *   Ctrl+Home
+   * Key ID: the key to be struck, possibly with modifiers held down. The
+   * modifiers are `Alt`, `Ctrl`, `Shift` and `Meta` (Command on a Mac, the
+   * Windows key on Windows), in that order, each followed by `+`. E.g.,
+   *   Alt+Shift+arrowright
+   *   Ctrl+home
    *   Alt+q
+   * See key_combo.ts for how keys are named and matched; registered IDs are
+   * normalized, so aliases such as `cmd`, `option` and `esc` are accepted.
    */
   key: string;
   /**
@@ -56,6 +57,9 @@ export class KeymapManager extends EventTarget {
   protected _keyDetails: {
     [keyId: string]: KeyDetails;
   } = {};
+  // The bindings as registered, in order (without the implicit Shift+letter
+  // ones), for listing
+  protected _registered: { keyId: string; action: string; args?: ActionArgumentMap }[] = [];
 
   constructor(actionMap: ActionMap) {
     super();
@@ -68,7 +72,13 @@ export class KeymapManager extends EventTarget {
    * @param action - the action to perform if the key is pressed
    */
   registerHotkey(keyInfo: string | HotkeyWithArgument, action: string) {
-    const keyId = typeof keyInfo === 'string' ? keyInfo : keyInfo.keyID;
+    const written = typeof keyInfo === 'string' ? keyInfo : keyInfo.keyID;
+    const keyId = normalizeKeyId(written);
+    if (!keyId) {
+      this.log.warn(`can't read key '${written}' for action '${action}'`);
+      return;
+    }
+    this._registered.push({ keyId, action, args: typeof keyInfo === 'string' ? undefined : keyInfo.args });
     try {
       this._keyDetails[keyId] = {
         key: keyId,
@@ -80,8 +90,12 @@ export class KeymapManager extends EventTarget {
       if (typeof keyInfo !== 'string') {
         this._keyDetails[keyId].args = keyInfo.args;
       }
-      if (keyId.length === 1 && keyId.toLocaleUpperCase() !== keyId) {
-        this._keyDetails[`Shift+${keyId}`] = {
+      // A letter also answers with Shift held, unless Shift+letter has a
+      // binding of its own
+      const shifted = `Shift+${keyId}`;
+      if (keyId.length === 1 && keyId.toLocaleUpperCase() !== keyId
+        && !this._registered.some(binding => binding.keyId === shifted)) {
+        this._keyDetails[shifted] = {
           key: keyId,
           //title: this.todo.controller.translator.translate(titleId),
           //description,
@@ -109,8 +123,19 @@ export class KeymapManager extends EventTarget {
     }
   }
 
+  /**
+   * The key IDs bound to an action, in the order they were registered, each
+   * with its arguments. The Shift+letter keys registered implicitly with a
+   * letter aren't listed.
+   */
+  keysForAction(action: string): { keyId: string; args?: ActionArgumentMap }[] {
+    return this._registered
+      .filter(binding => binding.action === action && this._keyDetails[binding.keyId]?.action === action)
+      .map(({ keyId, args }) => ({ keyId, args }));
+  }
+
   onKeydown(key: string) {
-    const details = this._keyDetails[key];
+    const details = this._keyDetails[normalizeKeyId(key) ?? key];
     if (details) {
       this.dispatchEvent(new HotkeyEvent(key, details.action, details.args));
       return true;
