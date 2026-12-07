@@ -27,6 +27,7 @@ import { LitElement } from 'lit';
 import { Logger } from '@fizz/logger';
 import { Manifest } from '@fizz/chartsignal-internal';
 import { Model } from '@fizz/chartsignal-internal';
+import { nothing } from 'lit';
 import { Patch } from 'immer';
 import { PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { PlaneModel } from '@fizz/chartsignal-internal';
@@ -1255,7 +1256,10 @@ export interface UiConfig extends ConfigGroup {
     focusRingHaloColor: string;
     focusRingInnerColor: string;
     isAnnouncementEnabled: boolean;
+    isChartLanguageEnabled: boolean;
+    isControlsLanguageEnabled: boolean;
     isCustomLanguageEnabled: boolean;
+    isDescriptionLanguageEnabled: boolean;
     isDyslexiaModeEnabled: boolean;
     isFocusRingEnabled: boolean;
     isFullscreenEnabled: boolean;
@@ -1263,6 +1267,8 @@ export interface UiConfig extends ConfigGroup {
     isTourGuideEnabled: boolean;
     isTourGuidePaused: boolean;
     isTourGuideWordHighlightEnabled: boolean;
+    isVoiceLanguageEnabled: boolean;
+    language: 'en' | 'es' | 'de' | 'zh' | 'ja';
     liveUpdateDelay: number;
     lowVisionDisableAnimations: boolean;
     lowVisionFontScale: number;
