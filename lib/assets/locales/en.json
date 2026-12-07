@@ -243,7 +243,24 @@
                                     "true": "without self-voicing"
                                 }
                             }
-                        }
+                        },
+                        "change_label": "Change {keys} for {action}",
+                        "remove_label": "Remove {keys} from {action}",
+                        "reset_action_label": "Reset {action} to its default keys",
+                        "changed": "changed",
+                        "capture": "Press the new keys for {action}. Escape cancels.",
+                        "conflict": "{keys} is already used for {action}.",
+                        "use_here": "use it here",
+                        "cancel": "cancel",
+                        "now": "{action}: {keys}",
+                        "reserved_browser": "Your browser may also use {keys}.",
+                        "reserved_screen_reader": "Screen readers may also use {keys}.",
+                        "all_reset": "All keys are back to their defaults.",
+                        "import_label": "keys for {action}",
+                        "add_label": "Add a key for {action}",
+                        "change_column": "change",
+                        "recording": "Press keys…",
+                        "delete_hint": "Delete removes it."
                     }
                 },
                 "chart": {

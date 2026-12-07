@@ -1,20 +1,70 @@
-// KEY BINDINGS TABLE: the reference list of keyboard controls, shown in the
-// "Keyboard controls" dialog from the Controls tab. Actions are grouped
-// (navigation, selection, sound, display, other), each with its keys spelled
-// out for the platform (Option and Command on a Mac). An action whose keys
-// take different arguments (Move: one key per direction) gets a row per
-// meaning.
+// KEY BINDINGS TABLE: the keyboard controls, in the "Keyboard controls"
+// dialog from the Controls tab. Actions are grouped (navigation, selection,
+// sound, display, other), each with its keys spelled out for the platform
+// (Option and Command on a Mac). An action whose keys take different
+// arguments (Move: one key per direction) gets a row per meaning.
+//
+// Keys are edited in place. Each key is a keycap button: activating it
+// records a replacement in its place ("Press keys…"; Escape cancels, Tab
+// leaves, so focus is never trapped), and Delete or Backspace removes it
+// (so does its small ×, for the mouse). + records a key to add, and ↺, on a
+// changed action, puts its default keys back. The recording field has
+// role="application", so screen readers pass the keys through. A shortcut
+// needs a key besides its modifiers. A combination already used elsewhere
+// asks first, in a line under the row ("Use it here" takes it from the
+// other action). The user's keys are saved through the preference manager as
+// an overlay on the defaults (setActionKeys).
 
 import { ParaComponent } from '../components';
 import { ACTION_GROUPS, actionMap, type ActionArgumentMap, type ActionGroup } from '../state/action_map';
-import { formatKeyId } from '../state/key_combo';
+import { type KeyBinding } from '../state/keymap_manager';
+import { formatKeyId, keyIdFromEvent, splitKeyId, isApplePlatform } from '../state/key_combo';
 
-import { html, css } from 'lit';
-import { customElement } from 'lit/decorators.js';
+import { html, css, nothing } from 'lit';
+import { customElement, state } from 'lit/decorators.js';
 
 interface Row {
+  id: string;
+  action: string;
   label: string;
+  /** The arguments the row's keys pass (for keys added to this row) */
+  args?: ActionArgumentMap;
   keyIds: string[];
+}
+
+// A key combination waiting for the user's OK, because it's used elsewhere
+interface Pending {
+  rowId: string;
+  replace?: string;
+  keyId: string;
+  ownerLabel: string;
+}
+
+type Binding = { keyId: string; args?: ActionArgumentMap };
+
+const toKeyBindings = (list: Binding[]): KeyBinding[] =>
+  list.map(b => b.args ? { keyID: b.keyId, args: b.args } : b.keyId);
+
+/**
+ * The browser or a screen reader may also use this key combination, or
+ * undefined. Not a full list: the common ones.
+ */
+function reservedBy(keyId: string, apple: boolean): 'browser' | 'screen_reader' | undefined {
+  const { mods, key } = splitKeyId(keyId);
+  const primary = apple ? 'Meta' : 'Ctrl';
+  if (mods.length === 1 && mods[0] === primary
+    && ['w', 't', 'n', 'q', 'r', 'l', 'f', 'p', 's', 'o', 'd', 'h', 'j', 'tab'].includes(key)) {
+    return 'browser';
+  }
+  if (['f5', 'f11', 'f12'].includes(key)) return 'browser';
+  if (!apple && mods.length === 1 && mods[0] === 'Alt' && ['arrowleft', 'arrowright', 'f4'].includes(key)) {
+    return 'browser';
+  }
+  if (apple && mods.length === 1 && mods[0] === 'Meta' && ['[', ']'].includes(key)) return 'browser';
+  // VoiceOver's keys are Control+Option; JAWS and NVDA use Insert and Caps Lock
+  if (apple && mods.includes('Ctrl') && mods.includes('Alt')) return 'screen_reader';
+  if (['insert', 'capslock'].includes(key)) return 'screen_reader';
+  return undefined;
 }
 
 /**
@@ -22,6 +72,11 @@ interface Row {
  */
 @customElement('para-key-bindings-table')
 export class KeyBindingsTable extends ParaComponent {
+  // The row (and key, when changing one) being recorded
+  @state() protected _capture: { rowId: string; replace?: string } | null = null;
+  @state() protected _pending: Pending | null = null;
+  @state() protected _status = '';
+
   static styles = css`
     :host {
       display: block;
@@ -33,8 +88,8 @@ export class KeyBindingsTable extends ParaComponent {
     }
     th, td {
       text-align: start;
-      padding: 0.25rem 0.75rem 0.25rem 0;
-      vertical-align: top;
+      padding: 0.2rem 0.75rem 0.2rem 0;
+      vertical-align: middle;
     }
     thead th {
       text-transform: capitalize;
@@ -47,8 +102,88 @@ export class KeyBindingsTable extends ParaComponent {
     tbody th[scope="row"] {
       font-weight: normal;
     }
-    .none {
+    .none, .changed {
       opacity: 0.7;
+    }
+    .changed {
+      font-style: italic;
+      margin-inline-start: 0.4em;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .keys {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    /* A key: a keycap, with a small × to remove it */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+      border-bottom-width: 2px;
+      border-radius: 0.3em;
+      background: color-mix(in srgb, currentColor 6%, transparent);
+    }
+    .chip button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+    .keycap {
+      padding: 0.1rem 0.2rem 0.1rem 0.45rem;
+      white-space: nowrap;
+    }
+    .remove {
+      padding: 0.1rem 0.35rem;
+      opacity: 0.6;
+    }
+    .remove:hover {
+      opacity: 1;
+    }
+    .recording {
+      padding: 0.1rem 0.45rem;
+      border: 1px dashed currentColor;
+      border-radius: 0.3em;
+      white-space: nowrap;
+      font-style: italic;
+    }
+    .chip button:focus-visible, .recording:focus, .row-buttons button:focus-visible {
+      outline: 2px solid var(--fizz-theme-color, currentColor);
+      outline-offset: 1px;
+    }
+    .row-buttons {
+      display: flex;
+      gap: 0.3rem;
+      white-space: nowrap;
+    }
+    .row-buttons button {
+      min-width: 1.8rem;
+    }
+    tr.conflict td {
+      padding-top: 0;
+      padding-bottom: 0.4rem;
+    }
+    .conflict-line {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .conflict-line button::first-letter {
+      text-transform: capitalize;
+    }
+    .status {
+      margin: 0.5rem 0 0;
+      min-height: 1.2em;
     }
   `;
 
@@ -62,8 +197,23 @@ export class KeyBindingsTable extends ParaComponent {
     }
   }
 
-  protected _text(key: string): string {
-    return this._lookup(`cpanel.tabs.controls.keys_dialog.${key}`) ?? key;
+  protected _text(key: string, values: Record<string, string> = {}): string {
+    let text = this._lookup(`cpanel.tabs.controls.keys_dialog.${key}`) ?? key;
+    for (const [name, value] of Object.entries(values)) text = text.replace(`{${name}}`, value);
+    return text;
+  }
+
+  protected _formatKey(keyId: string) {
+    return formatKeyId(keyId, name => this._lookup(`keys.${name}`));
+  }
+
+  protected _formatKeys(keyIds: string[]) {
+    return keyIds.length ? keyIds.map(id => this._formatKey(id)).join(', ') : this._text('none');
+  }
+
+  protected _actionLabel(action: string): string {
+    return this._lookup(`cpanel.tabs.controls.keys_dialog.actions.${action}`)
+      ?? actionMap[action as keyof typeof actionMap]?.label ?? action;
   }
 
   // What an action's arguments mean, e.g. "left" for a move left, or
@@ -76,57 +226,284 @@ export class KeyBindingsTable extends ParaComponent {
     return parts.length ? parts.join(', ') : undefined;
   }
 
+  protected _rowLabel(action: string, args?: ActionArgumentMap) {
+    const detail = this._describeArgs(action, args);
+    const label = this._actionLabel(action);
+    return detail ? `${label}: ${detail}` : label;
+  }
+
   protected _rows(action: string): Row[] {
-    const label = this._lookup(`cpanel.tabs.controls.keys_dialog.actions.${action}`)
-      ?? actionMap[action as keyof typeof actionMap].label;
-    const bindings = this._paraState.keymapManager.keysForAction(action);
-    if (!bindings.some(binding => this._describeArgs(action, binding.args))) {
-      return [{ label, keyIds: bindings.map(binding => binding.keyId) }];
-    }
-    // One row per distinct meaning, in the order the keys were bound
+    const keymap = this._paraState.keymapManager;
+    // Rows come from the default keys' meanings too, so a row whose keys
+    // were all removed is still there to add a key to
     const rows = new Map<string, Row>();
-    for (const binding of bindings) {
-      const detail = this._describeArgs(action, binding.args);
-      const rowLabel = detail ? `${label}: ${detail}` : label;
-      const row = rows.get(rowLabel) ?? { label: rowLabel, keyIds: [] };
-      row.keyIds.push(binding.keyId);
-      rows.set(rowLabel, row);
-    }
+    const rowFor = (args?: ActionArgumentMap) => {
+      const label = this._rowLabel(action, args);
+      const id = `${action}|${label}`;
+      if (!rows.has(id)) rows.set(id, { id, action, label, args, keyIds: [] });
+      return rows.get(id)!;
+    };
+    for (const binding of keymap.defaultKeysForAction(action)) rowFor(binding.args);
+    for (const binding of keymap.keysForAction(action)) rowFor(binding.args).keyIds.push(binding.keyId);
+    if (!rows.size) rowFor(undefined);
     return [...rows.values()];
   }
 
+  protected _row(id: string): Row | undefined {
+    return this._rows(id.split('|')[0]).find(row => row.id === id);
+  }
+
+  protected _save(action: string, bindings: Binding[] | undefined) {
+    this._paraState.preferences?.setActionKeys(action, bindings && toKeyBindings(bindings));
+  }
+
+  protected async _focus(selector: string) {
+    await this.updateComplete;
+    (this.shadowRoot?.querySelector(selector) as HTMLElement | null)?.focus();
+  }
+
+  protected _announce(row: Row, extra = '') {
+    const updated = this._row(row.id) ?? row;
+    this._status = [this._text('now', { action: updated.label, keys: this._formatKeys(updated.keyIds) }), extra]
+      .filter(Boolean).join(' ');
+    this.requestUpdate();
+  }
+
+  protected _focusRow(row: Row, keyId?: string) {
+    const rowId = CSS.escape(row.id);
+    this._focus(keyId
+      ? `button.keycap[data-row="${rowId}"][data-key="${CSS.escape(keyId)}"]`
+      : `button.add[data-row="${rowId}"]`);
+  }
+
+  protected _startCapture(row: Row, replace?: string) {
+    this._capture = { rowId: row.id, replace };
+    this._pending = null;
+    this._focus('.recording');
+  }
+
+  protected _cancelCapture(row: Row) {
+    const replace = this._capture?.replace;
+    this._capture = null;
+    this._focusRow(row, replace);
+  }
+
+  protected _onKeycapKeydown(event: KeyboardEvent, row: Row, keyId: string) {
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      event.stopPropagation();
+      this._remove(row, keyId);
+    }
+  }
+
+  protected _onCaptureKeydown(event: KeyboardEvent, row: Row) {
+    // Tab leaves the recording field as usual; focus is never trapped
+    if (event.key === 'Tab') {
+      this._capture = null;
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      this._cancelCapture(row);
+      return;
+    }
+    if (event.repeat) return;
+    const keyId = keyIdFromEvent(event);
+    // Modifiers alone aren't a shortcut: wait for the key
+    if (!keyId || !splitKeyId(keyId).key) return;
+    this._choose(row, keyId);
+  }
+
+  // A key combination was pressed for a row: use it, or ask first if it's
+  // used for something else
+  protected _choose(row: Row, keyId: string) {
+    const replace = this._capture?.replace;
+    this._capture = null;
+    if (row.keyIds.includes(keyId)) {
+      this._focusRow(row, keyId);
+      return;
+    }
+    const owner = this._paraState.keymapManager.actionForKey(keyId);
+    // Used elsewhere: ask. (Shift+letter already answering for this row's
+    // own letter isn't elsewhere.)
+    if (owner && !(owner.action === row.action && this._rowLabel(owner.action, owner.args) === row.label)) {
+      this._pending = { rowId: row.id, replace, keyId, ownerLabel: this._rowLabel(owner.action, owner.args) };
+      this._focus('tr.conflict button');
+      return;
+    }
+    this._apply(row, keyId, replace);
+  }
+
+  protected _apply(row: Row, keyId: string, replace?: string) {
+    const keymap = this._paraState.keymapManager;
+    const owner = keymap.actionForKey(keyId);
+    // Take the key from another action that lists it (an implicit
+    // Shift+letter key isn't listed, so there's nothing to take)
+    if (owner && owner.action !== row.action && keymap.keysForAction(owner.action).some(b => b.keyId === keyId)) {
+      this._save(owner.action, keymap.keysForAction(owner.action).filter(b => b.keyId !== keyId));
+    }
+    // This action: drop the key being replaced (from this row) and the new
+    // key wherever it is (another row of this action), then add it here
+    const rowLabel = (args?: ActionArgumentMap) => this._rowLabel(row.action, args);
+    const bindings = keymap.keysForAction(row.action)
+      .filter(b => !(replace && b.keyId === replace && rowLabel(b.args) === row.label) && b.keyId !== keyId);
+    bindings.push({ keyId, args: row.args });
+    this._save(row.action, bindings);
+    this._pending = null;
+    const reserved = reservedBy(keyId, isApplePlatform());
+    this._announce(row, reserved ? this._text(`reserved_${reserved}`, { keys: this._formatKey(keyId) }) : '');
+    this._focusRow(row, keyId);
+  }
+
+  protected _remove(row: Row, keyId: string) {
+    const bindings = this._paraState.keymapManager.keysForAction(row.action)
+      .filter(b => !(b.keyId === keyId && this._rowLabel(row.action, b.args) === row.label));
+    const index = row.keyIds.indexOf(keyId);
+    this._save(row.action, bindings);
+    this._announce(row);
+    const remaining = row.keyIds.filter(id => id !== keyId);
+    this._focusRow(row, remaining[Math.min(index, remaining.length - 1)]);
+  }
+
+  protected _resetAction(row: Row) {
+    this._save(row.action, undefined);
+    this._announce(row);
+    this._focusRow(row);
+  }
+
+  /** Every action's keys back to the defaults (the dialog's Reset to defaults) */
+  resetAll() {
+    this._paraState.preferences?.resetAllKeys();
+    this._capture = null;
+    this._pending = null;
+    this._status = this._text('all_reset');
+    this.requestUpdate();
+  }
+
+  protected _renderRecording(row: Row) {
+    return html`
+      <span
+        class="recording"
+        tabindex="0"
+        role="application"
+        aria-label=${this._text('capture', { action: row.label })}
+        @keydown=${(e: KeyboardEvent) => this._onCaptureKeydown(e, row)}
+        @keyup=${(e: KeyboardEvent) => e.stopPropagation()}
+        @blur=${() => { if (this._capture?.rowId === row.id) this._capture = null; }}
+      >${this._text('recording')}</span>
+    `;
+  }
+
+  protected _renderKeys(row: Row, editable: boolean) {
+    const capture = this._capture?.rowId === row.id ? this._capture : null;
+    if (!editable) {
+      return row.keyIds.length
+        ? this._formatKeys(row.keyIds)
+        : html`<span class="none">${this._text('none')}</span>`;
+    }
+    return html`
+      <div class="keys">
+        ${row.keyIds.map(id => capture && capture.replace === id ? this._renderRecording(row) : html`
+          <span class="chip">
+            <button
+              class="keycap"
+              data-row=${row.id}
+              data-key=${id}
+              aria-label=${this._text('change_label', { keys: this._formatKey(id), action: row.label })}
+              aria-description=${this._text('delete_hint')}
+              @click=${() => this._startCapture(row, id)}
+              @keydown=${(e: KeyboardEvent) => this._onKeycapKeydown(e, row, id)}
+            >${this._formatKey(id)}</button>
+            <button
+              class="remove"
+              tabindex="-1"
+              aria-label=${this._text('remove_label', { keys: this._formatKey(id), action: row.label })}
+              @click=${() => this._remove(row, id)}
+            >×</button>
+          </span>
+        `)}
+        ${capture && !capture.replace ? this._renderRecording(row) : nothing}
+        ${!row.keyIds.length && !capture ? html`<span class="none">${this._text('none')}</span>` : nothing}
+      </div>
+    `;
+  }
+
+  protected _renderButtons(row: Row) {
+    const customized = this._paraState.keymapManager.isCustomized(row.action);
+    return html`
+      <div class="row-buttons">
+        <button
+          class="add"
+          data-row=${row.id}
+          aria-label=${this._text('add_label', { action: row.label })}
+          title=${this._text('add_label', { action: row.label })}
+          @click=${() => this._startCapture(row)}
+        >+</button>
+        ${customized ? html`
+          <button
+            aria-label=${this._text('reset_action_label', { action: this._actionLabel(row.action) })}
+            title=${this._text('reset_action_label', { action: this._actionLabel(row.action) })}
+            @click=${() => this._resetAction(row)}
+          >↺</button>
+        ` : nothing}
+      </div>
+    `;
+  }
+
+  protected _renderConflict(row: Row) {
+    const pending = this._pending?.rowId === row.id ? this._pending : null;
+    if (!pending) return nothing;
+    return html`
+      <tr class="conflict">
+        <td></td>
+        <td colspan="2">
+          <div class="conflict-line" role="group">
+            <span>${this._text('conflict', { keys: this._formatKey(pending.keyId), action: pending.ownerLabel })}</span>
+            <button @click=${() => this._apply(row, pending.keyId, pending.replace)}>${this._text('use_here')}</button>
+            <button @click=${() => { this._pending = null; this._focusRow(row, pending.replace); }}>${this._text('cancel')}</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
   render() {
-    const keyName = (name: string) => this._lookup(`keys.${name}`);
+    const editable = !!this._paraState.preferences;
     const groups = new Map<ActionGroup, string[]>(ACTION_GROUPS.map(group => [group, []]));
     for (const [action, info] of Object.entries(actionMap)) {
       groups.get(info.group ?? 'other')!.push(action);
     }
+    const columns = editable ? 3 : 2;
     return html`
       <table>
         <thead>
           <tr>
             <th scope="col">${this._text('action')}</th>
             <th scope="col">${this._text('keys')}</th>
+            ${editable ? html`<th scope="col"><span class="visually-hidden">${this._text('change_column')}</span></th>` : nothing}
           </tr>
         </thead>
         ${[...groups].filter(([, actions]) => actions.length).map(([group, actions]) => html`
           <tbody>
             <tr>
-              <th scope="rowgroup" colspan="2">${this._text(`groups.${group}`)}</th>
+              <th scope="rowgroup" colspan=${columns}>${this._text(`groups.${group}`)}</th>
             </tr>
             ${actions.flatMap(action => this._rows(action)).map(row => html`
               <tr>
-                <th scope="row">${row.label}</th>
-                <td>
-                  ${row.keyIds.length
-                    ? row.keyIds.map(id => formatKeyId(id, keyName)).join(', ')
-                    : html`<span class="none">${this._text('none')}</span>`}
-                </td>
+                <th scope="row">
+                  ${row.label}${this._paraState.keymapManager.isCustomized(row.action)
+                    ? html`<span class="changed">(${this._text('changed')})</span>` : nothing}
+                </th>
+                <td>${this._renderKeys(row, editable)}</td>
+                ${editable ? html`<td>${this._renderButtons(row)}</td>` : nothing}
               </tr>
+              ${this._renderConflict(row)}
             `)}
           </tbody>
         `)}
       </table>
+      <p class="status" role="status">${this._status}</p>
     `;
   }
 }

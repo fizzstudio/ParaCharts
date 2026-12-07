@@ -52,6 +52,15 @@ export class HotkeyEvent extends Event {
  * - generating documentations listing keyboard events
  * @internal
  */
+/** A key binding as written in the action map: a key ID, or one with arguments */
+export type KeyBinding = string | { keyID: string; args?: ActionArgumentMap };
+
+/**
+ * The user's own keys, by action. An action listed here uses these keys
+ * instead of its defaults; an action not listed keeps its defaults.
+ */
+export type KeymapOverlay = Partial<Record<string, KeyBinding[]>>;
+
 export class KeymapManager extends EventTarget {
   protected log: Logger = getLogger("KeymapManager");
   protected _keyDetails: {
@@ -61,9 +70,53 @@ export class KeymapManager extends EventTarget {
   // ones), for listing
   protected _registered: { keyId: string; action: string; args?: ActionArgumentMap }[] = [];
 
+  protected _defaults: ActionMap;
+  protected _overlay: KeymapOverlay = {};
+
   constructor(actionMap: ActionMap) {
     super();
+    this._defaults = actionMap;
     this.registerHotkeys(actionMap);
+  }
+
+  /**
+   * Use the user's own keys on top of the defaults (see KeymapOverlay). The
+   * defaults themselves never change; an empty overlay restores them.
+   */
+  setOverlay(overlay: KeymapOverlay) {
+    this._overlay = { ...overlay };
+    this._keyDetails = {};
+    this._registered = [];
+    for (const [action, info] of Object.entries(this._defaults)) {
+      for (const binding of this._overlay[action] ?? info.hotkeys) {
+        this.registerHotkey(binding as string | HotkeyWithArgument, action);
+      }
+    }
+  }
+
+  /** The user's own keys, by action */
+  get overlay(): Readonly<KeymapOverlay> {
+    return this._overlay;
+  }
+
+  /** Whether the user has changed an action's keys */
+  isCustomized(action: string): boolean {
+    return this._overlay[action] !== undefined;
+  }
+
+  /** An action's default keys, normalized, each with its arguments */
+  defaultKeysForAction(action: string): { keyId: string; args?: ActionArgumentMap }[] {
+    const info = this._defaults[action as keyof ActionMap];
+    return (info?.hotkeys ?? []).flatMap(binding => {
+      const keyId = normalizeKeyId(typeof binding === 'string' ? binding : binding.keyID);
+      return keyId ? [{ keyId, args: typeof binding === 'string' ? undefined : binding.args }] : [];
+    });
+  }
+
+  /** The action (and its arguments) a key is bound to, if any */
+  actionForKey(key: string): { action: string; args?: ActionArgumentMap } | undefined {
+    const details = this._keyDetails[normalizeKeyId(key) ?? key];
+    return details ? { action: details.action, args: details.args } : undefined;
   }
 
   /**

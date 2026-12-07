@@ -175,6 +175,51 @@ describe('KeymapManager', () => {
     });
   });
 
+  describe('overlay of the user\'s keys', () => {
+    const defaults = {
+      select: { label: 'Select', hotkeys: ['Enter'] },
+      move: { label: 'Move', hotkeys: [
+        { keyID: 'ArrowLeft', args: { direction: 'left' } },
+        { keyID: 'ArrowRight', args: { direction: 'right' } },
+      ] },
+      toggleSonificationMode: { label: 'Sonify', hotkeys: ['s'] },
+    };
+
+    it('replaces only the listed actions\' keys, and an empty overlay restores the defaults', () => {
+      const manager = createManager(defaults as Partial<ActionMap>);
+      manager.setOverlay({ select: ['Ctrl+Enter'] });
+      expect(manager.onKeydown('Enter')).toBe(false);
+      expect(expectDispatched(manager, 'Ctrl+Enter').action).toBe('select');
+      expect(expectDispatched(manager, 'ArrowLeft').action).toBe('move');
+      expect(manager.isCustomized('select')).toBe(true);
+      expect(manager.isCustomized('move')).toBe(false);
+      manager.setOverlay({});
+      expect(expectDispatched(manager, 'Enter').action).toBe('select');
+      expect(manager.onKeydown('Ctrl+Enter')).toBe(false);
+    });
+
+    it('keeps arguments, and can leave an action with no keys', () => {
+      const manager = createManager(defaults as Partial<ActionMap>);
+      manager.setOverlay({
+        move: [{ keyID: 'a', args: { direction: 'left' } }],
+        toggleSonificationMode: [],
+      });
+      expect(expectDispatched(manager, 'a').args).toEqual({ direction: 'left' });
+      expect(manager.onKeydown('ArrowRight')).toBe(false);
+      expect(manager.onKeydown('s')).toBe(false);
+      expect(manager.keysForAction('toggleSonificationMode')).toEqual([]);
+    });
+
+    it('still knows the defaults, and which action a key belongs to', () => {
+      const manager = createManager(defaults as Partial<ActionMap>);
+      manager.setOverlay({ select: ['Ctrl+Enter'] });
+      expect(manager.defaultKeysForAction('select')).toEqual([{ keyId: 'enter', args: undefined }]);
+      expect(manager.actionForKey('Ctrl+Enter')).toEqual({ action: 'select', args: undefined });
+      expect(manager.actionForKey('Shift+s')).toEqual({ action: 'toggleSonificationMode', args: undefined });
+      expect(manager.actionForKey('z')).toBeUndefined();
+    });
+  });
+
   describe('integration scenarios', () => {
     it('should handle navigation sequence with mixed keys', () => {
       const manager = createManager({
