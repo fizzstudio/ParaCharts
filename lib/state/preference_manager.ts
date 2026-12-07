@@ -713,15 +713,19 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
   /**
    * Put every saved setting back to its default, then apply what's saved
    * now. Used after an import, so settings the file doesn't mention go back
-   * to their defaults (import replaces).
+   * to their defaults (import replaces). This includes every field stored by
+   * name (theme, contrast, forced and inverted colors, the background
+   * colors, the low-vision defaults), and where the theme and contrast came
+   * from, so the result matches a reload.
    */
   reapplySavedPreferences(): void {
-    const paths = [
+    const paths = [...new Set([
       ...SAVED_SETTING_PATHS,
       ...Object.keys(PATH_PREFS),
       ...Object.keys(PANEL_COLOR_PREFS).map(key => `controlPanel.${key}`),
-      'color.themeMode', 'color.contrastMode', 'color.contrastLevel',
-    ];
+      ...Object.values(DISPLAY_FIELD_PATHS),
+      'color.themeSource', 'color.contrastSource',
+    ])];
     this.withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         for (const path of paths) {
@@ -904,13 +908,25 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
         this._resolve();
         return;
       }
-      this.save({ contrast: newVal as ContrastMode });
+      // Custom contrast keeps the slider's level, so save the level in
+      // effect when it's chosen (the slider saves later changes)
+      this.save(newVal === 'custom'
+        ? { contrast: 'custom', contrastLevel: this._paraState.config.color.contrastLevel }
+        : { contrast: newVal as ContrastMode });
       this.withoutSaving(() => {
         this._paraState.updateConfig(draft => {
           draft.color.contrastSource = (newVal === 'system' ? 'system' : 'user') as ColorPrefSource;
         });
       });
       this._resolve();
+    };
+
+    // The custom contrast slider. Other contrast modes set the level
+    // themselves (in _resolve(), without saving).
+    const contrastLevelFn = (_old: ConfigSetting, newVal: ConfigSetting) => {
+      if (this._programmaticUpdate) return;
+      if (this._paraState.config.color.contrastMode !== 'custom') return;
+      this.save({ contrastLevel: newVal as number });
     };
 
     const bgLightFn = (_old: ConfigSetting, newVal: ConfigSetting) => {
@@ -1016,6 +1032,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
     this._paraState.observeSetting('color.themeMode',                themeFn);
     this._paraState.observeSetting('color.contrastMode',             contrastFn);
+    this._paraState.observeSetting('color.contrastLevel',            contrastLevelFn);
     this._paraState.observeSetting('color.backgroundColorLight',     bgLightFn);
     this._paraState.observeSetting('color.backgroundColorDark',      bgDarkFn);
     this._paraState.observeSetting('color.lowVisionThemeDefault',    lvThemeFn);
@@ -1029,6 +1046,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     this._settingObservers.push(
       { path: 'color.themeMode',                fn: themeFn },
       { path: 'color.contrastMode',             fn: contrastFn },
+      { path: 'color.contrastLevel',            fn: contrastLevelFn },
       { path: 'color.backgroundColorLight',     fn: bgLightFn },
       { path: 'color.backgroundColorDark',      fn: bgDarkFn },
       { path: 'color.lowVisionThemeDefault',    fn: lvThemeFn },
@@ -1066,8 +1084,10 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
         if (prefs.contrast !== undefined) {
           draft.color.contrastMode   = prefs.contrast;
           draft.color.contrastSource = (prefs.contrast === 'system' ? 'system' : 'user') as ColorPrefSource;
-          if (prefs.contrast === 'custom' && prefs.contrastLevel !== undefined) {
-            draft.color.contrastLevel = prefs.contrastLevel;
+          // Custom contrast without a saved level (saved before levels
+          // were) gets the default level, not whatever was in effect
+          if (prefs.contrast === 'custom') {
+            draft.color.contrastLevel = prefs.contrastLevel ?? defaultConfig.color.contrastLevel;
           }
         }
         if (prefs.forcedColors !== undefined)         draft.color.forcedColorsMode         = prefs.forcedColors;

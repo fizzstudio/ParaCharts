@@ -142,7 +142,10 @@ describe('every saved preference through import', () => {
     for (const [entry, value] of expected) {
       const inConfig = SettingsManager.get(entry.path, state.config as unknown as ConfigGroup);
       const want = value === undefined ? defaultOf(entry.path) : value;
-      if (inConfig !== want) out.push(`${entry.key}: config ${JSON.stringify(inConfig)}, expected ${JSON.stringify(want)}`);
+      // The live contrast level is the saved one only for custom contrast;
+      // other contrast modes set it themselves
+      const resolved = entry.path === 'color.contrastLevel' && state.config.color.contrastMode !== 'custom';
+      if (inConfig !== want && !resolved) out.push(`${entry.key}: config ${JSON.stringify(inConfig)}, expected ${JSON.stringify(want)}`);
       const [section, ...rest] = entry.key.split('.');
       const stored = section === 'settings' ? saved.settings?.[rest.join('.')] : saved[rest.join('.')];
       if (stored !== value) out.push(`${entry.key}: saved ${JSON.stringify(stored)}, expected ${JSON.stringify(value)}`);

@@ -538,6 +538,27 @@ describe('UserPreferenceManager preferences import', () => {
     expect(manager.load().panelThemeColorLight).toBe('#c2ffeb');
   });
 
+  it('saves the custom contrast level, and restores it on reload', () => {
+    state.updateConfig(draft => { draft.color.contrastMode = 'custom'; });
+    // The level in effect when custom is chosen is saved with it
+    expect(manager.load().contrastLevel).toBe(state.config.color.contrastLevel);
+    state.updateConfig(draft => { draft.color.contrastLevel = 0.3; });
+    expect(manager.load()).toMatchObject({ contrast: 'custom', contrastLevel: 0.3 });
+    // A reload: a new chart state and manager
+    manager.destroy();
+    state = makeState();
+    manager = new UserPreferenceManager(state);
+    manager.init();
+    expect(state.config.color.contrastMode).toBe('custom');
+    expect(state.config.color.contrastLevel).toBe(0.3);
+  });
+
+  it('gives custom contrast without a saved level the default level', () => {
+    state.updateConfig(draft => { draft.color.contrastMode = 'higher'; });
+    manager.importPreferences({ display: { contrast: 'custom' } });
+    expect(state.config.color.contrastLevel).toBe(defaultConfig.color.contrastLevel);
+  });
+
   it('keeps the save guard on after a mode default runs inside withoutSaving', () => {
     manager.withoutSaving(() => {
       manager.setModeDefault('themeMode', 'dark');
