@@ -11,6 +11,7 @@ import { LineBreakControlsDialog } from '../dialogs/line_break_controls_dialog';
 import { MarkerSettingsDialog } from '../dialogs/marker_dialog';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { datapointIdToCursor,  } from '../../state/parastate';
+import { type ConfirmDialog } from '../../ui';
 
 /**
  * The Annotations tab: Add annotation, Marker settings and Advanced (line
@@ -28,6 +29,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
 
   protected _lineBreakControlsDialogRef = createRef<LineBreakControlsDialog>();
   protected _markerDialogRef = createRef<MarkerSettingsDialog>();
+  protected _confirmRef = createRef<ConfirmDialog>();
 
   // INLINE ANNOTATIONS: annotations are added and edited in the list itself.
   // _drafts are new annotations being typed, one per visited datapoint;
@@ -387,7 +389,23 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     if (moveFocus) this._focusAfterChange(item.id);
   }
 
+  // Asks first ("Delete the annotation <annotation>?"). Opening the question
+  // moves focus out of the row, which ends the edit (keeping any typed text);
+  // Cancel returns to editing.
   protected async _deleteAnnotation(id: string) {
+    const annot = this._paraState.model!.annotations.find(a => a.id === id) as BaseAnnotation | undefined;
+    if (annot) {
+      const l10n = this._globalState.l10n;
+      const [before, after = ''] = l10n.localize('cpanel.tabs.annotations.confirm_delete').split('{annotation}');
+      const ok = await this._confirmRef.value!.show(
+        html`${before}<strong>${this.getAnnotationMessage(annot)}</strong>${after}`,
+        l10n.localize('cpanel.tabs.annotations.confirm_cancel'),
+        l10n.localize('cpanel.tabs.annotations.confirm_ok'));
+      if (!ok) {
+        await this._startEdit(id);
+        return;
+      }
+    }
     // Delete is offered while editing, so end the edit too
     if (this._editingId === id) this._editingId = null;
     this._paraState.model!.removeAnnotation(id);
@@ -664,6 +682,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
         id="marker-settings-dialog"
         .globalState=${this._globalState}
       ></para-marker-settings-dialog>
+      <!-- Asks before an annotation is deleted -->
+      <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>
     `;
   }
 }

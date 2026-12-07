@@ -3,6 +3,8 @@ import { html, css, TemplateResult, PropertyValues } from 'lit';
 import { property, customElement, state } from 'lit/decorators.js';
 import { type Unsubscribe } from '@lit-app/state';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+import historyIcon from '../assets/history-icon.svg?raw';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { Logger, getLogger } from '@fizz/logger';
 import { Highlight, HighlightedSummary } from '@fizz/chartsignal-internal';
@@ -63,9 +65,17 @@ export class ParaCaptionBox extends ParaComponent {
         word-spacing: var(--caption-word-spacing);
         line-height: var(--caption-line-height);
       }
-      /* Capitalize the localized History label, as the panel's buttons do */
-      #exploration-bar button::first-letter {
-        text-transform: capitalize;
+      /* The History button is an icon (a clock with a turning arrow), named
+         by aria-label and title. It keeps the panel's button look, but is
+         square. */
+      #exploration-bar button.history {
+        min-width: 0;
+        padding: 0.3em;
+        line-height: 0;
+      }
+      #exploration-bar button.history svg {
+        width: 1.25em;
+        height: 1.25em;
       }
       #caption.solo {
         grid-column: 1 / 3
@@ -310,6 +320,12 @@ export class ParaCaptionBox extends ParaComponent {
     `
   }
 
+  // The localized "history", capitalized (the icon button's name and tooltip)
+  protected _historyLabel(): string {
+    const text = this._globalState.l10n.localize('cpanel.tabs.description.history');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
   getSpans() {
     return Array.from(this.renderRoot.querySelectorAll('span'));
   }
@@ -349,12 +365,13 @@ export class ParaCaptionBox extends ParaComponent {
               || this.parachart.isControlPanelOpen
               ? html`
                 <button
+                  class="history"
+                  aria-label=${this._historyLabel()}
+                  title=${this._historyLabel()}
                   @click=${() => {
                     this.parachart.showAriaLiveHistory();
                   }}
-                >
-                  ${this._globalState.l10n.localize('cpanel.tabs.description.history')}
-                </button>`
+                >${unsafeSVG(historyIcon)}</button>`
               : ''
             }
           </div>
