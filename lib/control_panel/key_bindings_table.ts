@@ -19,8 +19,9 @@
 import { ParaComponent } from '../components';
 import { ACTION_GROUPS, actionMap, type ActionArgumentMap, type ActionGroup } from '../state/action_map';
 import { type KeyBinding } from '../state/keymap_manager';
-import { formatKeyId, keyIdFromEvent, splitKeyId, isApplePlatform } from '../state/key_combo';
+import { formatKeyId, keyIdFromEvent, splitKeyId, isApplePlatform, normalizeKeyId } from '../state/key_combo';
 import { panelButtonStyles } from '../ui';
+import { fuzzyMatches } from './fuzzy_match';
 import {
   type KeyConflictDialog, type KeyConflictContext, type DraftBinding,
 } from './dialogs/key_conflict_dialog';
@@ -75,6 +76,8 @@ export class KeyBindingsTable extends ParaComponent {
   @state() protected _capture: { rowId: string; replace?: string } | null = null;
   protected _conflictRef = createRef<KeyConflictDialog>();
   @state() protected _status = '';
+  // What the user typed in Find
+  @state() protected _query = '';
 
   // The panel's button style, then the keycaps' own look over it
   static styles = [panelButtonStyles, css`
@@ -198,6 +201,34 @@ export class KeyBindingsTable extends ParaComponent {
       min-width: 0;
       padding: 0;
       border-radius: 50%;
+    }
+    /* Find: a labeled search field above the table, with the match count */
+    .find {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+      /* Room for the field's focus halo, which the scrolling table would
+         otherwise cut off */
+      padding: 0.3rem 0.3rem 0;
+    }
+    .find label::first-letter {
+      text-transform: capitalize;
+    }
+    .find input {
+      font: inherit;
+      padding: 0.15rem 0.4rem;
+      min-width: 16rem;
+      border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+      border-radius: 0.3em;
+    }
+    .find input:focus-visible {
+      outline: 2px solid var(--fizz-theme-color, navy);
+      outline-offset: 1px;
+    }
+    .count {
+      font-style: italic;
+      color: var(--fizz-theme-color, navy);
     }
     /* Messages: centered, italic, in the theme color */
     .status {
@@ -531,28 +562,8 @@ export class KeyBindingsTable extends ParaComponent {
     `;
   }
 
-  render() {
-    const editable = !!this._paraState.preferences;
-    const groups = new Map<ActionGroup, string[]>(ACTION_GROUPS.map(group => [group, []]));
-    for (const [action, info] of Object.entries(actionMap)) {
-      groups.get(info.group ?? 'other')!.push(action);
-    }
-    const columns = editable ? 3 : 2;
+  protected _renderRow(row: Row, editable: boolean) {
     return html`
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">${this._text('action')}</th>
-            <th scope="col">${this._text('keys')}</th>
-            ${editable ? html`<th scope="col"><span class="visually-hidden">${this._text('change_column')}</span></th>` : nothing}
-          </tr>
-        </thead>
-        ${[...groups].filter(([, actions]) => actions.length).map(([group, actions]) => html`
-          <tbody>
-            <tr>
-              <th scope="rowgroup" colspan=${columns}>${this._text(`groups.${group}`)}</th>
-            </tr>
-            ${actions.flatMap(action => this._rows(action)).map(row => html`
               <tr>
                 <th scope="row">
                   ${row.label}${this._paraState.keymapManager.isCustomized(row.action)
@@ -561,7 +572,116 @@ export class KeyBindingsTable extends ParaComponent {
                 <td>${this._renderKeys(row, editable)}</td>
                 ${editable ? html`<td>${this._renderButtons(row)}</td>` : nothing}
               </tr>
-            `)}
+    `;
+  }
+
+  // What a row can be found by: its label, its group, and its keys (now
+  // and by default); its action's everyday words are matched separately
+  // (whole words; see fuzzy_match.ts)
+  protected _searchText(row: Row, group: string): string[] {
+    const keymap = this._paraState.keymapManager;
+    return [
+      row.label,
+      this._text(`groups.${group}`),
+      ...row.keyIds.map(id => this._formatKey(id)),
+      // This row's own default keys (not every key of its action)
+      ...keymap.defaultKeysForAction(row.action)
+        .filter(b => this._rowLabel(row.action, b.args) === row.label)
+        .map(b => this._formatKey(b.keyId)),
+    ];
+  }
+
+  protected _keywords(row: Row): string {
+    return this._lookup(`cpanel.tabs.controls.keys_dialog.keywords.${row.action}`) ?? '';
+  }
+
+  // The key the query names exactly, if it names one: as typed ("a",
+  // "shift+[", "esc", "left") or as shown ("Left Arrow", "Shift+[")
+  protected _queryKey(): string | null {
+    const query = this._query.trim();
+    if (!query) return null;
+    const lower = query.toLowerCase();
+    const shown = this._allKeyIds().find(id => this._formatKey(id).toLowerCase() === lower);
+    if (shown) return shown;
+    return normalizeKeyId(query.replace(/\s*\+\s*/g, '+').replace(/\s+/g, '+'));
+  }
+
+  // Every key bound now, for matching what the user typed against how keys
+  // are shown
+  protected _allKeyIds(): string[] {
+    return Object.keys(actionMap).flatMap(action =>
+      this._paraState.keymapManager.keysForAction(action).map(b => b.keyId));
+  }
+
+  protected _onFindKeydown(event: KeyboardEvent) {
+    // Escape clears the field first; only an empty field lets it close the
+    // dialog
+    if (event.key === 'Escape' && this._query) {
+      event.preventDefault();
+      event.stopPropagation();
+      this._query = '';
+    }
+  }
+
+  render() {
+    const editable = !!this._paraState.preferences;
+    const groups = new Map<ActionGroup, string[]>(ACTION_GROUPS.map(group => [group, []]));
+    for (const [action, info] of Object.entries(actionMap)) {
+      groups.get(info.group ?? 'other')!.push(action);
+    }
+    const columns = editable ? 3 : 2;
+    // Finding: first the rows with exactly the key the user typed (if it
+    // names a key), then every other match, by group; groups with none are
+    // left out
+    const searching = !!this._query.trim();
+    const queryKey = searching ? this._queryKey() : null;
+    const keyRows = queryKey
+      ? [...groups.values()].flat().flatMap(action => this._rows(action)).filter(row => row.keyIds.includes(queryKey))
+      : [];
+    const keyRowIds = new Set(keyRows.map(row => row.id));
+    const shown = [...groups].map(([group, actions]) => [group,
+      actions.flatMap(action => this._rows(action)).filter(row => !keyRowIds.has(row.id)
+        && (!searching || fuzzyMatches(this._query, this._searchText(row, group), this._keywords(row))))] as const)
+      .filter(([, rows]) => rows.length);
+    const count = keyRows.length + shown.reduce((n, [, rows]) => n + rows.length, 0);
+    return html`
+      <div class="find">
+        <label for="find">${this._text('find')}</label>
+        <input
+          id="find"
+          type="search"
+          aria-label=${this._text('find_label')}
+          .value=${this._query}
+          @input=${(e: Event) => this._query = (e.target as HTMLInputElement).value}
+          @keydown=${(e: KeyboardEvent) => this._onFindKeydown(e)}
+        >
+        <span class="count" role="status">${!this._query.trim() ? ''
+          : count === 0 ? this._text('no_matches')
+          : count === 1 ? this._text('one_match')
+          : this._text('matches', { count: String(count) })}</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">${this._text('action')}</th>
+            <th scope="col">${this._text('keys')}</th>
+            ${editable ? html`<th scope="col"><span class="visually-hidden">${this._text('change_column')}</span></th>` : nothing}
+          </tr>
+        </thead>
+        ${keyRows.length ? html`
+          <tbody>
+            <tr>
+              <th scope="rowgroup" colspan=${columns}>${this._text('key_heading', { keys: this._formatKey(queryKey!) })}</th>
+            </tr>
+            ${keyRows.map(row => this._renderRow(row, editable))}
+          </tbody>
+        ` : nothing}
+        ${shown.map(([group, rows]) => html`
+          <tbody>
+            <tr>
+              <th scope="rowgroup" colspan=${columns}>${this._text(`groups.${group}`)}</th>
+            </tr>
+            ${rows.map(row => this._renderRow(row, editable))}
           </tbody>
         `)}
       </table>
