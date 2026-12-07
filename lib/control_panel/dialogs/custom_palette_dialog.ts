@@ -1,28 +1,24 @@
-// CUSTOM PALETTE: opened by the Custom palette button under the Colors tab's
-// palette cards. Sets the eight colors of the Custom palette
-// (color.custom1–custom8). A color left empty uses the same color of the
-// first palette (Colors._makeCustomPalette in lib/common/colors.ts), so each
-// picker shows the color actually in use. Changing a color also chooses the
-// Custom palette, so the chart shows the change.
+// CUSTOM PALETTE: opened by the Custom card among the Colors tab's palette
+// cards. Makes a new palette of the user's own, starting from the palette in
+// use: a name, a nickname (shown on its card), and eight colors, each with a
+// name (used where a series' color is named). OK saves it with the user's
+// preferences (UserPreferenceManager.addUserPalette), adds its card just
+// before the Custom card, and chooses it. The close button (×) drops it.
 
 import { SettingControlContainer } from '../setting_control_container';
-import { dialogLayoutStyles, resetButton } from '../../ui';
+import { dialogLayoutStyles } from '../../ui';
+import { type Palette } from '../../common/colors';
 
 import * as ui from '../../ui';
 
 import { html, css } from 'lit';
-import { property, customElement } from 'lit/decorators.js';
+import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 const KEY = 'cpanel.tabs.colors.custom_palette_dialog';
 
-type CustomColorKey = 'custom1' | 'custom2' | 'custom3' | 'custom4'
-  | 'custom5' | 'custom6' | 'custom7' | 'custom8';
-
-/** The settings, in palette order */
-export const CUSTOM_COLOR_KEYS: readonly CustomColorKey[] = [
-  'custom1', 'custom2', 'custom3', 'custom4', 'custom5', 'custom6', 'custom7', 'custom8',
-];
+/** How many colors a palette made here has */
+export const CUSTOM_PALETTE_SIZE = 8;
 
 /** Any CSS color as #rrggbb, for <input type="color">; black if it can't be */
 function toHex(color: string): string {
@@ -34,6 +30,11 @@ function toHex(color: string): string {
   return ctx.fillStyle.startsWith('#') ? ctx.fillStyle : '#000000';
 }
 
+interface DraftColor {
+  name: string;
+  value: string;
+}
+
 /**
  * @public
  */
@@ -43,13 +44,29 @@ export class CustomPaletteDialog extends SettingControlContainer {
   protected _dialogRef = createRef<ui.Dialog>();
 
   /**
-   * Close button text.
+   * OK button text.
    */
   @property() btnText = 'OK';
+
+  // The palette being made
+  @state() protected _name = '';
+  @state() protected _nickname = '';
+  @state() protected _colors: DraftColor[] = [];
 
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
+    }
+    /* Name and nickname side by side, wrapping when narrow */
+    .names {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 2rem;
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
     /* Two columns of four, in palette order down each column */
     .colors {
@@ -58,10 +75,19 @@ export class CustomPaletteDialog extends SettingControlContainer {
       grid-auto-flow: column;
       gap: 0.6rem 2rem;
     }
-    label {
+    .color {
       display: flex;
       align-items: center;
       gap: 0.5rem;
+    }
+    .color input[type="text"] {
+      width: 8em;
+    }
+    .names input {
+      width: 12em;
+    }
+    .names input.nickname {
+      width: 7em;
     }
     /* ::first-letter doesn't apply to flex containers like these labels,
        so the label text sits in an inline-block span */
@@ -73,56 +99,88 @@ export class CustomPaletteDialog extends SettingControlContainer {
     }
   `];
 
-  /** The color in use for a custom color: its setting, else the first palette's */
-  colorInUse(index: number): string {
-    return this._paraState.config.color[CUSTOM_COLOR_KEYS[index]]
-      || this._paraState.colors.palettes[0].colors[index].value;
-  }
-
   render() {
     const l10n = this._globalState.l10n;
+    const text = (key: string) => l10n.localize(`${KEY}.${key}`);
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading=${l10n.localize(`${KEY}.title`)}
-        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        heading=${text('title')}
+        .buttons=${[{ tag: 'ok', text: this.btnText, closeHook: async () => this._create() }]}
       >
+        <div class="names">
+          <label>
+            <span class="label-text">${text('name')}:</span>
+            <input type="text" .value=${this._name}
+              @input=${(e: Event) => this._name = (e.target as HTMLInputElement).value}>
+          </label>
+          <label>
+            <span class="label-text">${text('nickname')}:</span>
+            <!-- Short enough to fit on the palette's card -->
+            <input type="text" class="nickname" maxlength="12" .value=${this._nickname}
+              @input=${(e: Event) => this._nickname = (e.target as HTMLInputElement).value}>
+          </label>
+        </div>
         <div class="colors">
-          ${CUSTOM_COLOR_KEYS.map((key, i) => html`
-            <label>
-              <input type="color"
-                .value=${toHex(this.colorInUse(i))}
-                @input=${(e: Event) => this._setColor(key, (e.target as HTMLInputElement).value)}>
-              <span class="label-text">${l10n.localize(`${KEY}.color`).replace('{n}', String(i + 1))}</span>
-            </label>
-          `)}
+          ${this._colors.map((color, i) => {
+            const colorLabel = text('color').replace('{n}', String(i + 1));
+            return html`
+              <div class="color">
+                <input type="color" aria-label=${colorLabel}
+                  .value=${toHex(color.value)}
+                  @input=${(e: Event) => this._setColor(i, { value: (e.target as HTMLInputElement).value })}>
+                <input type="text" aria-label=${text('color_name').replace('{n}', String(i + 1))}
+                  .value=${color.name}
+                  @input=${(e: Event) => this._setColor(i, { name: (e.target as HTMLInputElement).value })}>
+              </div>
+            `;
+          })}
         </div>
       </fizz-dialog>
     `;
   }
 
-  // Set the color, and choose the Custom palette so the chart shows it
-  protected _setColor(key: CustomColorKey, hex: string) {
-    this._paraState.updateConfig(draft => {
-      draft.color[key] = hex;
-      draft.color.colorPalette = 'custom';
-    });
+  protected _setColor(index: number, change: Partial<DraftColor>) {
+    this._colors = this._colors.map((color, i) => i === index ? { ...color, ...change } : color);
   }
 
-  // Back to the defaults: every color empty, so the first palette's colors
-  // show through. The palette chosen stays as it is.
-  protected _resetToDefaults() {
-    this._paraState.updateConfig(draft => {
-      for (const key of CUSTOM_COLOR_KEYS) draft.color[key] = '';
+  // Save the palette and choose it. An empty name or nickname is filled
+  // from the other, or numbered ("Custom 2").
+  protected _create(): boolean {
+    const prefs = this._paraState.preferences;
+    if (!prefs) return true;
+    const count = Object.keys(prefs.userPalettes).length + 1;
+    const fallback = this._globalState.l10n.localize(`${KEY}.default_name`).replace('{n}', String(count));
+    const name = this._name.trim() || this._nickname.trim() || fallback;
+    const nickname = this._nickname.trim() || name;
+    const key = prefs.addUserPalette({
+      name,
+      nickname,
+      colors: this._colors.map((c, i) => ({
+        name: c.name.trim() || this._globalState.l10n.localize(`${KEY}.color`).replace('{n}', String(i + 1)),
+        value: toHex(c.value),
+      })),
     });
+    this._paraState.updateConfig(draft => {
+      draft.color.colorPalette = key;
+    });
+    return true;
   }
 
   /**
-   * Show the dialog
+   * Show the dialog, filled from a palette (the one in use): its first
+   * eight colors and their names, with the first palette's colors after
+   * them if it has fewer.
    */
-  async show() {
-    // Re-render so the pickers show the colors in use now
-    this.requestUpdate();
+  async show(from: Palette) {
+    const own = from.colors.filter(c => c.name !== 'visit');
+    const first = this._paraState.colors.palettes[0].colors.filter(c => c.name !== 'visit');
+    this._colors = Array.from({ length: CUSTOM_PALETTE_SIZE }, (_, i) => {
+      const color = own[i] ?? first[i % first.length];
+      return { name: color.name.replace(/-/g, ' '), value: color.value };
+    });
+    this._name = '';
+    this._nickname = '';
     await this.updateComplete;
     await this._dialogRef.value!.show();
   }

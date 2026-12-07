@@ -46,10 +46,15 @@
                     "color_dialog": {
                         "color_theme": "color theme"
                     },
-                    "custom_palette": "custom palette",
+                    "custom_palette": "Make a palette of your own",
                     "custom_palette_dialog": {
                         "title": "Custom Palette",
-                        "color": "color {n}"
+                        "name": "name",
+                        "nickname": "nickname",
+                        "color": "color {n}",
+                        "color_name": "color {n} name",
+                        "default_name": "Custom {n}",
+                        "import_label": "palette: {name}"
                     }
                 },
                 "audio": {

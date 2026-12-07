@@ -62,13 +62,6 @@ export class ColorsPanel extends ControlPanelTabPanel {
         margin-top: 0.5rem;
       }
 
-      /* Under the palette cards */
-      button.custom-palette {
-        margin-top: 0.6rem;
-      }
-      button.custom-palette::first-letter {
-        text-transform: capitalize;
-      }
     `
   ];
 
@@ -138,21 +131,22 @@ export class ColorsPanel extends ControlPanelTabPanel {
         };
         continue;
       }
+      // The user's own palettes (after the built-in ones) show their
+      // nicknames
       buttons[palette.key] = {
-        label: _capitalize(palette.key),
+        label: palette.nickname ?? _capitalize(palette.key),
         title: palette.title,
         swatches: c4,
       };
     }
-    // The Custom palette's first four colors as the chart draws them: each
-    // custom color, or the first palette's where it's empty
-    const first = this._paraState.colors.palettes[0].colors;
-    const cc = this._paraState.config.color;
+    // Last, Custom: not a palette but a button that makes one (the Custom
+    // Palette dialog), so the user's palettes come just before it
+    const PLACEHOLDER = '#ccc';
     buttons['custom'] = {
       label: 'Custom',
-      title: 'Custom palette',
-      swatches: [cc.custom1, cc.custom2, cc.custom3, cc.custom4]
-        .map((color, i) => (color as string) || first[i].value),
+      title: this._globalState.l10n.localize('cpanel.tabs.colors.custom_palette'),
+      swatches: [PLACEHOLDER, PLACEHOLDER, PLACEHOLDER, PLACEHOLDER],
+      isAction: true,
     };
     return buttons;
   }
@@ -206,13 +200,10 @@ export class ColorsPanel extends ControlPanelTabPanel {
                 selected=${this._paraState.config.color.colorPalette}
                 ?wrap=${true}
                 @select=${this._onPaletteSelect}
+                @action=${() => this._customPaletteDialogRef.value?.show(this._paraState.colors.palette)}
               >
                 <span slot="legend">Color palette</span>
               </para-card-selector>
-              <button class="custom-palette"
-                @click=${() => this._customPaletteDialogRef.value?.show()}>
-                ${this._globalState.l10n.localize('cpanel.tabs.colors.custom_palette')}
-              </button>
             `
             : nothing
           }

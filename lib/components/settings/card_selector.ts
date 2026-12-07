@@ -7,6 +7,13 @@ export interface CardDescriptor extends ButtonDescriptor {
   swatches?: string[];
   /** SVG template result — replaces the CSS swatch strip when present (e.g. pattern palettes). */
   svgSwatches?: TemplateResult;
+  /**
+   * An action rather than a choice: drawn as a button that looks like the
+   * other cards, outside the radio group (so arrowing through the cards
+   * doesn't trigger it), and sends an `action` event with its key instead of
+   * `select`.
+   */
+  isAction?: boolean;
 }
 
 @customElement('para-card-selector')
@@ -45,8 +52,10 @@ export class CardSelector extends LitElement {
       gap: 0.3rem;
     }
 
-    label {
+    .card {
       display: flex;
+      font: inherit;
+      color: inherit;
       align-items: center;
       justify-content: center;
       border: 1px solid var(--para-border-color, #aaa);
@@ -59,7 +68,7 @@ export class CardSelector extends LitElement {
     }
 
     /* Icon mode: vertical, image on top, label below */
-    label.has-icon {
+    .card.has-icon {
       flex-direction: column;
       gap: 0.2rem;
       padding: 0.3rem 0.4rem;
@@ -67,7 +76,7 @@ export class CardSelector extends LitElement {
       height: 3.5rem;
     }
 
-    label.has-icon img {
+    .card.has-icon img {
       flex: 1;
       width: 2rem;
       height: auto;
@@ -75,7 +84,7 @@ export class CardSelector extends LitElement {
     }
 
     /* Swatch mode: vertical, label top, color bars below */
-    label.has-swatches {
+    .card.has-swatches {
       flex-direction: column;
       align-items: stretch;
       gap: 0.2rem;
@@ -83,7 +92,7 @@ export class CardSelector extends LitElement {
       width: 4rem;
     }
 
-    label.has-swatches .card-label {
+    .card.has-swatches .card-label {
       font-size: 0.65rem;
       font-weight: 600;
       text-transform: uppercase;
@@ -95,13 +104,13 @@ export class CardSelector extends LitElement {
       flex-shrink: 0;
     }
 
-    label.has-swatches .swatches {
+    .card.has-swatches .swatches {
       display: flex;
       gap: 2px;
       width: 100%;
     }
 
-    label.has-swatches .swatch {
+    .card.has-swatches .swatch {
       flex: 1;
       aspect-ratio: 1;
       height: auto;
@@ -110,14 +119,14 @@ export class CardSelector extends LitElement {
       forced-color-adjust: none;
     }
 
-    label.has-swatches .swatches svg {
+    .card.has-swatches .swatches svg {
       width: 100%;
       height: auto;
       display: block;
     }
 
     /* Label-only: compact chip */
-    label.label-only {
+    .card.label-only {
       flex-direction: row;
       padding: 0.2rem 0.6rem;
       height: 1.8rem;
@@ -143,7 +152,7 @@ export class CardSelector extends LitElement {
       text-align: center;
     }
 
-    label.selected {
+    .card.selected {
       background-color: var(--theme-color-light, hsl(210.5, 100%, 88%));
       border-color: var(--theme-color-light, hsl(210.5, 100%, 75%));
       font-weight: 700;
@@ -151,7 +160,8 @@ export class CardSelector extends LitElement {
       z-index: 1;
     }
 
-    label:has(input:focus-visible) {
+    .card:has(input:focus-visible),
+    button.card:focus-visible {
       outline: 2px solid Highlight;
       outline-offset: 1px;
     }
@@ -170,6 +180,12 @@ export class CardSelector extends LitElement {
     }
   `;
 
+  private _action(key: string) {
+    this.dispatchEvent(
+      new CustomEvent('action', { detail: key, bubbles: true, composed: true })
+    );
+  }
+
   private _select(key: string) {
     this.dispatchEvent(
       new CustomEvent('select', { detail: key, bubbles: true, composed: true })
@@ -187,9 +203,27 @@ export class CardSelector extends LitElement {
             const hasIcon = !!desc.icon;
             const hasSwatches = !!(desc.swatches?.length || desc.svgSwatches);
             const modeClass = hasIcon ? 'has-icon' : hasSwatches ? 'has-swatches' : 'label-only';
+            const contents = html`
+                ${hasIcon ? html`<img src=${desc.icon!} alt="">` : nothing}
+                ${hasSwatches ? html`
+                  <span class="swatches">
+                    ${desc.svgSwatches ?? desc.swatches!.map(color => html`
+                      <span class="swatch" style="background:${color}"></span>
+                    `)}
+                  </span>
+                ` : nothing}
+                <span class="card-label">${desc.label}</span>`;
+            if (desc.isAction) {
+              return html`
+                <button type="button" class="card ${modeClass}"
+                  title=${desc.title ?? desc.label}
+                  @click=${() => this._action(key)}
+                >${contents}</button>
+              `;
+            }
             return html`
               <label
-                class="${modeClass}${isSelected ? ' selected' : ''}"
+                class="card ${modeClass}${isSelected ? ' selected' : ''}"
                 title=${desc.title ?? desc.label}
               >
                 <input
@@ -199,15 +233,7 @@ export class CardSelector extends LitElement {
                   ?checked=${isSelected}
                   @change=${() => this._select(key)}
                 >
-                ${hasIcon ? html`<img src=${desc.icon!} alt="">` : nothing}
-                ${hasSwatches ? html`
-                  <span class="swatches">
-                    ${desc.svgSwatches ?? desc.swatches!.map(color => html`
-                      <span class="swatch" style="background:${color}"></span>
-                    `)}
-                  </span>
-                ` : nothing}
-                <span class="card-label">${desc.label}</span>
+                ${contents}
               </label>
             `;
           })}
