@@ -45,6 +45,11 @@
                     "cvd_colors": "chart colors for CVD (color blindness)",
                     "color_dialog": {
                         "color_theme": "color theme"
+                    },
+                    "custom_palette": "custom palette",
+                    "custom_palette_dialog": {
+                        "title": "Custom Palette",
+                        "color": "color {n}"
                     }
                 },
                 "audio": {

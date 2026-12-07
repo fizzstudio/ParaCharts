@@ -56,44 +56,92 @@
             "advanced": true
         },
         "custom1": {
-            "description": "Custom color 1",
+            "label": "cpanel.tabs.colors.custom_palette_dialog.color",
+            "description": "Custom palette color 1, as a CSS color. Empty uses color 1 of the first palette. Set in the Custom Palette dialog (Colors tab)",
             "type": "string",
-            "default": ""
+            "default": "",
+            "control": "colorPicker",
+            "advanced": false,
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.customPalette.dialog",
+            "keywords": ["color", "palette", "custom"]
         },
         "custom2": {
-            "description": "Custom color 2",
+            "label": "cpanel.tabs.colors.custom_palette_dialog.color",
+            "description": "Custom palette color 2, as a CSS color. Empty uses color 2 of the first palette. Set in the Custom Palette dialog (Colors tab)",
             "type": "string",
-            "default": ""
+            "default": "",
+            "control": "colorPicker",
+            "advanced": false,
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.customPalette.dialog",
+            "keywords": ["color", "palette", "custom"]
         },
         "custom3": {
-            "description": "Custom color 3",
+            "label": "cpanel.tabs.colors.custom_palette_dialog.color",
+            "description": "Custom palette color 3, as a CSS color. Empty uses color 3 of the first palette. Set in the Custom Palette dialog (Colors tab)",
             "type": "string",
-            "default": ""
+            "default": "",
+            "control": "colorPicker",
+            "advanced": false,
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.customPalette.dialog",
+            "keywords": ["color", "palette", "custom"]
         },
         "custom4": {
-            "description": "Custom color 4",
+            "label": "cpanel.tabs.colors.custom_palette_dialog.color",
+            "description": "Custom palette color 4, as a CSS color. Empty uses color 4 of the first palette. Set in the Custom Palette dialog (Colors tab)",
             "type": "string",
-            "default": ""
+            "default": "",
+            "control": "colorPicker",
+            "advanced": false,
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.customPalette.dialog",
+            "keywords": ["color", "palette", "custom"]
         },
         "custom5": {
-            "description": "Custom color 5",
+            "label": "cpanel.tabs.colors.custom_palette_dialog.color",
+            "description": "Custom palette color 5, as a CSS color. Empty uses color 5 of the first palette. Set in the Custom Palette dialog (Colors tab)",
             "type": "string",
-            "default": ""
+            "default": "",
+            "control": "colorPicker",
+            "advanced": false,
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.customPalette.dialog",
+            "keywords": ["color", "palette", "custom"]
         },
         "custom6": {
-            "description": "Custom color 6",
+            "label": "cpanel.tabs.colors.custom_palette_dialog.color",
+            "description": "Custom palette color 6, as a CSS color. Empty uses color 6 of the first palette. Set in the Custom Palette dialog (Colors tab)",
             "type": "string",
-            "default": ""
+            "default": "",
+            "control": "colorPicker",
+            "advanced": false,
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.customPalette.dialog",
+            "keywords": ["color", "palette", "custom"]
         },
         "custom7": {
-            "description": "Custom color 7",
+            "label": "cpanel.tabs.colors.custom_palette_dialog.color",
+            "description": "Custom palette color 7, as a CSS color. Empty uses color 7 of the first palette. Set in the Custom Palette dialog (Colors tab)",
             "type": "string",
-            "default": ""
+            "default": "",
+            "control": "colorPicker",
+            "advanced": false,
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.customPalette.dialog",
+            "keywords": ["color", "palette", "custom"]
         },
         "custom8": {
-            "description": "Custom color 8",
+            "label": "cpanel.tabs.colors.custom_palette_dialog.color",
+            "description": "Custom palette color 8, as a CSS color. Empty uses color 8 of the first palette. Set in the Custom Palette dialog (Colors tab)",
             "type": "string",
-            "default": ""
+            "default": "",
+            "control": "colorPicker",
+            "advanced": false,
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.customPalette.dialog",
+            "keywords": ["color", "palette", "custom"]
         },
         "themeMode": {
             "label": "cpanel.tabs.colors.color_dialog.color_theme",

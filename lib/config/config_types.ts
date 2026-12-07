@@ -488,21 +488,21 @@ export interface ColorConfig extends ConfigGroup {
   colorPalette: string;
   /** Comma-separated list of custom color names */
   colorMap: string;
-  /** Custom color 1 */
+  /** Custom palette color 1, as a CSS color. Empty uses color 1 of the first palette. Set in the Custom Palette dialog (Colors tab) */
   custom1: string;
-  /** Custom color 2 */
+  /** Custom palette color 2, as a CSS color. Empty uses color 2 of the first palette. Set in the Custom Palette dialog (Colors tab) */
   custom2: string;
-  /** Custom color 3 */
+  /** Custom palette color 3, as a CSS color. Empty uses color 3 of the first palette. Set in the Custom Palette dialog (Colors tab) */
   custom3: string;
-  /** Custom color 4 */
+  /** Custom palette color 4, as a CSS color. Empty uses color 4 of the first palette. Set in the Custom Palette dialog (Colors tab) */
   custom4: string;
-  /** Custom color 5 */
+  /** Custom palette color 5, as a CSS color. Empty uses color 5 of the first palette. Set in the Custom Palette dialog (Colors tab) */
   custom5: string;
-  /** Custom color 6 */
+  /** Custom palette color 6, as a CSS color. Empty uses color 6 of the first palette. Set in the Custom Palette dialog (Colors tab) */
   custom6: string;
-  /** Custom color 7 */
+  /** Custom palette color 7, as a CSS color. Empty uses color 7 of the first palette. Set in the Custom Palette dialog (Colors tab) */
   custom7: string;
-  /** Custom color 8 */
+  /** Custom palette color 8, as a CSS color. Empty uses color 8 of the first palette. Set in the Custom Palette dialog (Colors tab) */
   custom8: string;
   /** Color theme preference: automatic, always light, or always dark */
   themeMode: 'auto' | 'light' | 'dark';
