@@ -267,8 +267,14 @@
                             "removed": "removed",
                             "chosen_here": "{keys} is already used here.",
                             "cancel": "Cancel",
-                            "ok": "OK"
-                        }
+                            "ok": "OK",
+                            "confirm_no_key": "Leave {actions} with no assigned key?",
+                            "and": "and",
+                            "default_key": "default: {keys}",
+                            "use_default_label": "Give {action} its default key: {keys}"
+                        },
+                        "reset_default_label": "Reset {action} to its default: {keys}",
+                        "restore_default_label": "Restore the default key {keys} for {action}"
                     }
                 },
                 "chart": {

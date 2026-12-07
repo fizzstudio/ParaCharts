@@ -2,23 +2,28 @@
 // user chooses a key that's already used for something else (each key
 // belongs to one action, so there's one conflict at a time). It lists the
 // actions involved: the one getting the key, then the one that has it, each
-// with its keys as they'll be. An action that would be left without a key
-// says "no key" and needs another; "Change key" records one in place. If
-// that key is taken too, its action joins the list. OK is enabled once no
-// action in the list is left without a key (an action that only loses an
-// extra key is fine). Nothing is saved until OK; Cancel drops the whole
-// chain. Either way, the caller puts focus back on the key the user was
-// changing.
+// with its keys as they'll be (the key it gives up struck through, in red
+// on pink). An action that would be left without a key says "no key", and
+// recording starts there at once, so the user can just press its new key;
+// "Change key" records one at any time. If that key is taken too, its
+// action joins the list. A default key a row no longer has is a gray
+// "<key> ↺" button that gives it back; its owner, if any, joins the list
+// the same way. On the row getting the key, it means "use my default
+// instead", so the pressed key, and the action that had it, drop out. An action
+// may be left without a key: OK then turns
+// red, and asks "Leave <action> with no assigned key?" before closing.
+// Nothing is saved until OK; Cancel drops the whole chain. Either way, the
+// caller puts focus back on the key the user was changing.
 
 import { ParaComponent } from '../../components';
-import { dialogLayoutStyles } from '../../ui';
+import { dialogLayoutStyles, panelButtonStyles } from '../../ui';
 import { type ActionArgumentMap } from '../../state/action_map';
 import { keyIdFromEvent, splitKeyId } from '../../state/key_combo';
 
-import { Dialog } from '../../ui';
+import { Dialog, type ConfirmDialog } from '../../ui';
 import '../../ui';
 
-import { html, css, nothing } from 'lit';
+import { html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
@@ -32,6 +37,8 @@ export interface DraftBinding {
 export interface KeyConflictContext {
   /** The action's keys as they are now */
   keysFor(action: string): DraftBinding[];
+  /** The action's default keys */
+  defaultKeysFor(action: string): DraftBinding[];
   /** The action a key belongs to now, if any, with its arguments */
   ownerOf(keyId: string): { action: string; args?: ActionArgumentMap } | undefined;
   /** A row's label, e.g. "Move the cursor: left" */
@@ -64,14 +71,16 @@ interface Loss {
 @customElement('para-key-conflict-dialog')
 export class KeyConflictDialog extends ParaComponent {
   protected _dialogRef = createRef<Dialog>();
+  protected _confirmRef = createRef<ConfirmDialog>();
   @state() protected _request: KeyRequest | null = null;
   @state() protected _losses: Loss[] = [];
   // The loss being given a new key
   @state() protected _recording: number | null = null;
-  @state() protected _problem = '';
+  // A key that can't be chosen again here, for the message under the list
+  @state() protected _alreadyHere: string | null = null;
   protected _context: KeyConflictContext | null = null;
 
-  static styles = [dialogLayoutStyles, css`
+  static styles = [dialogLayoutStyles, panelButtonStyles, css`
     fizz-dialog {
       --item-gap: 0.5rem;
     }
@@ -104,12 +113,22 @@ export class KeyConflictDialog extends ParaComponent {
       border-color: var(--fizz-theme-color, currentColor);
       font-weight: bold;
     }
-    del kbd {
-      opacity: 0.6;
+    /* The action's default keys, in gray, with ↺ where activating it gives
+       the action its default key back */
+    /* A button like the others (the panel's look), the key in gray */
+    td button.default {
+      min-width: 0;
+      padding: 0.05rem 0.4rem;
+      white-space: nowrap;
     }
-    .no-key {
-      font-weight: bold;
-      color: var(--para-warning-color, #b00020);
+    td button.default .default-keys {
+      color: GrayText;
+    }
+    /* The key an action gives up */
+    del kbd {
+      color: var(--fizz-warning-color, #b00020);
+      background: var(--fizz-warning-color-light, #fde0e4);
+      border-color: var(--fizz-warning-color, #b00020);
     }
     .recording {
       padding: 0.1rem 0.45rem;
@@ -125,9 +144,28 @@ export class KeyConflictDialog extends ParaComponent {
     button::first-letter {
       text-transform: capitalize;
     }
+    /* Messages: across the dialog, centered, italic, in the theme color */
     .problem {
+      align-self: stretch;
       margin: 0;
       min-height: 1.2em;
+      text-align: center;
+      font-style: italic;
+      color: var(--fizz-theme-color, navy);
+    }
+    /* "no key" is a dashed keycap: activate it to record a key. (td button
+       wins over the panel's button style.) */
+    td .no-key, td button.no-key {
+      font: inherit;
+      font-weight: bold;
+      color: var(--fizz-warning-color, #b00020);
+      background: none;
+      min-width: 0;
+      padding: 0.05rem 0.4rem;
+      border: 1px dashed var(--fizz-warning-color, #b00020);
+      border-radius: 0.3em;
+      box-shadow: none;
+      cursor: pointer;
     }
   `];
 
@@ -193,11 +231,31 @@ export class KeyConflictDialog extends ParaComponent {
     return (draft.get(action) ?? ctx.keysFor(action)).filter(b => ctx.label(action, b.args) === label);
   }
 
-  // OK once no action in the list is left without a key
-  protected _canApply(): boolean {
-    if (!this._context || !this._request) return false;
+  // A localized message with one value in bold, e.g. "<b>U</b> is already
+  // used here."
+  protected _emphasize(key: string, name: string, value: string): TemplateResult {
+    const [before, after = ''] = this._context!.text(key).split(`{${name}}`);
+    return html`${before}<strong>${value}</strong>${after}`;
+  }
+
+  // The listed actions that would be left without a key
+  protected _withoutKey(): Loss[] {
+    if (!this._context || !this._request) return [];
     const draft = this._draft();
-    return this._losses.every(loss => this._rowKeys(draft, loss.action, loss.args).length > 0);
+    return this._losses.filter(loss => !this._rowKeys(draft, loss.action, loss.args).length);
+  }
+
+  // OK's check before closing: leaving actions without a key needs a yes
+  protected async _confirmNoKey(): Promise<boolean> {
+    const ctx = this._context!;
+    const names = this._withoutKey().map(loss => ctx.label(loss.action, loss.args));
+    if (!names.length) return true;
+    const and = ctx.text('conflict_dialog.and');
+    const actions = names.length === 1 ? names[0]
+      : `${names.slice(0, -1).join(', ')} ${and} ${names.at(-1)}`;
+    return this._confirmRef.value!.show(
+      this._emphasize('conflict_dialog.confirm_no_key', 'actions', actions),
+      ctx.text('conflict_dialog.cancel'), ctx.text('conflict_dialog.ok'));
   }
 
   // Keys already used in this dialog, which can't be chosen again here
@@ -212,7 +270,7 @@ export class KeyConflictDialog extends ParaComponent {
 
   protected _startRecording(index: number) {
     this._recording = index;
-    this._problem = '';
+    this._alreadyHere = null;
     this._focus('.recording');
   }
 
@@ -225,17 +283,25 @@ export class KeyConflictDialog extends ParaComponent {
     event.stopPropagation();
     if (event.key === 'Escape') {
       this._recording = null;
+      this._alreadyHere = null;
       this._focus(`button[data-change="${index}"]`);
       return;
     }
     if (event.repeat) return;
     const keyId = keyIdFromEvent(event);
     if (!keyId || !splitKeyId(keyId).key) return;
-    const ctx = this._context!;
+    this._acceptKey(index, keyId);
+  }
+
+  // A new key for a listed action, recorded or its default: refused if
+  // already used in this dialog, otherwise used (its owner, if any, joins
+  // the list)
+  protected _acceptKey(index: number, keyId: string) {
     if (this._chosen().includes(keyId)) {
-      this._problem = ctx.text('conflict_dialog.chosen_here', { keys: ctx.formatKey(keyId) });
+      this._alreadyHere = keyId;
       return;
     }
+    this._alreadyHere = null;
     const losses = [...this._losses];
     losses[index] = { ...losses[index], newKey: keyId };
     this._losses = losses;
@@ -244,17 +310,33 @@ export class KeyConflictDialog extends ParaComponent {
     this._focusNext();
   }
 
-  // OK if it's enabled; otherwise the first action that still needs a key
+  // The requested row goes back to one of its default keys (its ↺
+  // button): that key is used instead of the one the user pressed, so the
+  // pressed key's owner leaves the list, and the default's owner, if any,
+  // joins it
+  protected _restoreDefault(keyId: string) {
+    if (this._losses.some(loss => loss.newKey === keyId)) {
+      this._alreadyHere = keyId;
+      return;
+    }
+    this._alreadyHere = null;
+    this._request = { ...this._request!, keyId };
+    this._losses = [];
+    this._computeLosses();
+    this._focusNext();
+  }
+
+  // Ready for the next step: recording a key for the first action left
+  // without one, or OK when every action has a key
   protected async _focusNext() {
     await this.updateComplete;
     await this._dialogRef.value?.updateComplete;
-    if (this._canApply()) {
-      this._dialogRef.value?.button('apply')?.focus();
+    const needing = this._withoutKey()[0];
+    if (needing) {
+      this._startRecording(this._losses.indexOf(needing));
       return;
     }
-    const draft = this._draft();
-    const index = this._losses.findIndex(loss => !this._rowKeys(draft, loss.action, loss.args).length);
-    (this.shadowRoot?.querySelector(`button[data-change="${index}"]`) as HTMLElement | null)?.focus();
+    this._dialogRef.value?.button('apply')?.focus();
   }
 
   render() {
@@ -268,6 +350,7 @@ export class KeyConflictDialog extends ParaComponent {
       >
         ${this._renderContent()}
       </fizz-dialog>
+      <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>
     `;
   }
 
@@ -275,23 +358,48 @@ export class KeyConflictDialog extends ParaComponent {
     const t = (key: string) => this._context?.text(`conflict_dialog.${key}`) ?? key;
     return [
       { tag: 'cancel', text: t('cancel'), secondary: true },
-      { tag: 'apply', text: t('ok'), disabled: !this._canApply() },
+      {
+        tag: 'apply', text: t('ok'), warning: this._withoutKey().length > 0,
+        closeHook: () => this._confirmNoKey(),
+      },
     ];
   }
 
   protected _renderKeys(draft: Map<string, DraftBinding[]>, action: string, args: ActionArgumentMap | undefined,
-    removed: string[], added: string[]) {
+    removed: string[], added: string[], index?: number) {
     const ctx = this._context!;
     const keys = this._rowKeys(draft, action, args);
+    // Default keys the row no longer has (and isn't shown giving up), first
+    const label = ctx.label(action, args);
+    const defaults = ctx.defaultKeysFor(action)
+      .filter(b => ctx.label(action, b.args) === label)
+      .map(b => b.keyId)
+      .filter(id => !keys.some(k => k.keyId === id) && !removed.includes(id));
     return html`
       <div class="keys">
+        ${defaults.map(keyId => html`
+          <button
+            class="default"
+            aria-label=${ctx.text('conflict_dialog.use_default_label', { action: label, keys: ctx.formatKey(keyId) })}
+            title=${ctx.text('conflict_dialog.use_default_label', { action: label, keys: ctx.formatKey(keyId) })}
+            @click=${() => index === undefined ? this._restoreDefault(keyId) : this._acceptKey(index, keyId)}
+          ><span class="default-keys">${ctx.formatKey(keyId)}</span> ↺</button>
+        `)}
         ${removed.map(keyId => html`
           <del aria-label=${`${ctx.text('conflict_dialog.removed')}: ${ctx.formatKey(keyId)}`}>
             <kbd>${ctx.formatKey(keyId)}</kbd>
           </del>
         `)}
         ${keys.map(b => html`<kbd class=${added.includes(b.keyId) ? 'new' : ''}>${ctx.formatKey(b.keyId)}</kbd>`)}
-        ${keys.length ? nothing : html`<span class="no-key">${ctx.text('conflict_dialog.no_key')}</span>`}
+        ${keys.length ? nothing
+          : index === undefined ? html`<span class="no-key">${ctx.text('conflict_dialog.no_key')}</span>`
+          : html`
+            <button
+              class="no-key"
+              aria-label=${ctx.text('conflict_dialog.change_key_label', { action: label })}
+              @click=${() => this._startRecording(index)}
+            >${ctx.text('conflict_dialog.no_key')}</button>
+          `}
       </div>
     `;
   }
@@ -314,7 +422,8 @@ export class KeyConflictDialog extends ParaComponent {
           ${this._losses.map((loss, index) => html`
             <tr>
               <th scope="row">${ctx.label(loss.action, loss.args)}</th>
-              <td>${this._renderKeys(draft, loss.action, loss.args, [loss.lost], loss.newKey ? [loss.newKey] : [])}</td>
+              <td>${this._renderKeys(draft, loss.action, loss.args, [loss.lost],
+                loss.newKey ? [loss.newKey] : [], index)}</td>
               <td>
                 ${this._recording === index ? html`
                   <span
@@ -338,27 +447,32 @@ export class KeyConflictDialog extends ParaComponent {
           `)}
         </tbody>
       </table>
-      <p class="problem" role="status">${this._problem}</p>
+      <p class="problem" role="status">${this._alreadyHere
+        ? this._emphasize('conflict_dialog.chosen_here', 'keys', ctx.formatKey(this._alreadyHere))
+        : nothing}</p>
     `;
   }
 
   /**
-   * Show the conflict for a requested key. Resolves with every changed
-   * action's keys if the user presses OK (the requested row's action, the
-   * actions that lose a key, and their new keys), or null if they cancel.
+   * Show the conflict for a requested key. Resolves, if the user presses
+   * OK, with every changed action's keys (the requested row's action, the
+   * actions that lose a key, and their new keys) and the key the requested
+   * row ends up with (the one asked for, or a default the user went back
+   * to); or with null if they cancel.
    */
-  async resolve(context: KeyConflictContext, request: KeyRequest): Promise<Map<string, DraftBinding[]> | null> {
+  async resolve(context: KeyConflictContext, request: KeyRequest)
+    : Promise<{ changes: Map<string, DraftBinding[]>; keyId: string } | null> {
     this._context = context;
     this._request = request;
     this._losses = [];
     this._recording = null;
-    this._problem = '';
+    this._alreadyHere = null;
     this._computeLosses();
     await this.updateComplete;
     // The dialog renders its new buttons before it's shown
     await this._dialogRef.value!.updateComplete;
     const tag = await this._dialogRef.value!.show(() => this._focusNext());
-    const result = tag === 'apply' ? this._draft() : null;
+    const result = tag === 'apply' ? { changes: this._draft(), keyId: this._request!.keyId } : null;
     this._request = null;
     this._context = null;
     return result;

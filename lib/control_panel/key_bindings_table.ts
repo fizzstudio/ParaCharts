@@ -20,6 +20,7 @@ import { ParaComponent } from '../components';
 import { ACTION_GROUPS, actionMap, type ActionArgumentMap, type ActionGroup } from '../state/action_map';
 import { type KeyBinding } from '../state/keymap_manager';
 import { formatKeyId, keyIdFromEvent, splitKeyId, isApplePlatform } from '../state/key_combo';
+import { panelButtonStyles } from '../ui';
 import {
   type KeyConflictDialog, type KeyConflictContext, type DraftBinding,
 } from './dialogs/key_conflict_dialog';
@@ -75,7 +76,8 @@ export class KeyBindingsTable extends ParaComponent {
   protected _conflictRef = createRef<KeyConflictDialog>();
   @state() protected _status = '';
 
-  static styles = css`
+  // The panel's button style, then the keycaps' own look over it
+  static styles = [panelButtonStyles, css`
     :host {
       display: block;
       max-height: 60vh;
@@ -121,32 +123,55 @@ export class KeyBindingsTable extends ParaComponent {
       align-items: center;
       gap: 0.3rem;
     }
-    /* A key: a keycap, with a small × to remove it */
+    /* A key: a keycap button (activate it to change the key) and, beside
+       it, a small round × (remove it). "none", for an action without keys,
+       is a keycap too (activate it to add one). On a changed action, a gray
+       pill comes first with its default keys and ↺: activating it puts the
+       defaults back. Selectors start with .keys so they win over the
+       panel's button style. */
     .chip {
       display: inline-flex;
       align-items: center;
-      border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-      border-bottom-width: 2px;
-      border-radius: 0.3em;
-      background: color-mix(in srgb, currentColor 6%, transparent);
+      gap: 0.2rem;
     }
-    .chip button {
-      font: inherit;
-      color: inherit;
-      background: none;
-      border: none;
-      cursor: pointer;
-    }
-    .keycap {
-      padding: 0.1rem 0.2rem 0.1rem 0.45rem;
+    /* The panel's button look (white face, faint edge, soft shadow),
+       sized to the key */
+    .keys button.keycap, .keys button.none-key, .keys button.default {
+      min-width: 0;
+      padding: 0.1rem 0.45rem;
       white-space: nowrap;
     }
-    .remove {
-      padding: 0.1rem 0.35rem;
-      opacity: 0.6;
+    .keys button.none-key {
+      font-style: italic;
+      border-style: dashed;
     }
-    .remove:hover {
-      opacity: 1;
+    /* Reset: a button like the others, the default keys in gray */
+    .keys button.default .default-keys {
+      color: GrayText;
+    }
+    .keys button.keycap:hover, .keys button.none-key:hover, .keys button.default:hover {
+      background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
+      color: var(--fizz-theme-color, navy);
+    }
+    .keys button.remove {
+      display: inline-grid;
+      place-items: center;
+      width: 1.1em;
+      height: 1.1em;
+      min-width: 0;
+      padding: 0;
+      font-size: 0.8em;
+      line-height: 1;
+      color: white;
+      background: GrayText;
+      border: none;
+      border-radius: 50%;
+      box-shadow: none;
+      cursor: pointer;
+    }
+    .keys button.remove:hover {
+      color: white;
+      background: var(--fizz-warning-color, #b00020);
     }
     .recording {
       padding: 0.1rem 0.45rem;
@@ -155,7 +180,7 @@ export class KeyBindingsTable extends ParaComponent {
       white-space: nowrap;
       font-style: italic;
     }
-    .chip button:focus-visible, .recording:focus, .row-buttons button:focus-visible {
+    .keys button:focus-visible, .recording:focus, .row-buttons button:focus-visible {
       outline: 2px solid var(--fizz-theme-color, currentColor);
       outline-offset: 1px;
     }
@@ -164,14 +189,25 @@ export class KeyBindingsTable extends ParaComponent {
       gap: 0.3rem;
       white-space: nowrap;
     }
+    /* + : a round button */
     .row-buttons button {
-      min-width: 1.8rem;
+      display: inline-grid;
+      place-items: center;
+      width: 1.8em;
+      height: 1.8em;
+      min-width: 0;
+      padding: 0;
+      border-radius: 50%;
     }
+    /* Messages: centered, italic, in the theme color */
     .status {
       margin: 0.5rem 0 0;
       min-height: 1.2em;
+      text-align: center;
+      font-style: italic;
+      color: var(--fizz-theme-color, navy);
     }
-  `;
+  `];
 
   // A string from the locale file, or undefined if there's none
   protected _lookup(path: string): string | undefined {
@@ -313,16 +349,17 @@ export class KeyBindingsTable extends ParaComponent {
     // (Shift+letter already answering for this row's own letter isn't
     // something else)
     if (owner && !(owner.action === row.action && this._rowLabel(owner.action, owner.args) === row.label)) {
-      const changes = await this._conflictRef.value!.resolve(this._conflictContext(),
+      const result = await this._conflictRef.value!.resolve(this._conflictContext(),
         { action: row.action, args: row.args, keyId, replace });
-      if (!changes) {
+      if (!result) {
         this._focusRow(row, replace);
         return;
       }
-      for (const [action, bindings] of changes) this._save(action, bindings);
-      const reserved = reservedBy(keyId, isApplePlatform());
-      this._announce(row, reserved ? this._text(`reserved_${reserved}`, { keys: this._formatKey(keyId) }) : '');
-      this._focusRow(row, keyId);
+      for (const [action, bindings] of result.changes) this._save(action, bindings);
+      // The key the row ended up with (the user may have gone back to a default)
+      const reserved = reservedBy(result.keyId, isApplePlatform());
+      this._announce(row, reserved ? this._text(`reserved_${reserved}`, { keys: this._formatKey(result.keyId) }) : '');
+      this._focusRow(row, result.keyId);
       return;
     }
     this._apply(row, keyId, replace);
@@ -332,6 +369,7 @@ export class KeyBindingsTable extends ParaComponent {
     const keymap = this._paraState.keymapManager;
     return {
       keysFor: action => keymap.keysForAction(action) as DraftBinding[],
+      defaultKeysFor: action => keymap.defaultKeysForAction(action) as DraftBinding[],
       ownerOf: keyId => keymap.actionForKey(keyId),
       label: (action, args) => this._rowLabel(action, args),
       formatKey: keyId => this._formatKey(keyId),
@@ -397,15 +435,56 @@ export class KeyBindingsTable extends ParaComponent {
     `;
   }
 
+  // On a changed action, reset buttons first: one per default key the row
+  // no longer has ("Home ↺", the key in gray), which puts that key back; or,
+  // when the row still has all its defaults (e.g. after adding a key), one
+  // "↺", which puts the action's defaults back
+  protected _renderDefaults(row: Row, editable: boolean) {
+    if (!this._paraState.keymapManager.isCustomized(row.action)) return nothing;
+    const rowDefaults = this._paraState.keymapManager.defaultKeysForAction(row.action)
+      .filter(b => this._rowLabel(row.action, b.args) === row.label);
+    const missing = rowDefaults.filter(b => !row.keyIds.includes(b.keyId)).map(b => b.keyId);
+    if (!editable) {
+      return missing.length
+        ? html`<span class="none">(${missing.map(id => this._formatKey(id)).join(', ')})</span>`
+        : nothing;
+    }
+    if (!missing.length) {
+      const all = rowDefaults.map(b => this._formatKey(b.keyId));
+      const text = this._text('reset_default_label', {
+        action: this._actionLabel(row.action),
+        keys: all.length ? all.join(', ') : this._text('none'),
+      });
+      return html`
+        <button class="default" data-reset=${row.id} aria-label=${text} title=${text}
+          @click=${() => this._resetAction(row)}>↺</button>
+      `;
+    }
+    return missing.map(keyId => {
+      const text = this._text('restore_default_label', { keys: this._formatKey(keyId), action: row.label });
+      return html`
+        <button class="default" data-reset=${row.id} aria-label=${text} title=${text}
+          @click=${() => this._choose(row, keyId)}
+        ><span class="default-keys">${this._formatKey(keyId)}</span> ↺</button>
+      `;
+    });
+  }
+
   protected _renderKeys(row: Row, editable: boolean) {
     const capture = this._capture?.rowId === row.id ? this._capture : null;
     if (!editable) {
-      return row.keyIds.length
-        ? this._formatKeys(row.keyIds)
-        : html`<span class="none">${this._text('none')}</span>`;
+      return html`
+        <div class="keys">
+          ${this._renderDefaults(row, editable)}
+          ${row.keyIds.length
+            ? this._formatKeys(row.keyIds)
+            : html`<span class="none">${this._text('none')}</span>`}
+        </div>
+      `;
     }
     return html`
       <div class="keys">
+        ${this._renderDefaults(row, editable)}
         ${row.keyIds.map(id => capture && capture.replace === id ? this._renderRecording(row) : html`
           <span class="chip">
             <button
@@ -426,13 +505,19 @@ export class KeyBindingsTable extends ParaComponent {
           </span>
         `)}
         ${capture && !capture.replace ? this._renderRecording(row) : nothing}
-        ${!row.keyIds.length && !capture ? html`<span class="none">${this._text('none')}</span>` : nothing}
+        ${!row.keyIds.length && !capture ? html`
+          <button
+            class="none-key"
+            data-row=${row.id}
+            aria-label=${this._text('add_label', { action: row.label })}
+            @click=${() => this._startCapture(row)}
+          >${this._text('none')}</button>
+        ` : nothing}
       </div>
     `;
   }
 
   protected _renderButtons(row: Row) {
-    const customized = this._paraState.keymapManager.isCustomized(row.action);
     return html`
       <div class="row-buttons">
         <button
@@ -442,13 +527,6 @@ export class KeyBindingsTable extends ParaComponent {
           title=${this._text('add_label', { action: row.label })}
           @click=${() => this._startCapture(row)}
         >+</button>
-        ${customized ? html`
-          <button
-            aria-label=${this._text('reset_action_label', { action: this._actionLabel(row.action) })}
-            title=${this._text('reset_action_label', { action: this._actionLabel(row.action) })}
-            @click=${() => this._resetAction(row)}
-          >↺</button>
-        ` : nothing}
       </div>
     `;
   }
