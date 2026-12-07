@@ -550,7 +550,7 @@ export interface ControlpanelConfig extends ConfigGroup {
   isCaptionVisible: boolean;
   /** Show exploration status bar */
   isExplorationBarVisible: boolean;
-  /** Show spark braille display */
+  /** Show the SparkBraille display. The Data tab draws its own checkbox for this; the control here is what saves it with the user's preferences. */
   isSparkBrailleVisible: boolean;
   /** Whether to use a single braille dot per datapoint */
   isSparkBrailleCompact: boolean;
