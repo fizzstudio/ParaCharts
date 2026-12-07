@@ -8,6 +8,7 @@ import { hexToOklch, formatOklch } from '../common/color_space';
 import { actionMap } from './action_map';
 import { type KeyBinding, type KeymapOverlay } from './keymap_manager';
 import { normalizeKeyId, formatKeyId } from './key_combo';
+import { KEYMAP_PRESETS, presetOverlay, type KeymapPreset } from './keymap_presets';
 import {
   cssColorToHex, checkContrast,
   type ContrastWarning, type ContrastRole, type ChartColorUse,
@@ -205,6 +206,9 @@ function flattenPrefs(display: Record<string, unknown>, voices: Record<string, u
       for (const [path, v] of Object.entries(value)) out.set(`settings.${path}`, v);
     } else if (field === 'keymap' && isPlainObject(value)) {
       for (const [action, v] of Object.entries(value)) out.set(`keymap.${action}`, v);
+    } else if (field === 'keymapPreset') {
+      // Which preset the keys came from: not a change of its own
+
     } else {
       out.set(`display.${field}`, value);
     }
@@ -269,11 +273,15 @@ function toStoredBindings(list: readonly KeyBinding[]): KeyBinding[] {
     .map(b => b.args ? { keyID: b.keyID, args: b.args as Record<string, string | number | boolean> } : b.keyID);
 }
 
-// Whether a list of key bindings is the action's default list
-function isDefaultBindings(action: string, list: readonly KeyBinding[]): boolean {
-  const defaults = actionMap[action as keyof typeof actionMap]?.hotkeys ?? [];
-  return JSON.stringify(normalizeBindings(list))
-    === JSON.stringify(normalizeBindings(defaults as KeyBinding[]));
+// Whether two lists of key bindings are the same keys
+function sameBindings(a: readonly KeyBinding[], b: readonly KeyBinding[]): boolean {
+  return JSON.stringify(normalizeBindings(a)) === JSON.stringify(normalizeBindings(b));
+}
+
+// Whether two overlays change the same actions to the same keys
+function sameOverlays(a: Record<string, readonly KeyBinding[] | undefined>, b: Record<string, readonly KeyBinding[] | undefined>) {
+  const actions = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...actions].every(action => a[action] && b[action] && sameBindings(a[action]!, b[action]!));
 }
 
 // The bindings in an imported or stored keymap that can be used: for actions
@@ -379,6 +387,10 @@ interface StoredUserPreferences {
   // defaults; see KeymapOverlay). Saved only for actions whose keys differ
   // from their defaults.
   keymap?: Record<string, KeyBinding[]>;
+  // The keyboard preset last applied (JAWS and NVDA have the same keys, so
+  // the keys alone can't tell which); it's in effect while keymap is
+  // exactly that preset
+  keymapPreset?: KeymapPreset;
 }
 
 // Setting path -> stored field, for the preferences saved while different
@@ -620,7 +632,9 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    */
   setActionKeys(action: string, bindings: readonly KeyBinding[] | undefined): void {
     const keymap = { ...(this.load().keymap ?? {}) };
-    if (bindings === undefined || isDefaultBindings(action, bindings)) {
+    const defaults = this._paraState.keymapManager.defaultKeysForAction(action)
+      .map(b => b.args ? { keyID: b.keyId, args: b.args } : b.keyId);
+    if (bindings === undefined || sameBindings(bindings, defaults)) {
       delete keymap[action];
     } else {
       keymap[action] = toStoredBindings(bindings);
@@ -631,8 +645,40 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
   /** Go back to the default keys for every action */
   resetAllKeys(): void {
-    this.save({ keymap: undefined });
+    this.save({ keymap: undefined, keymapPreset: undefined });
     this._paraState.keymapManager.setOverlay({});
+  }
+
+  /**
+   * Apply a keyboard preset (see keymap_presets.ts): its key changes
+   * replace the user's, saved and in effect at once, as if they'd made them
+   */
+  applyKeymapPreset(preset: KeymapPreset): void {
+    if (!KEYMAP_PRESETS.includes(preset)) return;
+    const overlay = presetOverlay(actionMap, preset) as Record<string, KeyBinding[]>;
+    const keymap = Object.fromEntries(Object.entries(overlay).map(([action, list]) => [action, toStoredBindings(list)]));
+    this.save({ keymap: Object.keys(keymap).length ? keymap : undefined, keymapPreset: preset });
+    this._applyKeymap(this.load());
+  }
+
+  /**
+   * The preset the user's key changes are exactly, if any: the one last
+   * applied if they still match it, otherwise the first that matches
+   */
+  get activeKeymapPreset(): KeymapPreset | undefined {
+    const prefs = this.load();
+    const saved = prefs.keymap ?? {};
+    const matches = (preset: KeymapPreset) =>
+      sameOverlays(saved, presetOverlay(actionMap, preset) as Record<string, KeyBinding[]>);
+    if (prefs.keymapPreset && KEYMAP_PRESETS.includes(prefs.keymapPreset) && matches(prefs.keymapPreset)) {
+      return prefs.keymapPreset;
+    }
+    return KEYMAP_PRESETS.find(matches);
+  }
+
+  // The keys in effect: the user's key changes over the defaults
+  private _applyKeymap(prefs: Partial<StoredUserPreferences>) {
+    this._paraState.keymapManager.setOverlay(sanitizeKeymap(prefs.keymap).keymap as KeymapOverlay);
   }
 
   /**
@@ -793,7 +839,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       label = this._localize('cpanel.tabs.controls.keys_dialog.import_label')
         .replace('{action}', actionLabel.startsWith('cpanel.')
           ? actionMap[action as keyof typeof actionMap]?.label ?? action : actionLabel);
-      const defaults = actionMap[action as keyof typeof actionMap]?.hotkeys ?? [];
+      const defaults = this._paraState.keymapManager.defaultKeysForAction(action)
+        .map(b => b.args ? { keyID: b.keyId, args: b.args } : b.keyId);
       return {
         key, label,
         from: from === undefined ? undefined : this._formatBindings(from),
@@ -873,6 +920,9 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
           }
         }
         prefs.settings = settings;
+      } else if (field === 'keymapPreset' && KEYMAP_PRESETS.includes(value as KeymapPreset)) {
+        // Which preset the keys came from; not counted as a preference
+        prefs.keymapPreset = value;
       } else if (field === 'keymap') {
         const { keymap, applied: a, skipped: k } = sanitizeKeymap(value);
         if (Object.keys(keymap).length) prefs.keymap = keymap;
@@ -1418,8 +1468,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       });
     }
 
-    // The user's own keys, over the defaults (none saved: the defaults)
-    this._paraState.keymapManager.setOverlay(sanitizeKeymap(prefs.keymap).keymap as KeymapOverlay);
+    // The user's key changes over the defaults (none saved: the defaults)
+    this._applyKeymap(prefs);
 
     this._resolve();
   }

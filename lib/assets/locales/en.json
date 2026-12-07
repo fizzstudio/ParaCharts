@@ -246,7 +246,6 @@
                         },
                         "change_label": "Change {keys} for {action}",
                         "remove_label": "Remove {keys} from {action}",
-                        "reset_action_label": "Reset {action} to its default keys",
                         "changed": "changed",
                         "capture": "Press the new keys for {action}. Escape cancels.",
                         "cancel": "cancel",
@@ -273,7 +272,6 @@
                             "default_key": "default: {keys}",
                             "use_default_label": "Give {action} its default key: {keys}"
                         },
-                        "reset_default_label": "Reset {action} to its default: {keys}",
                         "restore_default_label": "Restore the default key {keys} for {action}",
                         "find": "find",
                         "find_label": "Find keyboard controls",
@@ -317,7 +315,17 @@
                             "announceVersionInfo": "version about build",
                             "reset": "reset restart start over clear"
                         },
-                        "key_heading": "Key {keys}"
+                        "key_heading": "Key {keys}",
+                        "presets": {
+                            "label": "screen reader keys",
+                            "jaws": "JAWS",
+                            "nvda": "NVDA",
+                            "voiceover": "VoiceOver"
+                        },
+                        "preset_applied": "{preset} keys applied.",
+                        "preset_replace": "Replace your key changes with the {preset} keys?",
+                        "preset_label": "Use the {preset} keys",
+                        "added_label": "Change {keys}, an added key, for {action}"
                     }
                 },
                 "chart": {

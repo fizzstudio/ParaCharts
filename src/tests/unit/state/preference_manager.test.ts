@@ -652,6 +652,39 @@ describe('UserPreferenceManager preferences import', () => {
       expect(state.keymapManager.actionForKey('k')?.action).toBe('toggleDarkMode');
     });
 
+    it('applies a preset as key changes, with the ParaCharts defaults still the defaults', () => {
+      manager.applyKeymapPreset('nvda');
+      expect(state.keymapManager.actionForKey('Ctrl+Alt+arrowleft')).toEqual({ action: 'move', args: { direction: 'left' } });
+      expect(state.keymapManager.actionForKey('arrowleft')?.action).toBe('move');
+      expect(state.keymapManager.isCustomized('move')).toBe(true);
+      expect(state.keymapManager.defaultKeysForAction('goFirst').map(b => b.keyId)).toEqual(['home', ';']);
+      expect(manager.activeKeymapPreset).toBe('nvda');
+      // Another preset replaces it
+      manager.applyKeymapPreset('voiceover');
+      expect(state.keymapManager.actionForKey('Ctrl+Alt+arrowleft')).toBeUndefined();
+      expect(state.keymapManager.actionForKey('Meta+arrowleft')?.action).toBe('goFirst');
+      expect(manager.activeKeymapPreset).toBe('voiceover');
+      // A change of the user's own: no longer exactly a preset
+      manager.setActionKeys('toggleDarkMode', ['Alt+k']);
+      expect(manager.activeKeymapPreset).toBeUndefined();
+      // Reset to defaults undoes it all
+      manager.resetAllKeys();
+      expect(state.keymapManager.actionForKey('Meta+arrowleft')).toBeUndefined();
+      expect(manager.activeKeymapPreset).toBeUndefined();
+    });
+
+    it('keeps a preset after a reload, and exports it as key changes', () => {
+      manager.applyKeymapPreset('jaws');
+      const file = UserPreferenceManager.exportPreferences();
+      expect(Object.keys(file.display.keymap ?? {}).sort()).toEqual(['goFirst', 'goLast', 'move']);
+      manager.destroy();
+      state = makeState();
+      manager = new UserPreferenceManager(state);
+      manager.init();
+      expect(state.keymapManager.actionForKey('Ctrl+Alt+end')?.action).toBe('goLast');
+      expect(manager.activeKeymapPreset).toBe('jaws');
+    });
+
     it('keeps arguments for actions that take them', () => {
       manager.setActionKeys('move', [{ keyID: 'j', args: { direction: 'left' } }, { keyID: 'l', args: { direction: 'right' } }]);
       expect(state.keymapManager.actionForKey('j')).toEqual({ action: 'move', args: { direction: 'left' } });

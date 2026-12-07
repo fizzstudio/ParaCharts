@@ -22,6 +22,8 @@ import { type KeyBinding } from '../state/keymap_manager';
 import { formatKeyId, keyIdFromEvent, splitKeyId, isApplePlatform, normalizeKeyId } from '../state/key_combo';
 import { panelButtonStyles } from '../ui';
 import { fuzzyMatches } from './fuzzy_match';
+import { KEYMAP_PRESETS, type KeymapPreset } from '../state/keymap_presets';
+import { type ConfirmDialog } from '../ui';
 import {
   type KeyConflictDialog, type KeyConflictContext, type DraftBinding,
 } from './dialogs/key_conflict_dialog';
@@ -75,6 +77,7 @@ export class KeyBindingsTable extends ParaComponent {
   // The row (and key, when changing one) being recorded
   @state() protected _capture: { rowId: string; replace?: string } | null = null;
   protected _conflictRef = createRef<KeyConflictDialog>();
+  protected _confirmRef = createRef<ConfirmDialog>();
   @state() protected _status = '';
   // What the user typed in Find
   @state() protected _query = '';
@@ -104,6 +107,15 @@ export class KeyBindingsTable extends ParaComponent {
     }
     tbody th[scope="row"] {
       font-weight: normal;
+    }
+    /* A changed action's rows: the highlight color behind them ("(changed)"
+       in the label says it in words) */
+    tr.changed-row > * {
+      background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
+      /* A little space above and below, so changed rows stand apart: a
+         transparent border, with the color kept inside it */
+      border-block: 0.25rem solid transparent;
+      background-clip: padding-box;
     }
     .none, .changed {
       opacity: 0.7;
@@ -147,6 +159,11 @@ export class KeyBindingsTable extends ParaComponent {
     .keys button.none-key {
       font-style: italic;
       border-style: dashed;
+    }
+    /* A key that isn't one of the row's defaults (added by the user or a
+       preset): outlined in the theme color */
+    .keys button.keycap.added {
+      border: 2px solid var(--fizz-theme-color, navy);
     }
     /* Reset: a button like the others, the default keys in gray */
     .keys button.default .default-keys {
@@ -201,6 +218,27 @@ export class KeyBindingsTable extends ParaComponent {
       min-width: 0;
       padding: 0;
       border-radius: 50%;
+    }
+    /* Screen reader presets: a labeled row of buttons above Find; the one
+       in effect is pressed */
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.3rem 0;
+    }
+    .presets .presets-label::first-letter {
+      text-transform: capitalize;
+    }
+    .presets button {
+      min-width: 0;
+      padding: 0.1em 0.7em;
+    }
+    .presets button[aria-pressed="true"] {
+      background: var(--fizz-theme-color, navy);
+      color: var(--fizz-theme-contrast-color, ghostwhite);
+      border-color: var(--fizz-theme-color, navy);
     }
     /* Find: a labeled search field above the table, with the match count */
     .find {
@@ -299,6 +337,13 @@ export class KeyBindingsTable extends ParaComponent {
     for (const binding of keymap.defaultKeysForAction(action)) rowFor(binding.args);
     for (const binding of keymap.keysForAction(action)) rowFor(binding.args).keyIds.push(binding.keyId);
     if (!rows.size) rowFor(undefined);
+    // Default keys first, in their usual order, then added ones
+    for (const row of rows.values()) {
+      const defaults = keymap.defaultKeysForAction(action)
+        .filter(b => this._rowLabel(action, b.args) === row.label).map(b => b.keyId);
+      const rank = (id: string) => defaults.includes(id) ? defaults.indexOf(id) : defaults.length;
+      row.keyIds.sort((a, b) => rank(a) - rank(b));
+    }
     return [...rows.values()];
   }
 
@@ -438,12 +483,6 @@ export class KeyBindingsTable extends ParaComponent {
     this._focusRow(row, remaining[Math.min(index, remaining.length - 1)]);
   }
 
-  protected _resetAction(row: Row) {
-    this._save(row.action, undefined);
-    this._announce(row);
-    this._focusRow(row);
-  }
-
   /** Every action's keys back to the defaults (the dialog's Reset to defaults) */
   resetAll() {
     this._paraState.preferences?.resetAllKeys();
@@ -466,30 +505,14 @@ export class KeyBindingsTable extends ParaComponent {
     `;
   }
 
-  // On a changed action, reset buttons first: one per default key the row
-  // no longer has ("Home ↺", the key in gray), which puts that key back; or,
-  // when the row still has all its defaults (e.g. after adding a key), one
-  // "↺", which puts the action's defaults back
+  // The row's default keys it no longer has, first: one button each
+  // ("Home ↺", the key in gray), which puts that key back in this row
   protected _renderDefaults(row: Row, editable: boolean) {
-    if (!this._paraState.keymapManager.isCustomized(row.action)) return nothing;
-    const rowDefaults = this._paraState.keymapManager.defaultKeysForAction(row.action)
-      .filter(b => this._rowLabel(row.action, b.args) === row.label);
-    const missing = rowDefaults.filter(b => !row.keyIds.includes(b.keyId)).map(b => b.keyId);
+    if (!this._rowChanged(row)) return nothing;
+    const missing = this._rowDefaults(row).filter(id => !row.keyIds.includes(id));
+    if (!missing.length) return nothing;
     if (!editable) {
-      return missing.length
-        ? html`<span class="none">(${missing.map(id => this._formatKey(id)).join(', ')})</span>`
-        : nothing;
-    }
-    if (!missing.length) {
-      const all = rowDefaults.map(b => this._formatKey(b.keyId));
-      const text = this._text('reset_default_label', {
-        action: this._actionLabel(row.action),
-        keys: all.length ? all.join(', ') : this._text('none'),
-      });
-      return html`
-        <button class="default" data-reset=${row.id} aria-label=${text} title=${text}
-          @click=${() => this._resetAction(row)}>↺</button>
-      `;
+      return html`<span class="none">(${missing.map(id => this._formatKey(id)).join(', ')})</span>`;
     }
     return missing.map(keyId => {
       const text = this._text('restore_default_label', { keys: this._formatKey(keyId), action: row.label });
@@ -501,8 +524,17 @@ export class KeyBindingsTable extends ParaComponent {
     });
   }
 
+  // The row's default keys
+  protected _rowDefaults(row: Row): string[] {
+    return this._paraState.keymapManager.defaultKeysForAction(row.action)
+      .filter(b => this._rowLabel(row.action, b.args) === row.label)
+      .map(b => b.keyId);
+  }
+
   protected _renderKeys(row: Row, editable: boolean) {
     const capture = this._capture?.rowId === row.id ? this._capture : null;
+    // Keys that aren't among the row's defaults are marked as added
+    const defaults = this._rowDefaults(row);
     if (!editable) {
       return html`
         <div class="keys">
@@ -519,10 +551,11 @@ export class KeyBindingsTable extends ParaComponent {
         ${row.keyIds.map(id => capture && capture.replace === id ? this._renderRecording(row) : html`
           <span class="chip">
             <button
-              class="keycap"
+              class=${defaults.includes(id) ? 'keycap' : 'keycap added'}
               data-row=${row.id}
               data-key=${id}
-              aria-label=${this._text('change_label', { keys: this._formatKey(id), action: row.label })}
+              aria-label=${this._text(defaults.includes(id) ? 'change_label' : 'added_label',
+                { keys: this._formatKey(id), action: row.label })}
               aria-description=${this._text('delete_hint')}
               @click=${() => this._startCapture(row, id)}
               @keydown=${(e: KeyboardEvent) => this._onKeycapKeydown(e, row, id)}
@@ -562,11 +595,20 @@ export class KeyBindingsTable extends ParaComponent {
     `;
   }
 
+  // Whether a row's keys differ from its defaults (another row of the same
+  // action may have changed while this one didn't)
+  protected _rowChanged(row: Row): boolean {
+    if (!this._paraState.keymapManager.isCustomized(row.action)) return false;
+    const defaults = this._rowDefaults(row);
+    return defaults.length !== row.keyIds.length || defaults.some(id => !row.keyIds.includes(id));
+  }
+
   protected _renderRow(row: Row, editable: boolean) {
+    const changed = this._rowChanged(row);
     return html`
-              <tr>
+              <tr class=${changed ? 'changed-row' : ''}>
                 <th scope="row">
-                  ${row.label}${this._paraState.keymapManager.isCustomized(row.action)
+                  ${row.label}${changed
                     ? html`<span class="changed">(${this._text('changed')})</span>` : nothing}
                 </th>
                 <td>${this._renderKeys(row, editable)}</td>
@@ -613,6 +655,43 @@ export class KeyBindingsTable extends ParaComponent {
       this._paraState.keymapManager.keysForAction(action).map(b => b.keyId));
   }
 
+  // The screen reader presets: a button each; the one the user's key
+  // changes match is pressed
+  protected _renderPresets() {
+    const prefs = this._paraState.preferences;
+    if (!prefs) return nothing;
+    const active = prefs.activeKeymapPreset;
+    return html`
+      <div class="presets" role="group" aria-labelledby="presets-label">
+        <span class="presets-label" id="presets-label">${this._text('presets.label')}</span>
+        ${KEYMAP_PRESETS.map(preset => html`
+          <button
+            aria-pressed=${active === preset ? 'true' : 'false'}
+            aria-label=${this._text('preset_label', { preset: this._text(`presets.${preset}`) })}
+            @click=${() => this._applyPreset(preset)}
+          >${this._text(`presets.${preset}`)}</button>
+        `)}
+      </div>
+    `;
+  }
+
+  // Apply a preset: it replaces the user's key changes, so ask first if
+  // they've made their own
+  protected async _applyPreset(preset: KeymapPreset) {
+    const prefs = this._paraState.preferences!;
+    const name = this._text(`presets.${preset}`);
+    const changed = Object.keys(this._paraState.keymapManager.overlay).length > 0;
+    if (changed && !prefs.activeKeymapPreset) {
+      const [before, after = ''] = this._text('preset_replace').split('{preset}');
+      const ok = await this._confirmRef.value!.show(html`${before}<strong>${name}</strong>${after}`,
+        this._text('conflict_dialog.cancel'), this._text('conflict_dialog.ok'));
+      if (!ok) return;
+    }
+    prefs.applyKeymapPreset(preset);
+    this._status = this._text('preset_applied', { preset: name });
+    this.requestUpdate();
+  }
+
   protected _onFindKeydown(event: KeyboardEvent) {
     // Escape clears the field first; only an empty field lets it close the
     // dialog
@@ -645,6 +724,7 @@ export class KeyBindingsTable extends ParaComponent {
       .filter(([, rows]) => rows.length);
     const count = keyRows.length + shown.reduce((n, [, rows]) => n + rows.length, 0);
     return html`
+      ${this._renderPresets()}
       <div class="find">
         <label for="find">${this._text('find')}</label>
         <input
@@ -690,6 +770,7 @@ export class KeyBindingsTable extends ParaComponent {
         ${ref(this._conflictRef)}
         .globalState=${this._globalState}
       ></para-key-conflict-dialog>
+      <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>
     `;
   }
 }
