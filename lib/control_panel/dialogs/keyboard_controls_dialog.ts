@@ -36,7 +36,7 @@ export class KeyboardControlsDialog extends ParaComponent {
         heading=${l10n.localize('cpanel.tabs.controls.keys_dialog.title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._tableRef.value?.resetAll()),
-          { tag: 'close', text: 'OK' },
+          { tag: 'ok', text: 'OK' },
         ]}
       >
         <para-key-bindings-table
@@ -54,8 +54,7 @@ export class KeyboardControlsDialog extends ParaComponent {
     // The table reads the keys when it renders, so it re-renders here to
     // show keys changed since it was last open (by an import, for example)
     this._tableRef.value?.requestUpdate();
-    // Focus starts on OK, the safe button, not on the first key in the table
-    await this._dialogRef.value!.show(() => this._dialogRef.value!.button('close')!.focus());
+    await this._dialogRef.value!.show();
   }
 }
 

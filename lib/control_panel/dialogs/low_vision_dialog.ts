@@ -23,7 +23,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  @property() btnText = 'Close';
+  @property() btnText = 'OK';
 
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
@@ -143,7 +143,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading="Customize Low Vision Mode"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         <p class="hint">These are defaults applied when low-vision mode is enabled. Your explicit preferences always take priority.</p>
 

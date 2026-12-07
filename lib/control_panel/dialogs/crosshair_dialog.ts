@@ -58,7 +58,7 @@ export class CrosshairSettingsDialog extends SettingControlContainer {
         heading=${l10n.localize('cpanel.tabs.chart.crosshair_dialog.title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
-          { tag: 'cancel', text: this.btnText },
+          { tag: 'ok', text: this.btnText },
         ]}
       >
         ${this._paraState.settingControls.getContent(CROSSHAIR_VIEW)}

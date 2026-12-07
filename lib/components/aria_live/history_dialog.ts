@@ -25,7 +25,7 @@ export class AriaLiveHistoryDialog extends ParaComponent {
   `;
 
   render() {
-    const buttons = [{tag: 'close', text: this.btnText}];
+    const buttons = [{tag: 'ok', text: this.btnText}];
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)} 
@@ -52,7 +52,7 @@ export class AriaLiveHistoryDialog extends ParaComponent {
     // Even though `history` is reactive, the container's `ccHistory` is just
     // getting mutated, so the above assignment won't trigger an update on its own.
     //this.requestUpdate();
-    await this._dialogRef.value!.show(() => this._dialogRef.value!.button('close')!.focus());
+    await this._dialogRef.value!.show();
   }
 }
 

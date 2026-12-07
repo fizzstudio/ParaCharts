@@ -207,7 +207,7 @@ export class VoicesDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading=${key('title')}
-        .buttons=${[resetButton(key('reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(key('reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         <!-- HOSTED VOICES: shown only when the page offers downloaded voices.
              Checked, they replace the system voices in the lists below (after

@@ -84,7 +84,7 @@ export class CaptionsDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading=${l10n.localize('cpanel.tabs.audio.captions_dialog.title')}
-        .buttons=${[resetButton(l10n.localize('cpanel.tabs.audio.captions_dialog.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(l10n.localize('cpanel.tabs.audio.captions_dialog.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         <!-- The caption format first, rendered by key and left out of the
              generated controls below -->
@@ -166,10 +166,10 @@ export class CaptionsDialog extends SettingControlContainer {
 
   // One dialog at a time: close this one, then ask the Control Panel (which
   // hosts both) to open the other. fizz-dialog has no public close(), so this
-  // presses its own OK button (tag 'cancel'), exactly as a user would.
+  // presses its own OK button (tag 'ok'), exactly as a user would.
   // `eventName` is 'open-voices' or 'open-advanced-captions'.
   protected _openOther(eventName: string) {
-    this._dialogRef.value?.button('cancel')?.click();
+    this._dialogRef.value?.button('ok')?.click();
     this.dispatchEvent(new CustomEvent(eventName));
   }
 

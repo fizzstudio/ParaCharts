@@ -181,7 +181,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <fizz-dialog
                 ${ref(this._dialogRef)}
                 heading="Marker Settings"
-                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
             >
                 ${content}
             </fizz-dialog>
@@ -231,7 +231,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <fizz-dialog
                 ${ref(this._dialogRef)}
                 heading="Marker Settings"
-                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
             >
                 <table style="width:100%; border-collapse:collapse;">
                     ${Array.from({ length: rows }).map((_, r) => {

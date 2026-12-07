@@ -47,7 +47,7 @@ abstract class OptionsShellDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading=${l10n.localize(this._titleKey)}
-        .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+        .buttons=${[{ tag: 'ok', text: this.btnText }]}
       >
         <p>${l10n.localize('cpanel.dialogs.no_options')}</p>
       </fizz-dialog>

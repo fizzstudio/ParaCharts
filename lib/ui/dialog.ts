@@ -9,6 +9,9 @@
 //   invalid CSS, so the dialog never moved.
 // - `1rlh` title height gets a fallback for browsers without `rlh` (Firefox < 120).
 // - Close button is labeled "Close" for assistive technology; its icon is decorative.
+// - The title is an h2 (was a div), so screen reader users can find it by heading.
+// - Buttons that mean OK are tagged 'ok' (was 'okay'; the Control Panel's dialogs
+//   used 'cancel' or 'close') and say "OK" (was "Okay"); Cancel stays 'cancel'.
 // - Overlay cancel options are passed as a property instead of a JSON attribute.
 // - Overlay background reads `--theme-contrast-color`; upstream misspelled it
 //   `--theme-color-constrast`, so it always fell back to ghostwhite.
@@ -335,11 +338,15 @@ export class Dialog extends LitElement {
   @property({type: Array})
   buttons: DialogButtonInfo[] = [
     { tag: "cancel", text: "Cancel" },
-    { tag: "okay", text: "Okay" }
+    { tag: "ok", text: "OK" }
   ];
 
   static styles = [panelButtonStyles, css`
+    /* An h2, so screen reader users can find the title by heading; sized
+       and spaced as the earlier div was */
     .title {
+      font-size: inherit;
+      margin-top: 0;
       font-weight: bold;
       align-self: stretch;
       text-align: center;
@@ -411,13 +418,13 @@ export class Dialog extends LitElement {
     // Each button gets one look: secondary wins over warning
     return html`
       <fizz-overlay modal .cancel=${DIALOG_CANCEL_OPTIONS} .label=${this.heading}>
-        <div
+        <h2
           class="title"
           @pointerdown=${this.titlebarPointerDown}
           @pointerup=${this.titlebarPointerUp}
         >
           ${this.heading}
-        </div>
+        </h2>
         <slot></slot>
         <div class="buttons">
           ${this.buttons.map(b => html`
@@ -574,7 +581,7 @@ export class MessageDialog extends LitElement {
 
   /** Close button text. */
   @property()
-  btnText = 'Okay';
+  btnText = 'OK';
 
   /** Message text. */
   @property()
@@ -584,7 +591,7 @@ export class MessageDialog extends LitElement {
     return html`
       <fizz-dialog
         heading=${MESSAGE_DIALOG_HEADING}
-        .buttons=${[{tag: 'cancel', text: this.btnText}]}
+        .buttons=${[{tag: 'ok', text: this.btnText}]}
       >
         <div class="text">${this.text}</div>
       </fizz-dialog>
@@ -626,7 +633,7 @@ export class ConfirmDialog extends LitElement {
 
   /** Confirm (okay) button text. */
   @property()
-  okayText = 'Okay';
+  okayText = 'OK';
 
   /** Message: text, or a template (for emphasis, e.g. a bold name) */
   // Not an attribute: a template can't come from one
@@ -640,7 +647,7 @@ export class ConfirmDialog extends LitElement {
         .buttons=${[
           // Cancel is secondary, so the confirming button stands out
           {tag: 'cancel', text: this.cancelText, secondary: true},
-          {tag: 'okay', text: this.okayText}
+          {tag: 'ok', text: this.okayText}
         ]}
       >
         <div class="text">${this.text}</div>
@@ -670,7 +677,7 @@ export class ConfirmDialog extends LitElement {
       this.okayText = okayText;
     }
     const tag = await this.dialog!.show();
-    return tag === 'okay';
+    return tag === 'ok';
   }
 }
 
