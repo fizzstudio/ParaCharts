@@ -176,9 +176,12 @@ export type KeyNameLookup = (name: string) => string | undefined;
 /**
  * A key ID for people: modifier names for the platform (Option and Command
  * on a Mac), in the platform's usual order, and named keys spelled out
- * ("Left Arrow", "Space"). Letters are shown in capitals.
+ * ("Left Arrow", "Space"). Letters are shown in capitals. Spoken (for
+ * screen readers' names and announcements), punctuation is named too
+ * ("left bracket"), since screen readers often skip punctuation at their
+ * usual settings.
  */
-export function formatKeyId(id: string, lookup: KeyNameLookup, apple = isApplePlatform()): string {
+export function formatKeyId(id: string, lookup: KeyNameLookup, apple = isApplePlatform(), spoken = false): string {
   const { mods, key } = splitKeyId(id);
   // The usual order on both: Control, Option/Alt, Shift, Command/Windows
   const order: Modifier[] = ['Ctrl', 'Alt', 'Shift', 'Meta'];
@@ -186,7 +189,11 @@ export function formatKeyId(id: string, lookup: KeyNameLookup, apple = isApplePl
     lookup(`${apple ? 'apple_' : ''}${mod.toLowerCase()}`) ?? lookup(mod.toLowerCase()) ?? mod;
   const names = order.filter(mod => mods.includes(mod)).map(modName);
   if (key) {
-    const named = key === ' ' ? lookup('space') : key.length > 1 ? lookup(key) : undefined;
+    const code = KEY_TO_CODE[key];
+    const named = key === ' ' ? lookup('space')
+      : key.length > 1 ? lookup(key)
+      : spoken && code && !/^Digit/.test(code) ? lookup(`spoken_${code}`)
+      : undefined;
     names.push(named ?? (key.length === 1 ? key.toUpperCase() : key));
   }
   return names.join('+');

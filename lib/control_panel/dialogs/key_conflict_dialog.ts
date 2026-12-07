@@ -45,6 +45,8 @@ export interface KeyConflictContext {
   label(action: string, args?: ActionArgumentMap): string;
   /** A key for people, e.g. "Shift+[" */
   formatKey(keyId: string): string;
+  /** A key for screen readers, punctuation named, e.g. "Shift+left bracket" */
+  spokenKey(keyId: string): string;
   /** A string from the Keyboard controls dialog's strings */
   text(key: string, values?: Record<string, string>): string;
 }
@@ -143,6 +145,14 @@ export class KeyConflictDialog extends ParaComponent {
     }
     button::first-letter {
       text-transform: capitalize;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
     /* Messages: across the dialog, centered, italic, in the theme color */
     .problem {
@@ -380,17 +390,24 @@ export class KeyConflictDialog extends ParaComponent {
         ${defaults.map(keyId => html`
           <button
             class="default"
-            aria-label=${ctx.text('conflict_dialog.use_default_label', { action: label, keys: ctx.formatKey(keyId) })}
+            aria-label=${ctx.text('conflict_dialog.use_default_label', { action: label, keys: ctx.spokenKey(keyId) })}
             title=${ctx.text('conflict_dialog.use_default_label', { action: label, keys: ctx.formatKey(keyId) })}
             @click=${() => index === undefined ? this._restoreDefault(keyId) : this._acceptKey(index, keyId)}
           ><span class="default-keys">${ctx.formatKey(keyId)}</span> ↺</button>
         `)}
         ${removed.map(keyId => html`
-          <del aria-label=${`${ctx.text('conflict_dialog.removed')}: ${ctx.formatKey(keyId)}`}>
-            <kbd>${ctx.formatKey(keyId)}</kbd>
+          <del>
+            <kbd aria-hidden="true">${ctx.formatKey(keyId)}</kbd>
+            <span class="visually-hidden">${ctx.text('conflict_dialog.removed')}: ${ctx.spokenKey(keyId)}</span>
           </del>
         `)}
-        ${keys.map(b => html`<kbd class=${added.includes(b.keyId) ? 'new' : ''}>${ctx.formatKey(b.keyId)}</kbd>`)}
+        ${keys.map(b => added.includes(b.keyId) ? html`
+          <kbd class="new" aria-hidden="true">${ctx.formatKey(b.keyId)}</kbd>
+          <span class="visually-hidden">${ctx.text('conflict_dialog.new')}: ${ctx.spokenKey(b.keyId)}</span>
+        ` : html`
+          <kbd aria-hidden="true">${ctx.formatKey(b.keyId)}</kbd>
+          <span class="visually-hidden">${ctx.spokenKey(b.keyId)}</span>
+        `)}
         ${keys.length ? nothing
           : index === undefined ? html`<span class="no-key">${ctx.text('conflict_dialog.no_key')}</span>`
           : html`
@@ -448,7 +465,7 @@ export class KeyConflictDialog extends ParaComponent {
         </tbody>
       </table>
       <p class="problem" role="status">${this._alreadyHere
-        ? this._emphasize('conflict_dialog.chosen_here', 'keys', ctx.formatKey(this._alreadyHere))
+        ? html`<span aria-hidden="true">${this._emphasize('conflict_dialog.chosen_here', 'keys', ctx.formatKey(this._alreadyHere))}</span><span class="visually-hidden">${ctx.text('conflict_dialog.chosen_here', { keys: ctx.spokenKey(this._alreadyHere) })}</span>`
         : nothing}</p>
     `;
   }

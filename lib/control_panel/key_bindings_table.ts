@@ -79,6 +79,11 @@ export class KeyBindingsTable extends ParaComponent {
   protected _conflictRef = createRef<KeyConflictDialog>();
   protected _confirmRef = createRef<ConfirmDialog>();
   @state() protected _status = '';
+  // The status as spoken, when it differs (punctuation keys named)
+  @state() protected _statusSpoken = '';
+  // Find's count, announced after a pause in typing, not on every key
+  @state() protected _countAnnounced = '';
+  protected _countTimer?: ReturnType<typeof setTimeout>;
   // What the user typed in Find
   @state() protected _query = '';
 
@@ -298,6 +303,21 @@ export class KeyBindingsTable extends ParaComponent {
     return formatKeyId(keyId, name => this._lookup(`keys.${name}`));
   }
 
+  // A key for screen readers: punctuation named ("Shift+left bracket")
+  protected _spokenKey(keyId: string) {
+    return formatKeyId(keyId, name => this._lookup(`keys.${name}`), undefined, true);
+  }
+
+  protected _spokenKeys(keyIds: string[]) {
+    return keyIds.length ? keyIds.map(id => this._spokenKey(id)).join(', ') : this._text('none');
+  }
+
+  // Show a status message, with a spoken version for screen readers
+  protected _setStatus(text: string, spoken = text) {
+    this._status = text;
+    this._statusSpoken = spoken;
+  }
+
   protected _formatKeys(keyIds: string[]) {
     return keyIds.length ? keyIds.map(id => this._formatKey(id)).join(', ') : this._text('none');
   }
@@ -360,10 +380,13 @@ export class KeyBindingsTable extends ParaComponent {
     (this.shadowRoot?.querySelector(selector) as HTMLElement | null)?.focus();
   }
 
-  protected _announce(row: Row, extra = '') {
+  protected _announce(row: Row, extra = '', extraSpoken = extra) {
     const updated = this._row(row.id) ?? row;
-    this._status = [this._text('now', { action: updated.label, keys: this._formatKeys(updated.keyIds) }), extra]
-      .filter(Boolean).join(' ');
+    this._setStatus(
+      [this._text('now', { action: updated.label, keys: this._formatKeys(updated.keyIds) }), extra]
+        .filter(Boolean).join(' '),
+      [this._text('now', { action: updated.label, keys: this._spokenKeys(updated.keyIds) }), extraSpoken]
+        .filter(Boolean).join(' '));
     this.requestUpdate();
   }
 
@@ -434,7 +457,9 @@ export class KeyBindingsTable extends ParaComponent {
       for (const [action, bindings] of result.changes) this._save(action, bindings);
       // The key the row ended up with (the user may have gone back to a default)
       const reserved = reservedBy(result.keyId, isApplePlatform());
-      this._announce(row, reserved ? this._text(`reserved_${reserved}`, { keys: this._formatKey(result.keyId) }) : '');
+      this._announce(row,
+        reserved ? this._text(`reserved_${reserved}`, { keys: this._formatKey(result.keyId) }) : '',
+        reserved ? this._text(`reserved_${reserved}`, { keys: this._spokenKey(result.keyId) }) : '');
       this._focusRow(row, result.keyId);
       return;
     }
@@ -449,6 +474,7 @@ export class KeyBindingsTable extends ParaComponent {
       ownerOf: keyId => keymap.actionForKey(keyId),
       label: (action, args) => this._rowLabel(action, args),
       formatKey: keyId => this._formatKey(keyId),
+      spokenKey: keyId => this._spokenKey(keyId),
       text: (key, values) => this._text(key, values),
     };
   }
@@ -469,7 +495,9 @@ export class KeyBindingsTable extends ParaComponent {
     bindings.push({ keyId, args: row.args });
     this._save(row.action, bindings);
     const reserved = reservedBy(keyId, isApplePlatform());
-    this._announce(row, reserved ? this._text(`reserved_${reserved}`, { keys: this._formatKey(keyId) }) : '');
+    this._announce(row,
+      reserved ? this._text(`reserved_${reserved}`, { keys: this._formatKey(keyId) }) : '',
+      reserved ? this._text(`reserved_${reserved}`, { keys: this._spokenKey(keyId) }) : '');
     this._focusRow(row, keyId);
   }
 
@@ -487,7 +515,7 @@ export class KeyBindingsTable extends ParaComponent {
   resetAll() {
     this._paraState.preferences?.resetAllKeys();
     this._capture = null;
-    this._status = this._text('all_reset');
+    this._setStatus(this._text('all_reset'));
     this.requestUpdate();
   }
 
@@ -515,7 +543,7 @@ export class KeyBindingsTable extends ParaComponent {
       return html`<span class="none">(${missing.map(id => this._formatKey(id)).join(', ')})</span>`;
     }
     return missing.map(keyId => {
-      const text = this._text('restore_default_label', { keys: this._formatKey(keyId), action: row.label });
+      const text = this._text('restore_default_label', { keys: this._spokenKey(keyId), action: row.label });
       return html`
         <button class="default" data-reset=${row.id} aria-label=${text} title=${text}
           @click=${() => this._choose(row, keyId)}
@@ -555,7 +583,8 @@ export class KeyBindingsTable extends ParaComponent {
               data-row=${row.id}
               data-key=${id}
               aria-label=${this._text(defaults.includes(id) ? 'change_label' : 'added_label',
-                { keys: this._formatKey(id), action: row.label })}
+                { keys: this._spokenKey(id), action: row.label })}
+              aria-keyshortcuts="Delete Backspace"
               aria-description=${this._text('delete_hint')}
               @click=${() => this._startCapture(row, id)}
               @keydown=${(e: KeyboardEvent) => this._onKeycapKeydown(e, row, id)}
@@ -563,7 +592,7 @@ export class KeyBindingsTable extends ParaComponent {
             <button
               class="remove"
               tabindex="-1"
-              aria-label=${this._text('remove_label', { keys: this._formatKey(id), action: row.label })}
+              aria-label=${this._text('remove_label', { keys: this._spokenKey(id), action: row.label })}
               @click=${() => this._remove(row, id)}
             >×</button>
           </span>
@@ -688,7 +717,7 @@ export class KeyBindingsTable extends ParaComponent {
       if (!ok) return;
     }
     prefs.applyKeymapPreset(preset);
-    this._status = this._text('preset_applied', { preset: name });
+    this._setStatus(this._text('preset_applied', { preset: name }));
     this.requestUpdate();
   }
 
@@ -723,6 +752,15 @@ export class KeyBindingsTable extends ParaComponent {
         && (!searching || fuzzyMatches(this._query, this._searchText(row, group), this._keywords(row))))] as const)
       .filter(([, rows]) => rows.length);
     const count = keyRows.length + shown.reduce((n, [, rows]) => n + rows.length, 0);
+    const countText = !searching ? ''
+      : count === 0 ? this._text('no_matches')
+      : count === 1 ? this._text('one_match')
+      : this._text('matches', { count: String(count) });
+    // Announce the count once typing pauses
+    clearTimeout(this._countTimer);
+    if (countText !== this._countAnnounced) {
+      this._countTimer = setTimeout(() => this._countAnnounced = countText, 700);
+    }
     return html`
       ${this._renderPresets()}
       <div class="find">
@@ -735,10 +773,8 @@ export class KeyBindingsTable extends ParaComponent {
           @input=${(e: Event) => this._query = (e.target as HTMLInputElement).value}
           @keydown=${(e: KeyboardEvent) => this._onFindKeydown(e)}
         >
-        <span class="count" role="status">${!this._query.trim() ? ''
-          : count === 0 ? this._text('no_matches')
-          : count === 1 ? this._text('one_match')
-          : this._text('matches', { count: String(count) })}</span>
+        <span class="count" aria-hidden="true">${countText}</span>
+        <span class="visually-hidden" role="status">${this._countAnnounced}</span>
       </div>
       <table>
         <thead>
@@ -765,7 +801,10 @@ export class KeyBindingsTable extends ParaComponent {
           </tbody>
         `)}
       </table>
-      <p class="status" role="status">${this._status}</p>
+      <p class="status" role="status">
+        <span aria-hidden="true">${this._status}</span>
+        <span class="visually-hidden">${this._statusSpoken}</span>
+      </p>
       <para-key-conflict-dialog
         ${ref(this._conflictRef)}
         .globalState=${this._globalState}

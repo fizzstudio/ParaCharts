@@ -145,6 +145,13 @@ describe('formatKeyId', () => {
     expect(formatKeyId('Shift+[', lookup, false)).toBe('Shift+[');
   });
 
+  it('names punctuation when spoken, for screen readers', () => {
+    expect(formatKeyId('Shift+[', lookup, false, true)).toBe('Shift+left bracket');
+    expect(formatKeyId(';', lookup, false, true)).toBe('semicolon');
+    expect(formatKeyId('1', lookup, false, true)).toBe('1');
+    expect(formatKeyId('Shift+[', lookup, false)).toBe('Shift+[');
+  });
+
   it('uses Mac modifier names, in Control, Option, Shift, Command order', () => {
     expect(formatKeyId('Alt+Shift+arrowleft', lookup, true)).toBe('Option+Shift+Left Arrow');
     expect(formatKeyId('Alt+Ctrl+Shift+Meta+k', lookup, true)).toBe('Control+Option+Shift+Command+K');
