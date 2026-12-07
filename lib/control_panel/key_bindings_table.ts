@@ -11,17 +11,23 @@
 // changed action, puts its default keys back. The recording field has
 // role="application", so screen readers pass the keys through. A shortcut
 // needs a key besides its modifiers. A combination already used elsewhere
-// asks first, in a line under the row ("Use it here" takes it from the
-// other action). The user's keys are saved through the preference manager as
+// opens the Key already in use dialog (key_conflict_dialog.ts), which
+// lists what it would be taken from and lets the user give those actions
+// other keys, or cancel. The user's keys are saved through the preference manager as
 // an overlay on the defaults (setActionKeys).
 
 import { ParaComponent } from '../components';
 import { ACTION_GROUPS, actionMap, type ActionArgumentMap, type ActionGroup } from '../state/action_map';
 import { type KeyBinding } from '../state/keymap_manager';
 import { formatKeyId, keyIdFromEvent, splitKeyId, isApplePlatform } from '../state/key_combo';
+import {
+  type KeyConflictDialog, type KeyConflictContext, type DraftBinding,
+} from './dialogs/key_conflict_dialog';
+import './dialogs/key_conflict_dialog';
 
 import { html, css, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
+import { ref, createRef } from 'lit/directives/ref.js';
 
 interface Row {
   id: string;
@@ -30,14 +36,6 @@ interface Row {
   /** The arguments the row's keys pass (for keys added to this row) */
   args?: ActionArgumentMap;
   keyIds: string[];
-}
-
-// A key combination waiting for the user's OK, because it's used elsewhere
-interface Pending {
-  rowId: string;
-  replace?: string;
-  keyId: string;
-  ownerLabel: string;
 }
 
 type Binding = { keyId: string; args?: ActionArgumentMap };
@@ -74,7 +72,7 @@ function reservedBy(keyId: string, apple: boolean): 'browser' | 'screen_reader' 
 export class KeyBindingsTable extends ParaComponent {
   // The row (and key, when changing one) being recorded
   @state() protected _capture: { rowId: string; replace?: string } | null = null;
-  @state() protected _pending: Pending | null = null;
+  protected _conflictRef = createRef<KeyConflictDialog>();
   @state() protected _status = '';
 
   static styles = css`
@@ -168,18 +166,6 @@ export class KeyBindingsTable extends ParaComponent {
     }
     .row-buttons button {
       min-width: 1.8rem;
-    }
-    tr.conflict td {
-      padding-top: 0;
-      padding-bottom: 0.4rem;
-    }
-    .conflict-line {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-    .conflict-line button::first-letter {
-      text-transform: capitalize;
     }
     .status {
       margin: 0.5rem 0 0;
@@ -278,7 +264,6 @@ export class KeyBindingsTable extends ParaComponent {
 
   protected _startCapture(row: Row, replace?: string) {
     this._capture = { rowId: row.id, replace };
-    this._pending = null;
     this._focus('.recording');
   }
 
@@ -315,9 +300,9 @@ export class KeyBindingsTable extends ParaComponent {
     this._choose(row, keyId);
   }
 
-  // A key combination was pressed for a row: use it, or ask first if it's
-  // used for something else
-  protected _choose(row: Row, keyId: string) {
+  // A key combination was pressed for a row: use it, or, if it's used for
+  // something else, settle that in the Key already in use dialog first
+  protected async _choose(row: Row, keyId: string) {
     const replace = this._capture?.replace;
     this._capture = null;
     if (row.keyIds.includes(keyId)) {
@@ -325,14 +310,33 @@ export class KeyBindingsTable extends ParaComponent {
       return;
     }
     const owner = this._paraState.keymapManager.actionForKey(keyId);
-    // Used elsewhere: ask. (Shift+letter already answering for this row's
-    // own letter isn't elsewhere.)
+    // (Shift+letter already answering for this row's own letter isn't
+    // something else)
     if (owner && !(owner.action === row.action && this._rowLabel(owner.action, owner.args) === row.label)) {
-      this._pending = { rowId: row.id, replace, keyId, ownerLabel: this._rowLabel(owner.action, owner.args) };
-      this._focus('tr.conflict button');
+      const changes = await this._conflictRef.value!.resolve(this._conflictContext(),
+        { action: row.action, args: row.args, keyId, replace });
+      if (!changes) {
+        this._focusRow(row, replace);
+        return;
+      }
+      for (const [action, bindings] of changes) this._save(action, bindings);
+      const reserved = reservedBy(keyId, isApplePlatform());
+      this._announce(row, reserved ? this._text(`reserved_${reserved}`, { keys: this._formatKey(keyId) }) : '');
+      this._focusRow(row, keyId);
       return;
     }
     this._apply(row, keyId, replace);
+  }
+
+  protected _conflictContext(): KeyConflictContext {
+    const keymap = this._paraState.keymapManager;
+    return {
+      keysFor: action => keymap.keysForAction(action) as DraftBinding[],
+      ownerOf: keyId => keymap.actionForKey(keyId),
+      label: (action, args) => this._rowLabel(action, args),
+      formatKey: keyId => this._formatKey(keyId),
+      text: (key, values) => this._text(key, values),
+    };
   }
 
   protected _apply(row: Row, keyId: string, replace?: string) {
@@ -350,7 +354,6 @@ export class KeyBindingsTable extends ParaComponent {
       .filter(b => !(replace && b.keyId === replace && rowLabel(b.args) === row.label) && b.keyId !== keyId);
     bindings.push({ keyId, args: row.args });
     this._save(row.action, bindings);
-    this._pending = null;
     const reserved = reservedBy(keyId, isApplePlatform());
     this._announce(row, reserved ? this._text(`reserved_${reserved}`, { keys: this._formatKey(keyId) }) : '');
     this._focusRow(row, keyId);
@@ -376,7 +379,6 @@ export class KeyBindingsTable extends ParaComponent {
   resetAll() {
     this._paraState.preferences?.resetAllKeys();
     this._capture = null;
-    this._pending = null;
     this._status = this._text('all_reset');
     this.requestUpdate();
   }
@@ -451,23 +453,6 @@ export class KeyBindingsTable extends ParaComponent {
     `;
   }
 
-  protected _renderConflict(row: Row) {
-    const pending = this._pending?.rowId === row.id ? this._pending : null;
-    if (!pending) return nothing;
-    return html`
-      <tr class="conflict">
-        <td></td>
-        <td colspan="2">
-          <div class="conflict-line" role="group">
-            <span>${this._text('conflict', { keys: this._formatKey(pending.keyId), action: pending.ownerLabel })}</span>
-            <button @click=${() => this._apply(row, pending.keyId, pending.replace)}>${this._text('use_here')}</button>
-            <button @click=${() => { this._pending = null; this._focusRow(row, pending.replace); }}>${this._text('cancel')}</button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }
-
   render() {
     const editable = !!this._paraState.preferences;
     const groups = new Map<ActionGroup, string[]>(ACTION_GROUPS.map(group => [group, []]));
@@ -498,12 +483,15 @@ export class KeyBindingsTable extends ParaComponent {
                 <td>${this._renderKeys(row, editable)}</td>
                 ${editable ? html`<td>${this._renderButtons(row)}</td>` : nothing}
               </tr>
-              ${this._renderConflict(row)}
             `)}
           </tbody>
         `)}
       </table>
       <p class="status" role="status">${this._status}</p>
+      <para-key-conflict-dialog
+        ${ref(this._conflictRef)}
+        .globalState=${this._globalState}
+      ></para-key-conflict-dialog>
     `;
   }
 }

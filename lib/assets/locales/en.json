@@ -249,8 +249,6 @@
                         "reset_action_label": "Reset {action} to its default keys",
                         "changed": "changed",
                         "capture": "Press the new keys for {action}. Escape cancels.",
-                        "conflict": "{keys} is already used for {action}.",
-                        "use_here": "use it here",
                         "cancel": "cancel",
                         "now": "{action}: {keys}",
                         "reserved_browser": "Your browser may also use {keys}.",
@@ -260,7 +258,17 @@
                         "add_label": "Add a key for {action}",
                         "change_column": "change",
                         "recording": "Press keys…",
-                        "delete_hint": "Delete removes it."
+                        "delete_hint": "Delete removes it.",
+                        "conflict_dialog": {
+                            "title": "Resolve Key Conflict",
+                            "no_key": "no key",
+                            "change_key": "change key",
+                            "change_key_label": "Change key for {action}",
+                            "removed": "removed",
+                            "chosen_here": "{keys} is already used here.",
+                            "cancel": "Cancel",
+                            "ok": "OK"
+                        }
                     }
                 },
                 "chart": {
