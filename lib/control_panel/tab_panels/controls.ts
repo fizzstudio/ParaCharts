@@ -60,7 +60,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
     this._paraState.settingControls.insert('ui.isFullscreenEnabled');
     this._paraState.settingControls.insert('animation.isAnimationEnabled');
     this._paraState.settingControls.insert('ui.isDyslexiaModeEnabled');
-    // Custom language: a placeholder for now, with no effect yet
+    // Custom language: its gear opens Language Settings (language_dialog.ts)
     this._paraState.settingControls.insert('ui.isCustomLanguageEnabled');
   }
 

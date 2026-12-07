@@ -254,7 +254,9 @@ export class DataPanel extends ControlPanelTabPanel {
   // Run when the SparkBraille checkbox changes
   protected _onSparkBrailleToggle(paraView: ParaView) {
     this.isSparkBrailleVisible = !this.isSparkBrailleVisible;
-    // XXX Does this work?
+    // The config is what's kept: the Control Panel passes
+    // config.controlPanel.isSparkBrailleVisible back to this panel, and
+    // ParaAPI reads it
     paraView.paraState.updateConfig(draft => {
       draft.controlPanel.isSparkBrailleVisible = this.isSparkBrailleVisible;
     })
