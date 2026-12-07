@@ -29,6 +29,7 @@ import { Sonifier } from '../audio/sonifier';
 
 import { executeParaActions, parseActions } from '../paraactions/paraactions';
 import { populateNavMap } from '../navigation/nav_map_builder';
+import { type DescriptionLanguage, LANGUAGE_SETTINGS } from '../l10n/languages';
 
 export const ORIENTATION_SENTENCES = [
   '$.datasets[0].axes.dependent',
@@ -60,6 +61,7 @@ export abstract class BaseChartInfo {
   protected log: Logger = getLogger("BaseChartInfo");
   protected _navMap: NavMap | null = null;
   protected _summarizer!: ExtendedSummarizer;
+  protected _descriptionLanguage: DescriptionLanguage = 'en';
   protected _chordPrevSeriesKey = '';
   protected _sonifier!: Sonifier;
   protected _soniInterval: ReturnType<typeof setTimeout> | null = null;
@@ -95,8 +97,11 @@ export abstract class BaseChartInfo {
     this._createSummarizer();
   }
 
+  // LANGUAGE OPTIONS: descriptions in the language in effect (was always
+  // 'en'); rebuilt when the language settings change (noticePosted)
   protected _createSummarizer(): void {
-    this._summarizer = extendedSummarizerFromModelAndLang(this.model!, 'en');
+    this._descriptionLanguage = this._paraState.languages.descriptions;
+    this._summarizer = extendedSummarizerFromModelAndLang(this.model!, this._descriptionLanguage);
   }
 
   // Called in ParaState.setManifest() immediately after chartInfo creation
@@ -199,6 +204,13 @@ export abstract class BaseChartInfo {
           this._navMap!.top.goTo('top', {}, true);
         }
       }
+    }
+    // LANGUAGE OPTIONS: a new description language means a new summarizer,
+    // then a new caption
+    if (LANGUAGE_SETTINGS.includes(key)
+        && this._paraState.languages.descriptions !== this._descriptionLanguage) {
+      this._createSummarizer();
+      void this.setup().then(() => this._paraState.setCaption());
     }
     if (key === 'setData') {
       this._createSummarizer();

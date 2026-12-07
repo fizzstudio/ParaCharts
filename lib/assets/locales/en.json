@@ -119,7 +119,21 @@
                     "help": "help",
                     "advanced_controls": "Control Panel",
                     "language_dialog": {
-                        "title": "Language Settings"
+                        "title": "Language Settings",
+                        "language": "language",
+                        "apply_to": "use for",
+                        "descriptions": "descriptions",
+                        "chart": "chart",
+                        "controls": "controls",
+                        "voice": "voice",
+                        "available": "available in {language}",
+                        "not_available": "not available in {language} yet",
+                        "voice_available": "a voice speaks {language}",
+                        "voice_not_available": "no voice here speaks {language}",
+                        "browser_languages": "browser languages",
+                        "no_downloaded_voice": "No downloaded voice speaks {language}.",
+                        "use_system_voices": "use system voices",
+                        "using_system_voices": "Speech now uses system voices."
                     },
                     "dyslexia_dialog": {
                         "title": "Dyslexia Settings",

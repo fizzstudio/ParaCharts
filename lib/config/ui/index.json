@@ -66,13 +66,72 @@
         },
         "isCustomLanguageEnabled": {
             "label": "cpanel.tabs.controls.custom_language",
-            "description": "Experimental. Custom language: a placeholder for using the Language dialog's choices instead of the browser's language; it has no effect yet",
+            "description": "Use the language chosen in Language Options instead of the browser's languages",
             "type": "boolean",
             "default": false,
             "control": "checkbox",
             "advanced": false,
             "panel": "controls",
             "parentView": "controlPanel.tabs.controls.language",
+            "keywords": ["controls", "language"]
+        },
+        "language": {
+            "label": "cpanel.tabs.controls.language_dialog.language",
+            "description": "Language for chart descriptions, the chart, the controls and the voice, when Custom language is on: en, es, de, zh or ja. A part that doesn't support the language yet uses English.",
+            "type": "'en' | 'es' | 'de' | 'zh' | 'ja'",
+            "default": "en",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": ["English", "Español", "Deutsch", "中文", "日本語"],
+                "values": ["en", "es", "de", "zh", "ja"]
+            },
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language.dialog",
+            "keywords": ["controls", "language"]
+        },
+        "isDescriptionLanguageEnabled": {
+            "label": "cpanel.tabs.controls.language_dialog.descriptions",
+            "description": "Use the chosen language for chart descriptions when Custom language is on",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language.dialog",
+            "keywords": ["controls", "language"]
+        },
+        "isChartLanguageEnabled": {
+            "label": "cpanel.tabs.controls.language_dialog.chart",
+            "description": "Use the chosen language for the chart's own text when Custom language is on",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language.dialog",
+            "keywords": ["controls", "language"]
+        },
+        "isControlsLanguageEnabled": {
+            "label": "cpanel.tabs.controls.language_dialog.controls",
+            "description": "Use the chosen language for the controls when Custom language is on",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language.dialog",
+            "keywords": ["controls", "language"]
+        },
+        "isVoiceLanguageEnabled": {
+            "label": "cpanel.tabs.controls.language_dialog.voice",
+            "description": "Use the chosen language for the voice (otherwise the voice follows the description language) when Custom language is on",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language.dialog",
             "keywords": ["controls", "language"]
         },
         "isLowVisionModeEnabled": {

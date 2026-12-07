@@ -1172,8 +1172,18 @@ export interface UiConfig extends ConfigGroup {
   liveUpdateDelay: number;
   /** Enable fullscreen mode */
   isFullscreenEnabled: boolean;
-  /** Experimental. Custom language: a placeholder for using the Language dialog's choices instead of the browser's language; it has no effect yet */
+  /** Use the language chosen in Language Options instead of the browser's languages */
   isCustomLanguageEnabled: boolean;
+  /** Language for chart descriptions, the chart, the controls and the voice, when Custom language is on: en, es, de, zh or ja. A part that doesn't support the language yet uses English. */
+  language: 'en' | 'es' | 'de' | 'zh' | 'ja';
+  /** Use the chosen language for chart descriptions when Custom language is on */
+  isDescriptionLanguageEnabled: boolean;
+  /** Use the chosen language for the chart's own text when Custom language is on */
+  isChartLanguageEnabled: boolean;
+  /** Use the chosen language for the controls when Custom language is on */
+  isControlsLanguageEnabled: boolean;
+  /** Use the chosen language for the voice (otherwise the voice follows the description language) when Custom language is on */
+  isVoiceLanguageEnabled: boolean;
   /** Enable low vision accessibility enhancements */
   isLowVisionModeEnabled: boolean;
   /** Dyslexia mode: applies the Dyslexia Settings typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off */

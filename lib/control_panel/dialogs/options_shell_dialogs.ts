@@ -1,9 +1,8 @@
 // OPTIONS SHELL DIALOGS: empty dialogs, ready for settings later:
-// - Language Settings, opened by the gear beside the Controls tab's Custom
-//   language checkbox;
 // - Tour Guide Options, opened by the gear beside the Audio tab's Tour Guide
 //   checkbox (hosted by the Control Panel, like the other caption dialogs).
-// Each says "No options yet."
+// Each says "No options yet." (Language Settings, the other shell, now has
+// options: language_dialog.ts.)
 
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles } from '../../ui';
@@ -65,14 +64,6 @@ abstract class OptionsShellDialog extends SettingControlContainer {
 /**
  * @public
  */
-@customElement('para-language-dialog')
-export class LanguageDialog extends OptionsShellDialog {
-  protected readonly _titleKey = 'cpanel.tabs.controls.language_dialog.title';
-}
-
-/**
- * @public
- */
 @customElement('para-guide-options-dialog')
 export class GuideOptionsDialog extends OptionsShellDialog {
   protected readonly _titleKey = 'cpanel.tabs.audio.guide_dialog.title';
@@ -80,7 +71,6 @@ export class GuideOptionsDialog extends OptionsShellDialog {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'para-language-dialog': LanguageDialog;
     'para-guide-options-dialog': GuideOptionsDialog;
   }
 }

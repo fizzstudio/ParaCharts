@@ -105,7 +105,14 @@
                     "help": "ヘルプ",
                     "advanced_controls": "コントロールパネル",
                     "language_dialog": {
-                        "title": "言語設定"
+                        "title": "言語設定",
+                        "language": "言語",
+                        "apply_to": "適用先",
+                        "descriptions": "説明",
+                        "chart": "グラフ",
+                        "controls": "コントロール",
+                        "voice": "音声",
+                        "browser_languages": "ブラウザーの言語"
                     },
                     "dyslexia_dialog": {
                         "title": "ディスレクシア設定",
