@@ -36,6 +36,9 @@ const PART_SETTINGS: readonly [LanguagePart, string][] = [
   ['voice', 'ui.isVoiceLanguageEnabled'],
 ];
 
+/** The language menu's values, in the order the config lists them */
+const LANGUAGE_MENU: readonly Language[] = ['en', 'es', 'de', 'zh', 'ja'];
+
 /** A language tag's name in its own language ('es-MX' → "español (México)") */
 function nativeName(tag: string): string {
   try {
@@ -43,6 +46,27 @@ function nativeName(tag: string): string {
   } catch {
     return tag;
   }
+}
+
+/**
+ * The language menu's names: each language in its own language, then in the
+ * browser's first language in parentheses ("Deutsch (German)"), unless they
+ * read the same ("English", not "English (English)").
+ */
+function menuNames(languages: readonly Language[]): string[] {
+  let names: Intl.DisplayNames | undefined;
+  try {
+    names = new Intl.DisplayNames([...browserLanguages(), 'en'], { type: 'language' });
+  } catch {
+    names = undefined;
+  }
+  return languages.map(language => {
+    const native = LANGUAGE_NAMES[language];
+    const local = names?.of(language);
+    return local && local.toLocaleLowerCase() !== native.toLocaleLowerCase()
+      ? `${native} (${local})`
+      : native;
+  });
 }
 
 // A check or an x, white in a filled circle; the circle's color is set in CSS
@@ -186,7 +210,7 @@ export class LanguageDialog extends SettingControlContainer {
       >
         <div class="top">
           ${controls.info('ui.isCustomLanguageEnabled')?.render()}
-          ${controls.info('ui.language')?.render()}
+          ${controls.info('ui.language')?.render({ options: menuNames(LANGUAGE_MENU) })}
         </div>
         <div class="columns">
           <fieldset>
