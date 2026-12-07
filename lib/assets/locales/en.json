@@ -2,8 +2,7 @@
     "en": {
         "cpanel": {
             "dialogs": {
-                "reset": "reset to defaults",
-                "no_options": "No options yet."
+                "reset": "reset to defaults"
             },
             "gear": {
                 "voices": "voice options",
@@ -62,8 +61,6 @@
                         "advanced": "advanced",
                         "advanced_title": "Advanced Caption Settings",
                         "preview": "preview caption",
-                        "phrase_highlight_color": "phrase highlight color",
-                        "word_highlight_color": "word highlight color",
                         "font_family": "font family",
                         "font_size": "font size",
                         "letter_spacing": "letter spacing",
@@ -73,7 +70,9 @@
                     },
                     "voices": "voices",
                     "guide_dialog": {
-                        "title": "Tour Guide Options"
+                        "title": "Tour Guide Options",
+                        "phrase_highlight_color": "phrase highlight color",
+                        "word_highlight_color": "word highlight color"
                     },
                     "voices_dialog": {
                         "title": "Voice Settings",

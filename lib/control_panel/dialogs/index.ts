@@ -13,7 +13,7 @@ export * from './line_break_controls_dialog'
 export * from './captions_dialog';
 export * from './voices_dialog';
 export * from './advanced_captions_dialog';
-export * from './options_shell_dialogs';
+export * from './guide_options_dialog';
 export * from './language_dialog';
 export * from './dyslexia_dialog';
 export * from './crosshair_dialog';

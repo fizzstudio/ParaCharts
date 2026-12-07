@@ -23,7 +23,7 @@ import { Popup } from '../view/popup';
 import { CaptionsDialog } from './dialogs/captions_dialog';
 import { VoicesDialog } from './dialogs/voices_dialog';
 import { AdvancedCaptionsDialog } from './dialogs/advanced_captions_dialog';
-import { GuideOptionsDialog } from './dialogs/options_shell_dialogs';
+import { GuideOptionsDialog } from './dialogs/guide_options_dialog';
 import '.';
 
 import tabDescriptionIcon from '../assets/tab-description-icon.svg';

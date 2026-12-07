@@ -2,8 +2,7 @@
     "ja": {
         "cpanel": {
             "dialogs": {
-                "reset": "既定値に戻す",
-                "no_options": "まだオプションはありません。"
+                "reset": "既定値に戻す"
             },
             "gear": {
                 "voices": "音声のオプション",
@@ -56,8 +55,6 @@
                         "advanced": "詳細設定",
                         "advanced_title": "キャプションの詳細設定",
                         "preview": "キャプションをプレビュー",
-                        "phrase_highlight_color": "フレーズのハイライト色",
-                        "word_highlight_color": "単語のハイライト色",
                         "font_family": "フォント",
                         "font_size": "文字サイズ",
                         "letter_spacing": "文字間隔",
@@ -67,7 +64,9 @@
                     },
                     "voices": "音声",
                     "guide_dialog": {
-                        "title": "ツアーガイドのオプション"
+                        "title": "ツアーガイドのオプション",
+                        "phrase_highlight_color": "フレーズのハイライト色",
+                        "word_highlight_color": "単語のハイライト色"
                     },
                     "voices_dialog": {
                         "title": "音声設定",
