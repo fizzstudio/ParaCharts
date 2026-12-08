@@ -825,11 +825,10 @@ export class Colors {
       return palette;
     }
     // A user's palette that isn't here (removed, or saved on another
-    // device): the first palette, rather than failing to draw
+    // device): the first palette, rather than failing to draw. Loading the
+    // preferences also resets such a choice to the default palette
+    // (UserPreferenceManager._loadAndApply()), so the Colors tab agrees.
     if (this.paletteKey.startsWith(USER_PALETTE_PREFIX)) {
-      // KNOWN ISSUE: color.colorPalette still names the missing palette, so
-      // the Colors tab shows no card as chosen while the chart draws with
-      // this one
       return this.palettes[0];
     }
     throw new Error(`no palette named '${this.paletteKey}'`);

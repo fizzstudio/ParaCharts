@@ -151,6 +151,7 @@
                     "add_hint": "まずグラフのデータ点に移動してから、「注釈を追加」を押してください。",
                     "edit": "注釈を編集",
                     "delete": "注釈を削除",
+                    "datapoint": "{series}、データ点 {index}",
                     "confirm_delete": "注釈 {annotation} を削除しますか？",
                     "ok": "OK",
                     "save": "注釈を保存",

@@ -249,11 +249,16 @@ export class AnnotationPanel extends ControlPanelTabPanel {
 
   // The datapoint a draft belongs to, e.g. "Sales, datapoint 3". dpId is a
   // visited-datapoint ID from ParaState.visitedDatapoints.
-  // KNOWN ISSUE: "datapoint" is English only, as in getAnnotationMessage().
   protected _draftLabel(dpId: string): string {
     const { seriesKey, index } = datapointIdToCursor(dpId);
     const series = this._paraState.model!.atKey(seriesKey)!.getLabel();
-    return `${series}, datapoint ${index}`;
+    return this._datapointLabel(series, index);
+  }
+
+  // "Sales, datapoint 3", in the controls language
+  protected _datapointLabel(series: string, index: number): string {
+    return this._globalState.l10n.localize('cpanel.tabs.annotations.datapoint')
+      .replace('{series}', series).replace('{index}', String(index));
   }
 
   // A new annotation: its datapoint, a textarea, an OK that saves it, and a
@@ -322,11 +327,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
 
   // Save a draft as a datapoint annotation if it has text, then drop it from
   // the list. The new annotation is selected. moveFocus is true for Enter,
-  // Escape and the × button, and false when focus has already left the row
-  // on its own.
-  // OK is a fourth caller with moveFocus true. The dialog flow named below,
-  // "as the dialog flow does", no longer exists (the Add Annotation dialog
-  // is gone); the type note itself still holds.
+  // Escape, OK and the × button, and false when focus has already left the
+  // row on its own.
   protected async _finishDraft(draft: { dpId: string, done: boolean }, text: string, moveFocus = false) {
     // Enter or Escape removes the box, which can then fire blur: once only
     if (draft.done) return;
@@ -341,9 +343,9 @@ export class AnnotationPanel extends ControlPanelTabPanel {
       const recordLabel = formatXYDatapointX(
         model.atKeyAndIndex(seriesKey, index) as PlaneDatapoint, 'raw');
       id = `${series}-${recordLabel}-${model.nextAnnotID()}`;
-      // Typed as a DatapointAnnotation first, as the dialog flow does;
-      // addAnnotation() takes a BaseAnnotation, which an object literal
-      // with datapoint fields can't be passed as directly
+      // Typed as a DatapointAnnotation first: addAnnotation() takes a
+      // BaseAnnotation, which an object literal with datapoint fields can't
+      // be passed as directly
       const annotation: DatapointAnnotation = {
         type: 'datapoint-annotation',
         datasetIndex: 0,
@@ -487,7 +489,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     if (annot.type == 'datapoint-annotation') {
       const datapointAnnot = annot as DatapointAnnotation;
       const seriesLabel = this._paraState.model?.series[datapointAnnot.seriesIndex].label
-      return `${seriesLabel}, datapoint ${datapointAnnot.datapointIndex}: ${datapointAnnot.text}`
+      return `${this._datapointLabel(seriesLabel ?? '', datapointAnnot.datapointIndex)}: ${datapointAnnot.text}`
     }
     else if (annot.type == 'axis-annotation') {
       if (annot.kind == 'threshold') {

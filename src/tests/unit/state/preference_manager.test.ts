@@ -196,6 +196,14 @@ describe('UserPreferenceManager', () => {
     expect(state.config.color.contrastLevel).toBeCloseTo(0.6);
   });
 
+  it('saves the level with custom contrast, and clears it for any other mode', () => {
+    state.updateConfig(draft => { draft.color.contrastMode = 'custom'; });
+    expect(manager.load().contrastLevel).toBeDefined();
+    state.updateConfig(draft => { draft.color.contrastMode = 'higher'; });
+    expect(manager.load().contrast).toBe('higher');
+    expect(manager.load().contrastLevel).toBeUndefined();
+  });
+
   it('resolves contrast from system when contrastMode is system and system prefers more', () => {
     manager.destroy();
     mqlStub = stubMatchMedia({ '(prefers-contrast: more)': true });
@@ -646,6 +654,18 @@ describe('UserPreferenceManager preferences import', () => {
       expect(manager.load().keymap).toEqual({ toggleDarkMode: ['Alt+k'] });
     });
 
+    it('skips inherited names, and keeps an action whose keys are all unreadable', () => {
+      // JSON.parse makes "__proto__" an own key, as an imported file would
+      const result = manager.importPreferences({ display: { keymap: JSON.parse(
+        '{"constructor": ["a"], "__proto__": ["b"], "toggleDarkMode": ["Hyper+k"], "toggleDataTable": []}'
+      ) } });
+      // Skipped: constructor, __proto__ and Hyper+k; toggleDarkMode keeps its
+      // default key; an empty list on purpose still clears toggleDataTable
+      expect(result).toMatchObject({ ok: true, applied: 1, skipped: 3 });
+      expect(manager.load().keymap).toEqual({ toggleDataTable: [] });
+      expect(state.keymapManager.actionForKey('k')?.action).toBe('toggleDarkMode');
+    });
+
     it('applies only the chosen key changes, and an import without keys resets them', () => {
       manager.setActionKeys('toggleDarkMode', ['Alt+k']);
       const file = { display: { keymap: { toggleSonificationMode: ['Alt+s'], toggleDataTable: ['Alt+d'] } } };
@@ -754,6 +774,17 @@ describe('UserPreferenceManager user palettes', () => {
     expect(state.colors.palette.title).toBe('Ocean colors');
     state.updateConfig(draft => { draft.color.colorPalette = 'user-9'; });
     expect(state.colors.palette).toBe(state.colors.palettes[0]);
+  });
+
+  it('on loading, a saved choice of a palette that isn\'t there goes back to the default', () => {
+    manager.save({ settings: { 'color.colorPalette': 'user-9' } });
+    manager.destroy();
+    state = makeState();
+    manager = new UserPreferenceManager(state);
+    manager.init();
+    expect(state.config.color.colorPalette).toBe('diva');
+    // Not saved over, so the choice returns if the palette does
+    expect(manager.load().settings?.['color.colorPalette']).toBe('user-9');
   });
 
   it('edits a palette in place, and deletes one, going back to the default if it was in use', () => {

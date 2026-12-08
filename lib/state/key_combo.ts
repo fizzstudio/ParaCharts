@@ -201,6 +201,14 @@ export function isApplePlatform(): boolean {
   return /mac|iphone|ipad|ipod/i.test(platform);
 }
 
+/** Whether this page is on Windows, where the Meta key is the Windows key */
+export function isWindowsPlatform(): boolean {
+  const nav = globalThis.navigator as (Navigator & { userAgentData?: { platform?: string } }) | undefined;
+  const platform = nav?.userAgentData?.platform ?? nav?.platform ?? '';
+  // 'Windows' from userAgentData, 'Win32' (even on 64-bit) from platform
+  return /^win/i.test(platform);
+}
+
 /** Looks up a key's name, e.g. `keys.arrowleft`, or undefined if there's none */
 export type KeyNameLookup = (name: string) => string | undefined;
 
@@ -216,10 +224,12 @@ export function formatKeyId(id: string, lookup: KeyNameLookup, apple = isApplePl
   const { mods, key } = splitKeyId(id);
   // The usual order on both: Control, Option/Alt, Shift, Command/Windows
   const order: Modifier[] = ['Ctrl', 'Alt', 'Shift', 'Meta'];
-  // The Mac name (keys.apple_alt: "Option") on a Mac, else the general
-  // name, else the ID's own spelling
+  // The Mac name (keys.apple_alt: "Option") on a Mac, the Windows key's
+  // name (keys.windows_meta) on Windows, else the general name, else the
+  // ID's own spelling
+  const prefix = apple ? 'apple_' : isWindowsPlatform() ? 'windows_' : '';
   const modName = (mod: Modifier) =>
-    lookup(`${apple ? 'apple_' : ''}${mod.toLowerCase()}`) ?? lookup(mod.toLowerCase()) ?? mod;
+    (prefix ? lookup(`${prefix}${mod.toLowerCase()}`) : undefined) ?? lookup(mod.toLowerCase()) ?? mod;
   const names = order.filter(mod => mods.includes(mod)).map(modName);
   if (key) {
     // The key's name: Space and named keys from the locale; when spoken,

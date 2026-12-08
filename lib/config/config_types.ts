@@ -1172,7 +1172,7 @@ export interface UiConfig extends ConfigGroup {
   liveUpdateDelay: number;
   /** Enable fullscreen mode */
   isFullscreenEnabled: boolean;
-  /** Use the language chosen in Language Options instead of the browser's languages */
+  /** Use the language chosen in Language Settings instead of the browser's languages */
   isCustomLanguageEnabled: boolean;
   /** Language for chart descriptions, the chart, the controls and the voice, when Custom language is on: en, es, de, zh or ja. A part that doesn't support the language yet uses English. */
   language: 'en' | 'es' | 'de' | 'zh' | 'ja';
@@ -1220,7 +1220,7 @@ export interface UiDyslexiaConfig extends ConfigGroup {
   applyTo: 'captions' | 'chart' | 'both';
   /** Dyslexia mode: caption font family */
   fontFamily: string;
-  /** Dyslexia mode: caption font size, in em */
+  /** Dyslexia mode: font size for the caption (in em) and the chart (as its font scale) */
   fontSize: number;
   /** Dyslexia mode: caption letter spacing, in em. Default 0.12, WCAG 2.2 text spacing (1.4.12) */
   letterSpacing: number;

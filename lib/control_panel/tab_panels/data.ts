@@ -243,12 +243,12 @@ export class DataPanel extends ControlPanelTabPanel {
 
   // The toggleSparkBraille keyboard action (paraapi.ts) comes here. It
   // clicks the checkbox, so the action and the checkbox share one path.
-  // KNOWN ISSUE: when controlPanel.isSparkBrailleControlVisible is off, the
-  // checkbox isn't rendered and the `!` below throws. This predates the
-  // checkbox; the button it replaced had the same guard.
+  // With controlPanel.isSparkBrailleControlVisible off, the author has hidden
+  // SparkBraille and the checkbox isn't rendered, so the key does nothing,
+  // as the Add annotation key does when the Annotations tab is hidden.
   toggleSparkBraille() {
     // Clicking the checkbox toggles it and runs _onSparkBrailleToggle()
-    this._sparkBrailleButtonRef.value!.click();
+    this._sparkBrailleButtonRef.value?.click();
   }
 
   // Run when the SparkBraille checkbox changes

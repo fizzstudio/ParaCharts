@@ -108,7 +108,12 @@ export abstract class BaseChartInfo {
 
   // Called in ParaState.setManifest() immediately after chartInfo creation
   async setup() {
-    this._conciseSummary = await this._summarizer.getConciseSummaryHighlighted();
+    // The summarizer can be replaced while this waits (a quick language
+    // change); a result from a replaced one is stale, so it's dropped and
+    // the newer call's result stands, whichever finishes first
+    const summarizer = this._summarizer;
+    const summary = await summarizer.getConciseSummaryHighlighted();
+    if (summarizer === this._summarizer) this._conciseSummary = summary;
   }
 
   get type(): ChartType {
@@ -217,10 +222,8 @@ export abstract class BaseChartInfo {
         && this._paraState.languages.descriptions !== this._descriptionLanguage) {
       this._createSummarizer();
       // setup() makes the concise summary the caption shows, so the caption
-      // is set after it. Not awaited: noticePosted() is synchronous.
-      // KNOWN ISSUE: two quick language changes run two setup() calls at
-      // once; if the first one finishes last, the caption is left in the
-      // earlier language (needs a browser check).
+      // is set after it. Not awaited: noticePosted() is synchronous. Quick
+      // changes can overlap; setup() keeps only the newest summary.
       void this.setup().then(() => this._paraState.setCaption());
     }
     if (key === 'setData') {

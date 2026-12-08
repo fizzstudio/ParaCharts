@@ -309,13 +309,9 @@ function sanitizeKeymap(input: unknown) {
   // A keymap that isn't an object is one skipped preference (none if absent)
   if (!isPlainObject(input)) return { keymap, applied, skipped: input === undefined ? 0 : 1 };
   for (const [action, list] of Object.entries(input)) {
-    // KNOWN ISSUE: `in` also accepts names every object inherits
-    // ("constructor", "__proto__"), so they pass as actions; Object.hasOwn
-    // would refuse them. "constructor" is stored, then ignored when the
-    // keys are applied; keymap["__proto__"] below sets this local object's
-    // prototype instead of adding a key. Neither does harm, but each is
-    // counted as applied.
-    if (!(action in actionMap) || !Array.isArray(list)) {
+    // Own names only: `in` would also accept names every object inherits
+    // ("constructor", "__proto__")
+    if (!Object.hasOwn(actionMap, action) || !Array.isArray(list)) {
       skipped++;
       continue;
     }
@@ -335,9 +331,10 @@ function sanitizeKeymap(input: unknown) {
         ? binding.args as Record<string, string | number | boolean> : undefined;
       bindings.push(args ? { keyID, args } : keyID);
     }
-    // KNOWN ISSUE: a list whose keys are all unreadable is stored as an empty
-    // list, which leaves the action with no key, and is counted as applied.
-    // Skipping the action (keeping its keys) is probably what the user wants.
+    // Keys given, but none readable: leave the action as it is rather than
+    // with no key (each key was counted as skipped above). An empty list
+    // given as such is kept: it's an action the user left without a key.
+    if (list.length && !bindings.length) continue;
     keymap[action] = toStoredBindings(bindings);
     applied++;
   }
@@ -884,14 +881,23 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     }
     // Write both stores directly (not through save(), which merges), then
     // apply them as a reload would. Storage can throw (private browsing,
-    // quota).
-    // KNOWN ISSUE: if the second write throws, the display store is already
-    // replaced but nothing is reapplied and the result says ok: false, so
-    // the saved and live preferences disagree until a reload. Rare in
-    // practice.
+    // quota). Both are written or neither: if the second write throws, the
+    // first store is put back as it was, so what's saved still matches
+    // what's in effect.
     try {
+      const oldDisplay = localStorage.getItem(USER_PREFS_KEY);
       localStorage.setItem(USER_PREFS_KEY, JSON.stringify(newDisplay));
-      localStorage.setItem(VOICE_PREFS_KEY, JSON.stringify(newVoices));
+      try {
+        localStorage.setItem(VOICE_PREFS_KEY, JSON.stringify(newVoices));
+      } catch (e) {
+        try {
+          if (oldDisplay === null) localStorage.removeItem(USER_PREFS_KEY);
+          else localStorage.setItem(USER_PREFS_KEY, oldDisplay);
+        } catch {
+          // Can't put it back either; nothing more to do
+        }
+        throw e;
+      }
     } catch {
       return { ok: false, applied: 0, skipped };
     }
@@ -1365,13 +1371,14 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
         return;
       }
       // Custom contrast keeps the slider's level, so save the level in
-      // effect when it's chosen (the slider saves later changes)
+      // effect when it's chosen (the slider saves later changes). Any other
+      // mode clears the saved level (undefined removes it), since it applies
+      // only to custom contrast and would otherwise linger in exports and
+      // the import preview. Choosing custom again saves the level then in
+      // effect, as above.
       this.save(newVal === 'custom'
         ? { contrast: 'custom', contrastLevel: this._paraState.config.color.contrastLevel }
-        : { contrast: newVal as ContrastMode });
-      // NOTE: choosing another mode afterward leaves the saved contrastLevel
-      // in place (save() merges). It's harmless, since the level is applied
-      // only with custom contrast, but the import preview can list it.
+        : { contrast: newVal as ContrastMode, contrastLevel: undefined });
       // Recording where the contrast came from is bookkeeping, not a choice
       this.withoutSaving(() => {
         this._paraState.updateConfig(draft => {
@@ -1636,6 +1643,20 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
               this._log.warn(`skipped saved preference '${path}'`, error);
             }
           }
+        });
+      });
+    }
+
+    // A chosen palette of the user's that isn't here (deleted, or the
+    // settings came without it, as in an import of some changes only): back
+    // to the default palette, so the Colors tab shows the palette the chart
+    // draws with. Not saved, so the choice comes back if the palette does.
+    const chosen = this._paraState.config.color.colorPalette;
+    if (chosen.startsWith(USER_PALETTE_PREFIX)
+        && !this._paraState.colors.palettes.some(p => p.key === chosen)) {
+      this.withoutSaving(() => {
+        this._paraState.updateConfig(draft => {
+          draft.color.colorPalette = settingDefault('color.colorPalette') as string;
         });
       });
     }
