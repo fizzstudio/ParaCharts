@@ -68,6 +68,9 @@ export class CardSelector extends LitElement {
       flex: 1;
     }
 
+    /* A card is a label (a choice) or a button (an action); .card styles
+       both alike. font and color are for the button, which doesn't
+       inherit them by default. */
     .card {
       display: flex;
       font: inherit;
@@ -176,6 +179,8 @@ export class CardSelector extends LitElement {
       z-index: 1;
     }
 
+    /* The same ring on a choice (its hidden radio has focus) and on an
+       action card (the button itself has focus) */
     .card:has(input:focus-visible),
     button.card:focus-visible {
       outline: 2px solid Highlight;
@@ -236,12 +241,15 @@ export class CardSelector extends LitElement {
     }
   `;
 
+  // An action card was pressed (see CardDescriptor.isAction). Like `select`,
+  // it bubbles out of the shadow root for the host page to handle.
   private _action(key: string) {
     this.dispatchEvent(
       new CustomEvent('action', { detail: key, bubbles: true, composed: true })
     );
   }
 
+  // A card's edit button was pressed (see CardDescriptor.editLabel)
   private _edit(key: string) {
     this.dispatchEvent(
       new CustomEvent('edit', { detail: key, bubbles: true, composed: true })
@@ -271,6 +279,7 @@ export class CardSelector extends LitElement {
             const hasIcon = !!desc.icon;
             const hasSwatches = !!(desc.swatches?.length || desc.svgSwatches);
             const modeClass = hasIcon ? 'has-icon' : hasSwatches ? 'has-swatches' : 'label-only';
+            // What a card shows, the same for a choice and an action
             const contents = html`
                 ${hasIcon ? html`<img src=${desc.icon!} alt="">` : nothing}
                 ${hasSwatches ? html`
@@ -281,6 +290,9 @@ export class CardSelector extends LitElement {
                   </span>
                 ` : nothing}
                 <span class="card-label">${desc.label}</span>`;
+            // An action: a plain button, not a radio, so arrowing through
+            // the choices skips it and it never shows as chosen. Its name is
+            // its label; the title is a tooltip.
             if (desc.isAction) {
               return html`
                 <div class="card-cell">

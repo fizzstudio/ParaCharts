@@ -210,6 +210,7 @@ function flattenPrefs(display: Record<string, unknown>, voices: Record<string, u
       // (and the user can choose) them action by action
       for (const [action, v] of Object.entries(value)) out.set(`keymap.${action}`, v);
     } else if (field === 'palettes' && isPlainObject(value)) {
+      // As for keys: each palette is one preference in the import preview
       for (const [key, v] of Object.entries(value)) out.set(`palettes.${key}`, v);
     } else if (field === 'keymapPreset') {
       // Which preset the keys came from: not a change of its own
@@ -250,6 +251,8 @@ function setFlatPref(display: Record<string, unknown>, voices: Record<string, un
     put(keymap, rest.join('.'));
     if (Object.keys(keymap).length) display.keymap = keymap; else delete display.keymap;
   } else if (section === 'palettes') {
+    // The reverse of flattenPrefs(): one palette back into the palettes
+    // object, dropping the object when the last one is removed
     const palettes = isPlainObject(display.palettes) ? { ...display.palettes } : {};
     put(palettes, rest.join('.'));
     if (Object.keys(palettes).length) display.palettes = palettes; else delete display.palettes;
@@ -371,8 +374,12 @@ export interface StoredPalette {
 function sanitizePalettes(input: unknown) {
   const palettes: Record<string, StoredPalette> = {};
   let applied = 0, skipped = 0;
+  // No palettes at all is fine; anything else that isn't an object is one
+  // bad preference
   if (!isPlainObject(input)) return { palettes, applied, skipped: input === undefined ? 0 : 1 };
   for (const [key, value] of Object.entries(input)) {
+    // Bad colors are dropped one by one; the palette is kept if any are
+    // left. The prefix check keeps imports from replacing built-in palettes.
     const colors = isPlainObject(value) && Array.isArray(value.colors)
       ? value.colors.filter((c): c is { name: string; value: string } =>
         isPlainObject(c) && typeof c.name === 'string' && typeof c.value === 'string' && !!c.value)
@@ -724,11 +731,15 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    */
   addUserPalette(palette: StoredPalette): string {
     const palettes = { ...this.userPalettes };
+    // The lowest free number, so a deleted palette's key can be reused.
+    // A key like 'user-2' isn't an array index, so a reused key still goes
+    // last in the object's order, and the new card comes last.
     let n = 1;
     while (`${USER_PALETTE_PREFIX}${n}` in palettes) n++;
     const key = `${USER_PALETTE_PREFIX}${n}`;
     palettes[key] = palette;
     this.save({ palettes });
+    // From what was saved, so the chart has exactly what will load next time
     this._applyPalettes(this.load());
     return key;
   }
@@ -758,6 +769,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     const palettes = this.userPalettes;
     if (!(key in palettes)) return;
     delete palettes[key];
+    // undefined removes the field, so no empty palettes object is saved
     this.save({ palettes: Object.keys(palettes).length ? palettes : undefined });
     this._applyPalettes(this.load());
     if (this._paraState.config.color.colorPalette === key) {
@@ -766,6 +778,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     }
   }
 
+  // Give the chart's Colors the stored palettes, checked first (storage can
+  // hold anything), replacing any it had
   private _applyPalettes(prefs: Partial<StoredUserPreferences>) {
     this._paraState.colors.setUserPalettes(sanitizePalettes(prefs.palettes).palettes);
   }
@@ -966,7 +980,9 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       const named = (to ?? from) as StoredPalette | undefined;
       const name = named?.name ?? rest.join('.');
       const template = this._localize('cpanel.tabs.colors.custom_palette_dialog.import_label');
+      // _localize() returns the path itself when there's no string
       label = template.startsWith('cpanel.') ? `Palette: ${name}` : template.replace('{name}', name);
+      // A palette's value is shown as its color names
       const describe = (p: unknown) => p === undefined ? undefined
         : (p as StoredPalette).colors.map(c => c.name).join(', ');
       return { key, label, from: describe(from), to: describe(to) };
@@ -1075,6 +1091,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
         applied += a;
         skipped += k;
       } else if (field === 'palettes') {
+        // Checked as on loading; each good palette counts as applied, each
+        // bad one as skipped
         const { palettes, applied: a, skipped: k } = sanitizePalettes(value);
         if (Object.keys(palettes).length) prefs.palettes = palettes;
         applied += a;

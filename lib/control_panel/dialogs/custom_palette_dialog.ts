@@ -40,12 +40,18 @@ function toHex(color: string): string {
   return ctx.fillStyle.startsWith('#') ? ctx.fillStyle : '#000000';
 }
 
+// One color as the dialog edits it; saved as given (see _save())
 interface DraftColor {
   name: string;
   value: string;
 }
 
 /**
+ * The Custom Palette dialog. It edits a draft (name and colors) held in
+ * its own state; nothing is saved until OK. Saving and deleting go through
+ * UserPreferenceManager, which stores the palette and gives it to the
+ * chart's Colors. show() resolves with what happened, so the Colors tab
+ * can move focus after a delete.
  * @public
  */
 @customElement('para-custom-palette-dialog')
@@ -65,6 +71,8 @@ export class CustomPaletteDialog extends SettingControlContainer {
   // The key of the palette being edited; undefined for a new one
   @state() protected _editing?: string;
 
+  // Set by _save() or _delete() before the dialog closes; show() returns it.
+  // Not @state: it never affects rendering.
   protected _result: CustomPaletteResult = 'closed';
 
   static styles = [dialogLayoutStyles, css`
@@ -104,12 +112,16 @@ export class CustomPaletteDialog extends SettingControlContainer {
     }
   `];
 
+  // One of this dialog's strings
   protected _text(key: string) {
     return this._globalState.l10n.localize(`${KEY}.${key}`);
   }
 
   render() {
     const text = (key: string) => this._text(key);
+    // The work happens in closeHook, which Dialog runs before closing; a
+    // false return keeps the dialog open (Delete's Cancel). Delete is shown
+    // only when editing, in the warning color.
     const ok = { tag: 'ok', text: this.btnText, closeHook: async () => this._save() };
     const buttons = this._editing
       ? [{ tag: 'delete', text: text('delete'), warning: true, closeHook: async () => this._delete() }, ok]
@@ -125,6 +137,8 @@ export class CustomPaletteDialog extends SettingControlContainer {
           <input type="text" .value=${this._name}
             @input=${(e: Event) => this._name = (e.target as HTMLInputElement).value}>
         </label>
+        <!-- Each color: a picker and a name, labeled by number ("color 3"),
+             since a visible label for each would crowd the grid -->
         <div class="colors">
           ${this._colors.map((color, i) => {
             const colorLabel = text('color').replace('{n}', String(i + 1));
@@ -141,21 +155,31 @@ export class CustomPaletteDialog extends SettingControlContainer {
           })}
         </div>
       </fizz-dialog>
+      <!-- Asks before a palette is deleted -->
       <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>
     `;
   }
 
+  // Change one color's name or value. A new array, so Lit sees the change
+  // to the @state property and re-renders.
   protected _setColor(index: number, change: Partial<DraftColor>) {
     this._colors = this._colors.map((color, i) => i === index ? { ...color, ...change } : color);
   }
 
   // Save the palette and choose it. An empty name is numbered ("Custom 2").
+  // Returns true, so the dialog closes.
   protected _save(): boolean {
     const prefs = this._paraState.preferences;
+    // No preference manager (nowhere to save): just close
     if (!prefs) return true;
+    // KNOWN ISSUE: numbered by how many palettes there are, so after a
+    // delete a new one can repeat a name ("Custom 2" twice), and an emptied
+    // name on an edit gets the next number, not its own
     const count = Object.keys(prefs.userPalettes).length + 1;
     const palette = {
       name: this._name.trim() || this._text('default_name').replace('{n}', String(count)),
+      // An unnamed color is named by number ("color 3"); values are stored
+      // as #rrggbb, whatever CSS color the palette started from
       colors: this._colors.map((c, i) => ({
         name: c.name.trim() || this._text('color').replace('{n}', String(i + 1)),
         value: toHex(c.value),
@@ -167,6 +191,8 @@ export class CustomPaletteDialog extends SettingControlContainer {
     } else {
       key = prefs.addUserPalette(palette);
     }
+    // Choose it. When editing the palette already in use, the value doesn't
+    // change; updateUserPalette() has redrawn the chart already.
     this._paraState.updateConfig(draft => {
       draft.color.colorPalette = key!;
     });
@@ -179,13 +205,18 @@ export class CustomPaletteDialog extends SettingControlContainer {
     const key = this._editing;
     const prefs = this._paraState.preferences;
     if (!key || !prefs) return true;
+    // The saved name, not the draft's, since that's the palette being
+    // deleted
     const name = prefs.userPalettes[key]?.name ?? this._name;
+    // Split around the placeholder so the name can be bold
     const [before, after = ''] = this._text('confirm_delete').split('{name}');
     const ok = await this._confirmRef.value!.show(
       html`${before}<strong>${name}</strong>${after}`,
       this._text('cancel'),
       this._text('delete'));
+    // false keeps this dialog open, with the draft as it was
     if (!ok) return false;
+    // Also switches the chart to the default palette if this one is in use
     prefs.deleteUserPalette(key);
     this._result = 'deleted';
     return true;
@@ -199,15 +230,23 @@ export class CustomPaletteDialog extends SettingControlContainer {
    * Resolves when the dialog closes, with what it did.
    */
   async show(from: Palette, editKey?: string): Promise<CustomPaletteResult> {
+    // Every palette ends with a 'visit' color (for visited data points);
+    // it isn't one of the palette's own colors, so it's left out
     const own = from.colors.filter(c => c.name !== 'visit');
     const first = this._paraState.colors.palettes[0].colors.filter(c => c.name !== 'visit');
     this._colors = Array.from({ length: CUSTOM_PALETTE_SIZE }, (_, i) => {
+      // Past the palette's own colors, cycle through the first palette's
       const color = own[i] ?? first[i % first.length];
+      // Built-in names are hyphenated ('light-blue'); shown as words
       return { name: color.name.replace(/-/g, ' '), value: color.value };
     });
     this._editing = editKey;
+    // A new palette starts unnamed, so it gets a numbered name unless the
+    // user types one
     this._name = editKey ? from.title : '';
+    // Stays 'closed' unless OK or Delete changes it (× and Escape don't)
     this._result = 'closed';
+    // Render the draft before the dialog opens
     await this.updateComplete;
     await this._dialogRef.value!.show();
     return this._result;

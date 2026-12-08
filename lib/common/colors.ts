@@ -827,6 +827,9 @@ export class Colors {
     // A user's palette that isn't here (removed, or saved on another
     // device): the first palette, rather than failing to draw
     if (this.paletteKey.startsWith(USER_PALETTE_PREFIX)) {
+      // KNOWN ISSUE: color.colorPalette still names the missing palette, so
+      // the Colors tab shows no card as chosen while the chart draws with
+      // this one
       return this.palettes[0];
     }
     throw new Error(`no palette named '${this.paletteKey}'`);
@@ -912,6 +915,7 @@ export class Colors {
   setUserPalettes(palettes: { readonly [key: string]: {
     name: string; colors: readonly Color[];
   } }) {
+    // Drop the old set first. Backward, so splicing doesn't skip an entry.
     for (let i = this.palettes.length - 1; i >= 0; i--) {
       if (this.palettes[i].key.startsWith(USER_PALETTE_PREFIX)) this.palettes.splice(i, 1);
     }
@@ -920,7 +924,10 @@ export class Colors {
         key,
         title: palette.name,
         colors: [
+          // Copies, so the palette doesn't share objects with the stored
+          // preferences
           ...palette.colors.map(c => ({ name: c.name, value: c.value })),
+          // The same 'visit' color every built-in palette ends with
           { value: 'hsl(0, 100%, 50%)', name: 'visit' },
         ],
       });

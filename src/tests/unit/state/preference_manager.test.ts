@@ -713,6 +713,9 @@ describe('UserPreferenceManager preferences import', () => {
   });
 });
 
+// CUSTOM PALETTE: saving, choosing, editing, deleting, exporting and
+// importing the user's own palettes, and the fallback when a chosen one is
+// gone. Each test starts from empty storage.
 describe('UserPreferenceManager user palettes', () => {
   let state: ParaState;
   let manager: UserPreferenceManager;

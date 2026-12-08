@@ -33,6 +33,8 @@ export class ColorsPanel extends ControlPanelTabPanel {
   protected _colorPrefsDialogRef = createRef<ColorPrefsDialog>();
   protected _lowVisionDialogRef = createRef<LowVisionModeDialog>();
   protected _customPaletteDialogRef = createRef<CustomPaletteDialog>();
+  // The palette cards, so focus can go back to them after a palette is
+  // deleted (_onPaletteEdit)
   protected _paletteCardsRef = createRef<CardSelector>();
 
   static styles = [
@@ -149,6 +151,13 @@ export class ColorsPanel extends ControlPanelTabPanel {
     // Last, Custom: not a palette but a button that makes one (the Custom
     // Palette dialog), so the user's palettes come just before it
     const PLACEHOLDER = '#ccc';
+    // Placeholder swatches: it has no colors of its own.
+    // KNOWN ISSUE: the 'Custom' label is English only (its tooltip is
+    // localized), as is the "Color palette" legend below.
+    // KNOWN ISSUE: an author can still set color.colorPalette to 'custom'
+    // (color.custom1–8, drawn by Colors._makeCustomPalette()). This card
+    // never shows as chosen, and once the user picks another palette
+    // they can't get back to the author's.
     buttons['custom'] = {
       label: 'Custom',
       title: this._globalState.l10n.localize('cpanel.tabs.colors.custom_palette'),
@@ -216,6 +225,8 @@ export class ColorsPanel extends ControlPanelTabPanel {
           }
           ${this.controlPanel.config.isColorPaletteControlVisible
             ? html`
+              <!-- @action is the Custom card: a new palette, starting from
+                   the one in use. @edit is a user palette's pen. -->
               <para-card-selector
                 ${ref(this._paletteCardsRef)}
                 .buttons=${this._palettesAsButtons}
