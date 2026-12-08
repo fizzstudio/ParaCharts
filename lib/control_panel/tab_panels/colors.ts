@@ -1,8 +1,10 @@
 import { ControlPanelTabPanel } from './tab_panel';
 import { ColorPrefsDialog, LowVisionModeDialog, CustomPaletteDialog } from '../dialogs';
+import { PALETTE_CARD_LABEL_LENGTH } from '../dialogs/custom_palette_dialog';
+import { USER_PALETTE_PREFIX } from '../../common/colors';
 import { settingWithGear, gearStyles } from '../../ui';
 import '../dialogs';
-import { type CardDescriptor } from '../../components/settings/card_selector';
+import { type CardDescriptor, type CardSelector } from '../../components/settings/card_selector';
 
 const SHORT_LABELS: Record<string, string> = {
   'low-vision': 'Low-Vis',
@@ -31,6 +33,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
   protected _colorPrefsDialogRef = createRef<ColorPrefsDialog>();
   protected _lowVisionDialogRef = createRef<LowVisionModeDialog>();
   protected _customPaletteDialogRef = createRef<CustomPaletteDialog>();
+  protected _paletteCardsRef = createRef<CardSelector>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -131,12 +134,16 @@ export class ColorsPanel extends ControlPanelTabPanel {
         };
         continue;
       }
-      // The user's own palettes (after the built-in ones) show their
-      // nicknames
+      // The user's own palettes (after the built-in ones) show the start of
+      // their names, and have an edit button
+      const isUsers = palette.key.startsWith(USER_PALETTE_PREFIX);
       buttons[palette.key] = {
-        label: palette.nickname ?? _capitalize(palette.key),
+        label: isUsers ? palette.title.slice(0, PALETTE_CARD_LABEL_LENGTH) : _capitalize(palette.key),
         title: palette.title,
         swatches: c4,
+        editLabel: isUsers
+          ? this._globalState.l10n.localize('cpanel.tabs.colors.custom_palette_dialog.edit').replace('{name}', palette.title)
+          : undefined,
       };
     }
     // Last, Custom: not a palette but a button that makes one (the Custom
@@ -153,6 +160,20 @@ export class ColorsPanel extends ControlPanelTabPanel {
 
   private _onPaletteSelect(e: CustomEvent<string>) {
     this._paraState.updateConfig(draft => { draft.color.colorPalette = e.detail; });
+  }
+
+  // Edit one of the user's palettes. If it's deleted, its card (and edit
+  // button) are gone, so focus goes to the chosen card.
+  private async _onPaletteEdit(e: CustomEvent<string>) {
+    const palette = this._paraState.colors.palettes.find(p => p.key === e.detail);
+    if (!palette) return;
+    const result = await this._customPaletteDialogRef.value?.show(palette, e.detail);
+    if (result === 'deleted') {
+      this.requestUpdate();
+      await this.updateComplete;
+      await this._paletteCardsRef.value?.updateComplete;
+      this._paletteCardsRef.value?.focusSelected();
+    }
   }
 
   showColorPrefsDialog() {
@@ -196,11 +217,13 @@ export class ColorsPanel extends ControlPanelTabPanel {
           ${this.controlPanel.config.isColorPaletteControlVisible
             ? html`
               <para-card-selector
+                ${ref(this._paletteCardsRef)}
                 .buttons=${this._palettesAsButtons}
                 selected=${this._paraState.config.color.colorPalette}
                 ?wrap=${true}
                 @select=${this._onPaletteSelect}
                 @action=${() => this._customPaletteDialogRef.value?.show(this._paraState.colors.palette)}
+                @edit=${this._onPaletteEdit}
               >
                 <span slot="legend">Color palette</span>
               </para-card-selector>

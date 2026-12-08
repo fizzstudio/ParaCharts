@@ -717,7 +717,7 @@ describe('UserPreferenceManager user palettes', () => {
   let state: ParaState;
   let manager: UserPreferenceManager;
   const palette = {
-    name: 'Ocean colors', nickname: 'Ocean',
+    name: 'Ocean colors',
     colors: [{ name: 'deep blue', value: '#003366' }, { name: 'teal', value: '#008080' }],
   };
 
@@ -741,7 +741,7 @@ describe('UserPreferenceManager user palettes', () => {
     expect(manager.addUserPalette({ ...palette, name: 'Second' })).toBe('user-2');
     expect(manager.load().palettes?.['user-1']).toEqual(palette);
     const added = state.colors.palettes.find(p => p.key === 'user-1');
-    expect(added).toMatchObject({ title: 'Ocean colors', nickname: 'Ocean' });
+    expect(added).toMatchObject({ title: 'Ocean colors' });
     expect(added?.colors.map(c => c.name)).toEqual(['deep blue', 'teal', 'visit']);
   });
 
@@ -753,6 +753,21 @@ describe('UserPreferenceManager user palettes', () => {
     expect(state.colors.palette).toBe(state.colors.palettes[0]);
   });
 
+  it('edits a palette in place, and deletes one, going back to the default if it was in use', () => {
+    const key = manager.addUserPalette(palette);
+    manager.addUserPalette({ ...palette, name: 'Second' });
+    state.updateConfig(draft => { draft.color.colorPalette = key; });
+    manager.updateUserPalette(key, { ...palette, name: 'Sea' });
+    expect(Object.keys(manager.userPalettes)).toEqual(['user-1', 'user-2']);
+    expect(state.colors.palette.title).toBe('Sea');
+    manager.deleteUserPalette(key);
+    expect(Object.keys(manager.userPalettes)).toEqual(['user-2']);
+    expect(state.colors.palettes.some(p => p.key === key)).toBe(false);
+    expect(state.config.color.colorPalette).toBe('diva');
+    manager.deleteUserPalette('user-2');
+    expect(manager.load().palettes).toBeUndefined();
+  });
+
   it('exports and imports palettes, listed by name in the preview, skipping bad ones', () => {
     manager.addUserPalette(palette);
     const file = UserPreferenceManager.exportPreferences();
@@ -761,7 +776,7 @@ describe('UserPreferenceManager user palettes', () => {
     const preview = manager.previewImport(file);
     expect(preview.changes.find(c => c.key === 'palettes.user-1')?.label).toContain('Ocean colors');
     const result = manager.importPreferences({ display: { palettes: {
-      ...file.display.palettes, diva: palette, 'user-3': { name: 'No colors', nickname: 'x', colors: [] },
+      ...file.display.palettes, diva: palette, 'user-3': { name: 'No colors', colors: [] },
     } } });
     expect(result.skipped).toBe(2);
     expect(Object.keys(manager.userPalettes)).toEqual(['user-1']);

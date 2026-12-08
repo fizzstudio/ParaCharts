@@ -355,10 +355,9 @@ function settingDefault(path: string): ConfigSetting | undefined {
 
 /** A palette the user made in the Custom Palette dialog, as saved */
 export interface StoredPalette {
-  /** Its full name, shown as the card's tooltip and in the import list */
+  /** Its name: the first 12 characters are shown on its card, all of it in
+      the card's tooltip and the import list */
   name: string;
-  /** Its short name, shown on its card */
-  nickname: string;
   /** Its colors, in order, each with a name (used where a series' color is named) */
   colors: { name: string; value: string }[];
 }
@@ -367,7 +366,7 @@ export interface StoredPalette {
 // with built-in ones
 
 // The palettes in an imported or stored set that can be used: keys with the
-// user prefix, a name, a nickname and at least one color, each color a
+// user prefix, a name and at least one color, each color a
 // name and a CSS color string. Each palette counts as one preference.
 function sanitizePalettes(input: unknown) {
   const palettes: Record<string, StoredPalette> = {};
@@ -379,9 +378,9 @@ function sanitizePalettes(input: unknown) {
         isPlainObject(c) && typeof c.name === 'string' && typeof c.value === 'string' && !!c.value)
       : [];
     if (key.startsWith(USER_PALETTE_PREFIX) && isPlainObject(value)
-      && typeof value.name === 'string' && typeof value.nickname === 'string' && colors.length) {
+      && typeof value.name === 'string' && colors.length) {
       palettes[key] = {
-        name: value.name, nickname: value.nickname,
+        name: value.name,
         colors: colors.map(c => ({ name: c.name, value: c.value })),
       };
       applied++;
@@ -734,6 +733,39 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     return key;
   }
 
+  /**
+   * Change one of the user's palettes, keeping its key (and its place
+   * among the cards). The chart is redrawn if it's the palette in use.
+   */
+  updateUserPalette(key: string, palette: StoredPalette): void {
+    const palettes = this.userPalettes;
+    if (!(key in palettes)) return;
+    palettes[key] = palette;
+    this.save({ palettes });
+    this._applyPalettes(this.load());
+    if (this._paraState.config.color.colorPalette === key) {
+      // The setting's value is unchanged, so no observer hears of it
+      this._paraState.settingDidChange('color.colorPalette', key, key);
+      this.refreshContrastWarnings();
+    }
+  }
+
+  /**
+   * Delete one of the user's palettes. If it was in use, the chart goes
+   * back to the default palette.
+   */
+  deleteUserPalette(key: string): void {
+    const palettes = this.userPalettes;
+    if (!(key in palettes)) return;
+    delete palettes[key];
+    this.save({ palettes: Object.keys(palettes).length ? palettes : undefined });
+    this._applyPalettes(this.load());
+    if (this._paraState.config.color.colorPalette === key) {
+      const fallback = settingDefault('color.colorPalette') as string;
+      this._paraState.updateConfig(draft => { draft.color.colorPalette = fallback; });
+    }
+  }
+
   private _applyPalettes(prefs: Partial<StoredUserPreferences>) {
     this._paraState.colors.setUserPalettes(sanitizePalettes(prefs.palettes).palettes);
   }
@@ -936,7 +968,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       const template = this._localize('cpanel.tabs.colors.custom_palette_dialog.import_label');
       label = template.startsWith('cpanel.') ? `Palette: ${name}` : template.replace('{name}', name);
       const describe = (p: unknown) => p === undefined ? undefined
-        : `${(p as StoredPalette).nickname}: ${(p as StoredPalette).colors.map(c => c.name).join(', ')}`;
+        : (p as StoredPalette).colors.map(c => c.name).join(', ');
       return { key, label, from: describe(from), to: describe(to) };
     } else if (section === 'display') {
       path = DISPLAY_FIELD_PATHS[rest[0]] ?? pathToField.get(rest[0]);

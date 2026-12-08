@@ -14,6 +14,12 @@ export interface CardDescriptor extends ButtonDescriptor {
    * `select`.
    */
   isAction?: boolean;
+  /**
+   * Gives the card an edit button (a pen in a circle) at its top right,
+   * with this as its accessible name ("edit palette Ocean"). It sends an
+   * `edit` event with the card's key.
+   */
+  editLabel?: string;
 }
 
 @customElement('para-card-selector')
@@ -50,6 +56,16 @@ export class CardSelector extends LitElement {
       display: grid;
       grid-template-columns: repeat(5, auto);
       gap: 0.3rem;
+    }
+
+    /* Each card, with its edit button if it has one */
+    .card-cell {
+      position: relative;
+      display: flex;
+    }
+
+    .card-cell > .card {
+      flex: 1;
     }
 
     .card {
@@ -166,6 +182,46 @@ export class CardSelector extends LitElement {
       outline-offset: 1px;
     }
 
+    /* The edit button: a 24px target (WCAG 2.5.8) over the card's top-right
+       corner, drawn as a smaller pen in a circle. Above a selected card,
+       which is raised to scale it up. */
+    .edit {
+      position: absolute;
+      top: -0.5rem;
+      right: -0.5rem;
+      z-index: 2;
+      width: 1.5rem;
+      height: 1.5rem;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: CanvasText;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .edit svg {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+
+    .edit circle {
+      fill: Canvas;
+      stroke: currentColor;
+    }
+
+    .edit:hover circle {
+      fill: var(--theme-color-light, hsl(210.5, 100%, 88%));
+    }
+
+    .edit:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 0;
+    }
+
     /* Visually hidden but focusable radio input */
     input {
       position: absolute;
@@ -184,6 +240,18 @@ export class CardSelector extends LitElement {
     this.dispatchEvent(
       new CustomEvent('action', { detail: key, bubbles: true, composed: true })
     );
+  }
+
+  private _edit(key: string) {
+    this.dispatchEvent(
+      new CustomEvent('edit', { detail: key, bubbles: true, composed: true })
+    );
+  }
+
+  /** Focus the chosen card (or the first, if none is), e.g. after one is removed */
+  focusSelected() {
+    const radios = [...this.renderRoot.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    (radios.find(r => r.checked) ?? radios[0])?.focus();
   }
 
   private _select(key: string) {
@@ -215,26 +283,45 @@ export class CardSelector extends LitElement {
                 <span class="card-label">${desc.label}</span>`;
             if (desc.isAction) {
               return html`
-                <button type="button" class="card ${modeClass}"
-                  title=${desc.title ?? desc.label}
-                  @click=${() => this._action(key)}
-                >${contents}</button>
+                <div class="card-cell">
+                  <button type="button" class="card ${modeClass}"
+                    title=${desc.title ?? desc.label}
+                    @click=${() => this._action(key)}
+                  >${contents}</button>
+                </div>
               `;
             }
+            // The edit button is beside the label, not in it, so clicking
+            // it doesn't also choose the card
             return html`
-              <label
-                class="card ${modeClass}${isSelected ? ' selected' : ''}"
-                title=${desc.title ?? desc.label}
-              >
-                <input
-                  type="radio"
-                  name="card-selector"
-                  .value=${key}
-                  ?checked=${isSelected}
-                  @change=${() => this._select(key)}
+              <div class="card-cell">
+                <label
+                  class="card ${modeClass}${isSelected ? ' selected' : ''}"
+                  title=${desc.title ?? desc.label}
                 >
-                ${contents}
-              </label>
+                  <input
+                    type="radio"
+                    name="card-selector"
+                    .value=${key}
+                    ?checked=${isSelected}
+                    @change=${() => this._select(key)}
+                  >
+                  ${contents}
+                </label>
+                ${desc.editLabel ? html`
+                  <button type="button" class="edit"
+                    aria-label=${desc.editLabel}
+                    title=${desc.editLabel}
+                    @click=${() => this._edit(key)}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <circle cx="12" cy="12" r="11" stroke-width="1.5"/>
+                      <path d="M7.5 16.5l0.8-3 6.2-6.2 2.2 2.2-6.2 6.2z M13.4 8.4l2.2 2.2"
+                        fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                ` : nothing}
+              </div>
             `;
           })}
         </div>

@@ -23,8 +23,6 @@ export const USER_PALETTE_PREFIX = 'user-';
 export interface Palette {
   key: string;
   title: string;
-  /** A short name for the palette's card; the user's own palettes have one */
-  nickname?: string;
   description?: string;
   cvd?: boolean;
   colors: Color[];
@@ -912,7 +910,7 @@ export class Colors {
    */
   // (Written without Record, which this file defines as an interface)
   setUserPalettes(palettes: { readonly [key: string]: {
-    name: string; nickname: string; colors: readonly Color[];
+    name: string; colors: readonly Color[];
   } }) {
     for (let i = this.palettes.length - 1; i >= 0; i--) {
       if (this.palettes[i].key.startsWith(USER_PALETTE_PREFIX)) this.palettes.splice(i, 1);
@@ -921,7 +919,6 @@ export class Colors {
       this.palettes.push({
         key,
         title: palette.name,
-        nickname: palette.nickname,
         colors: [
           ...palette.colors.map(c => ({ name: c.name, value: c.value })),
           { value: 'hsl(0, 100%, 50%)', name: 'visit' },
