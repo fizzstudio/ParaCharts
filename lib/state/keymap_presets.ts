@@ -17,6 +17,7 @@ export type KeymapPreset = typeof KEYMAP_PRESETS[number];
 /** Keys a preset adds, by action */
 type PresetKeys = Partial<Record<string, KeyBinding[]>>;
 
+// The arguments of a move key, e.g. dir('left')
 const dir = (direction: string): ActionArgumentMap => ({ direction });
 
 // Control+Alt+arrows move by table cell in JAWS, NVDA and Narrator, and
@@ -32,6 +33,7 @@ const TABLE_CELL_KEYS: PresetKeys = {
   goLast: ['Ctrl+Alt+end'],
 };
 
+// The keys each preset adds
 const PRESETS: Record<KeymapPreset, PresetKeys> = {
   jaws: TABLE_CELL_KEYS,
   nvda: TABLE_CELL_KEYS,
@@ -46,6 +48,7 @@ const PRESETS: Record<KeymapPreset, PresetKeys> = {
   },
 };
 
+// A binding's key in its standard spelling, for comparing
 const keyOf = (binding: KeyBinding) => normalizeKeyId(typeof binding === 'string' ? binding : binding.keyID);
 
 /**
@@ -54,6 +57,8 @@ const keyOf = (binding: KeyBinding) => normalizeKeyId(typeof binding === 'string
  * without keys the preset gives to another action)
  */
 export function presetOverlay(defaults: ActionMap, preset: KeymapPreset): KeymapOverlay {
+  // Each touched action's new list: a copy of its defaults, made the first
+  // time it's needed, so the defaults themselves are never changed
   const lists = new Map<string, KeyBinding[]>();
   const listOf = (action: string) => {
     if (!lists.has(action)) {
@@ -62,6 +67,7 @@ export function presetOverlay(defaults: ActionMap, preset: KeymapPreset): Keymap
     return lists.get(action)!;
   };
   for (const [action, bindings] of Object.entries(PRESETS[preset])) {
+    // An action these defaults don't have is skipped
     if (!(action in defaults) || !bindings) continue;
     for (const binding of bindings) {
       const keyId = keyOf(binding);
@@ -76,6 +82,7 @@ export function presetOverlay(defaults: ActionMap, preset: KeymapPreset): Keymap
     }
   }
   // Only the actions that changed
+  // (their keys compared in order; an action that only lost a key counts)
   const overlay: KeymapOverlay = {};
   for (const [action, list] of lists) {
     const before = (defaults[action as keyof ActionMap]?.hotkeys ?? []) as KeyBinding[];

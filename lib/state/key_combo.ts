@@ -31,6 +31,7 @@ const CODE_TO_KEY: Record<string, string> = {
   Digit0: '0', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4',
   Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9',
 };
+// And back: the position for each of those characters
 const KEY_TO_CODE: Record<string, string> = Object.fromEntries(
   Object.entries(CODE_TO_KEY).map(([code, key]) => [key, code]));
 
@@ -42,6 +43,8 @@ const SHIFTED: Record<string, string> = {
   '$': '4', '%': '5', '^': '6', '&': '7', '*': '8', '(': '9', ')': '0',
 };
 
+// Other spellings of the modifiers, Mac names and symbols included, for key
+// IDs written by hand (action_map.json, imported preference files)
 const MODIFIER_ALIASES: Record<string, Modifier> = {
   alt: 'Alt', option: 'Alt', opt: 'Alt', '⌥': 'Alt',
   ctrl: 'Ctrl', control: 'Ctrl', '⌃': 'Ctrl',
@@ -49,6 +52,10 @@ const MODIFIER_ALIASES: Record<string, Modifier> = {
   meta: 'Meta', cmd: 'Meta', command: 'Meta', '⌘': 'Meta', win: 'Meta', super: 'Meta',
 };
 
+// Other spellings of named keys. The standard spelling is event.key in
+// lowercase ("arrowleft", "escape"), and " " for the space bar. "esc",
+// "left" and the like are also what some older browsers report as
+// event.key, so keyIdFromEvent uses this table too.
 const KEY_ALIASES: Record<string, string> = {
   esc: 'escape', return: 'enter', space: ' ', spacebar: ' ',
   left: 'arrowleft', right: 'arrowright', up: 'arrowup', down: 'arrowdown',
@@ -56,6 +63,8 @@ const KEY_ALIASES: Record<string, string> = {
 };
 
 // event.key values for the modifier keys themselves
+// (AltGraph is the AltGr key; OS is what older Firefox reports for the
+// Windows key)
 const MODIFIER_KEYS: Record<string, Modifier> = {
   Alt: 'Alt', AltGraph: 'Alt', Control: 'Ctrl', Shift: 'Shift', Meta: 'Meta', OS: 'Meta',
 };
@@ -74,6 +83,7 @@ export function normalizeKeyId(id: string): string | null {
     : id.endsWith('++') ? [...id.slice(0, -2).split('+'), '+']
     : id.split('+');
   const keyPart = parts.pop()!;
+  // Every part before the last must be a modifier
   const mods = new Set<Modifier>();
   for (const part of parts) {
     const mod = MODIFIER_ALIASES[part.trim().toLowerCase()];
@@ -81,6 +91,9 @@ export function normalizeKeyId(id: string): string | null {
     mods.add(mod);
   }
   let key: string;
+  // The last part may be a modifier too ("Shift+Ctrl"): then the ID is
+  // modifiers only. The space bar is checked first, because trimming it
+  // would leave nothing.
   const lastMod = keyPart === ' ' ? undefined : MODIFIER_ALIASES[keyPart.trim().toLowerCase()];
   if (lastMod) {
     mods.add(lastMod);
@@ -92,10 +105,14 @@ export function normalizeKeyId(id: string): string | null {
     if (!name) return null;
     key = KEY_ALIASES[name] ?? name;
   }
+  // A US shifted character is its unshifted key plus Shift, so "{",
+  // "Shift+{" and "Shift+[" are all the same ID
   if (key.length === 1 && SHIFTED[key]) {
     key = SHIFTED[key];
     mods.add('Shift');
   }
+  // Modifiers in the standard order, then the key. With no key, the
+  // modifiers alone are the ID; with neither, it's unreadable.
   const ordered = MODIFIERS.filter(mod => mods.has(mod));
   return key ? [...ordered, key].join('+') : ordered.join('+') || null;
 }
@@ -118,21 +135,33 @@ export function keyIdFromEvent(event: KeyboardEvent): string | null {
   if (event.shiftKey) mods.add('Shift');
   if (event.metaKey) mods.add('Meta');
 
+  // The branches run in this order on purpose: position for digits and
+  // punctuation wins over the character typed, and the letter typed wins
+  // over the letter's position.
   let key: string;
   const modifierKey = MODIFIER_KEYS[event.key];
   if (modifierKey) {
+    // A modifier pressed on its own is the whole ID ("Ctrl"). It's added
+    // here in case the event doesn't set its own flag. AltGr adds nothing
+    // (see above).
     key = '';
     if (event.key !== 'AltGraph') mods.add(modifierKey);
   } else if (CODE_TO_KEY[event.code] !== undefined) {
+    // Digits, punctuation and the space bar: by position
     key = CODE_TO_KEY[event.code];
   } else if (/^[a-z]$/i.test(event.key)) {
+    // A Latin letter typed: by the letter, so the layout decides
     key = event.key.toLowerCase();
   } else if (/^Key[A-Z]$/.test(event.code)) {
+    // A letter key that typed something else (Option+S, Cyrillic): by
+    // position
     key = event.code.slice(3).toLowerCase();
   } else if (event.key.length === 1 && SHIFTED[event.key]) {
     // No position given (a synthetic event): the US key for the character
     key = SHIFTED[event.key];
   } else {
+    // Named keys, by name. Numeric keypad digits land here too (their code
+    // is Numpad1, not Digit1), so they act as the digit they type.
     key = KEY_ALIASES[event.key.toLowerCase()] ?? event.key.toLowerCase();
   }
   const ordered = MODIFIERS.filter(mod => mods.has(mod));
@@ -165,6 +194,8 @@ export function physicalCode(key: string): string | undefined {
 
 /** Whether this page is on a Mac (or iPhone or iPad), for key names */
 export function isApplePlatform(): boolean {
+  // userAgentData is the newer API (Chromium only); navigator.platform is
+  // deprecated but the only one elsewhere. There's no navigator in Node.
   const nav = globalThis.navigator as (Navigator & { userAgentData?: { platform?: string } }) | undefined;
   const platform = nav?.userAgentData?.platform ?? nav?.platform ?? '';
   return /mac|iphone|ipad|ipod/i.test(platform);
@@ -185,10 +216,16 @@ export function formatKeyId(id: string, lookup: KeyNameLookup, apple = isApplePl
   const { mods, key } = splitKeyId(id);
   // The usual order on both: Control, Option/Alt, Shift, Command/Windows
   const order: Modifier[] = ['Ctrl', 'Alt', 'Shift', 'Meta'];
+  // The Mac name (keys.apple_alt: "Option") on a Mac, else the general
+  // name, else the ID's own spelling
   const modName = (mod: Modifier) =>
     lookup(`${apple ? 'apple_' : ''}${mod.toLowerCase()}`) ?? lookup(mod.toLowerCase()) ?? mod;
   const names = order.filter(mod => mods.includes(mod)).map(modName);
   if (key) {
+    // The key's name: Space and named keys from the locale; when spoken,
+    // punctuation by its position (keys.spoken_BracketLeft). Digits need no
+    // name. Otherwise letters in capitals, and anything the locale doesn't
+    // name as it is.
     const code = KEY_TO_CODE[key];
     const named = key === ' ' ? lookup('space')
       : key.length > 1 ? lookup(key)

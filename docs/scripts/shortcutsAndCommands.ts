@@ -2,12 +2,19 @@ import keymap from '../../lib/state/action_map.json' with { type: 'json' };
 import locale from '../../lib/assets/locales/en.json' with { type: 'json' };
 import { formatKeyId } from '../../lib/state/key_combo.ts';
 
+// The docs' keyboard table, built from the default keys (action_map.json)
+// and the English strings of the Keyboard controls dialog, so it lists the
+// same groups, labels and key names as the dialog.
+
 type Hotkey = string | { keyID: string; args?: Record<string, string | number | boolean> };
 type Action = { label: string; group?: string; hotkeys: Hotkey[] };
 
+// The English strings: the dialog's labels and the key names
 const strings = (locale as any).en;
 const dialog = strings.cpanel.tabs.controls.keys_dialog;
 const keyName = (name: string): string | undefined => strings.keys[name];
+// The same order as ACTION_GROUPS in lib/state/action_map.ts; keep them in
+// step
 const groupOrder = ['navigation', 'selection', 'sound', 'display', 'other'];
 
 // A key for the table: Windows names, with the Mac names after a slash when
@@ -18,6 +25,8 @@ function formatKey(id: string): string {
     return mac === windows ? windows : `${windows} / ${mac}`;
 }
 
+// What a key's arguments mean ("left" for a move left), as the dialog says
+// it, or undefined if they need no explaining
 function describeArgs(action: string, args?: Record<string, unknown>): string | undefined {
     if (!args) return undefined;
     const parts = Object.entries(args)
@@ -26,6 +35,9 @@ function describeArgs(action: string, args?: Record<string, unknown>): string | 
     return parts.length ? parts.join(', ') : undefined;
 }
 
+// A note on how keys are matched, then a table per group. As in the dialog,
+// an action whose keys take different arguments gets a row per meaning,
+// and an action without keys is listed with "none".
 function keymapTable() {
     const actions = keymap as unknown as Record<string, Action>;
     const sections: string[] = [
@@ -47,6 +59,8 @@ function keymapTable() {
             if (!byMeaning.size) {
                 rows.push(`| ${label} | (${dialog.none}) |`);
             }
+            // A "|" would end the Markdown table cell, so it's escaped. (A
+            // safeguard: key IDs write | as Shift+\, so none appear today.)
             for (const [rowLabel, keys] of byMeaning) {
                 rows.push(`| ${rowLabel} | ${keys.map(key => `**${key.replace(/\|/g, '\\|')}**`).join(', ')} |`);
             }

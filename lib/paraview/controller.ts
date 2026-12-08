@@ -12,6 +12,7 @@ export class ParaViewController {
     // Digits and punctuation by their position, letters by the letter typed,
     // other keys by name (see key_combo.ts)
     const keyId = keyIdFromEvent(event);
+    // No ID while an input method is composing text: let the key through
     if (!keyId) return;
     // if (this._paraState.paraChart.command('key', [keyId])) {
     if (this._paraState.keymapManager.onKeydown(keyId)) {

@@ -33,6 +33,9 @@ import { html, css, nothing } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
+// One row of the table: an action, or one meaning of an action whose keys
+// take arguments ("Move the cursor: left"). Rows are told apart by their
+// label, so the id is "<action>|<label>".
 interface Row {
   id: string;
   action: string;
@@ -42,6 +45,8 @@ interface Row {
   keyIds: string[];
 }
 
+// A binding as the keymap manager lists it, and the same list in the form
+// the preference manager saves (keyID, or a plain string without arguments)
 type Binding = { keyId: string; args?: ActionArgumentMap };
 
 const toKeyBindings = (list: Binding[]): KeyBinding[] =>
@@ -51,6 +56,8 @@ const toKeyBindings = (list: Binding[]): KeyBinding[] =>
  * The browser or a screen reader may also use this key combination, or
  * undefined. Not a full list: the common ones.
  */
+// Only a warning in the status line after the key is chosen; the key is
+// still used. The browser usually keeps its own keys anyway.
 function reservedBy(keyId: string, apple: boolean): 'browser' | 'screen_reader' | undefined {
   const { mods, key } = splitKeyId(keyId);
   const primary = apple ? 'Meta' : 'Ctrl';
@@ -70,6 +77,10 @@ function reservedBy(keyId: string, apple: boolean): 'browser' | 'screen_reader' 
 }
 
 /**
+ * The keyboard controls table (see the top of this file). It keeps no copy
+ * of the keys: every render reads them from the keymap manager, and every
+ * change is saved through the preference manager, which applies it at once.
+ * Without a preference manager the table is read-only.
  * @internal
  */
 @customElement('para-key-bindings-table')
@@ -87,6 +98,10 @@ export class KeyBindingsTable extends ParaComponent {
   // What the user typed in Find
   @state() protected _query = '';
 
+  // KNOWN ISSUE: the host's max-height and overflow make the table scroll
+  // inside the dialog, which scrolls too (a scroll within a scroll). Fixed
+  // later in the stack: the table fills the dialog's height and only it
+  // scrolls.
   // The panel's button style, then the keycaps' own look over it
   static styles = [panelButtonStyles, css`
     :host {
@@ -293,12 +308,15 @@ export class KeyBindingsTable extends ParaComponent {
     }
   }
 
+  // A Keyboard controls string, its {name} placeholders filled in (the
+  // first of each), or the key itself if the locale has no such string
   protected _text(key: string, values: Record<string, string> = {}): string {
     let text = this._lookup(`cpanel.tabs.controls.keys_dialog.${key}`) ?? key;
     for (const [name, value] of Object.entries(values)) text = text.replace(`{${name}}`, value);
     return text;
   }
 
+  // A key for the screen, with the platform's names ("Option+Left Arrow")
   protected _formatKey(keyId: string) {
     return formatKeyId(keyId, name => this._lookup(`keys.${name}`));
   }
@@ -308,6 +326,8 @@ export class KeyBindingsTable extends ParaComponent {
     return formatKeyId(keyId, name => this._lookup(`keys.${name}`), undefined, true);
   }
 
+  // A list of keys for screen readers, or "none" (_formatKeys below: for
+  // the screen)
   protected _spokenKeys(keyIds: string[]) {
     return keyIds.length ? keyIds.map(id => this._spokenKey(id)).join(', ') : this._text('none');
   }
@@ -318,10 +338,13 @@ export class KeyBindingsTable extends ParaComponent {
     this._statusSpoken = spoken;
   }
 
+  // A list of keys for the screen, or "none"
   protected _formatKeys(keyIds: string[]) {
     return keyIds.length ? keyIds.map(id => this._formatKey(id)).join(', ') : this._text('none');
   }
 
+  // An action's name: localized, else the action map's English label, else
+  // the action's ID
   protected _actionLabel(action: string): string {
     return this._lookup(`cpanel.tabs.controls.keys_dialog.actions.${action}`)
       ?? actionMap[action as keyof typeof actionMap]?.label ?? action;
@@ -337,12 +360,16 @@ export class KeyBindingsTable extends ParaComponent {
     return parts.length ? parts.join(', ') : undefined;
   }
 
+  // A row's label: the action, with what its arguments mean after a colon.
+  // This label is what tells rows apart, here and in the conflict dialog.
   protected _rowLabel(action: string, args?: ActionArgumentMap) {
     const detail = this._describeArgs(action, args);
     const label = this._actionLabel(action);
     return detail ? `${label}: ${detail}` : label;
   }
 
+  // An action's rows, built fresh from the keymap manager: one per meaning
+  // of its keys, each with the keys it has now
   protected _rows(action: string): Row[] {
     const keymap = this._paraState.keymapManager;
     // Rows come from the default keys' meanings too, so a row whose keys
@@ -356,30 +383,39 @@ export class KeyBindingsTable extends ParaComponent {
     };
     for (const binding of keymap.defaultKeysForAction(action)) rowFor(binding.args);
     for (const binding of keymap.keysForAction(action)) rowFor(binding.args).keyIds.push(binding.keyId);
+    // An action with no keys at all, by default or now, still gets a row
     if (!rows.size) rowFor(undefined);
     // Default keys first, in their usual order, then added ones
     for (const row of rows.values()) {
       const defaults = keymap.defaultKeysForAction(action)
         .filter(b => this._rowLabel(action, b.args) === row.label).map(b => b.keyId);
+      // A default key ranks by its place among the defaults; every added
+      // key ranks after them, and the stable sort keeps their order
       const rank = (id: string) => defaults.includes(id) ? defaults.indexOf(id) : defaults.length;
       row.keyIds.sort((a, b) => rank(a) - rank(b));
     }
     return [...rows.values()];
   }
 
+  // A row as it is now, by its id (rows are rebuilt after every change)
   protected _row(id: string): Row | undefined {
     return this._rows(id.split('|')[0]).find(row => row.id === id);
   }
 
+  // Save an action's keys (undefined: its defaults). The preference manager
+  // also applies them, so the keymap manager has them before the next render.
   protected _save(action: string, bindings: Binding[] | undefined) {
     this._paraState.preferences?.setActionKeys(action, bindings && toKeyBindings(bindings));
   }
 
+  // Focus an element once Lit has rendered it
   protected async _focus(selector: string) {
     await this.updateComplete;
     (this.shadowRoot?.querySelector(selector) as HTMLElement | null)?.focus();
   }
 
+  // Say what a row's keys are now ("<action>: <keys>"), with an extra
+  // message after it (e.g. that the browser also uses the key)
   protected _announce(row: Row, extra = '', extraSpoken = extra) {
     const updated = this._row(row.id) ?? row;
     this._setStatus(
@@ -390,6 +426,8 @@ export class KeyBindingsTable extends ParaComponent {
     this.requestUpdate();
   }
 
+  // Focus a key's keycap in a row, or, with no key, the row's + button.
+  // CSS.escape, because ids and keys contain characters like "|" and "[".
   protected _focusRow(row: Row, keyId?: string) {
     const rowId = CSS.escape(row.id);
     this._focus(keyId
@@ -397,17 +435,24 @@ export class KeyBindingsTable extends ParaComponent {
       : `button.add[data-row="${rowId}"]`);
   }
 
+  // Start recording a key for a row, in place of `replace` or as a new key.
+  // The recording field replaces the keycap (or follows the keys) and takes
+  // focus. Cancelling puts focus back where it was.
   protected _startCapture(row: Row, replace?: string) {
     this._capture = { rowId: row.id, replace };
     this._focus('.recording');
   }
 
+  // Stop recording without a change, and focus the key that was being
+  // changed (or + for a new one)
   protected _cancelCapture(row: Row) {
     const replace = this._capture?.replace;
     this._capture = null;
     this._focusRow(row, replace);
   }
 
+  // Delete or Backspace on a keycap removes that key (the keyboard's way to
+  // do what the small × does)
   protected _onKeycapKeydown(event: KeyboardEvent, row: Row, keyId: string) {
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
@@ -416,18 +461,23 @@ export class KeyBindingsTable extends ParaComponent {
     }
   }
 
+  // Keys pressed in the recording field: Tab, Escape, or the combination
+  // to use
   protected _onCaptureKeydown(event: KeyboardEvent, row: Row) {
     // Tab leaves the recording field as usual; focus is never trapped
     if (event.key === 'Tab') {
       this._capture = null;
       return;
     }
+    // Any other key is the user's choice: it mustn't scroll the page, run a
+    // browser shortcut, or reach the dialog (Escape would close it)
     event.preventDefault();
     event.stopPropagation();
     if (event.key === 'Escape') {
       this._cancelCapture(row);
       return;
     }
+    // A key held down repeats; only the first press counts
     if (event.repeat) return;
     const keyId = keyIdFromEvent(event);
     // Modifiers alone aren't a shortcut: wait for the key
@@ -438,8 +488,11 @@ export class KeyBindingsTable extends ParaComponent {
   // A key combination was pressed for a row: use it, or, if it's used for
   // something else, settle that in the Key already in use dialog first
   protected async _choose(row: Row, keyId: string) {
+    // Also called by a row's "<default> ↺" button, with no recording open;
+    // then nothing is replaced
     const replace = this._capture?.replace;
     this._capture = null;
+    // The row has this key already: nothing to change
     if (row.keyIds.includes(keyId)) {
       this._focusRow(row, keyId);
       return;
@@ -450,10 +503,12 @@ export class KeyBindingsTable extends ParaComponent {
     if (owner && !(owner.action === row.action && this._rowLabel(owner.action, owner.args) === row.label)) {
       const result = await this._conflictRef.value!.resolve(this._conflictContext(),
         { action: row.action, args: row.args, keyId, replace });
+      // Cancelled: nothing changes
       if (!result) {
         this._focusRow(row, replace);
         return;
       }
+      // OK: save every action the dialog changed, this row's included
       for (const [action, bindings] of result.changes) this._save(action, bindings);
       // The key the row ended up with (the user may have gone back to a default)
       const reserved = reservedBy(result.keyId, isApplePlatform());
@@ -466,6 +521,9 @@ export class KeyBindingsTable extends ParaComponent {
     this._apply(row, keyId, replace);
   }
 
+  // What the conflict dialog may ask about the keys, and the strings and
+  // key names to show, as functions over the live keymap. The dialog never
+  // changes the keys itself; it returns its changes for _choose to save.
   protected _conflictContext(): KeyConflictContext {
     const keymap = this._paraState.keymapManager;
     return {
@@ -479,9 +537,14 @@ export class KeyBindingsTable extends ParaComponent {
     };
   }
 
+  // Give a row a key that no other action needs settling for: a free key,
+  // or the Shift+letter the row's own letter already answers to
   protected _apply(row: Row, keyId: string, replace?: string) {
     const keymap = this._paraState.keymapManager;
     const owner = keymap.actionForKey(keyId);
+    // KNOWN ISSUE: dead code. _choose, the only caller, sends every key
+    // another action owns to the conflict dialog, so owner.action is never
+    // another action here, and the branch below never runs.
     // Take the key from another action that lists it (an implicit
     // Shift+letter key isn't listed, so there's nothing to take)
     if (owner && owner.action !== row.action && keymap.keysForAction(owner.action).some(b => b.keyId === keyId)) {
@@ -501,6 +564,8 @@ export class KeyBindingsTable extends ParaComponent {
     this._focusRow(row, keyId);
   }
 
+  // Remove a key from a row (the same key on another row of this action
+  // stays), then focus the key now in its place, or + if none is left
   protected _remove(row: Row, keyId: string) {
     const bindings = this._paraState.keymapManager.keysForAction(row.action)
       .filter(b => !(b.keyId === keyId && this._rowLabel(row.action, b.args) === row.label));
@@ -519,6 +584,9 @@ export class KeyBindingsTable extends ParaComponent {
     this.requestUpdate();
   }
 
+  // The recording field: focusable, and role="application" so screen
+  // readers send it the keys instead of acting on them. Leaving it (blur)
+  // ends the recording without a change.
   protected _renderRecording(row: Row) {
     return html`
       <span
@@ -559,6 +627,10 @@ export class KeyBindingsTable extends ParaComponent {
       .map(b => b.keyId);
   }
 
+  // A row's keys. Read-only: as text. Editable: the "<default> ↺" buttons,
+  // then a keycap and × per key (the recording field in place of the key
+  // being changed), the recording field for a new key, and "none" when the
+  // row has no keys.
   protected _renderKeys(row: Row, editable: boolean) {
     const capture = this._capture?.rowId === row.id ? this._capture : null;
     // Keys that aren't among the row's defaults are marked as added
@@ -589,6 +661,7 @@ export class KeyBindingsTable extends ParaComponent {
               @click=${() => this._startCapture(row, id)}
               @keydown=${(e: KeyboardEvent) => this._onKeycapKeydown(e, row, id)}
             >${this._formatKey(id)}</button>
+            <!-- Out of the tab order: keyboard users have Delete on the keycap -->
             <button
               class="remove"
               tabindex="-1"
@@ -610,6 +683,7 @@ export class KeyBindingsTable extends ParaComponent {
     `;
   }
 
+  // The row's last column: + records a key to add
   protected _renderButtons(row: Row) {
     return html`
       <div class="row-buttons">
@@ -632,6 +706,8 @@ export class KeyBindingsTable extends ParaComponent {
     return defaults.length !== row.keyIds.length || defaults.some(id => !row.keyIds.includes(id));
   }
 
+  // One table row: the label (with "(changed)"), the keys, and + when
+  // editable
   protected _renderRow(row: Row, editable: boolean) {
     const changed = this._rowChanged(row);
     return html`
@@ -662,6 +738,7 @@ export class KeyBindingsTable extends ParaComponent {
     ];
   }
 
+  // An action's everyday words from the locale ("sound audio tones"), or none
   protected _keywords(row: Row): string {
     return this._lookup(`cpanel.tabs.controls.keys_dialog.keywords.${row.action}`) ?? '';
   }
@@ -674,6 +751,8 @@ export class KeyBindingsTable extends ParaComponent {
     const lower = query.toLowerCase();
     const shown = this._allKeyIds().find(id => this._formatKey(id).toLowerCase() === lower);
     if (shown) return shown;
+    // As typed: spaces around "+" dropped, other spaces taken as "+"
+    // ("shift home"). Anything that isn't a key gives null.
     return normalizeKeyId(query.replace(/\s*\+\s*/g, '+').replace(/\s+/g, '+'));
   }
 
@@ -710,7 +789,10 @@ export class KeyBindingsTable extends ParaComponent {
     const prefs = this._paraState.preferences!;
     const name = this._text(`presets.${preset}`);
     const changed = Object.keys(this._paraState.keymapManager.overlay).length > 0;
+    // Keys that are exactly another preset are nothing of the user's own to
+    // lose, so switching presets doesn't ask
     if (changed && !prefs.activeKeymapPreset) {
+      // The preset's name in bold: the string is split around {preset}
       const [before, after = ''] = this._text('preset_replace').split('{preset}');
       const ok = await this._confirmRef.value!.show(html`${before}<strong>${name}</strong>${after}`,
         this._text('conflict_dialog.cancel'), this._text('conflict_dialog.ok'));
@@ -731,8 +813,13 @@ export class KeyBindingsTable extends ParaComponent {
     }
   }
 
+  // The presets, Find with its count, the table (a tbody per group, after
+  // an exact-key group when Find names a key), the status line, and the
+  // two dialogs this table opens
   render() {
+    // Changing keys needs somewhere to save them
     const editable = !!this._paraState.preferences;
+    // Actions by group, in the action map's order within each
     const groups = new Map<ActionGroup, string[]>(ACTION_GROUPS.map(group => [group, []]));
     for (const [action, info] of Object.entries(actionMap)) {
       groups.get(info.group ?? 'other')!.push(action);
@@ -757,6 +844,8 @@ export class KeyBindingsTable extends ParaComponent {
       : count === 1 ? this._text('one_match')
       : this._text('matches', { count: String(count) });
     // Announce the count once typing pauses
+    // (each keystroke in Find re-renders and restarts the timer, so only a
+    // 700 ms pause announces; the visible count, aria-hidden, updates at once)
     clearTimeout(this._countTimer);
     if (countText !== this._countAnnounced) {
       this._countTimer = setTimeout(() => this._countAnnounced = countText, 700);
@@ -801,6 +890,8 @@ export class KeyBindingsTable extends ParaComponent {
           </tbody>
         `)}
       </table>
+      <!-- Shown text for the eye, spoken text (punctuation named) for
+           screen readers -->
       <p class="status" role="status">
         <span aria-hidden="true">${this._status}</span>
         <span class="visually-hidden">${this._statusSpoken}</span>

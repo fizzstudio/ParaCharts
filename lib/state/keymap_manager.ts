@@ -61,6 +61,9 @@ export type KeyBinding = string | { keyID: string; args?: ActionArgumentMap };
  */
 export type KeymapOverlay = Partial<Record<string, KeyBinding[]>>;
 
+// KNOWN ISSUE: the class's JSDoc ("Keyboard event manager enables…") sits
+// above KeyBinding, not here, because the two types were added between
+// them, so doc tools attach it to KeyBinding. Moving it down fixes that.
 export class KeymapManager extends EventTarget {
   protected log: Logger = getLogger("KeymapManager");
   protected _keyDetails: {
@@ -68,8 +71,12 @@ export class KeymapManager extends EventTarget {
   } = {};
   // The bindings as registered, in order (without the implicit Shift+letter
   // ones), for listing
+  // (_keyDetails, keyed by key, loses the order and which action listed
+  // which key, which keysForAction needs)
   protected _registered: { keyId: string; action: string; args?: ActionArgumentMap }[] = [];
 
+  // The action map the keys started from, kept so setOverlay can rebuild
+  // from it, and the user's changes on top of it
   protected _defaults: ActionMap;
   protected _overlay: KeymapOverlay = {};
 
@@ -85,6 +92,11 @@ export class KeymapManager extends EventTarget {
    */
   setOverlay(overlay: KeymapOverlay) {
     this._overlay = { ...overlay };
+    // Rebuild every binding from scratch, in action-map order: each
+    // action's overlay keys if it's listed (an empty list leaves it with
+    // none), otherwise its defaults. As in registerHotkey, a key listed by
+    // two actions goes to the one registered last. Overlay actions that
+    // aren't in the defaults are ignored.
     this._keyDetails = {};
     this._registered = [];
     for (const [action, info] of Object.entries(this._defaults)) {
@@ -100,6 +112,7 @@ export class KeymapManager extends EventTarget {
   }
 
   /** Whether the user has changed an action's keys */
+  // An empty list counts: the user removed every key
   isCustomized(action: string): boolean {
     return this._overlay[action] !== undefined;
   }
@@ -107,6 +120,7 @@ export class KeymapManager extends EventTarget {
   /** An action's default keys, normalized, each with its arguments */
   defaultKeysForAction(action: string): { keyId: string; args?: ActionArgumentMap }[] {
     const info = this._defaults[action as keyof ActionMap];
+    // Keys that can't be read are left out, as registerHotkey leaves them out
     return (info?.hotkeys ?? []).flatMap(binding => {
       const keyId = normalizeKeyId(typeof binding === 'string' ? binding : binding.keyID);
       return keyId ? [{ keyId, args: typeof binding === 'string' ? undefined : binding.args }] : [];
@@ -115,6 +129,8 @@ export class KeymapManager extends EventTarget {
 
   /** The action (and its arguments) a key is bound to, if any */
   actionForKey(key: string): { action: string; args?: ActionArgumentMap } | undefined {
+    // Implicit Shift+letter keys count, so the Keyboard controls dialog's
+    // conflict check sees them
     const details = this._keyDetails[normalizeKeyId(key) ?? key];
     return details ? { action: details.action, args: details.args } : undefined;
   }
@@ -125,12 +141,16 @@ export class KeymapManager extends EventTarget {
    * @param action - the action to perform if the key is pressed
    */
   registerHotkey(keyInfo: string | HotkeyWithArgument, action: string) {
+    // Every key is stored in its one standard spelling, so "Shift+{" and
+    // "Shift+[" are the same key; one that can't be read is skipped
     const written = typeof keyInfo === 'string' ? keyInfo : keyInfo.keyID;
     const keyId = normalizeKeyId(written);
     if (!keyId) {
       this.log.warn(`can't read key '${written}' for action '${action}'`);
       return;
     }
+    // Listed even if a later registration takes the key; keysForAction
+    // filters those out
     this._registered.push({ keyId, action, args: typeof keyInfo === 'string' ? undefined : keyInfo.args });
     try {
       this._keyDetails[keyId] = {
@@ -145,6 +165,7 @@ export class KeymapManager extends EventTarget {
       }
       // A letter also answers with Shift held, unless Shift+letter has a
       // binding of its own
+      // (one registered later simply overwrites the implicit entry)
       const shifted = `Shift+${keyId}`;
       if (keyId.length === 1 && keyId.toLocaleUpperCase() !== keyId
         && !this._registered.some(binding => binding.keyId === shifted)) {
@@ -182,12 +203,16 @@ export class KeymapManager extends EventTarget {
    * letter aren't listed.
    */
   keysForAction(action: string): { keyId: string; args?: ActionArgumentMap }[] {
+    // Only the keys this action still holds: a key registered again later
+    // belongs to that later action
     return this._registered
       .filter(binding => binding.action === action && this._keyDetails[binding.keyId]?.action === action)
       .map(({ keyId, args }) => ({ keyId, args }));
   }
 
   onKeydown(key: string) {
+    // The controller passes a standard ID already; other callers (the API,
+    // tests) may use any spelling
     const details = this._keyDetails[normalizeKeyId(key) ?? key];
     if (details) {
       this.dispatchEvent(new HotkeyEvent(key, details.action, details.args));

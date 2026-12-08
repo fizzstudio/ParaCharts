@@ -372,6 +372,7 @@ export class Dialog extends LitElement {
       color: var(--fizz-theme-contrast-color, ghostwhite);
       border-color: var(--fizz-theme-color, navy);
     }
+    /* Hover only on enabled buttons */
     .buttons button:not(.secondary):not(:disabled):hover {
       background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
       color: var(--fizz-theme-color, navy);
@@ -388,6 +389,8 @@ export class Dialog extends LitElement {
     }
     /* Disabled: gray and faded, whatever the button's kind, and unchanged
        on hover, so it never looks clickable */
+    /* The second selector is as specific as the theme-color rule above, and
+       comes later, so it wins over it. Here currentColor is GrayText. */
     .buttons button:disabled,
     .buttons button:not(.secondary):disabled {
       background: color-mix(in srgb, currentColor 8%, white);
@@ -405,6 +408,7 @@ export class Dialog extends LitElement {
   }
 
   render() {
+    // Each button gets one look: secondary wins over warning
     return html`
       <fizz-overlay modal .cancel=${DIALOG_CANCEL_OPTIONS} .label=${this.heading}>
         <div
@@ -625,6 +629,7 @@ export class ConfirmDialog extends LitElement {
   okayText = 'Okay';
 
   /** Message: text, or a template (for emphasis, e.g. a bold name) */
+  // Not an attribute: a template can't come from one
   @property({ attribute: false })
   text: string | TemplateResult = 'Text';
 
@@ -633,6 +638,7 @@ export class ConfirmDialog extends LitElement {
       <fizz-dialog
         heading=${CONFIRM_DIALOG_HEADING}
         .buttons=${[
+          // Cancel is secondary, so the confirming button stands out
           {tag: 'cancel', text: this.cancelText, secondary: true},
           {tag: 'okay', text: this.okayText}
         ]}

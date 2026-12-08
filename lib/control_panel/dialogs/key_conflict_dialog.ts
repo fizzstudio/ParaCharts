@@ -68,6 +68,10 @@ interface Loss {
 }
 
 /**
+ * The Key already in use dialog (see the top of this file). Its state is
+ * the request and the chain of losses; the keys as they'd be after OK (the
+ * draft) are worked out again from those on every render, so they never
+ * go stale. The live keys aren't changed: resolve() returns the changes.
  * @internal
  */
 @customElement('para-key-conflict-dialog')
@@ -185,6 +189,7 @@ export class KeyConflictDialog extends ParaComponent {
     const ctx = this._context!;
     const request = this._request!;
     const draft = new Map<string, DraftBinding[]>();
+    // An action's draft list, copied from its keys now the first time
     const keys = (action: string) => {
       if (!draft.has(action)) draft.set(action, ctx.keysFor(action).map(b => ({ ...b })));
       return draft.get(action)!;
@@ -196,12 +201,17 @@ export class KeyConflictDialog extends ParaComponent {
       }
     };
     take(request.keyId);
+    // The requested row: drop the key it replaces (from that row only) and
+    // the requested key wherever this action had it, then add the key with
+    // the row's arguments
     const requestLabel = ctx.label(request.action, request.args);
     draft.set(request.action, [
       ...keys(request.action).filter(b => b.keyId !== request.keyId
         && !(request.replace && b.keyId === request.replace && ctx.label(request.action, b.args) === requestLabel)),
       { keyId: request.keyId, args: request.args },
     ]);
+    // Each replacement chosen: taken from the action that had it, and given
+    // to the action that lost a key
     for (const loss of this._losses) {
       if (!loss.newKey) continue;
       take(loss.newKey);
@@ -216,18 +226,27 @@ export class KeyConflictDialog extends ParaComponent {
     const ctx = this._context!;
     const request = this._request!;
     const losses: Loss[] = [];
+    // A key given to `except` (the requested row, or a loss getting a new
+    // key): whoever owns it now loses it, unless one of these holds
     const add = (keyId: string, except: { action: string; args?: ActionArgumentMap }) => {
       const owner = ctx.ownerOf(keyId);
+      // A free key: no one loses it
       if (!owner) return;
       // The key the requested row gives up is free
       if (keyId === request.replace && owner.action === request.action) return;
+      // The row getting it is its owner already
       if (owner.action === except.action
         && ctx.label(owner.action, owner.args) === ctx.label(except.action, except.args)) return;
+      // Already listed
       if (losses.some(loss => loss.lost === keyId)) return;
+      // A replacement already chosen for this loss is kept
       const previous = this._losses.find(loss => loss.lost === keyId && loss.action === owner.action);
       losses.push({ action: owner.action, args: owner.args, lost: keyId, newKey: previous?.newKey });
     };
     add(request.keyId, request);
+    // Follow the chain: a loss's new key may have an owner of its own, who
+    // joins the list. The list grows inside the loop, so this is an index
+    // loop, not for…of over a copy.
     for (let i = 0; i < losses.length; i++) {
       if (losses[i].newKey) add(losses[i].newKey!, losses[i]);
     }
@@ -260,6 +279,7 @@ export class KeyConflictDialog extends ParaComponent {
     const ctx = this._context!;
     const names = this._withoutKey().map(loss => ctx.label(loss.action, loss.args));
     if (!names.length) return true;
+    // "A", or "A, B and C"
     const and = ctx.text('conflict_dialog.and');
     const actions = names.length === 1 ? names[0]
       : `${names.slice(0, -1).join(', ')} ${and} ${names.at(-1)}`;
@@ -273,22 +293,29 @@ export class KeyConflictDialog extends ParaComponent {
     return [this._request!.keyId, ...this._losses.flatMap(loss => loss.newKey ? [loss.newKey] : [])];
   }
 
+  // Focus an element once Lit has rendered it
   protected async _focus(selector: string) {
     await this.updateComplete;
     (this.shadowRoot?.querySelector(selector) as HTMLElement | null)?.focus();
   }
 
+  // Record a new key for a listed action: its Change key button turns into
+  // the recording field, which takes focus
   protected _startRecording(index: number) {
     this._recording = index;
     this._alreadyHere = null;
     this._focus('.recording');
   }
 
+  // Keys in the recording field, as in the Keyboard controls table: Tab
+  // leaves (focus is never trapped), Escape cancels back to Change key,
+  // and any other combination with a key besides modifiers is the choice
   protected _onRecordingKeydown(event: KeyboardEvent, index: number) {
     if (event.key === 'Tab') {
       this._recording = null;
       return;
     }
+    // Kept from the page, the browser and the dialog (Escape would close it)
     event.preventDefault();
     event.stopPropagation();
     if (event.key === 'Escape') {
@@ -297,8 +324,10 @@ export class KeyConflictDialog extends ParaComponent {
       this._focus(`button[data-change="${index}"]`);
       return;
     }
+    // A held key repeats; only the first press counts
     if (event.repeat) return;
     const keyId = keyIdFromEvent(event);
+    // Modifiers alone aren't a shortcut: wait for the key
     if (!keyId || !splitKeyId(keyId).key) return;
     this._acceptKey(index, keyId);
   }
@@ -331,6 +360,7 @@ export class KeyConflictDialog extends ParaComponent {
     }
     this._alreadyHere = null;
     this._request = { ...this._request!, keyId };
+    // The losses followed from the old key, so they start over
     this._losses = [];
     this._computeLosses();
     this._focusNext();
@@ -339,6 +369,7 @@ export class KeyConflictDialog extends ParaComponent {
   // Ready for the next step: recording a key for the first action left
   // without one, or OK when every action has a key
   protected async _focusNext() {
+    // Wait for the dialog too: its buttons re-render (OK may turn red)
     await this.updateComplete;
     await this._dialogRef.value?.updateComplete;
     const needing = this._withoutKey()[0];
@@ -364,6 +395,8 @@ export class KeyConflictDialog extends ParaComponent {
     `;
   }
 
+  // Cancel, and OK: in the warning color while an action would be left
+  // without a key, when its closeHook asks first (and stays open on no)
   protected _buttons() {
     const t = (key: string) => this._context?.text(`conflict_dialog.${key}`) ?? key;
     return [
@@ -375,6 +408,12 @@ export class KeyConflictDialog extends ParaComponent {
     ];
   }
 
+  // A row's keys as they'll be: the defaults it lacks as "<key> ↺" buttons,
+  // the key it gives up struck through, new keys in bold, the rest plain,
+  // or "no key". The keycaps are aria-hidden, with hidden text that names
+  // punctuation and says which key is removed or new. `index` is the loss's
+  // row; undefined for the requested row, whose ↺ means "use this default
+  // instead".
   protected _renderKeys(draft: Map<string, DraftBinding[]>, action: string, args: ActionArgumentMap | undefined,
     removed: string[], added: string[], index?: number) {
     const ctx = this._context!;
@@ -421,6 +460,9 @@ export class KeyConflictDialog extends ParaComponent {
     `;
   }
 
+  // The table: the requested row first (no Change key: its key is the one
+  // the user just chose), then a row per loss with Change key or the
+  // recording field; under it, the "already chosen here" message
   protected _renderContent() {
     const ctx = this._context;
     const request = this._request;
@@ -479,6 +521,7 @@ export class KeyConflictDialog extends ParaComponent {
    */
   async resolve(context: KeyConflictContext, request: KeyRequest)
     : Promise<{ changes: Map<string, DraftBinding[]>; keyId: string } | null> {
+    // A fresh start for this conflict
     this._context = context;
     this._request = request;
     this._losses = [];
@@ -488,7 +531,10 @@ export class KeyConflictDialog extends ParaComponent {
     await this.updateComplete;
     // The dialog renders its new buttons before it's shown
     await this._dialogRef.value!.updateComplete;
+    // Once open, focus goes to the first action left without a key
+    // (recording), or to OK
     const tag = await this._dialogRef.value!.show(() => this._focusNext());
+    // The result is read before the state is cleared
     const result = tag === 'apply' ? { changes: this._draft(), keyId: this._request!.keyId } : null;
     this._request = null;
     this._context = null;

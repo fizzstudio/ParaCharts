@@ -4,6 +4,7 @@ import { actionMap, type ActionMap } from '../../../../lib/state/action_map';
 import { normalizeKeyId } from '../../../../lib/state/key_combo';
 import { type KeyBinding } from '../../../../lib/state/keymap_manager';
 
+// A preset list's keys, normalized, in order (arguments dropped)
 const keysOf = (list: KeyBinding[] | undefined) =>
   (list ?? []).map(b => normalizeKeyId(typeof b === 'string' ? b : b.keyID));
 
@@ -37,6 +38,7 @@ describe('keyboard presets', () => {
   });
 
   it('take a key they add from any action that had it', () => {
+    // No default uses Ctrl+Alt+Home, so one is given to dark mode here
     const defaults = { ...actionMap, toggleDarkMode: { ...actionMap.toggleDarkMode, hotkeys: ['k', 'Ctrl+Alt+home'] } } as ActionMap;
     const overlay = presetOverlay(defaults, 'jaws');
     expect(keysOf(overlay.toggleDarkMode)).toEqual(['k']);

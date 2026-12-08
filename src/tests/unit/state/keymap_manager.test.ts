@@ -67,6 +67,8 @@ describe('KeymapManager', () => {
       expect(event.args).toEqual({ direction: 'right', steps: 2 });
     });
 
+    // Key IDs are normalized and letters are lowercased, so 'A' is the same
+    // key as 'a'; an uppercase-letter case would test nothing
     it('should auto-register Shift+ for letters only', () => {
       manager.registerHotkey('a', 'action');
       manager.registerHotkey('1', 'number');
@@ -176,6 +178,8 @@ describe('KeymapManager', () => {
   });
 
   describe('overlay of the user\'s keys', () => {
+    // A small action map: a plain key, keys with arguments, and a letter
+    // (for the implicit Shift+letter)
     const defaults = {
       select: { label: 'Select', hotkeys: ['Enter'] },
       move: { label: 'Move', hotkeys: [

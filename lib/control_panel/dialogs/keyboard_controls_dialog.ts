@@ -16,6 +16,8 @@ import { customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 /**
+ * The Keyboard controls dialog: a fizz-dialog around the key bindings table,
+ * which does all the work. The dialog adds only Reset to defaults and OK.
  * @internal
  */
 @customElement('para-keyboard-controls-dialog')
@@ -25,6 +27,7 @@ export class KeyboardControlsDialog extends ParaComponent {
 
   static styles = [dialogLayoutStyles];
 
+  // The table inside a dialog with Reset to defaults (secondary) and OK
   render() {
     const l10n = this._globalState.l10n;
     return html`
@@ -48,7 +51,10 @@ export class KeyboardControlsDialog extends ParaComponent {
    * Show the dialog
    */
   async show() {
+    // The table reads the keys when it renders, so it re-renders here to
+    // show keys changed since it was last open (by an import, for example)
     this._tableRef.value?.requestUpdate();
+    // Focus starts on OK, the safe button, not on the first key in the table
     await this._dialogRef.value!.show(() => this._dialogRef.value!.button('close')!.focus());
   }
 }

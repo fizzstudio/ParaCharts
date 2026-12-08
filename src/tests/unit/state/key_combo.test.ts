@@ -5,6 +5,7 @@ import {
 import { actionMap } from '../../../../lib/state/action_map';
 import en from '../../../../lib/assets/locales/en.json' with { type: 'json' };
 
+// Key names from the English locale, as formatKeyId looks them up
 const keyNames = (en as any).en.keys as Record<string, string>;
 const lookup = (name: string) => keyNames[name];
 
@@ -107,6 +108,8 @@ describe('keyIdFromEvent', () => {
   });
 
   it('drops AltGr (Windows Ctrl+Alt with AltGraph) but keeps Option', () => {
+    // A constructed event can't report AltGraph, so getModifierState is
+    // replaced
     const altGr = press('ł', 'KeyL', { ctrl: true, alt: true });
     Object.defineProperty(altGr, 'getModifierState', { value: (k: string) => k === 'AltGraph' });
     expect(keyIdFromEvent(altGr)).toBe('l');

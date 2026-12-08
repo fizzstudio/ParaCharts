@@ -585,6 +585,8 @@ describe('UserPreferenceManager preferences import', () => {
     expect(manager.load().panelThemeColor).toBeUndefined();
   });
 
+  // Key changes: saved as an overlay on the defaults, applied to the chart's
+  // keymap manager, exported and imported per action, and keyboard presets
   describe('the user\'s keys', () => {
     it('saves an action\'s keys as an overlay, applies them, and keeps them after a reload', () => {
       manager.setActionKeys('toggleSonificationMode', ['Alt+s']);
@@ -638,6 +640,8 @@ describe('UserPreferenceManager preferences import', () => {
         toggleDarkMode: ['Hyper+k', 'Alt+k'],
         select: 'Enter',
       } } });
+      // Skipped: the unknown action, Hyper+k, and select's list that isn't
+      // an array; applied: toggleDarkMode, with Alt+k only
       expect(result).toMatchObject({ ok: true, applied: 1, skipped: 3 });
       expect(manager.load().keymap).toEqual({ toggleDarkMode: ['Alt+k'] });
     });
@@ -645,8 +649,10 @@ describe('UserPreferenceManager preferences import', () => {
     it('applies only the chosen key changes, and an import without keys resets them', () => {
       manager.setActionKeys('toggleDarkMode', ['Alt+k']);
       const file = { display: { keymap: { toggleSonificationMode: ['Alt+s'], toggleDataTable: ['Alt+d'] } } };
+      // `only` picks one action from the file; the user's other change stays
       manager.importPreferences(file, { only: ['keymap.toggleSonificationMode'] });
       expect(manager.load().keymap).toEqual({ toggleDarkMode: ['Alt+k'], toggleSonificationMode: ['Alt+s'] });
+      // A full import replaces everything, so a file without keys resets them
       manager.importPreferences({ display: { theme: 'light' } });
       expect(manager.load().keymap).toBeUndefined();
       expect(state.keymapManager.actionForKey('k')?.action).toBe('toggleDarkMode');
@@ -674,6 +680,7 @@ describe('UserPreferenceManager preferences import', () => {
     });
 
     it('keeps a preset after a reload, and exports it as key changes', () => {
+      // JAWS, not NVDA (same keys): the saved preset name tells them apart
       manager.applyKeymapPreset('jaws');
       const file = UserPreferenceManager.exportPreferences();
       expect(Object.keys(file.display.keymap ?? {}).sort()).toEqual(['goFirst', 'goLast', 'move']);
