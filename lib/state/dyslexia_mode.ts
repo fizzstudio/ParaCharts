@@ -38,6 +38,17 @@ export function dyslexiaTargets(applyTo: DyslexiaApplyTo): [target: string, sour
  * values the mode replaced; any are restored first, so re-applying (after a
  * dialog change) starts from the user's own values. Then, if on, the current
  * values are saved and the dyslexia values applied.
+ *
+ * KNOWN ISSUE: a target the user changes while the mode is on (say, the
+ * caption font size in Caption Settings) is put back to its value from
+ * before the mode when the mode turns off or re-applies, so the user's
+ * change is lost.
+ *
+ * KNOWN ISSUE: low-vision mode also saves and restores chart.fontScale (in
+ * ParaView's _modeSaved). With both modes on, turning them off in the order
+ * they were turned on leaves low-vision's scale in place: low vision on
+ * (saves 1, sets 2), Dyslexia on (saves 2), low vision off (restores 1),
+ * Dyslexia off (restores 2).
  */
 export function applyDyslexiaMode(
   config: ConfigGroup, saved: Map<string, ConfigSetting>, on: boolean, applyTo: DyslexiaApplyTo
