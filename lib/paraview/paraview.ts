@@ -689,8 +689,13 @@ export class ParaView extends ParaComponent implements ViewContext {
         this._handleTourGuidePaused();
         break;
       case 'ui.isDyslexiaModeEnabled':
+        // A saved preference restored before the chart has rendered (its
+        // aria-live region doesn't exist yet) is the starting state, not a
+        // change, so it isn't announced, as in _handleVoicing().
         // KNOWN ISSUE: the announcement is English only
-        this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
+        if (this._ariaLiveRegionRef.value) {
+          this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
+        }
         this._applyDyslexiaMode(!!newValue);
         // Turning the mode on shows the crosshair, if the Dyslexia dialog's
         // Show crosshair is on; turning it off puts crosshair.isShown back
@@ -865,7 +870,11 @@ export class ParaView extends ParaComponent implements ViewContext {
   protected _handleLowVisionMode(newValue?: ConfigSetting) {
     const cc = this._paraState.config.color;
     const ui = this._paraState.config.ui;
-    this._paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
+    // Not announced when the mode is set before the chart has rendered (an
+    // author's config turning it on at load), as in _handleVoicing()
+    if (this._ariaLiveRegionRef.value) {
+      this._paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
+    }
     if (newValue) {
       const themeDefault = cc.lowVisionThemeDefault as 'system' | 'light' | 'dark';
       if (themeDefault !== 'system') {
