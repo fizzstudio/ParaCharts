@@ -45,9 +45,16 @@ export interface OverlayCancelOptions {
 export class Overlay extends LitElement {
   private dialogRef = createRef<HTMLDialogElement>();
   private xButtonRef = createRef<HTMLButtonElement>();
+  // show() returns `promise`; close() resolves it with the closing value
   private promise?: Promise<string>;
   private resolve?: (value: string) => void;
+  // Document-level listener for click-outside cancel (cancel.click)
   private onDocumentClick: (e: MouseEvent) => void;
+  /**
+   * Called when the user cancels (Esc, the X button, or a click outside).
+   * It decides whether to close and with what value. Without it, a cancel
+   * just closes. Dialog sets it to run its Cancel button's close hook.
+   */
   onCancel?: () => Promise<{close: boolean; value?: string}>;
 
   /** Enables or disables ways in which the user can cancel the overlay. */
@@ -66,12 +73,18 @@ export class Overlay extends LitElement {
   @property()
   y = '0';
 
+  /** Optional CSS width of the dialog box. */
   @property()
   width?: string;
 
+  /** Optional CSS height of the dialog box. */
   @property()
   height?: string;
 
+  /**
+   * Offset in pixels from the modal dialog's centered position, applied as
+   * a CSS translate. Dialog sets these while its title bar is dragged.
+   */
   @property({type: Number})
   tx = 0;
 
@@ -120,6 +133,8 @@ export class Overlay extends LitElement {
 
   constructor() {
     super();
+    // A click outside the dialog's box cancels. A modal dialog's backdrop
+    // counts as outside, since it isn't inside the box.
     this.onDocumentClick = e => {
       if (!this.isWithinRect(e.clientX, e.clientY, this.dialogRef.value!.getBoundingClientRect())) {
         this.didCancel(e);
@@ -132,6 +147,8 @@ export class Overlay extends LitElement {
   }
 
   render() {
+    // A modal <dialog> is centered by the browser, so only the drag offset
+    // is applied; a non-modal one is placed at x, y.
     const dialogStyles: {[key: string]: string} = this.modal
       ? { translate: `${this.tx}px ${this.ty}px` }
       : { left: this.x, top: this.y, margin: '0' };
@@ -167,9 +184,14 @@ export class Overlay extends LitElement {
   }
 
   protected firstUpdated(_changedProperties: PropertyValues) {
+    // The <dialog> exists only after the first render, so an overlay that
+    // starts open is shown here
     if (this.open) {
       this.show();
     }
+    // Tells a parent waiting on this element that it has rendered. Nothing
+    // in ParaCharts listens for the overlay's; FizzTabs listens for
+    // TabPanel's (see tabs.ts).
     this.dispatchEvent(new CustomEvent('firstupdate', {bubbles: true, composed: true}));
   }
 
@@ -204,6 +226,8 @@ export class Overlay extends LitElement {
    * This method can be awaited until the overlay is closed.
    */
   show(afterShow?: () => void): Promise<string> {
+    // Already open: hand back the same promise, so every caller learns how
+    // it closed
     if (this.dialogRef.value!.open) {
       return this.promise!;
     }
@@ -219,6 +243,8 @@ export class Overlay extends LitElement {
       setTimeout(() =>
         document.addEventListener('click', this.onDocumentClick));
     }
+    // The executor runs at once, so focus moves to the X button (if any)
+    // and afterShow runs before show() returns
     this.promise = new Promise(resolve => {
       this.resolve = resolve;
       this.xButtonRef.value?.focus();
@@ -232,6 +258,8 @@ export class Overlay extends LitElement {
    * @param value - Value to resolve the promise with.
    */
   close(value = 'ui_default_close') {
+    // Assumes show() ran first: `resolve` is set there, so closing an
+    // overlay that was never shown throws
     this.dialogRef.value!.close();
     if (this.cancel.click) {
       document.removeEventListener('click', this.onDocumentClick);
@@ -276,8 +304,10 @@ const DIALOG_CANCEL_OPTIONS: OverlayCancelOptions = {key: true, button: true, cl
  */
 @customElement('fizz-dialog')
 export class Dialog extends LitElement {
+  // Both found in firstUpdated()
   protected titlebar?: HTMLDivElement;
   protected overlay?: Overlay;
+  // Title bar drag: the last pointer position and the total offset so far
   private prevX = 0;
   private prevY = 0;
   private tx = 0;
@@ -389,6 +419,9 @@ export class Dialog extends LitElement {
     this.overlay!.ty = this.ty;
   }
 
+  // A cancel (Esc or X) is treated as pressing the button tagged 'cancel':
+  // its close hook may keep the dialog open, and show() resolves 'cancel'.
+  // With no such button, it just closes, resolving 'ui_default_close'.
   private async didCancel() {
     const cancelDesc = this.buttonInfo('cancel');
     if (cancelDesc) {
@@ -469,6 +502,8 @@ export class Dialog extends LitElement {
    * This method can be awaited until the dialog is closed.
    */
   show(afterShow?: () => void): Promise<string> {
+    // Each opening starts fresh: buttons back to their declared disabled
+    // state, and the dialog back in the center (no drag offset)
     for (const { tag, disabled } of this.buttons) {
       this.button(tag)!.disabled = !!disabled;
     }
@@ -486,7 +521,8 @@ const MESSAGE_DIALOG_HEADING = 'Message';
 
 /**
  * Simple dialog that displays a message and a single
- * button to close the dialog.
+ * button to close the dialog. The Control Panel uses one to report an
+ * invalid setting value (its `invalidvalue` event).
  * @public
  */
 @customElement('fizz-msg-dialog')
@@ -533,6 +569,8 @@ const CONFIRM_DIALOG_HEADING = 'Confirm';
 /**
  * Dialog that displays some sort of request for confirmation and
  * a pair of buttons to confirm or not.
+ *
+ * Not used anywhere in ParaCharts; kept as part of the vendored API.
  * @public
  */
 @customElement('fizz-conf-dialog')

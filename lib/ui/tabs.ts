@@ -48,12 +48,15 @@ type PromiseResolver = (value: void | PromiseLike<void>) => void;
 @customElement('fizz-tab-panel')
 export class TabPanel extends LitElement {
 
+  /** The tab's label; also the name hide() and show() take */
   @property()
   tabLabel: string = 'TAB';
 
+  /** URL of the tab's icon. If the first panel has one, every panel must. */
   @property()
   icon?: string;
 
+  /** The panel's children, as assigned to its slot */
   @queryAssignedNodes()
   contentNodes!: Node[];
 
@@ -64,6 +67,8 @@ export class TabPanel extends LitElement {
     }
   `;
 
+  // Lets FizzTabs know this panel's slot has rendered, so contentNodes can
+  // be read (see FizzTabs._onSlotChange())
   protected firstUpdated(_changedProperties: PropertyValues) {
     this.dispatchEvent(new CustomEvent('firstupdate', {bubbles: true, composed: true}));
   }
@@ -75,23 +80,35 @@ export class TabPanel extends LitElement {
 }
 
 /**
- * A tabbed interface.
+ * A tabbed interface, collapsed to a toggle button until opened.
+ *
+ * Its children are `fizz-tab-panel` elements. On first open, FizzTabs reads
+ * their labels and icons, moves their content into its own tab panels, and
+ * removes the panel elements; then it fires `ready`. It also fires `open` and
+ * `close` when the toggle is used.
  * @public
  */
 @customElement('fizz-tabs')
 export class FizzTabs extends LitElement {
   // `useDefault` (Lit 3.3) keeps the default `false` from being reflected to
   // the attribute at startup. The cast is for Lit typings older than 3.3.
+  /** Whether the tabs are shown (true) or collapsed to the toggle */
   @property({type: Boolean, reflect: true, useDefault: true} as PropertyDeclaration) open = false;
+  /** Index of the tab selected at startup */
   @property({type: Number}) default = 0;
 
+  /** Whether tabs show labels, icons, or both (see TabLabelMode) */
   @property() tabLabelMode: TabLabelMode = 'labels';
 
+  /** Accessible name of the tab list */
   @property() tabListAriaLabel = 'Tabs';
 
+  /** Accessible name of the open/close toggle */
   @property({ type: String, attribute: 'openbuttonarialabel' })
   openButtonAriaLabel = 'Toggle tab panel';
 
+  // Read from the panels once (_onSlotChange()). Hidden tabs are kept by
+  // label, not index.
   @state() protected _tabLabels: string[] = [];
   @state() protected _tabIcons: string[] = [];
   @state() protected _hiddenTabs: string[] = [];
@@ -118,10 +135,13 @@ export class FizzTabs extends LitElement {
   protected _prevSelectedTab = -1;
   // Set when the selection changes, so `updated()` scrolls the new tab into view once.
   protected _scrollToSelected = false;
+  // The tab buttons, by tab index
   protected _tabRefs: Ref<HTMLButtonElement>[] = [];
   protected _panelsWrapperRef = createRef<HTMLDivElement>();
   protected _toggleRef = createRef<HTMLButtonElement>();
+  // Each panel's content nodes, by tab index, once absorbed
   protected _allPanelContents: Node[][] = [];
+  // True once `ready` has fired
   protected _ready = false;
   // ACTIVATE PROMISES: `activatePromise(i)` resolves once tab i is selected
   // and has rendered, so a caller can select a tab and then reach into its
@@ -145,6 +165,9 @@ export class FizzTabs extends LitElement {
         border: 1px solid var(--theme-color);
       }
 
+      /* The toggle's icon is a mask over its background color, so the
+         icon takes that color: --toggle-button-color while open, the theme
+         color while closed */
       button.toggle {
         width: var(--toggle-button-size, 1.1rem);
         height: var(--toggle-button-size, 1.1rem);
@@ -164,6 +187,7 @@ export class FizzTabs extends LitElement {
         background-color: var(--theme-color, ghostwhite);
       }
 
+      /* The toggle in a narrow first column, the tabs beside it */
       .tablist-wrapper {
         display: grid;
         grid-template-columns: 1.5rem 1fr;
@@ -215,6 +239,8 @@ export class FizzTabs extends LitElement {
         text-underline-offset: 0.25rem;
       }
 
+      /* Tab icons are masks too (see _renderTab()), filled with
+         currentColor so they match the tab's text color */
       .icon {
         height: 1rem;
         width: 1rem;
@@ -230,6 +256,8 @@ export class FizzTabs extends LitElement {
         border-radius: 0 0 var(--border-radius, 0.1rem) var(--border-radius, 0.1rem);
       }
 
+      /* On narrow screens the tabs stack, one per row, in a short box that
+         scrolls */
       @media screen and (max-width: 600px) {
         .tablist {
           flex-direction: column;
@@ -250,6 +278,11 @@ export class FizzTabs extends LitElement {
     this._initActivatePromises();
   }
 
+  // Settles the selected tab's promise and leaves the others pending.
+  // Called from connectedCallback(), before the panels are read, so
+  // _tabLabels is still empty and this sets nothing: until the first
+  // selection, activatePromise() returns undefined. The only caller,
+  // ControlPanel.activateTab(), selects first, so it's unaffected.
   protected _initActivatePromises() {
     this._tabLabels.forEach((_label, i) => {
       if (i === this._selectedTab) {
@@ -263,6 +296,7 @@ export class FizzTabs extends LitElement {
     });
   }
 
+  // On each selection, a new pending promise for every tab
   protected _updateActivatePromises() {
     this._tabLabels.forEach((_label, i) => {
       this._activatePromises.set(i, new Promise<void>(resolve => {
@@ -277,6 +311,8 @@ export class FizzTabs extends LitElement {
 
   protected updated(_changedProperties: PropertyValues<this>) {
     // The newly selected tab has rendered, so resolve its activate promise.
+    // _prevSelectedTab is -1 until the first selection; it's then set to
+    // the current tab, so each selection resolves only once.
     if (this._prevSelectedTab !== this._selectedTab && this._prevSelectedTab !== -1) {
       this._prevSelectedTab = this._selectedTab;
       this._activatePromiseResolvers.get(this._selectedTab)!();
@@ -286,16 +322,24 @@ export class FizzTabs extends LitElement {
       this._scrollToSelected = false;
       this._tabRefs[this.selectedTab]?.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+    // `ready` fires once, on the first render after the panels' content was
+    // absorbed; the Control Panel waits for it
     if (this._allPanelContents.length && !this._ready) {
       this._ready = true;
       this.dispatchEvent(new CustomEvent('ready', { bubbles: true, composed: true }));
     }
   }
 
+  /**
+   * A promise that resolves once tab `tabIndex` is selected and rendered.
+   * Get it right after setting `selectedTab`; undefined before the first
+   * selection.
+   */
   activatePromise(tabIndex: number): Promise<void> | undefined {
     return this._activatePromises.get(tabIndex);
   }
 
+  /** Hide the tab with this label; throws if there's none. */
   hide(tabName: string) {
     if (!this._tabLabels.includes(tabName)) {
       throw new Error(`no tab with label '${tabName}'`);
@@ -316,6 +360,7 @@ export class FizzTabs extends LitElement {
     }
   }
 
+  /** Show a hidden tab with this label; throws if there's none. Doesn't select it. */
   show(tabName: string) {
     if (!this._tabLabels.includes(tabName)) {
       throw new Error(`no tab with label '${tabName}'`);
@@ -326,6 +371,7 @@ export class FizzTabs extends LitElement {
     }
   }
 
+  // A tab clicked, or reached with the keyboard
   protected _activateTab(event: Event, i: number) {
     event.preventDefault();
     event.stopPropagation();
@@ -377,6 +423,9 @@ export class FizzTabs extends LitElement {
     }
   }
 
+  // One tab button. A hidden tab renders nothing (its ref is kept). Only the
+  // selected tab is in the Tab order (roving tabindex); arrow keys reach the
+  // others.
   protected _renderTab(title: string, i: number) {
     this._tabRefs[i] ??= createRef();
     if (this._hiddenTabs.includes(title)) {
@@ -416,6 +465,9 @@ export class FizzTabs extends LitElement {
     `;
   }
 
+  // Take each panel's content nodes and remove the panel elements. render()
+  // places the nodes in the tab panel sections, which moves them out of the
+  // removed panels.
   protected _absorbPanels() {
     this._allPanelContents = this._panelEls.map(p => p.contentNodes);
     this._panelEls.forEach(p => p.remove());
@@ -442,6 +494,9 @@ export class FizzTabs extends LitElement {
       if (panel.hidden) this.hide(panel.tabLabel);
     });
 
+    // Absorb now if every panel has rendered; otherwise when the last one
+    // does. stopPropagation keeps the panels' firstupdate events from
+    // bubbling out of the tabs.
     const notUpdated = this._panelEls.filter(p => !p.hasUpdated);
     if (notUpdated.length) {
       notUpdated.forEach(p =>
@@ -484,6 +539,10 @@ export class FizzTabs extends LitElement {
           </div>
 
           <div id="tabpanels" class="panels" ${ref(this._panelsWrapperRef)}>
+            <!-- One section per tab. Unselected ones get .hidden (display:
+                 none from styles.ts); a hidden tab's also gets the hidden
+                 attribute. tabindex="0" lets keyboard users reach a panel
+                 that has nothing focusable in it. -->
             ${this._allPanelContents.map((nodes, i) => html`
               <section
                 id="panel${i}"

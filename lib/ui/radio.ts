@@ -8,7 +8,10 @@ import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { classMap } from 'lit/directives/class-map.js';
 
-/** @public */
+/**
+ * One radio button of a `fizz-radiogroup`.
+ * @public
+ */
 export interface ButtonDescriptor {
   /** Label. */
   label: string;
@@ -28,6 +31,8 @@ abstract class BaseRadio {
 
   private _inputRef = createRef<HTMLInputElement>();
 
+  // `key` is also the input's id, so the label's `for` finds it; ids only
+  // need to be unique within the group's shadow root
   constructor(
     public key: string, public descriptor: ButtonDescriptor,
     public checked: boolean, public type: 'plain' | 'icon',
@@ -35,14 +40,18 @@ abstract class BaseRadio {
   ) {
   }
 
+  /** The rendered input; valid only after the group has rendered */
   get input() {
     return this._inputRef.value!;
   }
 
+  // The label's classes; the type class ('plain' or 'icon') picks the styles
   protected classMap(): {[className: string]: any} {
     return {[this.type]: true};
   }
 
+  // A choice is reported as a `select` event from the group, with the
+  // button's key as its detail
   render() {
     return html`
       <label class=${classMap(this.classMap())} title=${this.descriptor.title ?? nothing} for=${this.key}>
@@ -94,6 +103,8 @@ class Radio extends BaseRadio {
     super(key, descriptor, checked, 'plain', group);
   }
 
+  // Adds the group's layout, so a 'compress' layout can stack each button
+  // above its text
   protected classMap() {
     const cm = super.classMap();
     cm[`layout-${this.group.layout}`] = true;
@@ -128,6 +139,9 @@ class IconRadio extends BaseRadio {
       width: 3.2rem;
       background: inherit;
     }
+    /* The real radio input is invisible but covers the whole tile, so
+       clicks and keyboard focus go to it; the tile after it shows the
+       checked state (input:checked + .tile, below) */
     label.icon input {
       opacity: 0;
       position: absolute;
@@ -219,6 +233,7 @@ export class RadioGroup extends LitElement {
   @property({type: Boolean})
   wrap = false;
 
+  // The buttons' renderers, by key; rebuilt on every render
   private radios: {[key: string]: BaseRadio} = {};
 
   static styles = [
@@ -260,6 +275,7 @@ export class RadioGroup extends LitElement {
     IconRadio.styles
   ];
 
+  // With nothing selected, the first button is
   connectedCallback() {
     super.connectedCallback();
     this.selected ??= Object.keys(this.buttons)[0];
@@ -277,6 +293,9 @@ export class RadioGroup extends LitElement {
     }
   }
 
+  // The first button decides the style for all: icon tiles if it has an
+  // icon, plain radios if not. Assumes at least one button; an empty
+  // `buttons` throws here.
   protected render() {
     const ctor = this.buttons[Object.keys(this.buttons)[0]].icon ?
       IconRadio : Radio;
@@ -291,6 +310,7 @@ export class RadioGroup extends LitElement {
     };
     return html`
       <fieldset>
+        <!-- The group's name comes from the element's slot="legend" child -->
         <legend>
           <slot name="legend"></slot>
         </legend>

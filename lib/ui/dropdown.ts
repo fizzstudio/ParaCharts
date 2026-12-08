@@ -23,7 +23,7 @@ export class Dropdown extends LitElement {
   @property({type: Array})
   options: string[] = [];
 
-  /** Index of initially selected option */
+  /** Index of initially selected option; -1 is the placeholder */
   @property({type: Number})
   selected!: number;
 
@@ -39,6 +39,8 @@ export class Dropdown extends LitElement {
       }
   `;
 
+  // With no selection given, start on the placeholder if there is one, else
+  // on the first option
   connectedCallback() {
     super.connectedCallback();
     if (this.selected === undefined) {
@@ -46,6 +48,8 @@ export class Dropdown extends LitElement {
     }
   }
 
+  // Reports a choice as a `select` event whose detail is the option index
+  // (-1 for the placeholder)
   protected optionSelected(optionIndex: number) {
     this.dispatchEvent(
       new CustomEvent('select', {
@@ -55,6 +59,7 @@ export class Dropdown extends LitElement {
       }));
   }
 
+  // The select sits inside its label, which names it without an id
   render() {
     return html`
       <label>
@@ -64,7 +69,8 @@ export class Dropdown extends LitElement {
           autocomplete="off"
           @change=${(e: Event) => {
             // Option values are 'opt0', 'opt1', …; the placeholder's is '',
-            // reported as -1.
+            // reported as -1. (The target is the select, not an option; both
+            // have the same `value`.)
             const value = (e.target as HTMLOptionElement).value;
             this.optionSelected(value === '' ? -1 : +value.slice(3));
           }
@@ -89,6 +95,14 @@ export class Dropdown extends LitElement {
     `;
   }
 
+  /**
+   * The selected option's index, not counting the placeholder (-1 if the
+   * placeholder is selected).
+   */
+  // KNOWN ISSUE: this and select() test for a placeholder with
+  // `!== undefined`, but render() and select()'s range check test it for
+  // truthiness. An empty-string placeholder isn't rendered yet still shifts
+  // the indices by one. ParaCharts never passes one.
   get selectedIndex() {
     return this.placeholder !== undefined ?
       this.selectRef.value!.selectedIndex - 1 : this.selectRef.value!.selectedIndex;

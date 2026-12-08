@@ -14,12 +14,15 @@ import { ref, createRef } from 'lit/directives/ref.js';
 @customElement('fizz-slider')
 export class Slider extends LitElement {
 
+  /** Label text; a colon is added after it */
   @property()
   label = 'LABEL';
 
+  /** The input's id, unique within this element's shadow root */
   @property({type: String})
   key = 'slider';
 
+  /** Current value. Changes by the user are reported in an `update` event. */
   @property({type: Number})
   set value(value: number) {
     this._value = value;
@@ -28,18 +31,25 @@ export class Slider extends LitElement {
     return this._value;
   }
 
+  /** Show the value as text after the slider (or after the label, if compact) */
   @property({type: Boolean})
   showValue = false;
 
+  /** Put the label above the slider instead of beside it */
   @property({type: Boolean})
   compact = false;
 
+  /** Ends of the slider's track */
   @property({type: Number})
   min = 0;
 
   @property({type: Number})
   max = 100;
 
+  /**
+   * The range the user may actually choose, inside min..max; the track
+   * beyond it is shown but refused. Default: min and max.
+   */
   @property({type: Number})
   lowBound?: number;
 
@@ -49,6 +59,7 @@ export class Slider extends LitElement {
   @property({type: Number})
   step = 1;
 
+  /** Show the value as a percentage (0.5 shows as 50%) */
   @property({type: Boolean})
   percent = false;
 
@@ -112,6 +123,7 @@ export class Slider extends LitElement {
           min=${this.min} max=${this.max} step=${this.step}
           .value=${this.value}
           @input=${() => {
+            // Fires continuously while dragging, so `update` does too
             const newValue = +this.inputRef.value!.value;
             // Values outside lowBound..highBound are refused: the thumb snaps
             // back and no update is sent.

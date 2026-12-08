@@ -8,6 +8,9 @@
 import { css } from 'lit';
 
 export const styles = css`
+  /* Each --theme-* token reads the matching --fizz-theme-* property, which
+     the chart sets on its host, so the components inherit the chart's
+     theme. */
   :host {
     /* Fallbacks match the chart defaults set in parachart.ts. */
     --theme-color: var(--fizz-theme-color, navy);
@@ -19,6 +22,8 @@ export const styles = css`
     --theme-selected-text-decoration: var(--fizz-theme-selected-text-decoration, none);
   }
 
+  /* Hides unselected tab panels (tabs.ts). !important so a panel's own
+     display rule can't show it. */
   .hidden {
     display: none !important;
   }
