@@ -14,7 +14,11 @@ import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
-/** A dialog with a title and, for now, no options */
+/**
+ * A dialog with a title and, for now, no options. It extends
+ * SettingControlContainer, like the other settings dialogs, so generated
+ * setting controls can be added later without changing the base class.
+ */
 abstract class OptionsShellDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();

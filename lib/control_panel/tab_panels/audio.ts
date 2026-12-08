@@ -13,6 +13,13 @@ import {
 import { customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
+/**
+ * The Audio tab, in three columns: self-voicing (gear: Voice Settings);
+ * Tour Guide (gear: Tour Guide Options) and Captions (gear: Caption
+ * Settings); and sonification (gear: Sonification Settings). Only the
+ * Sonification Settings dialog is rendered here; the Control Panel hosts
+ * the others.
+ */
 @customElement('para-audio-panel')
 export class AudioPanel extends ControlPanelTabPanel {
 

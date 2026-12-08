@@ -13,6 +13,12 @@ import { customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 
+/**
+ * The Controls tab, in three columns: Fullscreen, and Animation with a gear;
+ * Custom language with a gear (a placeholder); and the Keyboard controls,
+ * Help and Control Panel Settings buttons. The Fullscreen checkbox turns
+ * fullscreen on and off through ParaView.settingDidChange().
+ */
 @customElement('para-controls-panel')
 export class ControlsPanel extends ControlPanelTabPanel {
   protected _advancedControlDialogRef = createRef<AdvancedControlSettingsDialog>();

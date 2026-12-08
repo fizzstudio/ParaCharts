@@ -38,6 +38,9 @@ export class AdvancedCaptionsDialog extends SettingControlContainer {
 
   connectedCallback() {
     super.connectedCallback();
+    // The Audio tab also inserts controlPanel.isCaptionVisible, for its
+    // Captions checkbox. insert() is keyed by setting, so a second insert
+    // replaces the first rather than adding a duplicate.
     this._paraState.settingControls.insert('controlPanel.isCaptionVisible');
     this._paraState.settingControls.insert('controlPanel.isExplorationBarVisible');
     this._paraState.settingControls.insert('controlPanel.caption.isCaptionExternalWhenControlPanelClosed');

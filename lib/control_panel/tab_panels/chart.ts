@@ -14,6 +14,11 @@ import { PopupSettingsDialog } from '../../view/popup';
 import { LegendSettingsDialog } from '../dialogs/legend_dialog';
 
 
+/**
+ * The Chart tab, in three columns: size and y range; this chart type's own
+ * options and popups (gear: Popup Settings); and the chart-wide dialogs:
+ * Tactile mode and Custom font with gears, and a Legend settings button.
+ */
 @customElement('para-chart-panel')
 export class ChartPanel extends ControlPanelTabPanel {
   protected _fontDialogRef = createRef<FontSettingsDialog>();

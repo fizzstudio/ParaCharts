@@ -20,6 +20,8 @@ export abstract class ControlPanelTabPanel extends SettingControlContainer {
   }
 
   static styles = [
+    // The shared button style comes first, so each tab's own styles, added
+    // after these, can override it
     panelButtonStyles,
     css`
       .tab-content {

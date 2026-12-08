@@ -12,6 +12,12 @@ import { type ParaView } from '../../paraview';
 import { SparkBrailleSettingsDialog } from '../dialogs';
 import { settingWithGear, gearStyles } from '../../ui';
 
+/**
+ * The Data tab: the data source, the Data table and SparkBraille checkboxes
+ * (SparkBraille with a gear for its settings), and a Save menu with JIM.
+ * The SparkBraille strip itself sits below the columns, hidden until its
+ * checkbox is on.
+ */
 @customElement('para-data-panel')
 export class DataPanel extends ControlPanelTabPanel {
 
@@ -20,6 +26,10 @@ export class DataPanel extends ControlPanelTabPanel {
   @state() protected _isSaveOpen = false;
 
   // SAVE MENU ------------------------------------------------------------
+  // A WAI-ARIA menu button with two items, Save data and Save chart. The
+  // items have tabindex="-1", so they're reached with the arrow keys, not
+  // Tab; the handlers below move focus between them. See the markup in
+  // render() for the full key list.
 
   protected get _saveMenuItems(): HTMLButtonElement[] {
     return [...this.renderRoot.querySelectorAll<HTMLButtonElement>('#save-menu [role="menuitem"]')];
@@ -50,6 +60,10 @@ export class DataPanel extends ControlPanelTabPanel {
     }
   }
 
+  // On the Save button, Down opens the menu on its first item and Up on its
+  // last. Enter and Space need no handler: they click the button, which
+  // toggles the menu. (Arrow functions, so `this` is bound when Lit attaches
+  // them as listeners.)
   protected _onSaveButtonKeydown = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -60,6 +74,10 @@ export class DataPanel extends ControlPanelTabPanel {
     }
   };
 
+  // Inside the menu: Up and Down wrap around, Home and End jump, Escape
+  // closes and returns focus to the button (and stops there, so the panel
+  // doesn't also act on it), and Tab closes and lets focus move on. Other
+  // keys are left alone.
   protected _onSaveMenuKeydown = (e: KeyboardEvent) => {
     const items = this._saveMenuItems;
     const index = items.indexOf(e.target as HTMLButtonElement);
@@ -101,6 +119,8 @@ export class DataPanel extends ControlPanelTabPanel {
   protected _sparkBrailleRef = createRef<sb.SparkBraille>();
   protected _sparkBrailleWrapperRef = createRef<HTMLDivElement>();
 
+  // Save chart (SVG) and Save data (CSV) download through a temporary object
+  // URL, released as soon as the download has started
   protected _saveChart() {
     const serialized = this.controlPanel.paraChart.paraView.serialize();
     const blob = new Blob([serialized], {type: 'image/svg+xml;charset=utf-8'});
@@ -221,6 +241,11 @@ export class DataPanel extends ControlPanelTabPanel {
     `
   ];
 
+  // The toggleSparkBraille keyboard action (paraapi.ts) comes here. It
+  // clicks the checkbox, so the action and the checkbox share one path.
+  // KNOWN ISSUE: when controlPanel.isSparkBrailleControlVisible is off, the
+  // checkbox isn't rendered and the `!` below throws. This predates the
+  // checkbox; the button it replaced had the same guard.
   toggleSparkBraille() {
     // Clicking the checkbox toggles it and runs _onSparkBrailleToggle()
     this._sparkBrailleButtonRef.value!.click();
@@ -245,6 +270,8 @@ export class DataPanel extends ControlPanelTabPanel {
   }
 
   render() {
+    // The chart's ParaView is the first child of the element that holds the
+    // Control Panel
     const paraView = this.controlPanel.parentElement!.firstElementChild as ParaView;
     return html`
       <div

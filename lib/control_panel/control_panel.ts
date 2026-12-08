@@ -343,8 +343,10 @@ export class ParaControlPanel extends ParaComponent {
     return false;
   }
 
-  // Open the panel if it's closed and switch to the Description tab (index
-  // 0), where the caption is
+  /**
+   * Open the panel if it's closed and switch to the Description tab (index
+   * 0), where the caption is.
+   */
   async showDescriptionTab() {
     const tabs = this._tabsRef.value!;
     if (!this._panelOpen) {
@@ -488,6 +490,11 @@ export class ParaControlPanel extends ParaComponent {
             //this.isReady = true;
           }}
         >
+          <!-- Tab order: Description, Data, Colors, Audio, Annotations, Chart,
+               Controls. Some code selects tabs by index: Description is 0
+               (showDescriptionTab), Data is 1 (toggleSparkBraille in
+               paraapi.ts), Colors is 2 (openColorPrefsViaAlert). Moving
+               those tabs means updating the indices too. -->
           <fizz-tab-panel
             tablabel=${this._globalState.l10n.localize('cpanel.tabs.description.title')}
             icon=${tabDescriptionIcon}
@@ -614,6 +621,9 @@ export class ParaControlPanel extends ParaComponent {
     `;
   }
 
+  // Open the dialogs above, for the Audio tab's gears and the Captions
+  // dialog's buttons. Each returns the dialog's show() promise, or
+  // undefined if the dialog hasn't rendered yet.
   showCaptionsDialog() {
     return this._captionsDialogRef.value?.show();
   }

@@ -12,6 +12,17 @@ import { MarkerSettingsDialog } from '../dialogs/marker_dialog';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { datapointIdToCursor,  } from '../../state/parastate';
 
+/**
+ * The Annotations tab: Add annotation, Marker settings and Advanced (line
+ * breaks) buttons in one column, and the list of annotations in the other.
+ *
+ * INLINE ANNOTATIONS: annotations are added and edited in the list. Add
+ * annotation puts an edit box in the list for each visited datapoint; each
+ * row's edit button turns its text into an edit box. Enter saves, Escape
+ * cancels, and moving focus out of the row saves. When the tab isn't on
+ * screen (the add-annotation keyboard action), adding uses the annotation
+ * dialog instead.
+ */
 @customElement('para-annotation-panel')
 export class AnnotationPanel extends ControlPanelTabPanel {
 
@@ -20,7 +31,9 @@ export class AnnotationPanel extends ControlPanelTabPanel {
 
   // INLINE ANNOTATIONS: annotations are added and edited in the list itself.
   // _drafts are new annotations being typed, one per visited datapoint;
-  // _editingId is the existing annotation being edited, if any.
+  // _editingId is the existing annotation being edited, if any. A draft's
+  // `done` flag is set as soon as it's saved or canceled, before it leaves
+  // the list, so a later focusout from the removed box can't save it twice.
   @state() protected _drafts: { dpId: string, done: boolean }[] = [];
   @state() protected _editingId: string | null = null;
   // Shown when Add annotation is pressed with no datapoint visited
@@ -221,6 +234,9 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     `;
   }
 
+  // The datapoint a draft belongs to, e.g. "Sales, datapoint 3". dpId is a
+  // visited-datapoint ID from ParaState.visitedDatapoints.
+  // KNOWN ISSUE: "datapoint" is English only, as in getAnnotationMessage().
   protected _draftLabel(dpId: string): string {
     const { seriesKey, index } = datapointIdToCursor(dpId);
     const series = this._paraState.model!.atKey(seriesKey)!.getLabel();
@@ -267,6 +283,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     }
   }
 
+  // The text in a row's edit box. Read from the DOM, since the textarea's
+  // value isn't kept in state while typing.
   protected _rowText(row: HTMLElement): string {
     return row.querySelector('textarea')?.value ?? '';
   }
@@ -285,6 +303,11 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     }
   }
 
+  // Save a draft as a datapoint annotation if it has text, then drop it from
+  // the list. The new annotation is selected, as in the dialog flow
+  // (_addAnnotationsWithDialog), whose ID format it shares. moveFocus is
+  // true for Enter, Escape and the × button, and false when focus has
+  // already left the row on its own.
   protected async _finishDraft(draft: { dpId: string, done: boolean }, text: string, moveFocus = false) {
     // Enter or Escape removes the box, which can then fire blur: once only
     if (draft.done) return;
@@ -326,6 +349,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     }
   }
 
+  // Turn an annotation's row into an edit box, with its text selected so
+  // typing replaces it
   protected async _startEdit(id: string) {
     this._editingId = id;
     await this.updateComplete;
@@ -334,6 +359,9 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     box?.select();
   }
 
+  // As for drafts: Enter saves, Escape keeps the old text, Shift+Enter adds
+  // a line break. Escape stops propagating here, so no outer key handler
+  // acts on it too.
   protected _onEditKeydown(e: KeyboardEvent, item: BaseAnnotation) {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -360,7 +388,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   }
 
   protected async _deleteAnnotation(id: string) {
-        // Delete is offered while editing, so end the edit too
+    // Delete is offered while editing, so end the edit too
     if (this._editingId === id) this._editingId = null;
     this._paraState.model!.removeAnnotation(id);
     this._paraState.removeSelectedAnnotation(id);
@@ -427,8 +455,12 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     return annot.text;
   }
 
+  // Clicking an annotation's text toggles its selection and, for a
+  // datapoint annotation, moves the chart cursor to its datapoint.
+  // KNOWN ISSUE: mouse only. The text isn't focusable and has no key
+  // handler, so keyboard users can't select an annotation from the list.
   protected _selectAnnotation(event: Event) {
-        // The list item, not the clicked text span inside it
+    // The list item, not the clicked text span inside it
     const target = (event?.target as HTMLElement)?.closest('li') as HTMLElement | null;
     if (target) {
       this._highlightAnnotation(target);
@@ -472,7 +504,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     }
     const pending = new Set(this._drafts.map(d => d.dpId));
     const fresh = [...this._paraState.visitedDatapoints].filter(dpId => !pending.has(dpId));
-        // Nothing to annotate, so say how
+    // Nothing to annotate, so say how
     this._showAddHint = !fresh.length && !this._drafts.some(d => !d.done);
     if (!fresh.length) return;
     this._drafts = [...this._drafts, ...fresh.map(dpId => ({ dpId, done: false }))];
@@ -515,6 +547,9 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     this._paraState.refreshParaView();
   }
 
+  // KNOWN ISSUE: dead code. Editing happens in the list (_startEdit), and
+  // nothing calls editAnnotation(), showEditAnnotDialog() or
+  // _editAnnotDialogContent() any more.
   async editAnnotation(event: Event) {
     const target = (event?.target as HTMLElement);
     if (target) {
@@ -614,6 +649,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
           </button>
         </section>
         <section id="annotations">
+          <!-- showAnnotations() always returns a list, so the fallback after
+               ?? never renders -->
           ${this.showAnnotations() ?? html`<ol class="annotations"></ol>`}
         </section>
       </div>

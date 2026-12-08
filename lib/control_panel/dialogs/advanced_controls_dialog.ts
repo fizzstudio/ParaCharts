@@ -12,6 +12,9 @@ import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 /**
+ * The Control Panel Settings dialog (the tab label style), opened by the
+ * Controls tab's "Control Panel" button. The class and tag keep their
+ * "advanced controls" names.
  * @public
  */
 @customElement('para-advanced-control-settings-dialog')
