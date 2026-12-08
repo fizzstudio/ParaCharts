@@ -265,6 +265,8 @@ export interface DialogButtonInfo {
  */
 export type DialogButtonCloseHook = (tag: string) => Promise<boolean>;
 
+// Dialogs close with Esc or the X button, but not with a click outside, so a
+// stray click can't throw away what the user was doing.
 const DIALOG_CANCEL_OPTIONS: OverlayCancelOptions = {key: true, button: true, click: false};
 
 /**
@@ -359,9 +361,13 @@ export class Dialog extends LitElement {
   protected firstUpdated(_changedProperties: PropertyValues) {
     this.titlebar = this.renderRoot.querySelector('.title')!;
     this.overlay = this.renderRoot.querySelector('fizz-overlay')!;
+    // Esc and the X button act as the Cancel button, close hook included.
     this.overlay.onCancel = () => this.didCancel();
   }
 
+  // Dragging the title bar moves the dialog. Pointer capture keeps the moves
+  // coming when the pointer leaves the title bar, and the total offset goes
+  // to the overlay, which applies it as a CSS translate.
   private titlebarPointerDown(e: PointerEvent) {
     this.prevX = e.clientX;
     this.prevY = e.clientY;
@@ -439,6 +445,8 @@ export class Dialog extends LitElement {
     return this.renderRoot.querySelector<HTMLButtonElement>(`#${tag}`);
   }
 
+  // Every button is disabled while the close hook runs, so a second click
+  // can't start another; their states are restored afterward.
   private async btnClicked(e: Event) {
     const btnState = this.setButtonsDisabled();
     const desc = this.buttonInfo((e.currentTarget as HTMLButtonElement).id)!;

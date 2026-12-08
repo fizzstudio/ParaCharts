@@ -20,6 +20,10 @@ export interface ButtonDescriptor {
   icon?: string;
 }
 
+// BaseRadio and its subclasses are plain classes, not custom elements. Each
+// renders one label and input into the RadioGroup's shadow root, so their
+// styles are gathered into `RadioGroup.styles`, and `name="radio"` can't
+// clash with another group's inputs.
 abstract class BaseRadio {
 
   private _inputRef = createRef<HTMLInputElement>();

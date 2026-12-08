@@ -113,6 +113,8 @@ export class Slider extends LitElement {
           .value=${this.value}
           @input=${() => {
             const newValue = +this.inputRef.value!.value;
+            // Values outside lowBound..highBound are refused: the thumb snaps
+            // back and no update is sent.
             if (newValue < this.lowBound! || newValue > this.highBound!) {
               this.inputRef.value!.value = this._value.toString();
             } else {

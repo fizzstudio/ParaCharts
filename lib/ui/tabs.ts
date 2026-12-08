@@ -80,6 +80,8 @@ export class TabPanel extends LitElement {
  */
 @customElement('fizz-tabs')
 export class FizzTabs extends LitElement {
+  // `useDefault` (Lit 3.3) keeps the default `false` from being reflected to
+  // the attribute at startup. The cast is for Lit typings older than 3.3.
   @property({type: Boolean, reflect: true, useDefault: true} as PropertyDeclaration) open = false;
   @property({type: Number}) default = 0;
 
@@ -97,6 +99,10 @@ export class FizzTabs extends LitElement {
   @state()
   set selectedTab(i: number) {
     if (i >= this._tabLabels.length) throw new Error(`invalid tab index '${i}'`);
+    // KNOWN ISSUE: selecting the tab that's already selected renews its
+    // activate promise, but `updated()` resolves one only when the selection
+    // changes, so anything awaiting it never goes on. No caller does this
+    // yet; a guard for it comes later in this stack.
     this._prevSelectedTab = this._selectedTab;
     this._selectedTab = i;
     this._scrollToSelected = true;
@@ -117,6 +123,10 @@ export class FizzTabs extends LitElement {
   protected _toggleRef = createRef<HTMLButtonElement>();
   protected _allPanelContents: Node[][] = [];
   protected _ready = false;
+  // ACTIVATE PROMISES: `activatePromise(i)` resolves once tab i is selected
+  // and has rendered, so a caller can select a tab and then reach into its
+  // panel. Each selection renews every tab's promise, and `updated()`
+  // resolves the newly selected tab's.
   protected _activatePromises = new Map<number, Promise<void>>();
   protected _activatePromiseResolvers = new Map<number, PromiseResolver | null>();
 
@@ -169,6 +179,10 @@ export class FizzTabs extends LitElement {
         padding: 0;
       }
 
+      /* The li is there because a ul needs li children. role="presentation"
+         drops it from the accessibility tree, so the tabs belong directly to
+         the tablist, and display: contents drops its box, so each button is a
+         flex item of .tablist. */
       li {
         display: contents;
         list-style-type: none;
@@ -262,6 +276,7 @@ export class FizzTabs extends LitElement {
   }
 
   protected updated(_changedProperties: PropertyValues<this>) {
+    // The newly selected tab has rendered, so resolve its activate promise.
     if (this._prevSelectedTab !== this._selectedTab && this._prevSelectedTab !== -1) {
       this._prevSelectedTab = this._selectedTab;
       this._activatePromiseResolvers.get(this._selectedTab)!();
@@ -407,6 +422,10 @@ export class FizzTabs extends LitElement {
     this.requestUpdate();
   }
 
+  // The panels are read once, on the first slotchange: each <fizz-tab-panel>
+  // gives a label, an optional icon and its hidden state. Their content is
+  // moved in only after every panel has rendered, since a panel's
+  // `contentNodes` (its own slot's nodes) are empty until then.
   protected _onSlotChange() {
     if (this._tabLabels.length) return;
 
@@ -477,6 +496,9 @@ export class FizzTabs extends LitElement {
                 ${nodes}
               </section>
             `)}
+            <!-- Holds the <fizz-tab-panel> children until _absorbPanels()
+                 moves their content into the sections above. It renders only
+                 while open, so the panels are absorbed on first open. -->
             <slot @slotchange=${this._onSlotChange}></slot>
           </div>` : html`
           ${toggleButton}

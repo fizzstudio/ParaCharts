@@ -63,6 +63,8 @@ export class Dropdown extends LitElement {
           ${ref(this.selectRef)}
           autocomplete="off"
           @change=${(e: Event) => {
+            // Option values are 'opt0', 'opt1', …; the placeholder's is '',
+            // reported as -1.
             const value = (e.target as HTMLOptionElement).value;
             this.optionSelected(value === '' ? -1 : +value.slice(3));
           }
