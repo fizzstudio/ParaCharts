@@ -59,6 +59,13 @@ export class Voicing {
     return this._speakingCount > 0;
   }
 
+  /**
+   * Speak a whole message, stopping any speech first. `highlights` are the
+   * message's phrases: as speech reaches each one, Voicing posts
+   * landmarkStart for it, and wordStart for each word inside it. Resolves
+   * when the speech ends or is interrupted, or at once if nothing was
+   * spoken.
+   */
   speak(msg: string, highlights: Highlight[]): Promise<void> {
     if (this._speech.isSupported) {
       this.shutUp();
@@ -165,6 +172,7 @@ export class Voicing {
     const hosted = hostedVoices.provider;
     const speech = hosted && voice?.provider === hosted.id ? hosted : this._speech;
     const tuning = speech === hosted && voice ? hostedVoices.tuning(voice) : {};
+    // Before speaking, so the other provider is already quiet
     this._switchTo(speech);
     // SPEECH PROVIDER: the provider builds the utterance, applies the voice
     // and settings, and keeps it alive until it ends (UTTERANCE GC FIX)

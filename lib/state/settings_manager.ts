@@ -24,6 +24,10 @@ type SettingsStack = Array<{ group: Partial<ConfigGroup>; prefix: string }>;
  * write by path (manifest settings, the `config` attribute, ParaAPI's
  * get/setConfigSetting) goes through get() or set(), which accept the old
  * path, so existing manifests and code keep working.
+ *
+ * Code that reads the config object directly (config.ui.isVoicingEnabled)
+ * isn't covered; it must use the new path. Changes are always reported
+ * under the new path, so observers watch that one.
  * @public
  */
 export const SETTING_ALIASES: Readonly<Record<string, string>> = {

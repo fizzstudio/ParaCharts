@@ -54,6 +54,8 @@ export class NormalizedText {
    * every spoken word of a date marks the whole written date).
    */
   toSource(start: number, end: number): { start: number; end: number } {
+    // The segments the range overlaps; an empty range counts as one
+    // character wide, so it still finds its segment
     const hit = this.segments.filter(s => s.to > start && s.from < Math.max(end, start + 1));
     if (!hit.length) {
       const pos = Math.min(start, this.source.length);
@@ -89,6 +91,8 @@ const ORDINAL_SUFFIX: Record<string, Partial<Record<Intl.LDMLPluralRule, string>
 const UNIT_SYMBOLS: Record<string, string> = {
   'km/h': 'kilometer-per-hour', 'kph': 'kilometer-per-hour', 'mph': 'mile-per-hour', 'm/s': 'meter-per-second',
   '°C': 'celsius', '℃': 'celsius', '°F': 'fahrenheit', '℉': 'fahrenheit',
+  // KNOWN ISSUE: 'm' also matches a lowercase "m" for million, so "$5m"
+  // is spoken as "$5 meters". Not yet handled.
   'km': 'kilometer', 'cm': 'centimeter', 'mm': 'millimeter', 'm': 'meter', 'mi': 'mile', 'ft': 'foot', 'yd': 'yard',
   'kg': 'kilogram', 'g': 'gram', 'lb': 'pound', 'lbs': 'pound', 'oz': 'ounce',
   'L': 'liter', 'l': 'liter', 'mL': 'milliliter', 'ml': 'milliliter', 'gal': 'gallon',
@@ -101,9 +105,12 @@ const UNIT_SYMBOLS: Record<string, string> = {
 // Locale data from Intl, cached per language
 // ---------------------------------------------------------------------------
 
+/** What the rules need to know about one language, mostly read from Intl */
 interface LocaleData {
   lang: string;
+  /** Primary language subtag, e.g. 'en' */
   primary: string;
+  /** Thousands separator, decimal mark and minus sign, as the locale writes them */
   group: string;
   decimal: string;
   minus: string;
@@ -111,7 +118,9 @@ interface LocaleData {
   numericOrder: ('day' | 'month' | 'year')[];
   /** Lowercased month names and abbreviations (without a trailing period) -> month 1-12 */
   months: Map<string, number>;
+  /** Regex source matching any key of `months` */
   monthPattern: string;
+  /** Regex source matching a number as the locale writes it, e.g. -1,234.5 */
   numberPattern: string;
 }
 
@@ -121,11 +130,14 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function localeData(lang: string): LocaleData {
   let data = localeCache.get(lang);
   if (data) return data;
+  // A sample number with a sign, groups and a fraction shows all three marks
   const parts = new Intl.NumberFormat(lang).formatToParts(-1234567.5);
   const part = (type: string, fallback: string) => parts.find(p => p.type === type)?.value ?? fallback;
   const group = part('group', ',');
   const decimal = part('decimal', '.');
   const minus = part('minusSign', '-');
+  // The field order of a short numeric date, e.g. ['month', 'day', 'year']
+  // for en-US
   const numericOrder = new Intl.DateTimeFormat(lang, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC' })
     .formatToParts(Date.UTC(2024, 10, 22))
     .filter(p => p.type === 'day' || p.type === 'month' || p.type === 'year')
@@ -140,11 +152,13 @@ function localeData(lang: string): LocaleData {
   }
   // English also writes "Sept"
   if (primaryOf(lang) === 'en') months.set('sept', 9);
+  // Longest first, so "June" is tried before "Jun"
   const monthPattern = [...months.keys()].sort((a, b) => b.length - a.length).map(escape).join('|');
   // A group separator may be a (narrow) no-break space, so accept any space-like one
   const g = /\s/.test(group) ? '[\\s\\u00a0\\u202f]' : escape(group);
   const d = escape(decimal);
   const sign = `[-\\u2212${escape(minus)}]?`;
+  // Grouped digits (1,234,567) or plain digits, then an optional fraction
   const numberPattern = `${sign}(?:\\d{1,3}(?:${g}\\d{3})+|\\d+)(?:${d}\\d+)?`;
   data = { lang, primary: primaryOf(lang), group, decimal, minus, numericOrder, months, monthPattern, numberPattern };
   localeCache.set(lang, data);
@@ -202,7 +216,11 @@ function spokenUnit(data: LocaleData, value: number, unit: string, numberText: s
 // Rules
 // ---------------------------------------------------------------------------
 
-/** A rewrite of source range [start, end) as one or more spoken pieces */
+/**
+ * A rewrite of source range [start, end) as one or more spoken pieces. Each
+ * rule returns these; normalizeForSpeech() picks the ones that don't
+ * overlap and joins them with the unchanged text between.
+ */
 interface Rewrite {
   start: number;
   end: number;
@@ -212,6 +230,8 @@ interface Rewrite {
 const B = '(?<![\\p{L}\\p{N}])';   // not inside a word or number (start)
 const E = '(?![\\p{L}\\p{N}])';    // (end)
 
+// Each date form, rewritten whole as Intl's long form. Only real dates are
+// rewritten (isValidDate), so "13/45/2024" stays as written.
 function dateRules(text: string, data: LocaleData): Rewrite[] {
   const out: Rewrite[] = [];
   const whole = (m: RegExpMatchArray, spoken: string): Rewrite =>
@@ -243,7 +263,8 @@ function dateRules(text: string, data: LocaleData): Rewrite[] {
     const y = m[3] ? +m[3] : null;
     if (isValidDate(y ?? 2024, mo, d)) out.push(whole(m, spokenDate(data, y, mo, d)));
   }
-  // Day first: "5 January 2023", "5 Jan", "28th February 2024"
+  // Day first: "5 January 2023", "5 Jan", "28th February 2024". The
+  // optional "de" covers Spanish "5 de enero de 2023".
   for (const m of text.matchAll(new RegExp(`${B}(\\d{1,2})${ordinalSuffix}\\s+(?:de\\s+)?${month}${E}(?:,?\\s+(?:de\\s+)?(\\d{4})${E})?`, 'giu'))) {
     const mo = data.months.get(m[2].toLocaleLowerCase(data.lang))!;
     const d = +m[1];
@@ -269,10 +290,13 @@ function rangeRule(text: string, data: LocaleData): Rewrite[] {
     `${B}(${n})(\\s*[\\u2013\\u2014]\\s*)(${n})${E}|${B}(?<![-\\u2013])(\\d+(?:${escape(data.decimal)}\\d+)?)(-)(\\d+(?:${escape(data.decimal)}\\d+)?)${E}(?![-\\u2013]\\d)`,
     'gu');
   for (const m of text.matchAll(pattern)) {
+    // Groups 1-3 come from the dash form, 4-6 from the hyphen form
     const [a, joint, b] = m[1] !== undefined ? [m[1], m[2], m[3]] : [m[4], m[5], m[6]];
     const start = m.index!;
     const jointStart = start + a.length;
     const bStart = jointStart + joint.length;
+    // Three pieces, so the two numbers keep an exact map back to the source
+    // and only the joint maps as a whole
     out.push({
       start, end: bStart + b.length,
       pieces: [
@@ -288,6 +312,8 @@ function rangeRule(text: string, data: LocaleData): Rewrite[] {
 function unitRule(text: string, data: LocaleData): Rewrite[] {
   const symbols = Object.keys(UNIT_SYMBOLS).sort((a, b) => b.length - a.length).map(escape).join('|');
   const out: Rewrite[] = [];
+  // The symbol mustn't run on into a letter, digit, square, cube or "/":
+  // "m²" and "m/x" aren't meters
   for (const m of text.matchAll(new RegExp(`${B}(${data.numberPattern})\\s?(${symbols})(?![\\p{L}\\p{N}²³/])`, 'gu'))) {
     const value = parseNumber(m[1], data);
     if (!Number.isFinite(value)) continue;
@@ -327,6 +353,7 @@ export function normalizeForSpeech(text: string, lang: string): NormalizedText {
   const data = localeData(lang);
   // Priority order: earlier rule groups win overlaps
   const groups = [dateRules(text, data), rangeRule(text, data), unitRule(text, data), minusRule(text, data)];
+  // Keep each rewrite that overlaps none already kept
   const taken: Rewrite[] = [];
   for (const group of groups) {
     for (const r of group.sort((a, b) => a.start - b.start)) {
@@ -335,6 +362,8 @@ export function normalizeForSpeech(text: string, lang: string): NormalizedText {
   }
   taken.sort((a, b) => a.start - b.start);
 
+  // Build the spoken text left to right: unchanged text is copied as an
+  // identity segment, and each rewrite adds its pieces
   let spoken = '';
   const segments: NormalizedSegment[] = [];
   const copy = (from: number, to: number) => {

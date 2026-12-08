@@ -67,6 +67,11 @@ export function boundaryTokenLength(text: string, charIndex: number, charLength:
   return isTokenLength ? charLength! : runLength;
 }
 
+/**
+ * Web Speech as a SpeechProvider. Each speak() builds one
+ * SpeechSynthesisUtterance and returns it as the handle. Utterances queue,
+ * as speechSynthesis does.
+ */
 export class WebSpeechProvider implements SpeechProvider {
   readonly id = 'webspeech';
 

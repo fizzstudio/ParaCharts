@@ -39,6 +39,11 @@ const DEV_PREVIEW_SAMPLES: [label: string, text: string][] = [
 ];
 
 /**
+ * The Voice Settings dialog. Voice and language choices are device
+ * preferences (voicePrefs, in localStorage) and apply to every chart on the
+ * page; rate and pitch are this chart's settings. Lit doesn't see
+ * localStorage changes, so each handler that changes a preference calls
+ * requestUpdate().
  * @public
  */
 @customElement('para-voices-dialog')
@@ -153,6 +158,8 @@ export class VoicesDialog extends SettingControlContainer {
     const key = (k: string) => l10n.localize(`cpanel.tabs.audio.voices_dialog.${k}`);
     const isSupported = voiceInventory.isSupported;
     const lang = this._speechLang;
+    // The system voices, or the downloaded ones while they're on and loaded;
+    // voicePrefs reads the matching saved choices (see voices.ts)
     const voices = voiceInventory.voices;
     const savedURI = voicePrefs.get(lang);
     const savedVoice = voices.find(v => v.voiceURI === savedURI);
@@ -168,6 +175,7 @@ export class VoicesDialog extends SettingControlContainer {
       ? `${key('voice_default')} (${voiceDisplayName(localeDefault)})`
       : `${key('voice_default')} (${key('voice_none_local')})`;
 
+    // The status line shows one message, the most important first.
     // HOSTED VOICES: while downloaded voices load, or if they failed, say so;
     // the system voices stay listed meanwhile
     const hostedStatus = hostedVoices.status;

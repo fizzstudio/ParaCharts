@@ -29,9 +29,15 @@ export interface SpeechVoice {
   readonly provider?: string;
 }
 
+/**
+ * Settings for one utterance, with Web Speech's meanings: rate and pitch are
+ * multipliers (1 is normal), volume runs from 0 to 1. A provider may clamp
+ * them to what it supports.
+ */
 export interface SpeakOptions {
   /** null leaves the choice to the engine */
   voice: SpeechVoice | null;
+  /** BCP 47 language tag of the text */
   lang: string;
   rate: number;
   pitch: number;
@@ -67,8 +73,19 @@ export interface SpeechHandlers {
 /** Identifies one utterance; compare by identity. */
 export type SpeechHandle = object;
 
+/**
+ * A speech engine. Voicing uses one at a time, and stops any speech before
+ * starting more, so a provider may either queue utterances (Web Speech does)
+ * or replace the current one (Paradee does).
+ *
+ * Each utterance ends with exactly one of onEnd or onError, as in Web Speech:
+ * a cancelled one gets onError('interrupted') or onError('canceled'), though
+ * not every Web Speech engine reports it (Voicing allows for that).
+ */
 export interface SpeechProvider {
+  /** Short, unique id, e.g. 'webspeech'; matches SpeechVoice.provider */
   readonly id: string;
+  /** False if the browser lacks what the provider needs */
   readonly isSupported: boolean;
   /** Every voice the provider reports. Eligibility filtering is voices.ts' job. */
   voices(): readonly SpeechVoice[];
@@ -76,9 +93,11 @@ export interface SpeechProvider {
   onVoicesChanged(listener: () => void): void;
   /** Speak `text`. Returns null if nothing was spoken (unsupported). */
   speak(text: string, options: SpeakOptions, handlers: SpeechHandlers): SpeechHandle | null;
+  /** Stop the current utterance and drop any queued ones */
   cancel(): void;
   pause(): void;
   resume(): void;
+  /** True from speak() until the utterance ends, including while paused */
   readonly speaking: boolean;
   readonly paused: boolean;
 }

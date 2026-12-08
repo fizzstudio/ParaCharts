@@ -41,7 +41,10 @@ export interface DownloadedVoicesOptions {
 /** No adjustments: every voice follows the user's pitch and rate as is */
 const DEFAULT_TUNING: Record<string, VoiceTuning> = {};
 
-/** The URLs currently offered, if any */
+/**
+ * The URLs currently offered, if any. Module-level, like hostedVoices: one
+ * offer serves the whole page, whichever chart made it.
+ */
 let offered: { modelsUrl: string; runtimeUrl: string } | null = null;
 
 /** Offer downloadable, on-device neural voices (Paradee v1.3) to every chart on the page. */
@@ -50,6 +53,7 @@ export function offerDownloadedVoices(options: DownloadedVoicesOptions): void {
   // Same as paradeeVoiceURI() in paradee_provider.ts, which isn't imported
   // here so the provider stays out of the main bundle
   const uri = (id: string) => `fizz-speech:paradee/${id}`;
+  // Pages name voices by Paradee id; HostedVoices looks tuning up by voiceURI
   const tuningOf = (t: Record<string, VoiceTuning>) =>
     Object.fromEntries(Object.entries(t).map(([id, v]) => [uri(id), v]));
   // The voices are page-wide, but every chart whose settings name them
@@ -64,6 +68,9 @@ export function offerDownloadedVoices(options: DownloadedVoicesOptions): void {
   offered = { modelsUrl, runtimeUrl };
   hostedVoices.offer({
     tuning: tuningOf(options.tuning ?? DEFAULT_TUNING),
+    // Runs only when the user switches the voices on. The dynamic import
+    // keeps the provider, the normalizer and the worker out of the main
+    // bundle.
     async load() {
       const { ParadeeProvider } = await import('./paradee_provider');
       // The provider and worker still call it ortUrl internally

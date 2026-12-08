@@ -73,13 +73,20 @@ const bytesOf = (url: string) => fetch(url).then(r => {
   return r.arrayBuffer();
 });
 
+// The worker's state, set by the 'load' request. One worker serves one
+// provider, so it's module-level.
 let ort: Ort;
 let session: OrtSession | null = null;
+/** Phoneme character -> the model's token id (from config.json) */
 let vocab: Record<string, number> = {};
+/** modelsUrl: the folder holding every data file */
 let dataUrl = '';
+// The G2P front ends load on first use and are then shared, so concurrent
+// callers wait for the same load
 let g2p: Promise<ParadeeG2P> | null = null;
 const english: Record<string, Promise<MisakiEnglish>> = {};
 
+/** Paradee's own G2P model: Hindi, French and Spanish, and English words misaki doesn't know */
 function loadG2P() {
   return g2p ??= (async () => {
     const [model, data] = await Promise.all([bytesOf(dataUrl + 'g2p/g2p.onnx'), json(dataUrl + 'g2p/g2p.json')]);
@@ -87,6 +94,11 @@ function loadG2P() {
   })();
 }
 
+/**
+ * Misaki's English G2P for American or British English: its gold and silver
+ * pronunciation dictionaries, with Paradee's G2P as the fallback for words
+ * not in them.
+ */
 function loadEnglish(lang: 'en-us' | 'en-gb') {
   return english[lang] ??= (async () => {
     const key = lang === 'en-gb' ? 'gb' : 'us';
@@ -109,10 +121,18 @@ async function phonemize(text: string, lang: G2PLang): Promise<string> {
 /** Phonemes the model can read: characters outside its vocabulary dropped */
 const keep = (ps: string) => [...ps].filter(c => c in vocab).join('');
 
+/**
+ * One sentence: text -> phonemes -> token ids -> the model, which returns
+ * the audio and each phoneme's duration. The durations give each word's
+ * start and end time in the audio.
+ */
 async function synth(req: WorkerSynth): Promise<SynthResult> {
   const full = keep(await phonemize(req.text, req.lang));
+  // Spread, not split(''): a phoneme can be outside the BMP
   const chars = [...full].slice(0, MAX_PHONEMES);
   const phonemes = chars.join('');
+  // Token 0, which no phoneme uses, pads both ends: the model's start and
+  // end marker
   const ids = BigInt64Array.from([0, ...chars.map(c => vocab[c]), 0].map(BigInt));
   const out = await session!.run({
     input_ids: new ort.Tensor('int64', ids, [1, ids.length]),
@@ -139,6 +159,7 @@ async function synth(req: WorkerSynth): Promise<SynthResult> {
       }
     }
     const times = wordTimes(phonemes, durations, counts, lens);
+    // Clamped to the audio's length, so no boundary is due after it ends
     const playedSec = waveform.length / SAMPLE_RATE;
     timed = words.map((w, k) => ({
       from: w.from, to: w.to,
@@ -186,9 +207,11 @@ self.onmessage = ({ data }: MessageEvent<WorkerRequest>) => {
         // (the model session and the location of the files)
         if (!session || !dataUrl) throw new Error('Paradee is not loaded');
         const result = await synth(data);
+        // Transfer the audio buffer instead of copying it
         post(result, [result.waveform.buffer]);
       }
     } catch (e) {
+      // Every failure becomes an error reply, which the provider rejects
       post({ id: data.id, error: String((e as Error)?.message ?? e) });
     }
   });

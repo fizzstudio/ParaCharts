@@ -38,11 +38,20 @@ export interface HostedVoiceSource {
  */
 export type HostedVoiceStatus = 'off' | 'loading' | 'ready' | 'failed';
 
-/** The page-wide hosted voice state */
+/**
+ * The page-wide hosted voice state. Two independent inputs decide it: what
+ * the page offers (offer()) and whether the user wants the voices
+ * (setEnabled()). The provider loads only once both are true, and `status`
+ * is derived from the fields below rather than stored.
+ */
 class HostedVoices {
+  /** What the page offers; null if nothing */
   protected _source: HostedVoiceSource | null = null;
+  /** The user's "Use downloaded voices" choice */
   protected _wanted = false;
+  /** The loaded provider, once ready */
   protected _provider: SpeechProvider | null = null;
+  /** The load in progress; also tells a finished load whether it's still current */
   protected _loading: Promise<void> | null = null;
   protected _failed = false;
   protected _listeners = new Set<() => void>();
@@ -70,6 +79,10 @@ class HostedVoices {
   /** Offer a source (or withdraw it with null). Loads at once if already switched on. */
   offer(source: HostedVoiceSource | null) {
     this._source = source;
+    // KNOWN ISSUE: the old provider is dropped without being shut down, so
+    // its worker and AudioContext stay alive. Happens only when a page
+    // offers different URLs (offer.ts ignores the same ones). Needs a
+    // dispose() on SpeechProvider; deferred.
     this._provider = null;
     this._loading = null;
     this._failed = false;
@@ -103,10 +116,14 @@ class HostedVoices {
     return () => this._listeners.delete(listener);
   }
 
+  // Start loading the offered source, unless it's loaded or loading. A
+  // failed load can be retried by switching off and on again.
   protected _load() {
     const source = this._source;
     if (!source || this._provider || this._loading) return;
     this._failed = false;
+    // Each callback first checks that this load is still the current one;
+    // offer() replaces or clears _loading
     const loading = this._loading = source.load().then(provider => {
       if (this._loading !== loading) return; // withdrawn meanwhile
       this._provider = provider;

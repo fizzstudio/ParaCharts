@@ -60,22 +60,33 @@ export interface ParadeeOptions {
 // so an abbreviation's period ("Feb. 1") can't split a date before it is recognized
 interface Sentence { offset: number; text: string }
 
+// One speak() call: its text, its progress through synthesis and playback,
+// and the events still to fire. It is also the SpeechHandle speak() returns.
 interface Utterance {
   handlers: SpeechHandlers;
   options: SpeakOptions;
+  /** Index into PARADEE_VOICES, which is also the model's voice input */
   voice: number;
   sentences: Sentence[];
   /** The whole text normalized; its map gives source offsets */
   normalized: NormalizedText;
+  /**
+   * Synthesis requests by sentence index. A sentence's request starts while
+   * the one before it plays, and _play() awaits it here.
+   */
   results: Map<number, Promise<SynthResult>>;
+  /** Every buffer scheduled so far, in order, so cancel() can stop them */
   sources: AudioBufferSourceNode[];
   /** Boundaries not yet fired: absolute AudioContext times */
   pending: { at: number; start: number; length: number }[];
   /** AudioContext times the first sentence starts and the scheduled audio ends */
   firstAt: number;
   endAt: number;
+  /** onStart has fired */
   started: boolean;
+  /** onEnd or onError has fired; nothing else may fire after it */
   finished: boolean;
+  /** Every sentence is scheduled, so reaching endAt means the end */
   scheduledAll: boolean;
   /** The pending wake-up, if any */
   wake: { raf: number; timer: ReturnType<typeof setTimeout> } | null;
@@ -88,6 +99,15 @@ interface Utterance {
   pitchRatio: number;
 }
 
+/**
+ * Paradee's voices as a SpeechProvider. Created and loaded by the source that
+ * offer.ts gives HostedVoices, once per offer; load() must finish before
+ * speak() does anything.
+ *
+ * One utterance at a time: speak() cancels the current one (Web Speech
+ * queues instead, but Voicing always stops speech before starting more, so
+ * the difference never shows).
+ */
 export class ParadeeProvider implements SpeechProvider {
   readonly id = PARADEE_PROVIDER_ID;
   readonly voiceList: readonly SpeechVoice[] = PARADEE_VOICES.map((v, i) => ({
@@ -100,9 +120,15 @@ export class ParadeeProvider implements SpeechProvider {
     provider: PARADEE_PROVIDER_ID,
   }));
   protected _worker: Worker | null = null;
+  // Worker requests waiting for a reply, by request id; the worker echoes
+  // the id in its reply (see _call())
   protected _nextId = 1;
   protected _calls = new Map<number, (data: any) => void>();
+  // Created on the first speak(), so it starts during a user gesture
+  // (browsers' autoplay policy); kept for later utterances
   protected _ctx: AudioContext | null = null;
+  // The utterance playing or being synthesized. Async steps compare against
+  // it to learn they've been cancelled or replaced.
   protected _current: Utterance | null = null;
   protected _loaded: Promise<void> | null = null;
   // LOADED BEFORE SPEAKING: true once load() has finished. (_loaded is set
@@ -125,6 +151,8 @@ export class ParadeeProvider implements SpeechProvider {
 
   /** Load the model and the English G2P. Must finish before speak(). A failed load can be retried. */
   load(): Promise<void> {
+    // The promise is shared, so calls made during a load wait for the same
+    // one. A failure clears it and ends the worker, so a retry starts fresh.
     return this._loaded ??= (async () => {
       // Absolute URLs: the worker may not share the page's base URL
       const abs = (url: string) => new URL(url.endsWith('/') ? url : url + '/', location.href).href;
@@ -153,6 +181,8 @@ export class ParadeeProvider implements SpeechProvider {
     // Created and resumed during the key press or click that called speak()
     this._paused = false;
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    // The voice decides the language for normalizing, sentence splitting and
+    // G2P; options.lang is ignored
     const voice = this._voiceIndex(options.voice);
     const lang = PARADEE_VOICES[voice].lang;
     const normalized = normalizeForSpeech(text, lang);
@@ -163,6 +193,9 @@ export class ParadeeProvider implements SpeechProvider {
       pitchRatio: Math.min(PITCH_MAX, Math.max(PITCH_MIN, options.pitch || 1)),
     };
     this._current = u;
+    // KNOWN ISSUE: text with no sentences (empty or only whitespace) never
+    // ends: _play() schedules nothing, and no onEnd or onError fires.
+    // Today's callers never pass such text. Fix deferred.
     void this._play(u);
     return u;
   }
@@ -201,11 +234,13 @@ export class ParadeeProvider implements SpeechProvider {
 
   // -------------------------------------------------------------------------
 
+  /** The voice's index in PARADEE_VOICES; Heart (0) for null or a voice not ours */
   protected _voiceIndex(voice: SpeechVoice | null): number {
     const i = voice ? this.voiceList.findIndex(v => v.voiceURI === voice.voiceURI) : -1;
     return Math.max(0, i);
   }
 
+  /** Sentence i's synthesis, requested from the worker once and then reused */
   protected _synth(u: Utterance, i: number): Promise<SynthResult> {
     let p = u.results.get(i);
     if (!p) {
@@ -223,6 +258,13 @@ export class ParadeeProvider implements SpeechProvider {
     return p;
   }
 
+  /**
+   * Synthesize and schedule each sentence in turn. Each buffer starts when
+   * the previous one ends, so playback is seamless while synthesis keeps up;
+   * if it falls behind, there's a pause until the next sentence is ready.
+   * Each sentence's word boundaries are queued at their audio times, for
+   * _tick() to fire.
+   */
   protected async _play(u: Utterance) {
     const ctx = this._ctx!;
     try {
@@ -246,6 +288,8 @@ export class ParadeeProvider implements SpeechProvider {
           this._fireDue(u, Infinity);
           this._finish(u);
         };
+        // Right after the previous sentence, or (if synthesis fell behind)
+        // just after now; never in the past
         const at = Math.max(ctx.currentTime + 0.01, u.endAt);
         source.playbackRate.value = u.pitchRatio;
         source.start(at);
@@ -259,6 +303,8 @@ export class ParadeeProvider implements SpeechProvider {
           const src = u.normalized.toSource(offset + w.from, offset + w.to);
           u.pending.push({ at: at + w.start / u.pitchRatio, start: src.start, length: src.end - src.start });
         }
+        // The first sentence starts the event loop and the watchdog; later
+        // sentences only add to u.pending, which the loop already watches
         if (i === 0) {
           this._tick(u);
           this._watchClock(u, ctx.currentTime);
@@ -266,6 +312,10 @@ export class ParadeeProvider implements SpeechProvider {
       }
       u.scheduledAll = true;
     } catch (e) {
+      // KNOWN ISSUE: if a later sentence fails, the sentences already
+      // scheduled keep playing after onError, and the next speak() can't
+      // stop them (they're no longer _current). This should stop u.sources,
+      // as _watchClock() does. Fix deferred.
       if (this._current !== u) return;
       u.finished = true;
       this._current = null;
@@ -296,7 +346,8 @@ export class ParadeeProvider implements SpeechProvider {
     }, CLOCK_STALL_MS);
   }
 
-  // Fires start, boundaries and end from the audio clock
+  // Fires start, boundaries and end from the audio clock. Runs until the
+  // utterance finishes or is replaced, rescheduling itself each time.
   protected _tick(u: Utterance) {
     if (this._current !== u || u.finished) return;
     const t = this._ctx!.currentTime;
@@ -349,6 +400,11 @@ export class ParadeeProvider implements SpeechProvider {
     u.wake = null;
   }
 
+  /**
+   * Send a request to the worker (starting it for a load) and resolve with
+   * its reply, or reject if the reply carries an error. The worker handles
+   * one request at a time, in order.
+   */
   protected _call(request: WorkerRequest): Promise<any> {
     // LOADED BEFORE SPEAKING: only a load may start a worker. A synth
     // request with no worker (it was terminated after a failed load) fails
@@ -357,6 +413,13 @@ export class ParadeeProvider implements SpeechProvider {
       return Promise.reject(new Error('Paradee is not loaded'));
     }
     if (!this._worker) {
+      // Vite recognizes this exact `new Worker(new URL(...))` form and builds
+      // the worker as its own file (see vite.config.ts)
+      // KNOWN ISSUE: there's no onerror. If the worker script itself fails
+      // (a 404, a CSP worker-src refusal, a wrong MIME type), no reply ever
+      // comes, so load() never settles and the status stays 'loading'
+      // instead of 'failed'. The Downloaded Voices guide says this failure
+      // is reported. Fix deferred: reject every pending call on error.
       this._worker = new Worker(new URL('./paradee_worker.ts', import.meta.url), { type: 'module' });
       this._worker.onmessage = ({ data }) => {
         const resolve = this._calls.get(data.id);
@@ -372,7 +435,11 @@ export class ParadeeProvider implements SpeechProvider {
   }
 }
 
-/** Sentences with their offsets in the text (UTF-16 code units) */
+/**
+ * Sentences with their offsets in the text (UTF-16 code units). Whitespace
+ * around each sentence is trimmed, and the offset moved past the leading
+ * part, so word offsets from the worker still map back into the text.
+ */
 function splitSentences(text: string, lang: string): Sentence[] {
   const out: Sentence[] = [];
   const segmenter = new Intl.Segmenter(lang, { granularity: 'sentence' });
