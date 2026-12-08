@@ -86,6 +86,10 @@ export class LineBreakControlsDialog extends SettingControlContainer {
       this._paraState.clearUserLineBreaks();
       this._paraState.clearUserTrendLines();
       resetSettings(this._paraState, ['controlPanel.isMDRAnnotationsVisible']);
+      // KNOWN ISSUE: on a line chart this removes the trend annotations (the
+      // default is off). On any other chart type, showMDRAnnotations() flips
+      // the setting, as if undoing a toggle, so Reset leaves it on. Fixed
+      // later in this stack.
       this._paraState.showMDRAnnotations();
     }
 
