@@ -31,6 +31,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     fizz-dialog {
       --item-gap: 1rem;
     }
+    /* The theme color pickers, stacked in a framed group */
     #theme-colors {
       display: flex;
       flex-direction: column;
@@ -47,6 +48,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
   connectedCallback() {
     super.connectedCallback();
     this._paraState.settingControls.insert('controlPanel.tabLabelStyle');
+    // The three theme color pickers (shown in the Theme colors group)
     this._paraState.settingControls.insert('controlPanel.themeColor');
     this._paraState.settingControls.insert('controlPanel.themeColorLight');
     this._paraState.settingControls.insert('controlPanel.themeContrastColor');

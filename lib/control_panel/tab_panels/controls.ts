@@ -139,6 +139,8 @@ export class ControlsPanel extends ControlPanelTabPanel {
         </section>
 
         <section id="reading">
+          <!-- Dyslexia mode (also the P key) with a gear for Dyslexia
+               Settings. ParaView applies or restores the mode's settings. -->
           ${settingWithGear(
             this._paraState.settingControls.info('ui.isDyslexiaModeEnabled')?.render(),
             this._globalState.l10n.localize('cpanel.gear.dyslexia'),

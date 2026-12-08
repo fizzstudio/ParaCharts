@@ -97,6 +97,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
       display: flex;
       gap: 1rem;
     }
+    /* Each picker beside its one-word label, the whole label clickable */
     label.color-label {
       display: flex;
       align-items: center;
@@ -146,6 +147,8 @@ export class LowVisionModeDialog extends SettingControlContainer {
       >
         <p class="hint">These are defaults applied when low-vision mode is enabled. Your explicit preferences always take priority.</p>
 
+        <!-- Two columns: theme, contrast and color palette; then focus
+             ring, font size, and layout and behavior -->
         <div class="columns">
         <section>
         <fieldset>
@@ -282,6 +285,9 @@ export class LowVisionModeDialog extends SettingControlContainer {
     this._paraState.updateConfig(draft => { draft.ui.lowVisionFontScale = scale; });
   }
 
+  // The focus ring pickers set the setting directly. FocusRing reads both
+  // colors each time it's built, and ColorPrefManager saves them while
+  // they differ from the defaults.
   private _setFocusRingColor(key: 'focusRingHaloColor' | 'focusRingInnerColor', color: string) {
     this._paraState.updateConfig(draft => { draft.ui[key] = color; });
   }

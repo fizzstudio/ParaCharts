@@ -6,6 +6,7 @@
 import { SettingsManager } from './settings_manager';
 import type { ConfigGroup, ConfigSetting } from '../config/config_types';
 
+/** What Dyslexia mode applies to: the ui.dyslexia.applyTo setting */
 export type DyslexiaApplyTo = 'captions' | 'chart' | 'both';
 
 /**

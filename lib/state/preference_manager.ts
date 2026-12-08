@@ -108,6 +108,7 @@ const DYSLEXIA_PREFS = {
   'ui.dyslexia.lineHeight': 'dyslexiaLineHeight',
 } as const;
 
+// The focus ring colors from the Low Vision dialog's pickers
 const FOCUS_RING_PREFS = {
   'ui.focusRingHaloColor': 'focusRingHaloColor',
   'ui.focusRingInnerColor': 'focusRingInnerColor',
@@ -119,6 +120,8 @@ const MODE_PREFS = {
   'ui.isDyslexiaModeEnabled': 'dyslexiaMode',
 } as const;
 
+// All of the above. The spread keeps their order, which is the order they're
+// applied on load, so MODE_PREFS must stay last.
 const PATH_PREFS = { ...DYSLEXIA_PREFS, ...FOCUS_RING_PREFS, ...MODE_PREFS };
 
 // Control Panel theme color setting key -> stored field

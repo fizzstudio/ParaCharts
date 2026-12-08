@@ -19,6 +19,9 @@ import { ref, createRef } from 'lit/directives/ref.js';
 const DYSLEXIA_VIEW = 'controlPanel.tabs.controls.dyslexia.dialog';
 
 /**
+ * The Dyslexia Settings dialog: an intro line, then generated controls for
+ * the ui.dyslexia.* settings, with Reset to defaults. Changes apply at once
+ * while Dyslexia mode is on (ParaView.settingDidChange re-applies the mode).
  * @public
  */
 @customElement('para-dyslexia-dialog')
@@ -35,6 +38,7 @@ export class DyslexiaDialog extends SettingControlContainer {
     fizz-dialog {
       --item-gap: 1rem;
     }
+    /* The intro line, spaced by the dialog's item gap alone */
     p {
       margin: 0;
     }
@@ -43,6 +47,8 @@ export class DyslexiaDialog extends SettingControlContainer {
   connectedCallback() {
     super.connectedCallback();
     // What it applies to comes first
+    // (inserted in the order shown; the typography follows, in Caption
+    // Settings' order)
     this._paraState.settingControls.insert('ui.dyslexia.applyTo');
     this._paraState.settingControls.insert('ui.dyslexia.fontFamily');
     this._paraState.settingControls.insert('ui.dyslexia.fontSize');
@@ -63,6 +69,8 @@ export class DyslexiaDialog extends SettingControlContainer {
         ]}
       >
         <p>${l10n.localize('cpanel.tabs.controls.dyslexia_dialog.intro')}</p>
+        <!-- Sliders show their label above the track, as in Caption
+             Settings (DIALOG_SLIDER_OPTIONS) -->
         ${this._paraState.settingControls.getContent(DYSLEXIA_VIEW, [],
           { slider: DIALOG_SLIDER_OPTIONS })}
       </fizz-dialog>

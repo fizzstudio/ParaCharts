@@ -684,6 +684,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         this._handleTourGuidePaused();
         break;
       case 'ui.isDyslexiaModeEnabled':
+        // KNOWN ISSUE: the announcement is English only
         this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
         this._applyDyslexiaMode(!!newValue);
         break;
@@ -700,6 +701,8 @@ export class ParaView extends ParaComponent implements ViewContext {
   // DYSLEXIA MODE: the settings it overrides, and their values before it did,
   // so turning it off restores them. Kept apart from low-vision mode's
   // _modeSaved, so neither mode restores the other's values.
+  // Both do save chart.fontScale, though: see the KNOWN ISSUE in
+  // applyDyslexiaMode (dyslexia_mode.ts).
   protected _dyslexiaSaved = new Map<string, ConfigSetting>();
 
   // Turn Dyslexia mode's settings on or off, in one update (see
