@@ -2,7 +2,11 @@
 import { ParaComponent } from '../../components';
 // panelButtonStyles: the Export and Import buttons look like the panel's
 import { dialogLayoutStyles, panelButtonStyles, resetButton } from '../../ui';
-import { resetViews } from './dialog_reset';
+import { resetViews, resetAll } from './dialog_reset';
+// Reading the Custom setting field's `path: value`
+import { parseCustomSetting } from '../custom_setting';
+import { SettingsManager } from '../../state/settings_manager';
+import type { ConfigGroup } from '../../config/config_types';
 import { Logger, getLogger } from '@fizz/logger';
 
 import { Dialog } from '../../ui';
@@ -17,9 +21,9 @@ import './import_preferences_dialog';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 /**
- * The Control Panel Settings dialog (the tab label style), opened by the
- * Controls tab's "Control Panel" button. The class and tag keep their
- * "advanced controls" names.
+ * The Advanced Settings dialog (the tab label style, panel colors, saved
+ * preferences, Custom setting and Reset all), opened by the Controls tab's
+ * "Advanced" button. The class and tag keep their "advanced controls" names.
  * @public
  */
 @customElement('para-advanced-control-settings-dialog')
@@ -41,6 +45,23 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
   // hides the paragraph
   @state() protected _preferenceStatus = '';
 
+  /**
+   * Redraws the chart, set by the Controls tab. Custom setting and Reset
+   * all call it, since many settings (the axes, for one) only take effect
+   * when the chart is drawn again.
+   */
+  @property({ attribute: false }) rebuildChart?: () => void;
+
+  // CUSTOM SETTING: what's typed in the field, and the message after Apply
+  // (announced, like _preferenceStatus)
+  @state() protected _customText = '';
+  @state() protected _customStatus = '';
+  // RESET ALL: the message after it
+  @state() protected _resetStatus = '';
+  // Every setting changed with Custom setting, so Reset all can put each
+  // back, including those no control shows
+  protected _customPaths = new Set<string>();
+
   static styles = [dialogLayoutStyles, panelButtonStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -58,8 +79,9 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       text-transform: capitalize;
     }
     /* Laid out like the colors group */
-    /* A bordered column of hint, buttons and status, capped in width */
-    #preferences {
+    /* A bordered column of hint, buttons and status, capped in width: Your
+       preferences, Custom setting and Reset all */
+    .panel-group {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -68,11 +90,11 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       border-radius: 0.3em;
       max-width: 28rem;
     }
-    #preferences legend::first-letter,
-    #preferences button::first-letter {
+    .panel-group legend::first-letter,
+    .panel-group button::first-letter {
       text-transform: capitalize;
     }
-    #preferences .hint {
+    .panel-group .hint {
       margin: 0;
       font-size: 0.9em;
     }
@@ -84,9 +106,21 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       margin: 0;
     }
     /* No gap left by an empty status line before the first export or
-       import */
+       import (or Apply, or Reset all) */
     .preference-status:empty {
       display: none;
+    }
+    /* The Custom setting field and its Apply button on one line, the field
+       taking the room; setting paths read better in a fixed-width face */
+    .custom-row {
+      display: flex;
+      gap: 0.5rem;
+      align-self: stretch;
+    }
+    .custom-row input {
+      flex: 1;
+      min-width: 0;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
     }
   `];
 
@@ -121,7 +155,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
           ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.theme')}
         </fieldset>
         <!-- Save the user's preferences to a file, or replace them with one -->
-        <fieldset id="preferences">
+        <fieldset id="preferences" class="panel-group">
           <legend>${l10n.localize('cpanel.tabs.controls.advanced_dialog.preferences')}</legend>
           <p class="hint">${l10n.localize('cpanel.tabs.controls.advanced_dialog.preferences_hint')}</p>
           <div class="preference-buttons">
@@ -142,6 +176,36 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
             >
           </div>
           <p role="status" class="preference-status">${this._preferenceStatus}</p>
+        </fieldset>
+        <!-- Any setting by its path, for this session only. A form, so
+             Enter in the field applies too. -->
+        <fieldset id="custom-setting" class="panel-group">
+          <legend>${l10n.localize('cpanel.tabs.controls.advanced_dialog.custom_setting')}</legend>
+          <p class="hint" id="custom-setting-hint">${l10n.localize('cpanel.tabs.controls.advanced_dialog.custom_setting_hint')}</p>
+          <form class="custom-row" @submit=${(e: Event) => { e.preventDefault(); this._applyCustomSetting(); }}>
+            <input
+              id="custom-setting-input"
+              type="text"
+              spellcheck="false"
+              autocomplete="off"
+              aria-label=${l10n.localize('cpanel.tabs.controls.advanced_dialog.custom_setting')}
+              aria-describedby="custom-setting-hint"
+              placeholder="axis.vert.line.isDrawAxisLine: false"
+              .value=${this._customText}
+              @input=${(e: Event) => { this._customText = (e.target as HTMLInputElement).value; }}
+            >
+            <button type="submit">${l10n.localize('cpanel.tabs.controls.advanced_dialog.apply')}</button>
+          </form>
+          <p role="status" class="preference-status">${this._customStatus}</p>
+        </fieldset>
+        <!-- Everything back to its default: a clean slate -->
+        <fieldset id="reset-all" class="panel-group">
+          <legend>${l10n.localize('cpanel.tabs.controls.advanced_dialog.reset_all')}</legend>
+          <p class="hint">${l10n.localize('cpanel.tabs.controls.advanced_dialog.reset_all_hint')}</p>
+          <button @click=${() => this._resetAll()}>
+            ${l10n.localize('cpanel.tabs.controls.advanced_dialog.reset_all')}
+          </button>
+          <p role="status" class="preference-status">${this._resetStatus}</p>
         </fieldset>
       </fizz-dialog>
       <!-- Outside fizz-dialog: it's a dialog of its own, opened over this
@@ -226,6 +290,41 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       console.error('Importing preferences failed', error);
       this._preferenceStatus = l10n.localize('cpanel.tabs.controls.advanced_dialog.import_error');
     }
+  }
+
+  // Set the setting typed in the Custom setting field, without saving it
+  // (Reset all puts it back), then redraw the chart so it shows. A field
+  // that can't be read says why, and changes nothing.
+  protected _applyCustomSetting() {
+    const l10n = this._globalState.l10n;
+    const result = parseCustomSetting(this._customText, this._paraState.config as unknown as ConfigGroup);
+    if (!result.ok) {
+      this._customStatus = l10n.localize(`cpanel.tabs.controls.advanced_dialog.custom_setting_${result.error}`);
+      return;
+    }
+    const change = () => this._paraState.updateConfig(draft => {
+      SettingsManager.set(result.path, result.value, draft as unknown as ConfigGroup);
+    });
+    // preferences is null only before ParaView connects
+    if (this._paraState.preferences) {
+      this._paraState.preferences.withoutSaving(change);
+    } else {
+      change();
+    }
+    this._customPaths.add(result.path);
+    this.rebuildChart?.();
+    this._customStatus = l10n.localize('cpanel.tabs.controls.advanced_dialog.custom_setting_applied')
+      .replace('{path}', result.path).replace('{value}', String(result.value));
+  }
+
+  // Everything back to its default (resetAll() in dialog_reset.ts), the
+  // Custom setting changes included, then redraw the chart
+  protected _resetAll() {
+    resetAll(this._paraState, [...this._customPaths]);
+    this._customPaths.clear();
+    this._customStatus = '';
+    this.rebuildChart?.();
+    this._resetStatus = this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.reset_all_done');
   }
 
   protected _resetToDefaults() {

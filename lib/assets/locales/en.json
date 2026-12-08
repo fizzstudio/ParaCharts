@@ -131,7 +131,7 @@
                     "animation": "animation",
                     "animation_settings": "animation settings",
                     "help": "help",
-                    "advanced_controls": "Control Panel",
+                    "advanced_controls": "Advanced",
                     "language_dialog": {
                         "title": "Language Settings",
                         "language": "language",
@@ -162,7 +162,7 @@
                         "animation_origin_value": "animation origin value"
                     },
                     "advanced_dialog": {
-                        "title": "Control Panel Settings",
+                        "title": "Advanced Settings",
                         "theme_colors": "control panel colors",
                         "theme_color": "theme color",
                         "theme_color_light": "highlight color",
@@ -182,7 +182,17 @@
                         "import_skipped": "{count} weren't recognized and were skipped.",
                         "import_error": "Something went wrong applying those preferences. Details are in the browser console.",
                         "import_unchanged": "Nothing in that file differs from your current preferences.",
-                        "import_cancelled": "Import cancelled. Nothing was changed."
+                        "import_cancelled": "Import cancelled. Nothing was changed.",
+                        "reset_all": "reset all to defaults",
+                        "reset_all_hint": "Every setting goes back to its default, low vision and Dyslexia modes turn off, and everything saved in this browser is forgotten, including your own palettes and keys.",
+                        "reset_all_done": "All settings are back to their defaults.",
+                        "custom_setting": "custom setting",
+                        "custom_setting_hint": "Set any setting by its path, as path: value, for example axis.vert.line.isDrawAxisLine: false. It isn't saved, and Reset all undoes it.",
+                        "apply": "apply",
+                        "custom_setting_applied": "{path} is now {value}.",
+                        "custom_setting_format": "Type the setting as path: value, for example axis.vert.line.isDrawAxisLine: false.",
+                        "custom_setting_unknown": "No setting has that path. Check the spelling and capital letters.",
+                        "custom_setting_type": "That value doesn't fit this setting. Use true or false, or a number, to match what the setting holds now."
                     },
                     "import_dialog": {
                         "title": "Import Preferences",

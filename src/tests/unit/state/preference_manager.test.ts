@@ -747,6 +747,47 @@ describe('UserPreferenceManager preferences import', () => {
     expect(state.config.ui.dyslexia.fontSize).toBe(1.6);
     expect(state.config.ui.voicing.rate).toBe(2);
   });
+
+  // RESET ALL (Advanced Settings dialog): a clean slate
+  describe('resetAll', () => {
+    const defaults = (path: string) => {
+      const parts = path.split('.');
+      return parts.reduce((group: any, key) => group[key], defaultConfig);
+    };
+
+    it('forgets everything saved, both stores, and puts saved settings back to their defaults', () => {
+      manager.importPreferences({ display: { dyslexiaFontSize: 1.6, settings: { 'ui.voicing.rate': 2 } } });
+      localStorage.setItem('paracharts:voicePreferences:v1', JSON.stringify({ useHostedVoices: true }));
+      manager.resetAll([], defaults);
+      expect(manager.load()).toEqual({});
+      expect(localStorage.getItem('paracharts:voicePreferences:v1')).toBeNull();
+      expect(state.config.ui.voicing.rate).toBe(1);
+      expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
+    });
+
+    it('also resets the paths it is given, whether saved or not, without saving them', () => {
+      state.updateConfig(draft => { draft.axis.vert.line.isDrawAxisLine = false; });
+      manager.resetAll(['axis.vert.line.isDrawAxisLine'], defaults);
+      expect(state.config.axis.vert.line.isDrawAxisLine).toBe(true);
+      expect(manager.load()).toEqual({});
+    });
+
+    it('takes each value from valueOf, so a chart-type default can win', () => {
+      manager.resetAll(['chart.fontScale'], path => path === 'chart.fontScale' ? 1.25 : defaults(path));
+      expect(state.config.chart.fontScale).toBe(1.25);
+    });
+
+    it('turns low-vision and Dyslexia modes off', () => {
+      state.updateConfig(draft => {
+        draft.ui.isLowVisionModeEnabled = true;
+        draft.ui.isDyslexiaModeEnabled = true;
+      });
+      manager.resetAll([], defaults);
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+      expect(manager.load()).toEqual({});
+    });
+  });
 });
 
 // CUSTOM PALETTE: saving, choosing, editing, deleting, exporting and

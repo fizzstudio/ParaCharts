@@ -1150,6 +1150,51 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     return { prefs, applied, skipped };
   }
 
+  // Every path any saved preference can set, plus the theme and contrast
+  // sources (which say whether the user chose them); a Set, since some
+  // lists overlap. Moved out of reapplySavedPreferences() for resetAll().
+  private _savedPaths(): string[] {
+    return [...new Set([
+      ...SAVED_SETTING_PATHS,
+      ...Object.keys(PATH_PREFS),
+      ...Object.keys(PANEL_COLOR_PREFS).map(key => `controlPanel.${key}`),
+      ...Object.values(DISPLAY_FIELD_PATHS),
+      'color.themeSource', 'color.contrastSource',
+    ])];
+  }
+
+  /**
+   * Reset all (Advanced Settings dialog): a clean slate. Low-vision and
+   * Dyslexia modes turn off first, putting back their own values, as in
+   * reapplySavedPreferences(). Then everything saved on this device is
+   * forgotten (the display and voice stores, so also custom palettes and
+   * key changes), every saved setting and every one in `paths` (the
+   * Control Panel's controls, and any set with Custom setting) goes back to
+   * `valueOf(path)`, its default for this chart, and the now-empty saved
+   * preferences are applied as on a first load (default palettes and keys,
+   * theme and contrast following the system).
+   */
+  resetAll(paths: string[], valueOf: (path: string) => ConfigSetting): void {
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        draft.ui.isLowVisionModeEnabled = false;
+        draft.ui.isDyslexiaModeEnabled = false;
+      });
+    });
+    this.clear();
+    new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+    const all = [...new Set([...this._savedPaths(), ...paths])];
+    // Without saving: the store is empty, and should stay so
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        for (const path of all) {
+          SettingsManager.set(path, valueOf(path), draft as unknown as ConfigGroup);
+        }
+      });
+    });
+    this._loadAndApply();
+  }
+
   /**
    * Put every saved setting back to its default, then apply what's saved
    * now. Used after an import, so settings the file doesn't mention go back
@@ -1177,16 +1222,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
         draft.ui.isDyslexiaModeEnabled = false;
       });
     });
-    // Every path any saved preference can set, plus the theme and contrast
-    // sources (which say whether the user chose them); a Set, since some
-    // lists overlap
-    const paths = [...new Set([
-      ...SAVED_SETTING_PATHS,
-      ...Object.keys(PATH_PREFS),
-      ...Object.keys(PANEL_COLOR_PREFS).map(key => `controlPanel.${key}`),
-      ...Object.values(DISPLAY_FIELD_PATHS),
-      'color.themeSource', 'color.contrastSource',
-    ])];
+    const paths = this._savedPaths();
     // One update, without saving: the defaults are a reset, not the user's
     // choice, and saving them would erase what was just imported
     this.withoutSaving(() => {

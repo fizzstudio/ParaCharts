@@ -16,7 +16,7 @@ import { ref, createRef } from 'lit/directives/ref.js';
 /**
  * The Controls tab, in three columns: Fullscreen, and Animation with a gear;
  * Custom language with a gear (a placeholder); and the Keyboard controls,
- * Help and Control Panel Settings buttons. The Fullscreen checkbox turns
+ * Help and Advanced buttons (Advanced opens the Advanced Settings dialog). The Fullscreen checkbox turns
  * fullscreen on and off through ParaView.settingDidChange().
  */
 @customElement('para-controls-panel')
@@ -228,6 +228,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
         ${ref(this._advancedControlDialogRef)}
         id="advanced-control-settings-dialog"
         .globalState=${this._globalState}
+        .rebuildChart=${() => { this.controlPanel.paraChart.paraView.createDocumentView(); }}
       ></para-advanced-control-settings-dialog>
       <para-language-dialog
         ${ref(this._languageDialogRef)}

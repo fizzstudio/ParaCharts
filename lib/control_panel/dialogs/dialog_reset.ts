@@ -46,6 +46,32 @@ export function resetSettings(paraState: ParaState, keys: string[]) {
 export function resetViews(paraState: ParaState, views: string[]) {
   const infos = paraState.settingControls.infosForViews(views);
   resetSettings(paraState, infos.filter(info => !info.instanceID).map(info => info.key));
+  resetInstances(paraState, infos);
+}
+
+/**
+ * Reset all (Advanced Settings dialog): every control in the Control Panel,
+ * and `extraPaths` (settings changed with Custom setting), back to its
+ * default, with the modes off and the saved preferences forgotten
+ * (UserPreferenceManager.resetAll()). None of it is saved. Before the
+ * preference manager exists, only the settings are reset.
+ */
+export function resetAll(paraState: ParaState, extraPaths: string[]) {
+  const infos = paraState.settingControls.allInfos();
+  const paths = [...infos.filter(info => !info.instanceID).map(info => info.key), ...extraPaths];
+  const preferences = paraState.preferences;
+  if (preferences) {
+    preferences.resetAll(paths, path => defaultOf(paraState, path));
+    preferences.withoutSaving(() => resetInstances(paraState, infos));
+  } else {
+    resetSettings(paraState, paths);
+    resetInstances(paraState, infos);
+  }
+}
+
+// Each instance's own controls (legends, marker regions) among `infos`,
+// back to their defaults
+function resetInstances(paraState: ParaState, infos: { key: string; instanceID?: string }[]) {
   // Group the per-instance controls by instance; each instance's values are
   // stored apart from the chart-wide config, so each gets its own update
   const byInstance = new Map<string, string[]>();
