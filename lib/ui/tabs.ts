@@ -116,10 +116,11 @@ export class FizzTabs extends LitElement {
   @state()
   set selectedTab(i: number) {
     if (i >= this._tabLabels.length) throw new Error(`invalid tab index '${i}'`);
-    // KNOWN ISSUE: selecting the tab that's already selected renews its
-    // activate promise, but `updated()` resolves one only when the selection
-    // changes, so anything awaiting it never goes on. No caller does this
-    // yet; a guard for it comes later in this stack.
+    // Already selected: its activate promise has resolved (or will, in the
+    // pending updated()). Renewing the promises here would leave it unresolved,
+    // since updated() resolves one only when the selection changes, and anything
+    // awaiting it (ControlPanel.showAnnotationsTab()) would never go on.
+    if (i === this._selectedTab) return;
     this._prevSelectedTab = this._selectedTab;
     this._selectedTab = i;
     this._scrollToSelected = true;
