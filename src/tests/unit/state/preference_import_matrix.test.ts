@@ -25,6 +25,7 @@ interface Entry {
   requires?: Record<string, unknown>;
 }
 
+// The parts of a setting's metadata (config_metadata.ts) used to pick values
 type Meta = { type?: string; control?: string; controlOptions?: { options?: unknown[]; values?: unknown[]; buttons?: Record<string, unknown>; min?: number; max?: number } };
 
 // A setting's metadata; settings under a chart type can come from a template
@@ -43,6 +44,7 @@ function settingMeta(path: string): Meta | undefined {
   return undefined;
 }
 
+// A setting's default, the value "not saved" stands for
 const defaultOf = (path: string) => SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
 
 // Values a user could choose: from the control's options or the type's
@@ -50,31 +52,43 @@ const defaultOf = (path: string) => SettingsManager.get(path, defaultConfig as u
 function valuesFor(path: string): unknown[] {
   const meta = settingMeta(path);
   const d = defaultOf(path);
+  // Up to two candidates that aren't the default
   const others = (list: unknown[]) => list.filter(v => v !== d).slice(0, 2);
+  // A boolean has only one other value
   if (typeof d === 'boolean') return [!d];
+  // A type written as a union of literals ("'a' | 'b'" or "1 | 2"): split
+  // it, unquoting strings and converting numbers
   const literals = meta?.type?.match(/^\s*(?:'[^']*'|\d+)(?:\s*\|\s*(?:'[^']*'|\d+))*\s*$/)
     ? meta.type.split('|').map(s => s.trim()).map(s => s.startsWith("'") ? s.slice(1, -1) : Number(s))
     : undefined;
+  // Otherwise a dropdown's values or options, or a button group's keys
   const buttons = meta?.controlOptions?.buttons;
   const options = meta?.controlOptions?.values ?? meta?.controlOptions?.options
     ?? (buttons ? Object.keys(buttons) : undefined);
   if (literals) return others(literals);
   if (options) return others(options);
+  // The palette's choices aren't in its metadata, so name some real ones
   if (path === 'color.colorPalette') return others(['warm', 'cold', 'rainbow']);
   if (typeof d === 'number') {
     const { min, max } = meta?.controlOptions ?? {};
+    // A slider: its ends and a point a quarter of the way along
     if (min !== undefined && max !== undefined) {
       return others([min, max, Math.round((min + (max - min) / 4) * 100) / 100]);
     }
     return [d + 1, d + 2];
   }
+  // Colors, recognized by control, value or name
   if (meta?.control === 'colorPicker' || /^#/.test(String(d)) || /color/i.test(path)) {
     return others(['#123456', '#654321']);
   }
+  // Free text
   if (meta?.control === 'textfield' || meta?.control === undefined) return others(['alpha', 'beta']);
+  // A new kind of control: fail loudly, so the test gets a case for it
   throw new Error(`no test values for '${path}' (${meta?.control}, ${meta?.type})`);
 }
 
+// Every saved preference, from the manager's own lists: prefs.settings
+// paths, fields saved by path, panel colors, and fields saved by name
 const ENTRIES: Entry[] = [
   ...SAVED_SETTING_PATHS.map(path => ({ key: `settings.${path}`, path, values: valuesFor(path) })),
   ...Object.entries(PATH_PREFS).map(([path, field]) => ({ key: `display.${field}`, path, values: valuesFor(path) })),
@@ -122,6 +136,7 @@ function fileWith(values: Record<string, unknown>, entries: Entry[] = []) {
   return fileOf({ ...all, ...values });
 }
 
+// No system preferences: every media query is false and never changes
 function stubMatchMedia() {
   return (_query: string) => ({
     matches: false,
@@ -165,6 +180,7 @@ describe('every saved preference through import', () => {
     return expected;
   }
 
+  // The dialog's path: preview the file, then import every listed change
   const importChosen = (file: object) => {
     const keys = manager.previewImport(file).changes.map(change => change.key);
     return { keys, result: manager.importPreferences(file, { only: keys }) };
@@ -192,6 +208,7 @@ describe('every saved preference through import', () => {
 
   it.each(ENTRIES.map(entry => [entry.key, entry] as const))('%s', (_key, entry) => {
     const [a, b] = entry.values;
+    // This entry at `value`, and the background entries as they should be
     const check = (value: unknown, step: string) => {
       const expected = backgroundExpected([entry]);
       expected.set(entry, value);
@@ -225,6 +242,7 @@ describe('every saved preference through import', () => {
     const valueB = (entry: Entry) => entry.values[1];
     // The contrast level needs custom contrast, so these keep it in effect
     const contrast = ENTRIES.find(entry => entry.key === 'display.contrast')!;
+    // Every entry at the value `pick` gives it (left out when undefined)
     const together = (pick: (entry: Entry) => unknown) => {
       const values: Record<string, unknown> = {};
       for (const entry of ENTRIES) {
@@ -233,6 +251,7 @@ describe('every saved preference through import', () => {
       }
       return values;
     };
+    // Every entry's expected saved value; missing means its default
     const expectedFrom = (values: Record<string, unknown>) =>
       new Map(ENTRIES.map(entry => [entry, values[entry.key]]));
 
@@ -258,12 +277,16 @@ describe('every saved preference through import', () => {
       manager.importPreferences(fileOf(a));
 
       // A repeatable choice of about half the listed changes
+      // A seeded linear congruential generator (the classic C library
+      // constants), so each seed picks the same changes on every run
       let n = seed * 7919;
       const random = () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648;
       const listed = manager.previewImport(fileOf(b)).changes.map(change => change.key);
       const chosen = listed.filter(() => random() < 0.5);
+      // An empty choice is refused (ok: false) and changes nothing
       expect(manager.importPreferences(fileOf(b), { only: chosen }).ok).toBe(chosen.length > 0);
 
+      // Expected: b where chosen, a everywhere else
       const result: Record<string, unknown> = {};
       for (const entry of ENTRIES) {
         const value = chosen.includes(entry.key) ? b[entry.key] : a[entry.key];

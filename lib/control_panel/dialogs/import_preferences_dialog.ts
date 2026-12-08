@@ -15,6 +15,9 @@ import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 /**
+ * The Import Preferences dialog. Used through confirm(), which fills in the
+ * changes, shows the dialog and resolves with the user's choice; it holds
+ * no state between imports.
  * @public
  */
 @customElement('para-import-preferences-dialog')
@@ -22,9 +25,13 @@ export class ImportPreferencesDialog extends ParaComponent {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
+  /** The changes to list, from UserPreferenceManager.previewImport() */
   @property({ attribute: false }) changes: readonly PreferenceChange[] = [];
   /** Entries in the file that weren't recognized */
   @property({ type: Number }) skipped = 0;
+  // The keys of the checked changes. Replaced, never changed in place, so
+  // Lit sees each change and re-renders (the Import button's disabled state
+  // depends on it).
   @state() protected _selected = new Set<string>();
 
   static styles = [dialogLayoutStyles, css`
@@ -42,6 +49,8 @@ export class ImportPreferencesDialog extends ParaComponent {
     .select-buttons button::first-letter {
       text-transform: capitalize;
     }
+    /* The list scrolls on its own, so a long import keeps the intro and the
+       buttons in view */
     ul {
       list-style: none;
       margin: 0;
@@ -55,6 +64,7 @@ export class ImportPreferencesDialog extends ParaComponent {
     li + li {
       margin-top: 0.35rem;
     }
+    /* Checkbox beside a label that can wrap; aligned on the first line */
     label {
       display: flex;
       align-items: baseline;
@@ -63,6 +73,8 @@ export class ImportPreferencesDialog extends ParaComponent {
     input[type="checkbox"] {
       margin-inline-start: 0;
     }
+    /* Setting labels are lowercase strings; ::first-letter needs a block
+       or inline-block box to apply */
     .label::first-letter {
       text-transform: uppercase;
     }
@@ -74,10 +86,16 @@ export class ImportPreferencesDialog extends ParaComponent {
     }
   `];
 
+  // The intro, the skipped count (if any), Select all / Select none, and
+  // the list of changes; Cancel and Import are fizz-dialog's footer buttons
   render() {
     const l10n = this._globalState.l10n;
     const key = (k: string) => l10n.localize(`cpanel.tabs.controls.import_dialog.${k}`);
+    // The footer button strings are lowercase; capitalized here, since
+    // fizz-dialog renders them itself, out of reach of ::first-letter
     const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+    // Import is disabled with nothing checked, so it can't mean "change
+    // nothing" (Cancel does that)
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
@@ -96,6 +114,7 @@ export class ImportPreferencesDialog extends ParaComponent {
           <button @click=${() => this._selectAll(false)}>${key('select_none')}</button>
         </div>
         <ul>
+          <!-- One row per change: checkbox, label, "current → imported" -->
           ${this.changes.map(change => html`
             <li>
               <label>
@@ -133,12 +152,14 @@ export class ImportPreferencesDialog extends ParaComponent {
     return format(value);
   }
 
+  // One checkbox changed: a new Set with the key added or removed
   protected _toggle(key: string, on: boolean) {
     const selected = new Set(this._selected);
     if (on) selected.add(key); else selected.delete(key);
     this._selected = selected;
   }
 
+  // Select all (every listed change) or Select none
   protected _selectAll(on: boolean) {
     this._selected = on ? new Set(this.changes.map(change => change.key)) : new Set();
   }
@@ -150,9 +171,14 @@ export class ImportPreferencesDialog extends ParaComponent {
   async confirm(changes: readonly PreferenceChange[], skipped: number): Promise<string[] | null> {
     this.changes = changes;
     this.skipped = skipped;
+    // Every change checked to start
     this._selected = new Set(changes.map(change => change.key));
+    // Render the new list before the dialog opens
     await this.updateComplete;
+    // Resolves with the tag of the button that closed the dialog. Focus
+    // starts on Import, the expected answer after choosing a file.
     const tag = await this._dialogRef.value!.show(() => this._dialogRef.value!.button('import')?.focus());
+    // Anything but Import (Cancel, Escape, the close button) is a cancel
     return tag === 'import' ? [...this._selected] : null;
   }
 }

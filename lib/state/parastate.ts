@@ -176,6 +176,8 @@ export class ParaState extends BaseState {
    * The chart's preference manager (set by ParaView), so the Control Panel
    * and the API can export and import the user's saved preferences
    */
+  // Null until ParaView's connectedCallback() creates the manager; callers
+  // check for it. Not a reactive @property: nothing renders from it.
   preferences: UserPreferenceManager | null = null;
 
   /**

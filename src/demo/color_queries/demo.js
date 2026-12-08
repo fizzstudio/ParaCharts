@@ -65,6 +65,7 @@ updateResolvedState();
 // localStorage display
 // ---------------------------------------------------------------------------
 
+// UserPreferenceManager's store (USER_PREFS_KEY in lib/state/preference_manager.ts)
 const STORAGE_KEY = 'paracharts:preferences:v1';
 
 function updateStorageDisplay() {

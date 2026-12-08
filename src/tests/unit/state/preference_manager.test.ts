@@ -382,6 +382,9 @@ describe('UserPreferenceManager contrast warnings', () => {
 // Saved preferences: export and tolerant import
 // ---------------------------------------------------------------------------
 
+// Each test starts from an empty store; importPreferences() and
+// previewImport() are called directly, as the Import Preferences dialog and
+// the API do
 describe('UserPreferenceManager preferences import', () => {
   let state: ParaState;
   let manager: UserPreferenceManager;
@@ -415,6 +418,7 @@ describe('UserPreferenceManager preferences import', () => {
         settings: { 'ui.voicing.isEnabled': true },
       },
     });
+    // A named field, a PATH_PREFS field and a prefs.settings path
     expect(result).toEqual({ ok: true, applied: 3, skipped: 0 });
     expect(state.config.ui.lowVisionFontScale).toBe(1.75);
     expect(state.config.ui.dyslexia.fontSize).toBe(1.4);
@@ -437,6 +441,9 @@ describe('UserPreferenceManager preferences import', () => {
         settings: { 'chart.width': 900, 'no.such.setting': true, 'ui.voicing.isEnabled': 'yes' },
       },
     });
+    // Kept: dyslexiaLineHeight. Skipped: lowVisionFontScale (a string),
+    // notAPreference, chart.width (not saved), no.such.setting and
+    // ui.voicing.isEnabled (a string)
     expect(result).toEqual({ ok: true, applied: 1, skipped: 5 });
     expect(state.config.ui.dyslexia.lineHeight).toBe(2);
     // The mistyped value was skipped, so the setting keeps its default
@@ -445,6 +452,7 @@ describe('UserPreferenceManager preferences import', () => {
   });
 
   it('applies nothing, and keeps what was saved, when nothing is recognized', () => {
+    // Something saved first, to show it survives the refused import
     manager.importPreferences({ display: { dyslexiaFontSize: 1.3 } });
     const before = localStorage.getItem('paracharts:preferences:v1');
     const result = manager.importPreferences({ display: { bogus: true }, voices: { alsoBogus: 1 } });
@@ -462,6 +470,7 @@ describe('UserPreferenceManager preferences import', () => {
     manager.importPreferences({ display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 2 } });
     manager.importPreferences({ display: { lowVisionFontScale: 1.5 } });
     expect(state.config.ui.lowVisionFontScale).toBe(1.5);
+    // Not in the second file: back to its default (1.1)
     expect(state.config.ui.dyslexia.fontSize).toBe(1.1);
   });
 
@@ -469,13 +478,17 @@ describe('UserPreferenceManager preferences import', () => {
     const voices = manager.importPreferences({
       voices: { voiceURIByLang: { 'en-US': 'Samantha', 'fr-FR': 3 }, useHostedVoices: true },
     });
+    // Kept: the en-US voice and useHostedVoices. Skipped: the fr-FR voice
+    // (a number)
     expect(voices).toEqual({ ok: true, applied: 2, skipped: 1 });
+    // No display or voices section: read as a display store
     const bare = manager.importPreferences({ lowVisionFontScale: 1.25 });
     expect(bare.ok).toBe(true);
     expect(state.config.ui.lowVisionFontScale).toBe(1.25);
   });
 
   it('previews every change, including saved preferences that would go back to their defaults', () => {
+    // Saved now: dyslexiaFontSize 1.3 and a speech rate of 1.5
     manager.importPreferences({ display: { dyslexiaFontSize: 1.3, settings: { 'ui.voicing.rate': 1.5 } } });
     const preview = manager.previewImport({
       display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 1.5 },
@@ -510,6 +523,7 @@ describe('UserPreferenceManager preferences import', () => {
 
   it('can apply a chosen change back to a default', () => {
     manager.importPreferences({ display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 1.5 } });
+    // dyslexiaFontSize isn't in this file, so choosing it means its default
     manager.importPreferences({ display: { lowVisionFontScale: 1.5 } }, { only: ['display.dyslexiaFontSize'] });
     expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
     expect(manager.load().dyslexiaFontSize).toBeUndefined();
@@ -529,6 +543,8 @@ describe('UserPreferenceManager preferences import', () => {
     const seagreen = { display: { theme: 'light', panelThemeColor: '#007d80', panelThemeColorLight: '#c2ffeb' } };
     manager.importPreferences(purple);
     expect(state.config.controlPanel.themeColor).toBe('#710080');
+    // The dialog's path: preview, then import every listed change. The
+    // theme is the same in both files, so only the colors are listed.
     const keys = manager.previewImport(seagreen).changes.map(change => change.key);
     expect(keys.sort()).toEqual(['display.panelThemeColor', 'display.panelThemeColorLight']);
     expect(manager.importPreferences(seagreen, { only: keys }).ok).toBe(true);
@@ -559,6 +575,8 @@ describe('UserPreferenceManager preferences import', () => {
     expect(state.config.color.contrastLevel).toBe(defaultConfig.color.contrastLevel);
   });
 
+  // setModeDefault() runs its own withoutSaving() inside this one; the
+  // panel color set after it must still not be saved
   it('keeps the save guard on after a mode default runs inside withoutSaving', () => {
     manager.withoutSaving(() => {
       manager.setModeDefault('themeMode', 'dark');
@@ -571,6 +589,7 @@ describe('UserPreferenceManager preferences import', () => {
     manager.importPreferences({ display: { dyslexiaFontSize: 1.6, settings: { 'ui.voicing.rate': 2 } } });
     const file = UserPreferenceManager.exportPreferences();
     expect(file.format).toBe('paracharts-preferences');
+    // A fresh device: nothing saved, everything at its default
     localStorage.clear();
     manager.reapplySavedPreferences();
     expect(state.config.ui.voicing.rate).toBe(1);

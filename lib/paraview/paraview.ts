@@ -96,6 +96,8 @@ export class ParaView extends ParaComponent implements ViewContext {
   protected _storeChangeUnsub!: Unsubscribe;
 
   protected _modeSaved = new Map<string, any>();
+  // Saves the user's preferences on the device and restores them; created
+  // in connectedCallback(), and shared through paraState.preferences
   protected _preferenceManager!: UserPreferenceManager;
   protected _jimReadyPromise: Promise<void>;
   protected _jimReadyResolver!: (() => void);
@@ -900,6 +902,9 @@ export class ParaView extends ParaComponent implements ViewContext {
 
     // --- Config (updateConfig path: palette, font scale, gridlines, fullscreen) ---
     // The mode's changes aren't saved as the user's preferences
+    // Palette, gridlines and the rest are saved settings, so without
+    // this, turning the mode on would save its values as the user's own,
+    // and they'd come back after a reload with the mode off.
     this._withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         if (newValue) {
@@ -1031,6 +1036,8 @@ export class ParaView extends ParaComponent implements ViewContext {
         this._tourGuideNoSelfVoicing = true;
       });
     });
+    // Outside withoutSaving(): ui.isTourGuideEnabled is never saved anyway
+    // (NOT_SAVED in preference_manager.ts)
     this._paraState.updateConfig(draft => {
       draft.ui.isTourGuideEnabled = false;
     });

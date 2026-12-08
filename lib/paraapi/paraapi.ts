@@ -542,6 +542,7 @@ export class ParaAPI {
    * elsewhere.
    */
   exportPreferences(): PreferencesFile {
+    // Static: the saved preferences are per device, not per chart
     return UserPreferenceManager.exportPreferences();
   }
 
@@ -555,6 +556,9 @@ export class ParaAPI {
    * current value.
    */
   importPreferences(file: unknown, options?: PreferencesImportOptions): PreferencesImportResult {
+    // Importing applies to this chart, so it needs the chart's manager,
+    // which exists once ParaView has connected; before that, nothing is
+    // imported
     return this._paraChart.paraState.preferences?.importPreferences(file, options)
       ?? { ok: false, applied: 0, skipped: 0 };
   }
@@ -565,6 +569,7 @@ export class ParaAPI {
    * can ask the user to confirm, or let them choose which to take.
    */
   previewImport(file: unknown): PreferencesImportPreview {
+    // As in importPreferences(): no manager yet, no preview
     return this._paraChart.paraState.preferences?.previewImport(file)
       ?? { ok: false, applied: 0, skipped: 0, changes: [] };
   }

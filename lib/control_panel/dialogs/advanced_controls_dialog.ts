@@ -1,5 +1,6 @@
 
 import { ParaComponent } from '../../components';
+// panelButtonStyles: the Export and Import buttons look like the panel's
 import { dialogLayoutStyles, panelButtonStyles, resetButton } from '../../ui';
 import { resetViews } from './dialog_reset';
 import { Logger, getLogger } from '@fizz/logger';
@@ -10,6 +11,7 @@ import '../../ui';
 import { html, css } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { UserPreferenceManager } from '../../state/preference_manager';
+// The type for the ref; the bare import registers the element
 import { type ImportPreferencesDialog } from './import_preferences_dialog';
 import './import_preferences_dialog';
 import { ref, createRef } from 'lit/directives/ref.js';
@@ -33,7 +35,10 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
   // The hidden file picker for Import, and the message announced after an
   // export or import
   protected _importInputRef = createRef<HTMLInputElement>();
+  // The confirmation dialog, which lists the changes an import would make
   protected _importDialogRef = createRef<ImportPreferencesDialog>();
+  // Shown in a role="status" paragraph, so screen readers announce it; empty
+  // hides the paragraph
   @state() protected _preferenceStatus = '';
 
   static styles = [dialogLayoutStyles, panelButtonStyles, css`
@@ -53,6 +58,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       text-transform: capitalize;
     }
     /* Laid out like the colors group */
+    /* A bordered column of hint, buttons and status, capped in width */
     #preferences {
       display: flex;
       flex-direction: column;
@@ -77,6 +83,8 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     .preference-status {
       margin: 0;
     }
+    /* No gap left by an empty status line before the first export or
+       import */
     .preference-status:empty {
       display: none;
     }
@@ -93,6 +101,8 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     // Settings (advanced_captions_dialog.ts), opened from the Captions dialog
   }
 
+  // The dialog's settings groups, then Your preferences (export and
+  // import), with the Import Preferences dialog beside it
   render() {
     const l10n = this._globalState.l10n;
     return html`
@@ -118,6 +128,8 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
             <button @click=${() => this._exportPreferences()}>
               ${l10n.localize('cpanel.tabs.controls.advanced_dialog.export_preferences')}
             </button>
+            <!-- Opens the hidden file picker below; the import starts when a
+                 file is chosen -->
             <button @click=${() => this._importInputRef.value?.click()}>
               ${l10n.localize('cpanel.tabs.controls.advanced_dialog.import_preferences')}
             </button>
@@ -132,6 +144,8 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
           <p role="status" class="preference-status">${this._preferenceStatus}</p>
         </fieldset>
       </fizz-dialog>
+      <!-- Outside fizz-dialog: it's a dialog of its own, opened over this
+           one by _importPreferences() -->
       <para-import-preferences-dialog
         ${ref(this._importDialogRef)}
         .globalState=${this._globalState}
@@ -142,6 +156,8 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
   // Download the saved preferences as paracharts-preferences.json
   protected _exportPreferences() {
     const file = UserPreferenceManager.exportPreferences();
+    // Download through a temporary object URL and an unattached link. The
+    // URL is revoked right after click(), which starts the download first.
     const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -160,7 +176,9 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
   protected async _importPreferences(input: HTMLInputElement) {
     const l10n = this._globalState.l10n;
     const chosen = input.files?.[0];
+    // Clear the picker, so choosing the same file again still fires change
     input.value = '';
+    // The picker was dismissed without a file
     if (!chosen) return;
     let file: unknown;
     try {
@@ -169,21 +187,29 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       this._preferenceStatus = l10n.localize('cpanel.tabs.controls.advanced_dialog.import_failed');
       return;
     }
+    // Valid JSON, but maybe not preferences: the preview checks it without
+    // changing anything. preferences is null only before ParaView connects.
     const preferences = this._paraState.preferences;
     const preview = preferences?.previewImport(file);
     if (!preferences || !preview?.ok) {
       this._preferenceStatus = l10n.localize('cpanel.tabs.controls.advanced_dialog.import_failed');
       return;
     }
+    // Every recognized preference matches what's saved now
     if (!preview.changes.length) {
       this._preferenceStatus = l10n.localize('cpanel.tabs.controls.advanced_dialog.import_unchanged');
       return;
     }
+    // The keys of the changes the user kept checked, or null for Cancel.
+    // The dialog's Import button is disabled when none are checked.
     const only = await this._importDialogRef.value!.confirm(preview.changes, preview.skipped);
     if (!only) {
       this._preferenceStatus = l10n.localize('cpanel.tabs.controls.advanced_dialog.import_cancelled');
       return;
     }
+    // Apply only the chosen changes. Errors thrown while applying (a
+    // setting observer failing, say) get their own message, unlike a file
+    // that isn't recognized.
     try {
       const result = preferences.importPreferences(file, { only });
       if (!result?.ok) {
