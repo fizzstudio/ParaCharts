@@ -546,7 +546,7 @@ export class PopupSettingsDialog extends ParaComponent {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading="Popup Settings"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         <div class="columns">
           <section>

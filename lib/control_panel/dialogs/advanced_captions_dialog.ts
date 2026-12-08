@@ -53,7 +53,7 @@ export class AdvancedCaptionsDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading=${l10n.localize('cpanel.tabs.audio.captions_dialog.advanced_title')}
-        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent(ADVANCED_CAPTIONS_VIEW)}
       </fizz-dialog>

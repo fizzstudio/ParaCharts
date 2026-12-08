@@ -3,7 +3,6 @@ export * from './font_dialog';
 export * from './tactile_dialog';
 export * from './advanced_controls_dialog';
 export * from './animation_dialog';
-export * from './annotation_dialog';
 export * from './legend_dialog';
 export * from './color_prefs_dialog';
 export * from './low_vision_dialog';
@@ -14,7 +13,8 @@ export * from './line_break_controls_dialog'
 export * from './captions_dialog';
 export * from './voices_dialog';
 export * from './advanced_captions_dialog';
-export * from './options_shell_dialogs';
+export * from './guide_options_dialog';
+export * from './language_dialog';
 export * from './dyslexia_dialog';
 export * from './crosshair_dialog';
 export * from './keyboard_controls_dialog';

@@ -56,7 +56,7 @@ export class AnimationDialog extends ParaComponent {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading="Animation Settings"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'close', text: this.btnText }]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.animation')}
       </fizz-dialog>
@@ -71,7 +71,8 @@ export class AnimationDialog extends ParaComponent {
    * Show the dialog
    */
   async show() {
-    await this._dialogRef.value!.show(() => this._dialogRef.value!.button('close')!.focus());
+    // Focus starts on the close button (×), as in every fizz-dialog
+    await this._dialogRef.value!.show();
   }
 }
 

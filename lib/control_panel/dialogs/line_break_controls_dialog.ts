@@ -39,7 +39,7 @@ export class LineBreakControlsDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading="Line break controls"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
        <div>
           <button

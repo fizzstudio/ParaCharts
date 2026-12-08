@@ -2,8 +2,7 @@
     "ja": {
         "cpanel": {
             "dialogs": {
-                "reset": "既定値に戻す",
-                "no_options": "まだオプションはありません。"
+                "reset": "既定値に戻す"
             },
             "gear": {
                 "voices": "音声のオプション",
@@ -56,8 +55,6 @@
                         "advanced": "詳細設定",
                         "advanced_title": "キャプションの詳細設定",
                         "preview": "キャプションをプレビュー",
-                        "phrase_highlight_color": "フレーズのハイライト色",
-                        "word_highlight_color": "単語のハイライト色",
                         "font_family": "フォント",
                         "font_size": "文字サイズ",
                         "letter_spacing": "文字間隔",
@@ -67,7 +64,9 @@
                     },
                     "voices": "音声",
                     "guide_dialog": {
-                        "title": "ツアーガイドのオプション"
+                        "title": "ツアーガイドのオプション",
+                        "phrase_highlight_color": "フレーズのハイライト色",
+                        "word_highlight_color": "単語のハイライト色"
                     },
                     "voices_dialog": {
                         "title": "音声設定",
@@ -105,7 +104,14 @@
                     "help": "ヘルプ",
                     "advanced_controls": "コントロールパネル",
                     "language_dialog": {
-                        "title": "言語設定"
+                        "title": "言語設定",
+                        "language": "言語",
+                        "apply_to": "適用先",
+                        "descriptions": "説明",
+                        "chart": "グラフ",
+                        "controls": "コントロール",
+                        "voice": "音声",
+                        "browser_languages": "ブラウザーの言語"
                     },
                     "dyslexia_dialog": {
                         "title": "ディスレクシア設定",
@@ -145,6 +151,10 @@
                     "add_hint": "まずグラフのデータ点に移動してから、「注釈を追加」を押してください。",
                     "edit": "注釈を編集",
                     "delete": "注釈を削除",
+                    "confirm_delete": "注釈 {annotation} を削除しますか？",
+                    "ok": "OK",
+                    "save": "注釈を保存",
+                    "confirm_cancel": "キャンセル",
                     "cancel": "新しい注釈を取り消す",
                     "annotation_text": "注釈のテキスト",
                     "advanced": "詳細設定",

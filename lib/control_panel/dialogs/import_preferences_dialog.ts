@@ -175,9 +175,10 @@ export class ImportPreferencesDialog extends ParaComponent {
     this._selected = new Set(changes.map(change => change.key));
     // Render the new list before the dialog opens
     await this.updateComplete;
-    // Resolves with the tag of the button that closed the dialog. Focus
-    // starts on Import, the expected answer after choosing a file.
-    const tag = await this._dialogRef.value!.show(() => this._dialogRef.value!.button('import')?.focus());
+    // Resolves with the tag of the button that closed the dialog
+    // Focus starts on the close button (×), at the top, so the list of
+    // changes is read before reaching Import
+    const tag = await this._dialogRef.value!.show();
     // Anything but Import (Cancel, Escape, the close button) is a cancel
     return tag === 'import' ? [...this._selected] : null;
   }

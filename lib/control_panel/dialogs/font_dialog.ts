@@ -46,7 +46,7 @@ export class FontSettingsDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading=${l10n.localize('cpanel.tabs.chart.font_dialog.title')}
-        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.font.dialog')}
       </fizz-dialog>

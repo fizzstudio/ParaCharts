@@ -29,6 +29,7 @@ import { Sonifier } from '../audio/sonifier';
 
 import { executeParaActions, parseActions } from '../paraactions/paraactions';
 import { populateNavMap } from '../navigation/nav_map_builder';
+import { type DescriptionLanguage, LANGUAGE_SETTINGS } from '../l10n/languages';
 
 export const ORIENTATION_SENTENCES = [
   '$.datasets[0].axes.dependent',
@@ -60,6 +61,9 @@ export abstract class BaseChartInfo {
   protected log: Logger = getLogger("BaseChartInfo");
   protected _navMap: NavMap | null = null;
   protected _summarizer!: ExtendedSummarizer;
+  // The language _summarizer was built for, so noticePosted() can tell
+  // whether a language setting change needs a new one
+  protected _descriptionLanguage: DescriptionLanguage = 'en';
   protected _chordPrevSeriesKey = '';
   protected _sonifier!: Sonifier;
   protected _soniInterval: ReturnType<typeof setTimeout> | null = null;
@@ -95,8 +99,11 @@ export abstract class BaseChartInfo {
     this._createSummarizer();
   }
 
+  // LANGUAGE OPTIONS: descriptions in the language in effect (was always
+  // 'en'); rebuilt when the language settings change (noticePosted)
   protected _createSummarizer(): void {
-    this._summarizer = extendedSummarizerFromModelAndLang(this.model!, 'en');
+    this._descriptionLanguage = this._paraState.languages.descriptions;
+    this._summarizer = extendedSummarizerFromModelAndLang(this.model!, this._descriptionLanguage);
   }
 
   // Called in ParaState.setManifest() immediately after chartInfo creation
@@ -199,6 +206,22 @@ export abstract class BaseChartInfo {
           this._navMap!.top.goTo('top', {}, true);
         }
       }
+    }
+    // LANGUAGE OPTIONS: a new description language means a new summarizer,
+    // then a new caption
+    // Setting changes arrive here as notices keyed by their path (see
+    // ParaChart.settingDidChange). Most language settings (the controls or
+    // voice language, a part's checkbox) leave the description language as
+    // it was, so the summarizer is rebuilt only when that language changes.
+    if (LANGUAGE_SETTINGS.includes(key)
+        && this._paraState.languages.descriptions !== this._descriptionLanguage) {
+      this._createSummarizer();
+      // setup() makes the concise summary the caption shows, so the caption
+      // is set after it. Not awaited: noticePosted() is synchronous.
+      // KNOWN ISSUE: two quick language changes run two setup() calls at
+      // once; if the first one finishes last, the caption is left in the
+      // earlier language (needs a browser check).
+      void this.setup().then(() => this._paraState.setCaption());
     }
     if (key === 'setData') {
       this._createSummarizer();

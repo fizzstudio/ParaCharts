@@ -30,7 +30,7 @@ export class ParaDialog extends ParaComponent {
   /**
    * Close button text.
    */
-  @property() btnText = 'Close';
+  @property() btnText = 'OK';
 
   /**
    * Generic dialog.
@@ -93,7 +93,7 @@ export class ParaDialog extends ParaComponent {
   `;
 
   render() {
-    const buttons = [{tag: 'close', text: this.btnText}];
+    const buttons = [{tag: 'ok', text: this.btnText}];
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
@@ -116,7 +116,9 @@ export class ParaDialog extends ParaComponent {
     if (options) {
       this._options = options;
     }
-    await this._dialogRef.value!.show(() => this._dialogRef.value!.button('close')!.focus());
+    // Focus starts on the close button (×), as in every fizz-dialog (see
+    // Dialog.show() in lib/ui/dialog.ts)
+    await this._dialogRef.value!.show();
   }
 }
 

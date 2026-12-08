@@ -21,7 +21,9 @@ export interface WordHighlight {
 }
 
 export class Voicing {
-  protected _lang: string = 'en-US';
+  // LANGUAGE OPTIONS: an explicitly set speech language; otherwise speech
+  // follows the description language (ParaState.languages.speechLocale)
+  protected _lang: string | null = null;
   protected _rate: number = 1.0;
   protected _volume: number = 1.0;
   protected _pitch: number = 1.0;
@@ -176,8 +178,9 @@ export class Voicing {
     this._switchTo(speech);
     // SPEECH PROVIDER: the provider builds the utterance, applies the voice
     // and settings, and keeps it alive until it ends (UTTERANCE GC FIX)
+    // `this.lang`, the getter, not `_lang`: it follows the language settings
     const utterance = speech.speak(text, {
-      voice, lang: this._lang, rate: this._rate * (tuning.rate ?? 1),
+      voice, lang: this.lang, rate: this._rate * (tuning.rate ?? 1),
       pitch: this._pitch * (tuning.pitch ?? 1), volume: this._volume,
     }, handlers);
     if (!utterance) return false;
@@ -187,7 +190,8 @@ export class Voicing {
 
   /** VOICE SELECTION: the voice the next utterance will use, and why. */
   get voiceResolution(): VoiceResolution {
-    return resolveVoice(this._lang);
+    // The same language speak() passes, so the voice shown is the one used
+    return resolveVoice(this.lang);
   }
 
   /**
@@ -326,8 +330,10 @@ export class Voicing {
     }
   }
 
-  get lang() {
-    return this._lang;
+  get lang(): string {
+    // 'en-US' (the earlier fixed language) where there's no chart state with
+    // languages, e.g. a test's stand-in ParaState
+    return this._lang ?? this._paraState.languages?.speechLocale ?? 'en-US';
   }
 
   set lang(lang: string) {

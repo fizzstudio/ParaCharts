@@ -60,6 +60,7 @@ import { ClusterShellView } from '../view/layers';
 import { computeLabels } from '../common/axisinfo';
 import { Legend } from '../view/legend';
 import { Threshold } from '../view/layers/annotation/threshold';
+import { resolveLanguages, browserLanguages, type ResolvedLanguages } from '../l10n/languages';
 
 export type DataState = 'initial' | 'pending' | 'complete' | 'error';
 
@@ -385,6 +386,24 @@ export class ParaState extends BaseState {
 
   get thresholds() {
     return this._thresholds;
+  }
+
+  // LANGUAGE OPTIONS: the description, controls and speech languages in
+  // effect, from the ui.* language settings and the browser's languages
+  // Worked out on every read, not stored, so it always matches the settings
+  // and the browser. It's cheap, but it runs on every localized string.
+  get languages(): ResolvedLanguages {
+    const ui = this.config.ui;
+    return resolveLanguages({
+      isCustomLanguageEnabled: ui.isCustomLanguageEnabled,
+      language: ui.language,
+      parts: {
+        descriptions: ui.isDescriptionLanguageEnabled,
+        chart: ui.isChartLanguageEnabled,
+        controls: ui.isControlsLanguageEnabled,
+        voice: ui.isVoiceLanguageEnabled,
+      },
+    }, browserLanguages());
   }
 
   get thresholdData() {

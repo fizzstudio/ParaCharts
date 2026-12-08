@@ -18,13 +18,12 @@ import {
   AnnotationPanel, ControlsPanel
 } from '.';
 import { Popup } from '../view/popup';
-import { AnnotationDialog } from './dialogs/annotation_dialog';
 // The caption, voice and Tour Guide dialogs live here, outside the tabs (see
 // renderAudioDialogs)
 import { CaptionsDialog } from './dialogs/captions_dialog';
 import { VoicesDialog } from './dialogs/voices_dialog';
 import { AdvancedCaptionsDialog } from './dialogs/advanced_captions_dialog';
-import { GuideOptionsDialog } from './dialogs/options_shell_dialogs';
+import { GuideOptionsDialog } from './dialogs/guide_options_dialog';
 import '.';
 
 import tabDescriptionIcon from '../assets/tab-description-icon.svg';
@@ -60,7 +59,6 @@ export class ParaControlPanel extends ParaComponent {
   protected _annotationPanelRef = createRef<AnnotationPanel>();
   protected _controlsPanelRef = createRef<ControlsPanel>();
   protected _dialogRef = createRef<ParaDialog>();
-  protected _annotationDialogRef = createRef<AnnotationDialog>();
   protected _captionsDialogRef = createRef<CaptionsDialog>();
   protected _voicesDialogRef = createRef<VoicesDialog>();
   protected _advancedCaptionsDialogRef = createRef<AdvancedCaptionsDialog>();
@@ -174,10 +172,6 @@ export class ParaControlPanel extends ParaComponent {
 
   get dialog() {
     return this._dialogRef.value!;
-  }
-
-  get annotationDialog() {
-    return this._annotationDialogRef.value!;
   }
 
   connectedCallback() {
@@ -361,6 +355,31 @@ export class ParaControlPanel extends ParaComponent {
     await this.activateTab(0);
   }
 
+  // Open the panel if it's closed and switch to the Annotations tab (index
+  // 4), the same way as showDescriptionTab(). Does nothing if the author has
+  // hidden that tab.
+  async showAnnotationsTab() {
+    if (!this.config.isAnnotationsTabVisible) return;
+    const tabs = this._tabsRef.value!;
+    if (!this._panelOpen) {
+      // Setting `open` doesn't send the event the panel's own toggle sends;
+      // sending it runs the @open handler in render() (marks the panel open,
+      // moves the caption inside)
+      tabs.open = true;
+      tabs.dispatchEvent(new CustomEvent('open', { bubbles: true, composed: true }));
+      await this.updateComplete;
+    }
+    // On first open the tab buttons don't exist until 'ready' (see the TEMP
+    // FIX in openColorPrefsViaAlert())
+    await this._tabsReady;
+    await tabs.updateComplete;
+    // A hidden tab keeps its place, so the index holds whatever tabs the
+    // author hides
+    await this.activateTab(4);
+    // As in openColorPrefsViaAlert(): let the tabs render the panel content
+    await tabs.updateComplete;
+  }
+
   // PREVIEW CAPTION: close the Control Panel, so just the chart, its caption
   // and the Captions dialog show. Closing moves the caption outside the panel
   // only when controlPanel.caption.isCaptionExternalWhenControlPanelClosed is
@@ -495,6 +514,8 @@ export class ParaControlPanel extends ParaComponent {
                (showDescriptionTab), Data is 1 (toggleSparkBraille in
                paraapi.ts), Colors is 2 (openColorPrefsViaAlert). Moving
                those tabs means updating the indices too. -->
+          <!-- Annotations is 4 (showAnnotationsTab, for the Add annotation
+               key) -->
           <fizz-tab-panel
             tablabel=${this._globalState.l10n.localize('cpanel.tabs.description.title')}
             icon=${tabDescriptionIcon}
@@ -580,7 +601,6 @@ export class ParaControlPanel extends ParaComponent {
         ` : nothing}
       </div>
       ${this.renderDialog()}
-      ${this.renderAnnotationDialog()}
       ${this.renderAudioDialogs()}
     `;
   }
@@ -649,15 +669,6 @@ export class ParaControlPanel extends ParaComponent {
       <fizz-msg-dialog
         ${ref(this._msgDialogRef)}
       ></fizz-msg-dialog>
-    `;
-  }
-
-  private renderAnnotationDialog() {
-    return html`
-      <para-annotation-dialog
-        ${ref(this._annotationDialogRef)}
-        id="generic-annotation-dialog"
-      ></para-annotation-dialog>
     `;
   }
 
