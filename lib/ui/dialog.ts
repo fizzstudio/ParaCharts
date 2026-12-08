@@ -418,6 +418,8 @@ export class Dialog extends LitElement {
     // Each button gets one look: secondary wins over warning
     return html`
       <fizz-overlay modal .cancel=${DIALOG_CANCEL_OPTIONS} .label=${this.heading}>
+        <!-- Always level 2: the dialog can't know the page's heading levels.
+             It's also the drag handle (the pointer handlers). -->
         <h2
           class="title"
           @pointerdown=${this.titlebarPointerDown}

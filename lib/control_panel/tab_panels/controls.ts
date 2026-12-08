@@ -68,6 +68,8 @@ export class ControlsPanel extends ControlPanelTabPanel {
   // A string from the locale file, or undefined if there's none
   protected _lookup(path: string): string | undefined {
     try {
+      // localize() returns whatever is at the path: undefined for a missing
+      // key, or an object for a group of strings, hence the type check
       const text = this._globalState.l10n.localize(path);
       return typeof text === 'string' ? text : undefined;
     } catch {
@@ -78,6 +80,8 @@ export class ControlsPanel extends ControlPanelTabPanel {
   // The keys the user has for an action (only those with these arguments,
   // if given), so the Help list shows their own keys, not the defaults
   protected _keysFor(action: string, args?: Record<string, unknown>): string[] {
+    // Some actions take arguments: `move` a direction, `toggleTourGuide`
+    // noSelfVoicing. Each named argument must match.
     return this._paraState.keymapManager.keysForAction(action)
       .filter(b => !args || Object.entries(args).every(([name, value]) => b.args?.[name] === value))
       .map(b => b.keyId);
@@ -89,9 +93,15 @@ export class ControlsPanel extends ControlPanelTabPanel {
   protected _keyNames(keyIds: string[]) {
     const lookup = (name: string) => this._lookup(`keys.${name}`);
     return keyIds.map((id, i) => {
+      // Only the key itself, without modifiers, is checked for a spoken
+      // name ('' for a lone modifier, such as Control for shutUp)
       const { key } = splitKeyId(id);
+      // `undefined` keeps the platform default (Mac or not); `true` asks for
+      // the spoken form. A key reads the same both ways unless it's
+      // punctuation, so only punctuation gets the name in parentheses.
       const spoken = key ? formatKeyId(key, lookup, undefined, true) : '';
       const named = key && spoken !== formatKeyId(key, lookup) ? ` (${spoken})` : '';
+      // KNOWN ISSUE: " or " is English only, as is the Help text itself
       return html`${i ? ' or ' : ''}<b>${formatKeyId(id, lookup)}</b>${named}`;
     });
   }

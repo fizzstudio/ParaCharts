@@ -71,6 +71,7 @@ export class AnimationDialog extends ParaComponent {
    * Show the dialog
    */
   async show() {
+    // Focus starts on the close button (×), as in every fizz-dialog
     await this._dialogRef.value!.show();
   }
 }

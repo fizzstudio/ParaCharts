@@ -390,6 +390,8 @@ export class ParaState extends BaseState {
 
   // LANGUAGE OPTIONS: the description, controls and speech languages in
   // effect, from the ui.* language settings and the browser's languages
+  // Worked out on every read, not stored, so it always matches the settings
+  // and the browser. It's cheap, but it runs on every localized string.
   get languages(): ResolvedLanguages {
     const ui = this.config.ui;
     return resolveLanguages({

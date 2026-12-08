@@ -14,11 +14,16 @@ import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
+// Prefix of this dialog's strings in the locale files
 const KEY = 'cpanel.tabs.audio.guide_dialog';
 
+// The two caption settings (controlPanel.caption.*) the color pickers set
 type HighlightColorKey = 'phraseHighlightColor' | 'wordHighlightColor';
 
 /**
+ * Tour Guide Options: two color pickers, drawn here, then the generated
+ * "Highlight each word" checkbox. The colors are stored in the caption's
+ * settings, since the caption is what the Tour Guide highlights.
  * @public
  */
 @customElement('para-guide-options-dialog')
@@ -75,6 +80,9 @@ export class GuideOptionsDialog extends SettingControlContainer {
     `;
   }
 
+  // A labeled color picker. It shows the color in effect, read from
+  // `cssProperty`, and each change is saved to the caption setting `key`
+  // as the user drags.
   protected _renderColor(key: HighlightColorKey, cssProperty: string, label: string) {
     return html`
       <label class="color-label">
@@ -100,6 +108,8 @@ export class GuideOptionsDialog extends SettingControlContainer {
     return ctx.fillStyle.startsWith('#') ? ctx.fillStyle : '#000000';
   }
 
+  // Setting the config is enough: parachart.ts turns it into the
+  // --caption-* property the caption reads (captionVar)
   protected _setColor(key: HighlightColorKey, hex: string) {
     this._paraState.updateConfig(draft => {
       draft.controlPanel.caption[key] = hex;

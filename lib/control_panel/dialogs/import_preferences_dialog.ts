@@ -176,6 +176,8 @@ export class ImportPreferencesDialog extends ParaComponent {
     // Render the new list before the dialog opens
     await this.updateComplete;
     // Resolves with the tag of the button that closed the dialog
+    // Focus starts on the close button (×), at the top, so the list of
+    // changes is read before reaching Import
     const tag = await this._dialogRef.value!.show();
     // Anything but Import (Cancel, Escape, the close button) is a cancel
     return tag === 'import' ? [...this._selected] : null;

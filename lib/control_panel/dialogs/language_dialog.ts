@@ -37,6 +37,8 @@ const PART_SETTINGS: readonly [LanguagePart, string][] = [
 ];
 
 /** The language menu's values, in the order the config lists them */
+// Must match ui.language's controlOptions.values in lib/config/ui/index.json:
+// the names from menuNames() replace that list's options position by position
 const LANGUAGE_MENU: readonly Language[] = ['en', 'es', 'de', 'zh', 'ja'];
 
 /** A language tag's name in its own language ('es-MX' → "español (México)") */
@@ -76,6 +78,10 @@ const crossIcon = svg`<svg viewBox="0 0 20 20" aria-hidden="true" focusable="fal
   <circle cx="10" cy="10" r="10"/><path d="M6.5 6.5l7 7M13.5 6.5l-7 7" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 
 /**
+ * Language Settings. The settings are generated controls (ui.language and
+ * the ui.is*LanguageEnabled checkboxes); this class lays them out and adds
+ * what the config can't: the availability icons, the offer of system voices
+ * and the list of browser languages.
  * @public
  */
 @customElement('para-language-dialog')
@@ -92,6 +98,7 @@ export class LanguageDialog extends SettingControlContainer {
   // when the dialog opens
   @state() protected _switchedToSystem = false;
 
+  // The voice-list subscriptions, undone in disconnectedCallback()
   protected _unsubscribe: (() => void)[] = [];
 
   static styles = [dialogLayoutStyles, panelButtonStyles, css`
@@ -210,6 +217,8 @@ export class LanguageDialog extends SettingControlContainer {
       >
         <div class="top">
           ${controls.info('ui.isCustomLanguageEnabled')?.render()}
+          <!-- The config's names are fixed; these add each language's name
+               in the browser's language, worked out at render time -->
           ${controls.info('ui.language')?.render({ options: menuNames(LANGUAGE_MENU) })}
         </div>
         <div class="columns">
@@ -230,12 +239,16 @@ export class LanguageDialog extends SettingControlContainer {
   }
 
   /** Whether a voice in the current list speaks the language */
+  // Local voices only, matching resolveVoice(), which never picks a remote
+  // (network) voice on its own. The match is on the primary language, so
+  // any Spanish voice counts for Spanish.
   protected _hasVoiceFor(language: Language): boolean {
     const primary = primaryLanguage(SPEECH_LOCALES[language]);
     return eligibleVoices(voiceInventory.rawVoices)
       .some(v => v.localService && primaryLanguage(v.lang) === primary);
   }
 
+  // The voice depends on this device's voices; the other parts on fixed lists
   protected _isAvailable(part: LanguagePart, language: Language): boolean {
     return part === 'voice' ? this._hasVoiceFor(language) : isLanguageAvailable(part, language);
   }
@@ -265,8 +278,10 @@ export class LanguageDialog extends SettingControlContainer {
     const l10n = this._globalState.l10n;
     const language = this._paraState.config.ui.language;
     const isOffered = !!hostedVoices.provider && !this._hasVoiceFor(language);
+    // `provider` is set only while downloaded voices are on and loaded
     let message: unknown = nothing;
     if (isOffered) {
+      // The language name in bold, wherever the translation puts it
       const [before, after = ''] = l10n.localize(`${KEY}.no_downloaded_voice`).split('{language}');
       message = html`${before}<strong>${LANGUAGE_NAMES[language]}</strong>${after}`;
     } else if (this._switchedToSystem) {
@@ -274,6 +289,8 @@ export class LanguageDialog extends SettingControlContainer {
     }
     return html`
       <div class="voice-offer">
+        <!-- Always in the page, even empty, so screen readers announce the
+             message when it appears (a live region must exist first) -->
         <p class="status" role="status">${message}</p>
         ${isOffered ? html`
           <button @click=${() => this._useSystemVoices()}>
@@ -308,6 +325,8 @@ export class LanguageDialog extends SettingControlContainer {
     `;
   }
 
+  // Back to the defaults: Custom language off, so every part follows the
+  // browser again. Downloaded voices switched off here stay off.
   protected _resetToDefaults() {
     this._paraState.updateConfig(draft => {
       draft.ui.isCustomLanguageEnabled = defaultConfig.ui.isCustomLanguageEnabled;
@@ -323,6 +342,7 @@ export class LanguageDialog extends SettingControlContainer {
    * Show the dialog
    */
   async show() {
+    // The "now uses system voices" confirmation is for this visit only
     this._switchedToSystem = false;
     await this._dialogRef.value!.show();
   }

@@ -29,6 +29,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
 
   protected _lineBreakControlsDialogRef = createRef<LineBreakControlsDialog>();
   protected _markerDialogRef = createRef<MarkerSettingsDialog>();
+  // The "Delete the annotation …?" question, rendered at the end of render()
   protected _confirmRef = createRef<ConfirmDialog>();
 
   // INLINE ANNOTATIONS: annotations are added and edited in the list itself.
@@ -209,6 +210,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
               .value=${item.text ?? ''}
               @keydown=${(e: KeyboardEvent) => this._onEditKeydown(e, item)}
             ></textarea>
+            <!-- OK saves as Enter does; focus then goes to the row's edit
+                 button -->
             ${this._renderOk(message, (row) => this._finishEdit(item, this._rowText(row), true))}
             <button
               class="annot-action"
@@ -272,6 +275,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
             aria-label=${`${cap(l10n.localize('cpanel.tabs.annotations.annotation_text'))}: ${label}`}
             @keydown=${(e: KeyboardEvent) => this._onDraftKeydown(e, draft)}
           ></textarea>
+          <!-- OK saves as Enter does; focus then goes to the next new
+               annotation, or back to the chart after the last -->
           ${this._renderOk(label, (row) => this._finishDraft(draft, this._rowText(row), true))}
           <button
             class="annot-action"
@@ -319,6 +324,9 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   // the list. The new annotation is selected. moveFocus is true for Enter,
   // Escape and the × button, and false when focus has already left the row
   // on its own.
+  // OK is a fourth caller with moveFocus true. The dialog flow named below,
+  // "as the dialog flow does", no longer exists (the Add Annotation dialog
+  // is gone); the type note itself still holds.
   protected async _finishDraft(draft: { dpId: string, done: boolean }, text: string, moveFocus = false) {
     // Enter or Escape removes the box, which can then fire blur: once only
     if (draft.done) return;
@@ -355,6 +363,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
       if (nextBox) {
         nextBox.focus();
       } else {
+        // The last new annotation is done: back to the chart, where the
+        // user pressed Add annotation
         this._focusDatapoint(draft.dpId);
       }
     }
@@ -437,9 +447,14 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   // Cancel returns to editing.
   protected async _deleteAnnotation(id: string) {
     const annot = this._paraState.model!.annotations.find(a => a.id === id) as BaseAnnotation | undefined;
+    // No such annotation: nothing to name, so no question; the removal
+    // below is then harmless
     if (annot) {
       const l10n = this._globalState.l10n;
+      // Split around the placeholder so the annotation can be bold, wherever
+      // the translation puts it
       const [before, after = ''] = l10n.localize('cpanel.tabs.annotations.confirm_delete').split('{annotation}');
+      // Resolves true for OK; Cancel, Escape and × all resolve false
       const ok = await this._confirmRef.value!.show(
         html`${before}<strong>${this.getAnnotationMessage(annot)}</strong>${after}`,
         l10n.localize('cpanel.tabs.annotations.confirm_cancel'),
@@ -572,6 +587,9 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     this.renderRoot.querySelector<HTMLTextAreaElement>('li.draft .annot-input')?.focus();
   }
 
+  // Whether this tab is on screen: false while the panel is closed or
+  // another tab is shown. checkVisibility() where the browser has it; an
+  // element that isn't rendered has no offsetParent otherwise.
   protected _isShown(): boolean {
     return typeof this.checkVisibility === 'function'
       ? this.checkVisibility()

@@ -12,6 +12,9 @@
 import { type LangTag } from '@fizz/chartsignal-internal';
 
 /** The languages offered in the Language Options dialog. */
+// KNOWN ISSUE: the dialog is titled "Language Settings"; "Language Options"
+// here and in ui.isCustomLanguageEnabled's description is the wrong name.
+// The type must match ui.language's type in lib/config/ui/index.json.
 export type Language = 'en' | 'es' | 'de' | 'zh' | 'ja';
 
 /** The parts the chosen language can apply to. */
@@ -72,6 +75,8 @@ export function isLanguageAvailable(part: Exclude<LanguagePart, 'voice'>, langua
 }
 
 /** Setting paths that can change the languages in effect. */
+// BaseChartInfo.noticePosted() checks setting changes against this list, so
+// a new language setting needs adding here
 export const LANGUAGE_SETTINGS: readonly string[] = [
   'ui.isCustomLanguageEnabled', 'ui.language',
   'ui.isDescriptionLanguageEnabled', 'ui.isChartLanguageEnabled',
@@ -87,6 +92,9 @@ export interface LanguageSettings {
 }
 
 /** The languages in effect, and which parts couldn't use the chosen one. */
+// KNOWN ISSUE: the summary above is stale; nothing here records which parts
+// couldn't use the chosen language (the dialog works that out itself).
+// `chart` is resolved, but nothing reads it yet.
 export interface ResolvedLanguages {
   readonly descriptions: DescriptionLanguage;
   readonly chart: ChartLanguage;
@@ -99,6 +107,10 @@ export function primaryLanguage(tag: string): string {
   return tag.toLowerCase().split(/[-_]/)[0];
 }
 
+// One part's language from the languages it supports. Chosen (Custom
+// language on and the part checked): the chosen language if supported, else
+// English, without trying the browser's. Not chosen: the first browser
+// language the part supports, matched on the primary subtag, else English.
 function pick<T extends string>(
   supported: readonly T[],
   isChosen: boolean,
@@ -126,11 +138,14 @@ export function resolveLanguages(
   const custom = settings.isCustomLanguageEnabled;
   const chosen = settings.language;
   const applies = (part: LanguagePart) => custom && settings.parts[part];
+  // Worked out first: the voice falls back to it
   const descriptions = pick(DESCRIPTION_LANGUAGES, applies('descriptions'), chosen, browserLanguages);
   return {
     descriptions,
     chart: pick(CHART_LANGUAGES, applies('chart'), chosen, browserLanguages),
     controls: pick(CONTROLS_LANGUAGES, applies('controls'), chosen, browserLanguages),
+    // No supported list for the voice: any language gets its locale, and
+    // whether a voice speaks it is up to the device
     speechLocale: SPEECH_LOCALES[applies('voice') ? chosen : descriptions],
   };
 }
@@ -138,5 +153,7 @@ export function resolveLanguages(
 /** The browser's languages, in preference order (empty outside a browser). */
 export function browserLanguages(): readonly string[] {
   if (typeof navigator === 'undefined') return [];
+  // Older browsers may lack navigator.languages or leave it empty; then use
+  // navigator.language, the single preferred language
   return navigator.languages?.length ? navigator.languages : [navigator.language];
 }

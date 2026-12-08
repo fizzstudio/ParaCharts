@@ -61,6 +61,8 @@ export abstract class BaseChartInfo {
   protected log: Logger = getLogger("BaseChartInfo");
   protected _navMap: NavMap | null = null;
   protected _summarizer!: ExtendedSummarizer;
+  // The language _summarizer was built for, so noticePosted() can tell
+  // whether a language setting change needs a new one
   protected _descriptionLanguage: DescriptionLanguage = 'en';
   protected _chordPrevSeriesKey = '';
   protected _sonifier!: Sonifier;
@@ -207,9 +209,18 @@ export abstract class BaseChartInfo {
     }
     // LANGUAGE OPTIONS: a new description language means a new summarizer,
     // then a new caption
+    // Setting changes arrive here as notices keyed by their path (see
+    // ParaChart.settingDidChange). Most language settings (the controls or
+    // voice language, a part's checkbox) leave the description language as
+    // it was, so the summarizer is rebuilt only when that language changes.
     if (LANGUAGE_SETTINGS.includes(key)
         && this._paraState.languages.descriptions !== this._descriptionLanguage) {
       this._createSummarizer();
+      // setup() makes the concise summary the caption shows, so the caption
+      // is set after it. Not awaited: noticePosted() is synchronous.
+      // KNOWN ISSUE: two quick language changes run two setup() calls at
+      // once; if the first one finishes last, the caption is left in the
+      // earlier language (needs a browser check).
       void this.setup().then(() => this._paraState.setCaption());
     }
     if (key === 'setData') {

@@ -178,6 +178,7 @@ export class Voicing {
     this._switchTo(speech);
     // SPEECH PROVIDER: the provider builds the utterance, applies the voice
     // and settings, and keeps it alive until it ends (UTTERANCE GC FIX)
+    // `this.lang`, the getter, not `_lang`: it follows the language settings
     const utterance = speech.speak(text, {
       voice, lang: this.lang, rate: this._rate * (tuning.rate ?? 1),
       pitch: this._pitch * (tuning.pitch ?? 1), volume: this._volume,
@@ -189,6 +190,7 @@ export class Voicing {
 
   /** VOICE SELECTION: the voice the next utterance will use, and why. */
   get voiceResolution(): VoiceResolution {
+    // The same language speak() passes, so the voice shown is the one used
     return resolveVoice(this.lang);
   }
 

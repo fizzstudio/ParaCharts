@@ -4,6 +4,9 @@ import { property, customElement, state } from 'lit/decorators.js';
 import { type Unsubscribe } from '@lit-app/state';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+// The History icon's markup as a string (Vite's ?raw), drawn inline with
+// unsafeSVG so it takes the button's text color (fill="currentColor"); an
+// <img> couldn't. The file is our own asset, not user input.
 import historyIcon from '../assets/history-icon.svg?raw';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { Logger, getLogger } from '@fizz/logger';
@@ -364,6 +367,8 @@ export class ParaCaptionBox extends ParaComponent {
             ${!this._paraState.config.controlPanel.caption.isCaptionExternalWhenControlPanelClosed
               || this.parachart.isControlPanelOpen
               ? html`
+                <!-- An icon only: aria-label names it for screen readers,
+                     title for everyone else; the SVG is aria-hidden -->
                 <button
                   class="history"
                   aria-label=${this._historyLabel()}

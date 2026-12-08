@@ -362,12 +362,19 @@ export class ParaControlPanel extends ParaComponent {
     if (!this.config.isAnnotationsTabVisible) return;
     const tabs = this._tabsRef.value!;
     if (!this._panelOpen) {
+      // Setting `open` doesn't send the event the panel's own toggle sends;
+      // sending it runs the @open handler in render() (marks the panel open,
+      // moves the caption inside)
       tabs.open = true;
       tabs.dispatchEvent(new CustomEvent('open', { bubbles: true, composed: true }));
       await this.updateComplete;
     }
+    // On first open the tab buttons don't exist until 'ready' (see the TEMP
+    // FIX in openColorPrefsViaAlert())
     await this._tabsReady;
     await tabs.updateComplete;
+    // A hidden tab keeps its place, so the index holds whatever tabs the
+    // author hides
     await this.activateTab(4);
     // As in openColorPrefsViaAlert(): let the tabs render the panel content
     await tabs.updateComplete;
@@ -507,6 +514,8 @@ export class ParaControlPanel extends ParaComponent {
                (showDescriptionTab), Data is 1 (toggleSparkBraille in
                paraapi.ts), Colors is 2 (openColorPrefsViaAlert). Moving
                those tabs means updating the indices too. -->
+          <!-- Annotations is 4 (showAnnotationsTab, for the Add annotation
+               key) -->
           <fizz-tab-panel
             tablabel=${this._globalState.l10n.localize('cpanel.tabs.description.title')}
             icon=${tabDescriptionIcon}

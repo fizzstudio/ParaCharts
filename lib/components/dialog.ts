@@ -116,6 +116,8 @@ export class ParaDialog extends ParaComponent {
     if (options) {
       this._options = options;
     }
+    // Focus starts on the close button (×), as in every fizz-dialog (see
+    // Dialog.show() in lib/ui/dialog.ts)
     await this._dialogRef.value!.show();
   }
 }

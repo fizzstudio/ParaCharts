@@ -12,6 +12,9 @@ const TABLES: Record<ControlsLanguage, any> = {
   ja: (jaJson as any).ja,
 };
 
+// Walk a dotted path ('cpanel.tabs.annotations.title') down a string table;
+// undefined, not an error, if any step is missing, so a table can lack a
+// string
 function lookup(table: any, path: string): any {
   let cursor = table;
   for (const part of path.split('.')) {
@@ -35,6 +38,8 @@ export class Localization {
   localize(path: string): string {
     const language = this._language();
     if (language !== 'en') {
+      // Only a string counts: a missing key, or a group of strings, falls
+      // through to English
       const text = lookup(TABLES[language], path);
       if (typeof text === 'string') return text;
     }

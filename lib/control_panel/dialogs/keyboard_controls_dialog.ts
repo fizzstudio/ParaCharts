@@ -54,6 +54,8 @@ export class KeyboardControlsDialog extends ParaComponent {
     // The table reads the keys when it renders, so it re-renders here to
     // show keys changed since it was last open (by an import, for example)
     this._tableRef.value?.requestUpdate();
+    // Focus starts on the close button (×), as in every fizz-dialog, not on
+    // the first key in the table
     await this._dialogRef.value!.show();
   }
 }

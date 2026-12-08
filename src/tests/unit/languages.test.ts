@@ -1,9 +1,16 @@
+// LANGUAGE OPTIONS: the rules in lib/l10n/languages.ts (which language each
+// part uses, with Custom language off and on), the per-string fallback to
+// English in Localization, and that the speech locale picks a matching
+// downloaded voice. Browser languages are passed in, so no browser is needed.
+
 import { describe, expect, it } from 'vitest';
 
 import { resolveLanguages, primaryLanguage, isLanguageAvailable, type LanguageSettings } from '../../../lib/l10n/languages';
 import { Localization } from '../../../lib/l10n/l10n';
 import { resolveVoice } from '../../../lib/components/aria_live/voices';
 
+// Settings builders: every part checked; Custom language off; and Custom
+// language on with a language, some parts optionally unchecked
 const all = { descriptions: true, chart: true, controls: true, voice: true };
 const off: LanguageSettings = { isCustomLanguageEnabled: false, language: 'en', parts: all };
 const on = (language: LanguageSettings['language'], parts: Partial<LanguageSettings['parts']> = {}):
