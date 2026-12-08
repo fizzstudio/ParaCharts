@@ -21,6 +21,7 @@ import {
 } from './axis';
 
 import { mapn } from '@fizz/chartsignal-internal';
+import { horizTickIndices } from './tick_indices';
 
 import { svg, type TemplateResult } from 'lit';
 import { HorizGridLine, HorizTick, VertGridLine, VertTick } from './rule';
@@ -37,6 +38,8 @@ export interface TickStripOptions {
   isDrawOverhang: boolean; // the axis line draws the overhang, not us
   tickStep: number;
   orthoAxisPosition: VertCardinalDirection | HorizCardinalDirection;
+  // The tick position of the '0' label, or -1. Horizontal strips match it
+  // by tick position; vertical strips count from the far end.
   zeroIndex: number;
   isChartIntertick: boolean;
   isFacetIndep: boolean;
@@ -173,15 +176,17 @@ export class HorizTickStrip extends TickStrip {
         : 0;
     }
     const isXIntertick = this._options.isChartIntertick && this._options.isFacetIndep;
-    this._indices = mapn(this._options.tickCount + (isXIntertick ? 1 : 0), i => i)
-      .filter(i => i % this._options.tickStep === 0);
-    if (!this.paraview.paraState.config.grid.isDrawVertAxisOppositeLine) {
-      this._indices = isOrthoEast
-        ? this._indices.slice(0, -1)
-        : this._indices.slice(1);
-    }
-    // skip axis line tick
-    this._indices = this._indices.slice(1);
+    // Which positions get a tick, including the one at the origin, which
+    // the vertical axis line covers when it's drawn (horizTickIndices(),
+    // tick_indices.ts)
+    this._indices = horizTickIndices({
+      tickCount: this._options.tickCount,
+      tickStep: this._options.tickStep,
+      isXIntertick,
+      isOnDatapoint: this._axisSettings.ticks.isOnDatapoint,
+      isOrthoEast,
+      isDrawOppositeLine: this.paraview.paraState.config.grid.isDrawVertAxisOppositeLine,
+    });
     const xOffset = (this._axisSettings.ticks.isOnDatapoint && isXIntertick)
       ? this._interval / 2
       : 0;
@@ -200,9 +205,11 @@ export class HorizTickStrip extends TickStrip {
 
   addRules(length: number) {
     this._indices.forEach((idx, i) => {
+      // Matched by tick position, not by place in _indices: the two differ
+      // whenever a tick before it is left out (horizTickIndices())
       this.append(new HorizGridLine(
         this._axisSettings.position as VertCardinalDirection,
-        this.paraview, undefined, length, i === this._options.zeroIndex,
+        this.paraview, undefined, length, idx === this._options.zeroIndex,
         this._gridLineId(idx), this._options.coord));
       this._children.at(-1)!.x = this._ruleXs[i];
       this._children.at(-1)!.y = this._ruleY;

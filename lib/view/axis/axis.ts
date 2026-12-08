@@ -382,7 +382,10 @@ export class HorizAxis extends Axis<'horiz'> {
       tickStep: this.config.ticks.step,
       orthoAxisPosition: this.paraview.paraState.config.axis.vert.position,
       // zeroIndex: this._labelInfo.labelTiers[0].findIndex(label => label === '0') - 1
-      zeroIndex: this._tickLabelTierValues[0].labels.findIndex(label => label === '0') - 1,
+      // The tick position of the '0' label. It was one less, the place in a
+      // tick list that always skipped the origin; HorizTickStrip.addRules()
+      // now matches by position, since the origin's tick is now kept
+      zeroIndex: this._tickLabelTierValues[0].labels.findIndex(label => label === '0'),
       isChartIntertick: this._chartInfo.isIntertick,
       isFacetIndep: this._facet.variableType === 'independent'
     },);
