@@ -2,7 +2,8 @@
 // Shared theme tokens for the components in lib/ui.
 // Changes from upstream:
 // - Theme color fallbacks match the chart defaults in parachart.ts instead of purple.
-// - Unused `.sr-only` class removed.
+// - Unused `.sr-only` class and `--control-panel-icon-color` and
+//   `--contents-overflow` tokens removed.
 
 import { css } from 'lit';
 
@@ -16,8 +17,6 @@ export const styles = css`
     --theme-text-color: var(--fizz-theme-text-color, var(--theme-color, black));
     --theme-unselected-text-color: var(--fizz-theme-unselected-text-color, var(--theme-contrast-color, black));
     --theme-selected-text-decoration: var(--fizz-theme-selected-text-decoration, none);
-    --control-panel-icon-color: var(--theme-unselected-text-color, ghostwhite);
-    --contents-overflow: hidden;
   }
 
   .hidden {
