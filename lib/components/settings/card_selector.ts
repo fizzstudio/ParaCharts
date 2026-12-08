@@ -7,6 +7,19 @@ export interface CardDescriptor extends ButtonDescriptor {
   swatches?: string[];
   /** SVG template result — replaces the CSS swatch strip when present (e.g. pattern palettes). */
   svgSwatches?: TemplateResult;
+  /**
+   * An action rather than a choice: drawn as a button that looks like the
+   * other cards, outside the radio group (so arrowing through the cards
+   * doesn't trigger it), and sends an `action` event with its key instead of
+   * `select`.
+   */
+  isAction?: boolean;
+  /**
+   * Gives the card an edit button (a pen in a circle) at its top right,
+   * with this as its accessible name ("edit palette Ocean"). It sends an
+   * `edit` event with the card's key.
+   */
+  editLabel?: string;
 }
 
 @customElement('para-card-selector')
@@ -45,8 +58,23 @@ export class CardSelector extends LitElement {
       gap: 0.3rem;
     }
 
-    label {
+    /* Each card, with its edit button if it has one */
+    .card-cell {
+      position: relative;
       display: flex;
+    }
+
+    .card-cell > .card {
+      flex: 1;
+    }
+
+    /* A card is a label (a choice) or a button (an action); .card styles
+       both alike. font and color are for the button, which doesn't
+       inherit them by default. */
+    .card {
+      display: flex;
+      font: inherit;
+      color: inherit;
       align-items: center;
       justify-content: center;
       border: 1px solid var(--para-border-color, #aaa);
@@ -59,7 +87,7 @@ export class CardSelector extends LitElement {
     }
 
     /* Icon mode: vertical, image on top, label below */
-    label.has-icon {
+    .card.has-icon {
       flex-direction: column;
       gap: 0.2rem;
       padding: 0.3rem 0.4rem;
@@ -67,7 +95,7 @@ export class CardSelector extends LitElement {
       height: 3.5rem;
     }
 
-    label.has-icon img {
+    .card.has-icon img {
       flex: 1;
       width: 2rem;
       height: auto;
@@ -75,7 +103,7 @@ export class CardSelector extends LitElement {
     }
 
     /* Swatch mode: vertical, label top, color bars below */
-    label.has-swatches {
+    .card.has-swatches {
       flex-direction: column;
       align-items: stretch;
       gap: 0.2rem;
@@ -83,7 +111,7 @@ export class CardSelector extends LitElement {
       width: 4rem;
     }
 
-    label.has-swatches .card-label {
+    .card.has-swatches .card-label {
       font-size: 0.65rem;
       font-weight: 600;
       text-transform: uppercase;
@@ -95,13 +123,13 @@ export class CardSelector extends LitElement {
       flex-shrink: 0;
     }
 
-    label.has-swatches .swatches {
+    .card.has-swatches .swatches {
       display: flex;
       gap: 2px;
       width: 100%;
     }
 
-    label.has-swatches .swatch {
+    .card.has-swatches .swatch {
       flex: 1;
       aspect-ratio: 1;
       height: auto;
@@ -110,14 +138,14 @@ export class CardSelector extends LitElement {
       forced-color-adjust: none;
     }
 
-    label.has-swatches .swatches svg {
+    .card.has-swatches .swatches svg {
       width: 100%;
       height: auto;
       display: block;
     }
 
     /* Label-only: compact chip */
-    label.label-only {
+    .card.label-only {
       flex-direction: row;
       padding: 0.2rem 0.6rem;
       height: 1.8rem;
@@ -143,7 +171,7 @@ export class CardSelector extends LitElement {
       text-align: center;
     }
 
-    label.selected {
+    .card.selected {
       background-color: var(--theme-color-light, hsl(210.5, 100%, 88%));
       border-color: var(--theme-color-light, hsl(210.5, 100%, 75%));
       font-weight: 700;
@@ -151,9 +179,52 @@ export class CardSelector extends LitElement {
       z-index: 1;
     }
 
-    label:has(input:focus-visible) {
+    /* The same ring on a choice (its hidden radio has focus) and on an
+       action card (the button itself has focus) */
+    .card:has(input:focus-visible),
+    button.card:focus-visible {
       outline: 2px solid Highlight;
       outline-offset: 1px;
+    }
+
+    /* The edit button: a 24px target (WCAG 2.5.8) over the card's top-right
+       corner, drawn as a smaller pen in a circle. Above a selected card,
+       which is raised to scale it up. */
+    .edit {
+      position: absolute;
+      top: -0.5rem;
+      right: -0.5rem;
+      z-index: 2;
+      width: 1.5rem;
+      height: 1.5rem;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: CanvasText;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .edit svg {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+
+    .edit circle {
+      fill: Canvas;
+      stroke: currentColor;
+    }
+
+    .edit:hover circle {
+      fill: var(--theme-color-light, hsl(210.5, 100%, 88%));
+    }
+
+    .edit:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 0;
     }
 
     /* Visually hidden but focusable radio input */
@@ -169,6 +240,27 @@ export class CardSelector extends LitElement {
       border: 0;
     }
   `;
+
+  // An action card was pressed (see CardDescriptor.isAction). Like `select`,
+  // it bubbles out of the shadow root for the host page to handle.
+  private _action(key: string) {
+    this.dispatchEvent(
+      new CustomEvent('action', { detail: key, bubbles: true, composed: true })
+    );
+  }
+
+  // A card's edit button was pressed (see CardDescriptor.editLabel)
+  private _edit(key: string) {
+    this.dispatchEvent(
+      new CustomEvent('edit', { detail: key, bubbles: true, composed: true })
+    );
+  }
+
+  /** Focus the chosen card (or the first, if none is), e.g. after one is removed */
+  focusSelected() {
+    const radios = [...this.renderRoot.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    (radios.find(r => r.checked) ?? radios[0])?.focus();
+  }
 
   private _select(key: string) {
     this.dispatchEvent(
@@ -187,18 +279,8 @@ export class CardSelector extends LitElement {
             const hasIcon = !!desc.icon;
             const hasSwatches = !!(desc.swatches?.length || desc.svgSwatches);
             const modeClass = hasIcon ? 'has-icon' : hasSwatches ? 'has-swatches' : 'label-only';
-            return html`
-              <label
-                class="${modeClass}${isSelected ? ' selected' : ''}"
-                title=${desc.title ?? desc.label}
-              >
-                <input
-                  type="radio"
-                  name="card-selector"
-                  .value=${key}
-                  ?checked=${isSelected}
-                  @change=${() => this._select(key)}
-                >
+            // What a card shows, the same for a choice and an action
+            const contents = html`
                 ${hasIcon ? html`<img src=${desc.icon!} alt="">` : nothing}
                 ${hasSwatches ? html`
                   <span class="swatches">
@@ -207,8 +289,51 @@ export class CardSelector extends LitElement {
                     `)}
                   </span>
                 ` : nothing}
-                <span class="card-label">${desc.label}</span>
-              </label>
+                <span class="card-label">${desc.label}</span>`;
+            // An action: a plain button, not a radio, so arrowing through
+            // the choices skips it and it never shows as chosen. Its name is
+            // its label; the title is a tooltip.
+            if (desc.isAction) {
+              return html`
+                <div class="card-cell">
+                  <button type="button" class="card ${modeClass}"
+                    title=${desc.title ?? desc.label}
+                    @click=${() => this._action(key)}
+                  >${contents}</button>
+                </div>
+              `;
+            }
+            // The edit button is beside the label, not in it, so clicking
+            // it doesn't also choose the card
+            return html`
+              <div class="card-cell">
+                <label
+                  class="card ${modeClass}${isSelected ? ' selected' : ''}"
+                  title=${desc.title ?? desc.label}
+                >
+                  <input
+                    type="radio"
+                    name="card-selector"
+                    .value=${key}
+                    ?checked=${isSelected}
+                    @change=${() => this._select(key)}
+                  >
+                  ${contents}
+                </label>
+                ${desc.editLabel ? html`
+                  <button type="button" class="edit"
+                    aria-label=${desc.editLabel}
+                    title=${desc.editLabel}
+                    @click=${() => this._edit(key)}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <circle cx="12" cy="12" r="11" stroke-width="1.5"/>
+                      <path d="M7.5 16.5l0.8-3 6.2-6.2 2.2 2.2-6.2 6.2z M13.4 8.4l2.2 2.2"
+                        fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                ` : nothing}
+              </div>
             `;
           })}
         </div>

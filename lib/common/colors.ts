@@ -17,6 +17,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 import { svg, TemplateResult } from 'lit';
 import { type ParaState } from '../state';
 
+/** The user's own palettes' keys start with this (see UserPreferenceManager) */
+export const USER_PALETTE_PREFIX = 'user-';
+
 export interface Palette {
   key: string;
   title: string;
@@ -821,6 +824,14 @@ export class Colors {
     if (palette) {
       return palette;
     }
+    // A user's palette that isn't here (removed, or saved on another
+    // device): the first palette, rather than failing to draw
+    if (this.paletteKey.startsWith(USER_PALETTE_PREFIX)) {
+      // KNOWN ISSUE: color.colorPalette still names the missing palette, so
+      // the Colors tab shows no card as chosen while the chart draws with
+      // this one
+      return this.palettes[0];
+    }
     throw new Error(`no palette named '${this.paletteKey}'`);
   }
 
@@ -892,6 +903,35 @@ export class Colors {
 
   addPalette(palette: Palette) {
     this.palettes.push(palette);
+  }
+
+  /**
+   * Replace the user's own palettes (made in the Custom Palette dialog and
+   * saved with their preferences; see UserPreferenceManager). They go after
+   * the built-in palettes, in the order given, each with the visited color
+   * the built-in palettes have.
+   */
+  // (Written without Record, which this file defines as an interface)
+  setUserPalettes(palettes: { readonly [key: string]: {
+    name: string; colors: readonly Color[];
+  } }) {
+    // Drop the old set first. Backward, so splicing doesn't skip an entry.
+    for (let i = this.palettes.length - 1; i >= 0; i--) {
+      if (this.palettes[i].key.startsWith(USER_PALETTE_PREFIX)) this.palettes.splice(i, 1);
+    }
+    for (const [key, palette] of Object.entries(palettes)) {
+      this.palettes.push({
+        key,
+        title: palette.name,
+        colors: [
+          // Copies, so the palette doesn't share objects with the stored
+          // preferences
+          ...palette.colors.map(c => ({ name: c.name, value: c.value })),
+          // The same 'visit' color every built-in palette ends with
+          { value: 'hsl(0, 100%, 50%)', name: 'visit' },
+        ],
+      });
+    }
   }
 
   indexOfPalette(key: string) {

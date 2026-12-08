@@ -712,3 +712,77 @@ describe('UserPreferenceManager preferences import', () => {
     expect(state.config.ui.voicing.rate).toBe(2);
   });
 });
+
+// CUSTOM PALETTE: saving, choosing, editing, deleting, exporting and
+// importing the user's own palettes, and the fallback when a chosen one is
+// gone. Each test starts from empty storage.
+describe('UserPreferenceManager user palettes', () => {
+  let state: ParaState;
+  let manager: UserPreferenceManager;
+  const palette = {
+    name: 'Ocean colors',
+    colors: [{ name: 'deep blue', value: '#003366' }, { name: 'teal', value: '#008080' }],
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('matchMedia', stubMatchMedia().impl);
+    state = makeState();
+    manager = new UserPreferenceManager(state);
+    manager.init();
+  });
+
+  afterEach(() => {
+    manager.destroy();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('saves a new palette and adds it to the chart\'s palettes, named and numbered', () => {
+    const key = manager.addUserPalette(palette);
+    expect(key).toBe('user-1');
+    expect(manager.addUserPalette({ ...palette, name: 'Second' })).toBe('user-2');
+    expect(manager.load().palettes?.['user-1']).toEqual(palette);
+    const added = state.colors.palettes.find(p => p.key === 'user-1');
+    expect(added).toMatchObject({ title: 'Ocean colors' });
+    expect(added?.colors.map(c => c.name)).toEqual(['deep blue', 'teal', 'visit']);
+  });
+
+  it('draws with a chosen palette, and with the first palette if it\'s gone', () => {
+    const key = manager.addUserPalette(palette);
+    state.updateConfig(draft => { draft.color.colorPalette = key; });
+    expect(state.colors.palette.title).toBe('Ocean colors');
+    state.updateConfig(draft => { draft.color.colorPalette = 'user-9'; });
+    expect(state.colors.palette).toBe(state.colors.palettes[0]);
+  });
+
+  it('edits a palette in place, and deletes one, going back to the default if it was in use', () => {
+    const key = manager.addUserPalette(palette);
+    manager.addUserPalette({ ...palette, name: 'Second' });
+    state.updateConfig(draft => { draft.color.colorPalette = key; });
+    manager.updateUserPalette(key, { ...palette, name: 'Sea' });
+    expect(Object.keys(manager.userPalettes)).toEqual(['user-1', 'user-2']);
+    expect(state.colors.palette.title).toBe('Sea');
+    manager.deleteUserPalette(key);
+    expect(Object.keys(manager.userPalettes)).toEqual(['user-2']);
+    expect(state.colors.palettes.some(p => p.key === key)).toBe(false);
+    expect(state.config.color.colorPalette).toBe('diva');
+    manager.deleteUserPalette('user-2');
+    expect(manager.load().palettes).toBeUndefined();
+  });
+
+  it('exports and imports palettes, listed by name in the preview, skipping bad ones', () => {
+    manager.addUserPalette(palette);
+    const file = UserPreferenceManager.exportPreferences();
+    expect(file.display.palettes).toEqual({ 'user-1': palette });
+    localStorage.clear();
+    const preview = manager.previewImport(file);
+    expect(preview.changes.find(c => c.key === 'palettes.user-1')?.label).toContain('Ocean colors');
+    const result = manager.importPreferences({ display: { palettes: {
+      ...file.display.palettes, diva: palette, 'user-3': { name: 'No colors', colors: [] },
+    } } });
+    expect(result.skipped).toBe(2);
+    expect(Object.keys(manager.userPalettes)).toEqual(['user-1']);
+    expect(state.colors.palettes.some(p => p.key === 'user-1')).toBe(true);
+  });
+});
