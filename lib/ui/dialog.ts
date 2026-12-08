@@ -125,6 +125,14 @@ export class Overlay extends LitElement {
       align-items: center;
       padding: 0.5rem;
       gap: var(--item-gap, 0);
+      /* No taller than the browser lets a modal dialog be, so content that
+         scrolls itself (a flex item with min-height: 0 and overflow: auto,
+         like the Keyboard controls table) shrinks to fit rather than making
+         the dialog scroll too. The slots are display: contents, so a dialog's
+         content elements are this column's flex items. */
+      box-sizing: border-box;
+      max-height: calc(100vh - 6px - 2em);
+      max-height: calc(100dvh - 6px - 2em);
     }
     button.close-x {
       position: absolute;

@@ -98,16 +98,21 @@ export class KeyBindingsTable extends ParaComponent {
   // What the user typed in Find
   @state() protected _query = '';
 
-  // KNOWN ISSUE: the host's max-height and overflow make the table scroll
-  // inside the dialog, which scrolls too (a scroll within a scroll). Fixed
-  // later in the stack: the table fills the dialog's height and only it
-  // scrolls.
   // The panel's button style, then the keycaps' own look over it
   static styles = [panelButtonStyles, css`
     :host {
       display: block;
-      max-height: 60vh;
+      /* Fills the room the dialog has (its content column is capped at the
+         window's height; see Overlay in lib/ui/dialog.ts) and scrolls, so
+         the dialog itself doesn't scroll too */
+      min-height: 0;
       overflow-y: auto;
+      /* The containing block for the .visually-hidden text (position:
+         absolute), so the scroll clips it. Otherwise its containing block is
+         the dialog's content box, outside this scroll, and the hidden status
+         text below the table stretches the dialog's scroll area to the
+         table's full height. */
+      position: relative;
     }
     table {
       border-collapse: collapse;
