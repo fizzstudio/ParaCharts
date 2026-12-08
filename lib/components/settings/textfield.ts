@@ -35,6 +35,7 @@ export class TextfieldSettingControl extends SettingControl<'textfield'> {
       span::first-letter {
         text-transform: uppercase;
       }
+      /* The stacked option: the label centered above its input */
       label.stacked {
         display: inline-flex;
         flex-direction: column;

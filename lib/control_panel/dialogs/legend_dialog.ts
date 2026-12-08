@@ -107,10 +107,15 @@ export class LegendSettingsDialog extends SettingControlContainer {
         } catch {
             // No chart yet
         }
+        // KNOWN ISSUE: the reason it's disabled is only in the label's title
+        // tooltip. A disabled checkbox can't take focus, so keyboard and
+        // screen reader users never get the reason.
         return html`
             <label class="dialog-toggle"
                 title=${possible ? '' : l10n.localize('cpanel.tabs.chart.legend_dialog.direct_labels_unavailable')}
             >
+                <!-- live(): compare with the checkbox's actual state, which
+                     a click has already changed, not Lit's last value -->
                 <input
                     type="checkbox"
                     .checked=${live(drawn)}
@@ -120,6 +125,7 @@ export class LegendSettingsDialog extends SettingControlContainer {
                         this._paraState.updateConfig(draft => {
                             draft.chart.hasDirectLabels = on;
                         });
+                        // Re-render, so the box shows what the chart now draws
                         this.requestUpdate();
                     }}
                 >

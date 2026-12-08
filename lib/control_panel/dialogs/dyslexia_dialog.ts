@@ -86,6 +86,10 @@ export class DyslexiaDialog extends SettingControlContainer {
           l10n.localize('cpanel.gear.crosshair'),
           () => this._crosshairDialogRef.value?.show())}
       </fizz-dialog>
+      <!-- Crosshair Settings, opened by the Show crosshair gear above. It
+           sits outside fizz-dialog, so it isn't laid out as this dialog's
+           content; both are modal <dialog>s, so it opens on top of this
+           one. -->
       <para-crosshair-settings-dialog
         ${ref(this._crosshairDialogRef)}
         .globalState=${this._globalState}

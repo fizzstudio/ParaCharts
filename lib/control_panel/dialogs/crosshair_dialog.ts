@@ -16,6 +16,10 @@ import { ref, createRef } from 'lit/directives/ref.js';
 const CROSSHAIR_VIEW = 'controlPanel.tabs.chart.dialog.crosshair';
 
 /**
+ * The Crosshair Settings dialog: generated controls for the five crosshair.*
+ * settings, with Reset to defaults. Two instances exist, one on the Chart
+ * tab and one inside Dyslexia Settings, each opened by its own gear; both
+ * edit the same settings.
  * @public
  */
 @customElement('para-crosshair-settings-dialog')
@@ -36,6 +40,9 @@ export class CrosshairSettingsDialog extends SettingControlContainer {
 
   connectedCallback() {
     super.connectedCallback();
+    // In the order they're shown. The Chart tab inserts crosshair.isShown
+    // too, for its own checkbox; insert() is keyed by setting, so that's
+    // harmless.
     this._paraState.settingControls.insert('crosshair.isShown');
     this._paraState.settingControls.insert('crosshair.target');
     this._paraState.settingControls.insert('crosshair.lineStyle');
@@ -59,6 +66,8 @@ export class CrosshairSettingsDialog extends SettingControlContainer {
     `;
   }
 
+  // Every setting in the dialog back to its default, which also turns the
+  // crosshair off. ColorPrefManager then forgets the saved values.
   protected _resetToDefaults() {
     resetViews(this._paraState, [CROSSHAIR_VIEW]);
   }

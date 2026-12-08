@@ -124,6 +124,8 @@ const FOCUS_RING_PREFS = {
   'ui.focusRingInnerColor': 'focusRingInnerColor',
 } as const;
 
+// The Crosshair Settings dialog's settings. Dyslexia mode's own showing of
+// the crosshair isn't saved here: ParaView makes that change without saving.
 const CROSSHAIR_PREFS = {
   'crosshair.isShown': 'crosshairIsShown',
   'crosshair.target': 'crosshairTarget',

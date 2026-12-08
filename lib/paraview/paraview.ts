@@ -739,6 +739,10 @@ export class ParaView extends ParaComponent implements ViewContext {
   // datapoint with 2.5px lines where the user hasn't already changed those;
   // those, and any change the user makes, are saved as usual and stay when
   // the mode turns off.
+  // KNOWN ISSUE: crosshair.isShown is the exception. Turning the mode off
+  // always puts back its value from before the mode, even if the user has
+  // set Show crosshair themselves in the meantime (as applyDyslexiaMode
+  // does for the typography).
   protected _showDyslexiaCrosshair(show: boolean) {
     if (show) {
       if (this._dyslexiaCrosshairSaved === null) {
@@ -1096,6 +1100,8 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   computeViewBox() {
+    // The page size in effect, which in tactile mode is its own setting
+    // (ParaState.pageSize)
     if (this._paraState.pageSize === 'auto') {
       this._viewBox = {
         x: 0,

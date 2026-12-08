@@ -87,6 +87,9 @@ export class DocumentView extends Container(View) {
   computeSize(): [number, number] {
     const paddingHoriz = this._padding.left + this._padding.right;
     const paddingVert = this._padding.top + this._padding.bottom;
+    // ParaState.pageSize is the size in effect: chart.tactilePageSize in
+    // tactile mode, chart.pageSize otherwise ('auto' uses the chart's own
+    // width and height)
     if (this._paraState.pageSize === 'auto') {
       this._x = 0;
       this._y = 0;

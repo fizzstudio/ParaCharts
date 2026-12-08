@@ -574,6 +574,9 @@ export class PopupSettingsDialog extends ParaComponent {
     // setting's own label) from aria-label.
     protected _renderPadding() {
       const l10n = this._globalState.l10n;
+      // One padding control: `key` is its setting, `labelKey` the one-word
+      // visible label, `nameKey` the full accessible name, and `area` its
+      // place in the .pad-cross grid
       const pad = (key: string, labelKey: string, nameKey: string, area: string) => html`
         <div class="pad-${area}">
           ${this._paraState.settingControls.info(key)?.render({
@@ -596,6 +599,8 @@ export class PopupSettingsDialog extends ParaComponent {
       `;
     }
 
+    // Every popup setting in the dialog back to its default. They all share
+    // one parent view, whichever column they're drawn in.
     protected _resetToDefaults() {
       resetViews(this._paraState, ['controlPanel.tabs.chart.dialog.popups']);
     }
