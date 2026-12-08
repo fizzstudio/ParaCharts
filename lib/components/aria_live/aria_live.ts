@@ -7,13 +7,15 @@ import { Voicing } from './voicing';
 import { styles } from '../../view/styles';
 import { type Announcement } from '../../state';
 import { HighlightReaderBridge } from './highlightreaderbridge';
+import { deliverAnnouncement } from './deliver_announcement';
 
 @customElement('para-aria-live-region')
 export class AriaLive extends ParaComponent {
 
   @property({type: Object}) announcement: Announcement = { text: '', html: '', highlights: [], startFrom: 0, target: 'all' };
 
-  protected _srb!: HighlightReaderBridge;
+  // Undefined until firstUpdated() makes it
+  protected _srb?: HighlightReaderBridge;
   protected _voicing!: Voicing;
   protected _ariaLiveRef = createRef<HTMLElement>();
   protected _history: readonly string[] = [];
@@ -37,21 +39,22 @@ export class AriaLive extends ParaComponent {
   }
 
   protected willUpdate(changedProperties: PropertyValues) {
-    if (changedProperties.has('announcement') && this.announcement.text) {
-      const target = this.announcement.target;
-      const sendToSR = target === 'all' || target === 'sr' || target === 'voice';
-      if (sendToSR) {
-        if (this.announcement.clear) {
-          this._srb.clear();
-        }
-        this._srb.renderHighlights(this.announcement.text, this.announcement.highlights);
-      }
+    if (changedProperties.has('announcement')) {
+      // Before the first render there's no bridge yet (it's made in
+      // firstUpdated), so an announcement made while the chart loads is
+      // held in this.announcement and delivered by firstUpdated, instead of
+      // throwing here. See deliverAnnouncement().
+      deliverAnnouncement(this._srb, this.announcement);
     }
   }
 
   protected firstUpdated(_changedProperties: PropertyValues) {
     // XXX the ref should be set at this point, but it isn't for some reason
     this._initAriaLiveRegion(this.shadowRoot?.querySelector('div')!);
+    // Deliver an announcement that arrived before the bridge existed. The
+    // MutationObserver set up above is already watching, so it goes into the
+    // history and to self-voicing as any other announcement does.
+    deliverAnnouncement(this._srb, this.announcement);
   }
 
   protected _initAriaLiveRegion(element: HTMLElement) {
@@ -93,12 +96,13 @@ export class AriaLive extends ParaComponent {
     this._historyDialogRef.value!.show();
   }
 
+  // Before the first render there's nothing to clear or read back
   clear() {
-    this._srb.clear();
+    this._srb?.clear();
   }
 
   get lastAnnouncement() {
-    return this._srb.lastCreatedElement?.textContent;
+    return this._srb?.lastCreatedElement?.textContent;
   }
 
   replay() {

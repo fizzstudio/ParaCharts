@@ -30,7 +30,7 @@ import { AvailableActions } from '../state/action_map';
 import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
-import { applyDyslexiaMode } from '../state/dyslexia_mode';
+import { applyDyslexiaMode, restoreModeValue, type ModeSavedValue } from '../state/dyslexia_mode';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
 import { type ViewContext } from '../view/view_context';
@@ -689,8 +689,13 @@ export class ParaView extends ParaComponent implements ViewContext {
         this._handleTourGuidePaused();
         break;
       case 'ui.isDyslexiaModeEnabled':
+        // A saved preference restored before the chart has rendered (its
+        // aria-live region doesn't exist yet) is the starting state, not a
+        // change, so it isn't announced, as in _handleVoicing().
         // KNOWN ISSUE: the announcement is English only
-        this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
+        if (this._ariaLiveRegionRef.value) {
+          this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
+        }
         this._applyDyslexiaMode(!!newValue);
         // Turning the mode on shows the crosshair, if the Dyslexia dialog's
         // Show crosshair is on; turning it off puts crosshair.isShown back
@@ -711,12 +716,17 @@ export class ParaView extends ParaComponent implements ViewContext {
     }
   }
 
-  // DYSLEXIA MODE: the settings it overrides, and their values before it did,
-  // so turning it off restores them. Kept apart from low-vision mode's
-  // _modeSaved, so neither mode restores the other's values.
-  // Both do save chart.fontScale, though: see the KNOWN ISSUE in
-  // applyDyslexiaMode (dyslexia_mode.ts).
-  protected _dyslexiaSaved = new Map<string, ConfigSetting>();
+  // DYSLEXIA MODE: the settings it overrides, with their values before it
+  // did and the values it set, so turning it off restores them unless
+  // something else has changed them since (restoreModeValue() in
+  // dyslexia_mode.ts). Kept apart from low-vision mode's _modeSaved, so
+  // neither mode restores the other's values; chart.fontScale, which both
+  // change, is handed between them (_lowVisionScaleSaved).
+  protected _dyslexiaSaved = new Map<string, ModeSavedValue>();
+  // LOW VISION MODE: chart.fontScale's value before the mode and the value
+  // it set, kept like _dyslexiaSaved's (not in _modeSaved) so the two modes
+  // can hand it between them
+  protected _lowVisionScaleSaved = new Map<string, ModeSavedValue>();
   // crosshair.isShown before Dyslexia mode showed the crosshair (null when
   // it hasn't). Kept apart from _dyslexiaSaved, which applyDyslexiaMode
   // replays and clears whenever the typography changes.
@@ -729,7 +739,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     this._withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         applyDyslexiaMode(draft as unknown as ConfigGroup, this._dyslexiaSaved, on,
-          draft.ui.dyslexia.applyTo);
+          draft.ui.dyslexia.applyTo, this._lowVisionScaleSaved);
       });
     });
   }
@@ -742,11 +752,9 @@ export class ParaView extends ParaComponent implements ViewContext {
   // reload doesn't keep it. Showing also starts the crosshair at the closest
   // datapoint with 2.5px lines where the user hasn't already changed those;
   // those, and any change the user makes, are saved as usual and stay when
-  // the mode turns off.
-  // KNOWN ISSUE: crosshair.isShown is the exception. Turning the mode off
-  // always puts back its value from before the mode, even if the user has
-  // set Show crosshair themselves in the meantime (as applyDyslexiaMode
-  // does for the typography).
+  // the mode turns off. crosshair.isShown too: if the user has hidden the
+  // crosshair themselves while the mode was on, turning the mode off leaves
+  // it hidden.
   protected _showDyslexiaCrosshair(show: boolean) {
     if (show) {
       if (this._dyslexiaCrosshairSaved === null) {
@@ -766,6 +774,8 @@ export class ParaView extends ParaComponent implements ViewContext {
     } else if (this._dyslexiaCrosshairSaved !== null) {
       const previous = this._dyslexiaCrosshairSaved;
       this._dyslexiaCrosshairSaved = null;
+      // Shown is what the mode set; anything else is the user's own choice
+      if (!this._paraState.config.crosshair.isShown) return;
       this._withoutSaving(() => {
         this._paraState.updateConfig(draft => { draft.crosshair.isShown = previous; });
       });
@@ -860,7 +870,11 @@ export class ParaView extends ParaComponent implements ViewContext {
   protected _handleLowVisionMode(newValue?: ConfigSetting) {
     const cc = this._paraState.config.color;
     const ui = this._paraState.config.ui;
-    this._paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
+    // Not announced when the mode is set before the chart has rendered (an
+    // author's config turning it on at load), as in _handleVoicing()
+    if (this._ariaLiveRegionRef.value) {
+      this._paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
+    }
     if (newValue) {
       const themeDefault = cc.lowVisionThemeDefault as 'system' | 'light' | 'dark';
       if (themeDefault !== 'system') {
@@ -922,7 +936,8 @@ export class ParaView extends ParaComponent implements ViewContext {
             draft.color.colorPalette = 'low-vision';
           }
           if (ui.lowVisionFontScale !== 1) {
-            this._modeSaved.set('chart.fontScale', draft.chart.fontScale);
+            this._lowVisionScaleSaved.set('chart.fontScale',
+              { previous: draft.chart.fontScale, applied: ui.lowVisionFontScale });
             draft.chart.fontScale = ui.lowVisionFontScale as number;
           }
           if (ui.lowVisionIsVertGridlines) {
@@ -942,9 +957,13 @@ export class ParaView extends ParaComponent implements ViewContext {
             draft.color.colorPalette = this._modeSaved.get('color.colorPalette');
             this._modeSaved.delete('color.colorPalette');
           }
-          if (this._modeSaved.has('chart.fontScale')) {
-            draft.chart.fontScale = this._modeSaved.get('chart.fontScale');
-            this._modeSaved.delete('chart.fontScale');
+          // Restored unless changed since: by Dyslexia mode, which then
+          // gets the value back when it turns off, or by the user
+          const scale = this._lowVisionScaleSaved.get('chart.fontScale');
+          if (scale) {
+            restoreModeValue(draft as unknown as ConfigGroup, 'chart.fontScale', scale,
+              this._dyslexiaSaved);
+            this._lowVisionScaleSaved.delete('chart.fontScale');
           }
           if (this._modeSaved.has('grid.isDrawVertLines')) {
             draft.grid.isDrawVertLines = this._modeSaved.get('grid.isDrawVertLines');

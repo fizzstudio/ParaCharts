@@ -58,7 +58,7 @@
         },
         "fontSize": {
             "label": "cpanel.tabs.audio.captions_dialog.font_size",
-            "description": "Dyslexia mode: caption font size, in em",
+            "description": "Dyslexia mode: font size for the caption (in em) and the chart (as its font scale)",
             "type": "number",
             "default": 1.1,
             "control": "slider",

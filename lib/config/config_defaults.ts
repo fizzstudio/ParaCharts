@@ -155,6 +155,7 @@ export const defaultConfig: Config = {
       custom6: "",
       custom7: "",
       custom8: "",
+      customPaletteName: "",
       themeMode: "auto",
       themeSource: "default",
       contrastMode: "system",

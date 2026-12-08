@@ -11,9 +11,7 @@
 
 import { type LangTag } from '@fizz/chartsignal-internal';
 
-/** The languages offered in the Language Options dialog. */
-// KNOWN ISSUE: the dialog is titled "Language Settings"; "Language Options"
-// here and in ui.isCustomLanguageEnabled's description is the wrong name.
+/** The languages offered in the Language Settings dialog. */
 // The type must match ui.language's type in lib/config/ui/index.json.
 export type Language = 'en' | 'es' | 'de' | 'zh' | 'ja';
 
@@ -91,9 +89,10 @@ export interface LanguageSettings {
   readonly parts: Readonly<Record<LanguagePart, boolean>>;
 }
 
-/** The languages in effect, and which parts couldn't use the chosen one. */
-// KNOWN ISSUE: the summary above is stale; nothing here records which parts
-// couldn't use the chosen language (the dialog works that out itself).
+/**
+ * The languages in effect for each part. Whether a part could use the chosen
+ * language isn't recorded here; the dialog checks with isLanguageAvailable().
+ */
 // `chart` is resolved, but nothing reads it yet.
 export interface ResolvedLanguages {
   readonly descriptions: DescriptionLanguage;

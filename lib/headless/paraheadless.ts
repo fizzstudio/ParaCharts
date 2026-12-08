@@ -113,10 +113,12 @@ export class ParaHeadless {
     }
     if (options.pageSize !== undefined) {
       settings['chart.pageSize'] = options.pageSize;
-      // Tactile mode reads its own page size
-      if (options.isTactileEnabled) {
-        settings['chart.tactilePageSize'] = options.pageSize;
-      }
+      // Tactile mode reads its own page size. Set it whether or not this
+      // call turns tactile mode on: the manifest's settings can turn it on
+      // too, and the page size asked for here should apply either way. (A
+      // manifest that sets its own tactilePageSize still wins: its settings
+      // are applied after these.)
+      settings['chart.tactilePageSize'] = options.pageSize;
     }
     if (options.tactileBrailleGrade !== undefined) {
       settings['chart.tactileBrailleGrade'] = options.tactileBrailleGrade;

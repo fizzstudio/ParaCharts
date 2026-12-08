@@ -24,9 +24,6 @@ const KEY = 'cpanel.tabs.colors.custom_palette_dialog';
 /** How many colors a palette made here has */
 export const CUSTOM_PALETTE_SIZE = 8;
 
-/** How many characters of a palette's name its card shows */
-export const PALETTE_CARD_LABEL_LENGTH = 12;
-
 /** What the dialog did, as its show() promise resolves */
 export type CustomPaletteResult = 'saved' | 'deleted' | 'closed';
 
@@ -166,18 +163,14 @@ export class CustomPaletteDialog extends SettingControlContainer {
     this._colors = this._colors.map((color, i) => i === index ? { ...color, ...change } : color);
   }
 
-  // Save the palette and choose it. An empty name is numbered ("Custom 2").
+  // Save the palette and choose it. An empty name gets _defaultName().
   // Returns true, so the dialog closes.
   protected _save(): boolean {
     const prefs = this._paraState.preferences;
     // No preference manager (nowhere to save): just close
     if (!prefs) return true;
-    // KNOWN ISSUE: numbered by how many palettes there are, so after a
-    // delete a new one can repeat a name ("Custom 2" twice), and an emptied
-    // name on an edit gets the next number, not its own
-    const count = Object.keys(prefs.userPalettes).length + 1;
     const palette = {
-      name: this._name.trim() || this._text('default_name').replace('{n}', String(count)),
+      name: this._name.trim() || this._defaultName(),
       // An unnamed color is named by number ("color 3"); values are stored
       // as #rrggbb, whatever CSS color the palette started from
       colors: this._colors.map((c, i) => ({
@@ -198,6 +191,20 @@ export class CustomPaletteDialog extends SettingControlContainer {
     });
     this._result = 'saved';
     return true;
+  }
+
+  // The name for a palette left unnamed. An edit keeps the name it had; a
+  // new palette gets the first numbered name no palette has ("Custom 1",
+  // "Custom 2", …), so names don't repeat after a delete.
+  protected _defaultName(): string {
+    const palettes = this._paraState.preferences?.userPalettes ?? {};
+    const current = this._editing ? palettes[this._editing]?.name : undefined;
+    if (current) return current;
+    const used = new Set(Object.values(palettes).map(p => p.name));
+    const numbered = (n: number) => this._text('default_name').replace('{n}', String(n));
+    let n = 1;
+    while (used.has(numbered(n))) n++;
+    return numbered(n);
   }
 
   // Ask first ("Delete the palette <name>?"); Cancel goes back to editing

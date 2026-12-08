@@ -543,18 +543,11 @@ export class KeyBindingsTable extends ParaComponent {
   }
 
   // Give a row a key that no other action needs settling for: a free key,
-  // or the Shift+letter the row's own letter already answers to
+  // or the Shift+letter the row's own letter already answers to. _choose(),
+  // the only caller, sends any key another action has to the conflict
+  // dialog instead, so no other action changes here.
   protected _apply(row: Row, keyId: string, replace?: string) {
     const keymap = this._paraState.keymapManager;
-    const owner = keymap.actionForKey(keyId);
-    // KNOWN ISSUE: dead code. _choose, the only caller, sends every key
-    // another action owns to the conflict dialog, so owner.action is never
-    // another action here, and the branch below never runs.
-    // Take the key from another action that lists it (an implicit
-    // Shift+letter key isn't listed, so there's nothing to take)
-    if (owner && owner.action !== row.action && keymap.keysForAction(owner.action).some(b => b.keyId === keyId)) {
-      this._save(owner.action, keymap.keysForAction(owner.action).filter(b => b.keyId !== keyId));
-    }
     // This action: drop the key being replaced (from this row) and the new
     // key wherever it is (another row of this action), then add it here
     const rowLabel = (args?: ActionArgumentMap) => this._rowLabel(row.action, args);

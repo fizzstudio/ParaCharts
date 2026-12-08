@@ -35,33 +35,62 @@ export function dyslexiaTargets(applyTo: DyslexiaApplyTo): [target: string, sour
 }
 
 /**
+ * A setting a mode (Dyslexia or low vision) changed: the value it replaced
+ * and the value it set. Keeping both lets the mode tell, when it turns off,
+ * whether anything else has changed the setting since.
+ */
+export interface ModeSavedValue {
+  previous: ConfigSetting;
+  applied: ConfigSetting;
+}
+
+/**
+ * Undo a mode's change to one setting, `path`, in `config`, without undoing
+ * anyone else's:
+ * - Still the value the mode set: put back the value it replaced.
+ * - Changed since by the other mode (`other` replaced the value this mode
+ *   set): leave it, and hand this mode's `previous` to the other mode, so
+ *   the user's own value comes back when that mode turns off.
+ * - Changed since by the user: leave it; their change wins.
+ * Both modes change chart.fontScale, which is why the hand-off is needed:
+ * low vision on (1 → 2), Dyslexia on (2 → 1.2), low vision off (keeps 1.2,
+ * hands over 1), Dyslexia off (back to 1).
+ */
+export function restoreModeValue(
+  config: ConfigGroup, path: string, saved: ModeSavedValue, other?: Map<string, ModeSavedValue>,
+) {
+  const current = SettingsManager.get(path, config);
+  if (current === saved.applied) {
+    SettingsManager.set(path, saved.previous, config);
+    return;
+  }
+  const others = other?.get(path);
+  if (others && others.previous === saved.applied) {
+    others.previous = saved.previous;
+  }
+}
+
+/**
  * Turn Dyslexia mode's settings on or off in `config`. `saved` holds the
- * values the mode replaced; any are restored first, so re-applying (after a
- * dialog change) starts from the user's own values. Then, if on, the current
- * values are saved and the dyslexia values applied.
- *
- * KNOWN ISSUE: a target the user changes while the mode is on (say, the
- * caption font size in Caption Settings) is put back to its value from
- * before the mode when the mode turns off or re-applies, so the user's
- * change is lost.
- *
- * KNOWN ISSUE: low-vision mode also saves and restores chart.fontScale (in
- * ParaView's _modeSaved). With both modes on, turning them off in the order
- * they were turned on leaves low-vision's scale in place: low vision on
- * (saves 1, sets 2), Dyslexia on (saves 2), low vision off (restores 1),
- * Dyslexia off (restores 2).
+ * values the mode replaced and set; any are restored first (see
+ * restoreModeValue(), which keeps a change made since by the user or by
+ * low-vision mode, `other`), so re-applying (after a dialog change) starts
+ * from the user's own values. Then, if on, the current values are saved and
+ * the dyslexia values applied.
  */
 export function applyDyslexiaMode(
-  config: ConfigGroup, saved: Map<string, ConfigSetting>, on: boolean, applyTo: DyslexiaApplyTo
+  config: ConfigGroup, saved: Map<string, ModeSavedValue>, on: boolean, applyTo: DyslexiaApplyTo,
+  other?: Map<string, ModeSavedValue>,
 ) {
   for (const [path, value] of saved) {
-    SettingsManager.set(path, value, config);
+    restoreModeValue(config, path, value, other);
   }
   saved.clear();
   if (on) {
     for (const [target, source] of dyslexiaTargets(applyTo)) {
-      saved.set(target, SettingsManager.get(target, config));
-      SettingsManager.set(target, SettingsManager.get(source, config), config);
+      const applied = SettingsManager.get(source, config);
+      saved.set(target, { previous: SettingsManager.get(target, config), applied });
+      SettingsManager.set(target, applied, config);
     }
   }
 }

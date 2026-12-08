@@ -24,6 +24,9 @@
 //   and is omitted while they aren't rendered. Upstream pointed it at its own container.
 // - Clicking the toggle keeps focus on it. The button is re-created on each toggle, and
 //   upstream let focus drop to the page body.
+// - Activate promises are set up once the panels are read, so each tab has one before
+//   the first selection. Upstream set them up before the panels were read, which did
+//   nothing.
 
 import { styles } from './styles';
 
@@ -276,14 +279,12 @@ export class FizzTabs extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this._selectedTab = this.default;
-    this._initActivatePromises();
   }
 
-  // Settles the selected tab's promise and leaves the others pending.
-  // Called from connectedCallback(), before the panels are read, so
-  // _tabLabels is still empty and this sets nothing: until the first
-  // selection, activatePromise() returns undefined. The only caller,
-  // ControlPanel.activateTab(), selects first, so it's unaffected.
+  // Settles the selected tab's promise and leaves the others pending, so
+  // activatePromise() has a promise for every tab before the first
+  // selection. Called once the panels are read (_onSlotChange()), since
+  // it needs _tabLabels.
   protected _initActivatePromises() {
     this._tabLabels.forEach((_label, i) => {
       if (i === this._selectedTab) {
@@ -333,8 +334,9 @@ export class FizzTabs extends LitElement {
 
   /**
    * A promise that resolves once tab `tabIndex` is selected and rendered.
-   * Get it right after setting `selectedTab`; undefined before the first
-   * selection.
+   * Get it right after setting `selectedTab`. Undefined only before the
+   * panels are read; before the first selection, the default tab's promise
+   * is already resolved.
    */
   activatePromise(tabIndex: number): Promise<void> | undefined {
     return this._activatePromises.get(tabIndex);
@@ -483,6 +485,8 @@ export class FizzTabs extends LitElement {
     if (this._tabLabels.length) return;
 
     this._tabLabels = this._panelEls.map(panel => panel.tabLabel);
+    // Now that there are tabs, each gets its activate promise
+    this._initActivatePromises();
 
     if (this._panelEls[0]?.icon) {
       this._tabIcons = this._panelEls.map(panel => {

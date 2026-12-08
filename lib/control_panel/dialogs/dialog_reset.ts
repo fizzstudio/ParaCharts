@@ -7,23 +7,24 @@
 
 import { SettingsManager } from '../../state/settings_manager';
 import { defaultConfig } from '../../config/config_defaults';
+import { chartTypeDefaults } from '../../state/settings_defaults';
 import type { ParaState } from '../../state/parastate';
 import type { ConfigGroup } from '../../config/config_types';
 
 /**
- * The default value of a setting, by path: the library-wide default in
- * defaultConfig. Values from the chart's manifest are not restored; "default"
- * means ParaCharts' own default.
+ * The default value of a setting, by path, for this chart: its chart type's
+ * default (chartTypeDefaults in lib/state/settings_defaults.ts) if it has
+ * one, else the library-wide default in defaultConfig. ParaState applies the
+ * chart-type defaults over defaultConfig when a chart loads, so this is the
+ * value the chart started with, before its manifest: e.g. Reset keeps a
+ * scatter chart's legend north, and a horizontal bar chart's south. Values
+ * from the chart's manifest are not restored; "default" means ParaCharts'
+ * own default.
  */
-// KNOWN ISSUE: chart-type defaults (chartTypeDefaults in
-// lib/state/settings_defaults.ts) are ignored. ParaState applies them over
-// defaultConfig when a chart loads, so Reset can move a setting away from
-// what the chart started with. Visible in the Legend dialog: on a scatter or
-// bubble chart, Reset moves the legend from north to east and turns
-// "Always show legend" off; on a horizontal bar chart, it moves the legend
-// from south to east. Fix deferred: look up chartTypeDefaults for the
-// chart's type first.
-function defaultOf(key: string) {
+function defaultOf(paraState: ParaState, key: string) {
+  const typeDefaults = chartTypeDefaults[paraState.type];
+  // hasOwn: a chart-type default may itself be false or 0
+  if (typeDefaults && Object.hasOwn(typeDefaults, key)) return typeDefaults[key];
   return SettingsManager.get(key, defaultConfig as unknown as ConfigGroup);
 }
 
@@ -32,7 +33,7 @@ export function resetSettings(paraState: ParaState, keys: string[]) {
   if (!keys.length) return;
   paraState.updateConfig(draft => {
     for (const key of keys) {
-      SettingsManager.set(key, defaultOf(key), draft as unknown as ConfigGroup);
+      SettingsManager.set(key, defaultOf(paraState, key), draft as unknown as ConfigGroup);
     }
   });
 }
@@ -55,7 +56,7 @@ export function resetViews(paraState: ParaState, views: string[]) {
   for (const [instanceID, keys] of byInstance) {
     paraState.updateConfig(draft => {
       for (const key of keys) {
-        SettingsManager.set(key, defaultOf(key), draft as unknown as ConfigGroup);
+        SettingsManager.set(key, defaultOf(paraState, key), draft as unknown as ConfigGroup);
       }
     }, false, instanceID); // false: notify observers, as a user change does
   }
