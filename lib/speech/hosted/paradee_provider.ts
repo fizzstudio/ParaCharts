@@ -233,6 +233,22 @@ export class ParadeeProvider implements SpeechProvider {
     void this._ctx?.resume();
   }
 
+  // Stop speaking, end the worker (failing any calls still waiting on it,
+  // so a load in progress rejects) and close the audio context. A later
+  // load() would start over, but HostedVoices drops a disposed provider.
+  dispose() {
+    this.cancel();
+    this._worker?.terminate();
+    this._worker = null;
+    const pending = [...this._calls.values()];
+    this._calls.clear();
+    for (const settle of pending) settle({ error: 'Paradee provider disposed' });
+    this._loaded = null;
+    this._ready = false;
+    void this._ctx?.close().catch(() => {});
+    this._ctx = null;
+  }
+
   get speaking(): boolean {
     return !!this._current && !this._current.finished;
   }

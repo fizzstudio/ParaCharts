@@ -1158,13 +1158,25 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    * colors, the low-vision defaults), and where the theme and contrast came
    * from, so the result matches a reload.
    */
-  // KNOWN ISSUE (needs a browser check): low-vision mode keeps the values it
-  // replaced (ParaView._modeSaved) and puts them back when it turns off. An
-  // import while the mode is on resets and reapplies underneath it, so
-  // turning the mode off afterward can put back the values from before the
-  // import (in the live config only; what's saved is right after a reload).
-  // Similar to Dyslexia mode discarding changes made while it's on.
+  // Low-vision and Dyslexia modes keep the values they replaced (in
+  // ParaView) and put them back when they turn off. Reset underneath them,
+  // those saved values would come back later on top of the import, or mix
+  // with the defaults partway through. So both modes are turned off first,
+  // each putting back its own values cleanly; then the reset and the import
+  // apply to the user's own settings; then low-vision mode, which isn't
+  // saved, goes back on if it was on. Dyslexia mode is saved, so the import
+  // decides it (_loadAndApply()).
   reapplySavedPreferences(): void {
+    const wasLowVision = this._paraState.config.ui.isLowVisionModeEnabled;
+    // Without saving: the modes are turned off to step aside, not by the
+    // user. Settings observers run synchronously, so each mode has put
+    // its values back before the reset below.
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        draft.ui.isLowVisionModeEnabled = false;
+        draft.ui.isDyslexiaModeEnabled = false;
+      });
+    });
     // Every path any saved preference can set, plus the theme and contrast
     // sources (which say whether the user chose them); a Set, since some
     // lists overlap
@@ -1188,6 +1200,13 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     });
     // The same code that applies the saved preferences on load
     this._loadAndApply();
+    // Low-vision mode back on, over the imported settings, so turning it off
+    // later restores those
+    if (wasLowVision) {
+      this.withoutSaving(() => {
+        this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+      });
+    }
   }
 
   /**

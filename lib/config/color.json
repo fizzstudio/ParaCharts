@@ -95,6 +95,11 @@
             "type": "string",
             "default": ""
         },
+        "customPaletteName": {
+            "description": "Name of the author's palette (custom1 to custom8, chosen with colorPalette 'custom') on the Colors tab, such as the brand's name. Empty: 'Brand', in the user's language. The palette's card is shown only when at least one custom color is set.",
+            "type": "string",
+            "default": ""
+        },
         "themeMode": {
             "label": "cpanel.tabs.colors.color_dialog.color_theme",
             "description": "Color theme preference: automatic, always light, or always dark",

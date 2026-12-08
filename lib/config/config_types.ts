@@ -504,6 +504,8 @@ export interface ColorConfig extends ConfigGroup {
   custom7: string;
   /** Custom color 8 */
   custom8: string;
+  /** Name of the author's palette (custom1 to custom8, chosen with colorPalette 'custom') on the Colors tab, such as the brand's name. Empty: 'Brand', in the user's language. The palette's card is shown only when at least one custom color is set. */
+  customPaletteName: string;
   /** Color theme preference: automatic, always light, or always dark */
   themeMode: 'auto' | 'light' | 'dark';
   /** Source of the current theme setting */

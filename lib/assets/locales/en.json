@@ -46,6 +46,7 @@
                     "color_dialog": {
                         "color_theme": "color theme"
                     },
+                    "brand_palette": "Brand",
                     "custom_palette": "Make a palette of your own",
                     "custom_palette_dialog": {
                         "title": "Custom Palette",

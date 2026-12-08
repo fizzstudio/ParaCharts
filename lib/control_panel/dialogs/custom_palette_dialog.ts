@@ -24,9 +24,6 @@ const KEY = 'cpanel.tabs.colors.custom_palette_dialog';
 /** How many colors a palette made here has */
 export const CUSTOM_PALETTE_SIZE = 8;
 
-/** How many characters of a palette's name its card shows */
-export const PALETTE_CARD_LABEL_LENGTH = 12;
-
 /** What the dialog did, as its show() promise resolves */
 export type CustomPaletteResult = 'saved' | 'deleted' | 'closed';
 

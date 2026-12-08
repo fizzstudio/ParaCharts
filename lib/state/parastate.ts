@@ -1967,8 +1967,9 @@ export class ParaState extends BaseState {
         };
         if (!seriesAnalysis) {
           this.log.info("This chart does not support AI trend annotations")
+          // Off, not flipped back: we only get here with the setting on
           this.updateConfig(draft => {
-            draft.controlPanel.isMDRAnnotationsVisible = !this.config.controlPanel.isMDRAnnotationsVisible;
+            draft.controlPanel.isMDRAnnotationsVisible = false;
           });
           return;
         };
@@ -2000,9 +2001,14 @@ export class ParaState extends BaseState {
       }
     } else {
       this.log.info("Trend annotations not currently supported for this chart type");
-      this.updateConfig(draft => {
-        draft.controlPanel.isMDRAnnotationsVisible = !this.config.controlPanel.isMDRAnnotationsVisible;
-      });
+      // Off, not flipped: a toggle that turned them on is undone, and a call
+      // with them already off (the Line break dialog's Reset) leaves them off
+      // instead of turning them on
+      if (this.config.controlPanel.isMDRAnnotationsVisible) {
+        this.updateConfig(draft => {
+          draft.controlPanel.isMDRAnnotationsVisible = false;
+        });
+      }
     }
   }
 

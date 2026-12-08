@@ -1,21 +1,12 @@
 import { ControlPanelTabPanel } from './tab_panel';
 import { ColorPrefsDialog, LowVisionModeDialog, CustomPaletteDialog } from '../dialogs';
-import { PALETTE_CARD_LABEL_LENGTH } from '../dialogs/custom_palette_dialog';
-import { USER_PALETTE_PREFIX } from '../../common/colors';
+import { paletteCards, hasBrandPalette, brandName, type PaletteCardText } from '../palette_cards';
 import { settingWithGear, gearStyles } from '../../ui';
 import '../dialogs';
 import { type CardDescriptor, type CardSelector } from '../../components/settings/card_selector';
 
-const SHORT_LABELS: Record<string, string> = {
-  'low-vision': 'Low-Vis',
-};
-
-function _capitalize(key: string): string {
-  return SHORT_LABELS[key] ?? key.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-}
-
 import {
-  html, css, svg, nothing
+  html, css, nothing
 } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { StateController } from '@lit-app/state';
@@ -73,8 +64,12 @@ export class ColorsPanel extends ControlPanelTabPanel {
   connectedCallback() {
     super.connectedCallback();
     const nonCvdPalettes = this._paraState.colors.palettes.filter(palette => !palette.cvd);
-    const colorPaletteLabels = [...nonCvdPalettes.map(p => p.title), 'Custom'];
-    const colorPaletteKeys = [...nonCvdPalettes.map(p => p.key), 'custom'];
+    // The author's palette ('custom') is offered only when the author has
+    // set its colors, under its name (see palette_cards.ts)
+    const color = this._paraState.config.color;
+    const brand = hasBrandPalette(color) ? [brandName(color, this._paletteCardText())] : [];
+    const colorPaletteLabels = [...nonCvdPalettes.map(p => p.title), ...brand];
+    const colorPaletteKeys = [...nonCvdPalettes.map(p => p.key), ...(brand.length ? ['custom'] : [])];
 
     this._paraState.settingControls.insert('color.themeMode');
     //this._paraState.settingControls.insert('color.isDarkModeEnabled');
@@ -113,58 +108,25 @@ export class ColorsPanel extends ControlPanelTabPanel {
     this._state = new StateController(this, this._paraState.settingControls);
   }
 
+  // The palette cards, built by paletteCards() (palette_cards.ts). That
+  // logic (which cards, in what order, labels and swatches) lives outside
+  // this Lit component so it can be unit-tested on plain data, without
+  // rendering the panel (src/tests/unit/control_panel/palette_cards.test.ts).
+  // This panel supplies the data: the chart's palettes, its color settings,
+  // and the strings in the controls language.
   private get _palettesAsButtons(): { [key: string]: CardDescriptor } {
-    const buttons: { [key: string]: CardDescriptor } = {};
-    for (const palette of this._paraState.colors.palettes.filter(p => !p.cvd)) {
-      const c4 = palette.colors.slice(0, 4).map(c => c.value);
-      if (palette.isPattern) {
-        const p = palette.patterns!;
-        buttons[palette.key] = {
-          label: _capitalize(palette.key),
-          title: palette.title,
-          svgSwatches: svg`
-            <svg viewBox="0 0 62 14" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                ${p[0].value}${p[1].value}${p[2].value}${p[3].value}
-              </defs>
-              <rect x="0"  y="0" width="14" height="14" rx="2" fill="url(#Pattern0)" stroke="rgba(0,0,0,0.15)" stroke-width="0.5"/>
-              <rect x="16" y="0" width="14" height="14" rx="2" fill="url(#Pattern1)" stroke="rgba(0,0,0,0.15)" stroke-width="0.5"/>
-              <rect x="32" y="0" width="14" height="14" rx="2" fill="url(#Pattern2)" stroke="rgba(0,0,0,0.15)" stroke-width="0.5"/>
-              <rect x="48" y="0" width="14" height="14" rx="2" fill="url(#Pattern3)" stroke="rgba(0,0,0,0.15)" stroke-width="0.5"/>
-            </svg>
-          `,
-        };
-        continue;
-      }
-      // The user's own palettes (after the built-in ones) show the start of
-      // their names, and have an edit button
-      const isUsers = palette.key.startsWith(USER_PALETTE_PREFIX);
-      buttons[palette.key] = {
-        label: isUsers ? palette.title.slice(0, PALETTE_CARD_LABEL_LENGTH) : _capitalize(palette.key),
-        title: palette.title,
-        swatches: c4,
-        editLabel: isUsers
-          ? this._globalState.l10n.localize('cpanel.tabs.colors.custom_palette_dialog.edit').replace('{name}', palette.title)
-          : undefined,
-      };
-    }
-    // Last, Custom: not a palette but a button that makes one (the Custom
-    // Palette dialog), so the user's palettes come just before it
-    const PLACEHOLDER = '#ccc';
-    // Placeholder swatches: it has no colors of its own.
-    // KNOWN ISSUE: the 'Custom' label is English only (its tooltip is
-    // localized), as is the "Color palette" legend below.
-    // KNOWN ISSUE: an author can still set color.colorPalette to 'custom'
-    // (color.custom1–8, drawn by Colors._makeCustomPalette()). This card
-    // never shows as chosen, and once the user picks another palette
-    // they can't get back to the author's.
-    buttons['custom'] = {
-      label: 'Custom',
-      title: this._globalState.l10n.localize('cpanel.tabs.colors.custom_palette'),
-      swatches: [PLACEHOLDER, PLACEHOLDER, PLACEHOLDER, PLACEHOLDER],
-      isAction: true,
+    return paletteCards(this._paraState.colors.palettes, this._paraState.config.color,
+      this._paletteCardText());
+  }
+
+  // The cards' strings, read on each render so a language change shows
+  private _paletteCardText(): PaletteCardText {
+    const l10n = this._globalState.l10n;
+    return {
+      brand: l10n.localize('cpanel.tabs.colors.brand_palette'),
+      newPalette: l10n.localize('cpanel.tabs.colors.custom_palette'),
+      edit: l10n.localize('cpanel.tabs.colors.custom_palette_dialog.edit'),
     };
-    return buttons;
   }
 
   private _onPaletteSelect(e: CustomEvent<string>) {

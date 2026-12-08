@@ -102,6 +102,14 @@ describe('units', () => {
     expect(spoken('$1.2M for the year')).toBe('$1.2M for the year');
   });
 
+  it('doesn\'t read a money amount\'s magnitude as a unit', () => {
+    // "m" for million after a currency symbol isn't meters
+    expect(spoken('raised $5m in 2024')).toBe('raised $5m in 2024');
+    expect(spoken('€ 3.5m budget')).toBe('€ 3.5m budget');
+    // Without a currency symbol it's still a unit
+    expect(spoken('a 5m drop')).toBe('a 5 meters drop');
+  });
+
   it('maps the spoken unit to the whole measurement', () => {
     expect(sourceOf('at 120 km/h today', 'kilometers')).toBe('120 km/h');
   });

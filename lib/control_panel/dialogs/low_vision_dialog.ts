@@ -206,12 +206,15 @@ export class LowVisionModeDialog extends SettingControlContainer {
         <section>
         <!-- The focus ring's halo and inner line colors
              (ui.focusRingHaloColor, ui.focusRingInnerColor) -->
-        <!-- KNOWN ISSUE: these colors apply all the time, not only in
-             low-vision mode, though the hint at the top of the dialog
-             calls everything here low-vision defaults. The labels are
-             English only, like the rest of this dialog. -->
+        <!-- The ring is drawn in low-vision mode, or when the page turns it
+             on (ui.isFocusRingEnabled; FocusLayer), and these colors apply
+             either way. The hint at the top calls everything here
+             low-vision defaults, so this one says so.
+             KNOWN ISSUE: English only, like the rest of this dialog (the
+             localization issue). -->
         <fieldset>
           <legend>Focus ring</legend>
+          <p class="hint">Also used when this page shows the focus ring outside low-vision mode.</p>
           <div class="color-row">
             <label class="color-label">
               <input type="color"

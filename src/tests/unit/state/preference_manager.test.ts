@@ -654,6 +654,22 @@ describe('UserPreferenceManager preferences import', () => {
       expect(manager.load().keymap).toEqual({ toggleDarkMode: ['Alt+k'] });
     });
 
+    it('turns the modes off before resetting, and low-vision mode back on after', () => {
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+      // What the mode switch and a setting the reset touches go through, in
+      // order: the mode must step aside before the reset, so its restore
+      // can't land on top of the import
+      const events: string[] = [];
+      state.observeSetting('ui.isLowVisionModeEnabled', (_old, now) => events.push(`lowVision ${now}`));
+      state.observeSetting('color.colorPalette', () => events.push('reset'));
+      manager.importPreferences({ display: { settings: { 'color.colorPalette': 'warm' } } });
+      expect(events[0]).toBe('lowVision false');
+      expect(events.at(-1)).toBe('lowVision true');
+      expect(events.indexOf('reset')).toBeGreaterThan(0);
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(true);
+      expect(state.config.color.colorPalette).toBe('warm');
+    });
+
     it('skips inherited names, and keeps an action whose keys are all unreadable', () => {
       // JSON.parse makes "__proto__" an own key, as an imported file would
       const result = manager.importPreferences({ display: { keymap: JSON.parse(

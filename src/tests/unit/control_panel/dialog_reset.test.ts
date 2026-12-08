@@ -1,0 +1,36 @@
+// DIALOG RESET: resetSettings() puts settings back to the chart's own
+// defaults: its chart type's (chartTypeDefaults) where it has one, else
+// ParaCharts' defaultConfig. A stand-in ParaState is enough: resetSettings()
+// reads only its type and edits a config draft.
+import { describe, it, expect } from 'vitest';
+import { resetSettings } from '../../../../lib/control_panel/dialogs/dialog_reset';
+import { defaultConfig } from '../../../../lib/config/config_defaults';
+import type { ParaState } from '../../../../lib/state/parastate';
+
+// A config, changed by the user, and a stand-in for the chart's state
+function chart(type: string) {
+  const config = structuredClone(defaultConfig);
+  config.legend.position = 'west';
+  config.legend.isAlwaysDrawLegend = false;
+  const paraState = {
+    type,
+    updateConfig(edit: (draft: typeof config) => void) { edit(config); },
+  } as unknown as ParaState;
+  return { config, paraState };
+}
+
+describe('resetSettings', () => {
+  it('uses the chart type\'s defaults where it has them', () => {
+    const { config, paraState } = chart('scatter');
+    resetSettings(paraState, ['legend.position', 'legend.isAlwaysDrawLegend']);
+    expect(config.legend.position).toBe('north');
+    expect(config.legend.isAlwaysDrawLegend).toBe(true);
+  });
+
+  it('uses ParaCharts\' defaults for a type without its own', () => {
+    const { config, paraState } = chart('pie');
+    resetSettings(paraState, ['legend.position', 'legend.isAlwaysDrawLegend']);
+    expect(config.legend.position).toBe(defaultConfig.legend.position);
+    expect(config.legend.isAlwaysDrawLegend).toBe(defaultConfig.legend.isAlwaysDrawLegend);
+  });
+});
