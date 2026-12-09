@@ -78,8 +78,12 @@ export class ParaControlPanel extends ParaComponent {
         font-family: "Trebuchet MS", Helvetica, sans-serif;
         font-size: var(--control-panel-font-size, 1rem);
       }
+      /* --closed-panel-lift: how far the closed panel's toggle sits up inside
+         the chart, from the chart's bottom; the contrast warning badge beside
+         it is lifted by the same amount */
       #wrapper {
         position: relative;
+        --closed-panel-lift: 10px;
       }
       fizz-tabs {
         --background: #eee;
@@ -88,9 +92,17 @@ export class ParaControlPanel extends ParaComponent {
         --toggle-button-size: 1.5em;
         --contents-margin: 2px 0 0 0;
       }
+      /* Closed, the panel is just its toggle, lifted up inside the bottom left
+         of the chart, about level with the x axis labels: out of the layout
+         (so #wrapper has no height), its bottom --closed-panel-lift above the
+         wrapper's top, which is the chart's bottom. This was the panel's
+         design; the rule was commented out in 2026-05 and later deleted as
+         dead code, which left the toggle below the chart. */
       fizz-tabs.collapsed {
         border: 2px solid transparent;
-        margin: 4px 0 0 4px;
+        position: absolute;
+        bottom: var(--closed-panel-lift);
+        left: 4px;
       }
 
       fizz-tabs.expanded {
@@ -139,9 +151,10 @@ export class ParaControlPanel extends ParaComponent {
       }
     `,
     css`
+      /* Beside the closed panel's toggle, lifted with it */
       .contrast-warning-badge {
         position: absolute;
-        bottom: 1px;
+        bottom: calc(var(--closed-panel-lift) + 1px);
         left: 1.9rem;
         width: 1.1rem;
         height: 1.3rem;
