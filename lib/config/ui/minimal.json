@@ -26,6 +26,16 @@
             "type": "boolean",
             "default": false
         },
+        "tickGap": {
+            "description": "Minimal mode: space between the axes and their tick marks, in pixels (axis.*.ticks.offsetGap)",
+            "type": "number",
+            "default": 4
+        },
+        "tickLength": {
+            "description": "Minimal mode: length of the tick marks, in pixels (axis.*.ticks.length)",
+            "type": "number",
+            "default": 6
+        },
         "isDrawGridlines": {
             "description": "Minimal mode: draw the gridlines (grid.isDrawHorizLines, grid.isDrawVertLines)",
             "type": "boolean",

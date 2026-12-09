@@ -32,6 +32,11 @@
             "type": "number",
             "default": 10
         },
+        "offsetGap": {
+            "description": "Space between the axis line and the near end of each tick mark, in pixels. At 0, the tick marks touch the axis line",
+            "type": "number",
+            "default": 0
+        },
         "labelFormat": {
             "description": "Format for tick labels",
             "type": "string",

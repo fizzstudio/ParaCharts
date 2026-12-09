@@ -2,7 +2,7 @@
 // (lib/view/axis/tick_indices.ts). The tick at the origin is always drawn,
 // as on the vertical axis; the vertical axis line covers it when drawn.
 import { describe, it, expect } from 'vitest';
-import { horizTickIndices, horizTickXs, isEmphasizedZero, type HorizTickIndexOptions } from '../../../../lib/view/axis/tick_indices';
+import { horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart, type HorizTickIndexOptions } from '../../../../lib/view/axis/tick_indices';
 
 // A line chart with five x labels and the default settings
 const base: HorizTickIndexOptions = {
@@ -94,5 +94,22 @@ describe('horizTickXs', () => {
   it('measures from the right edge with the vertical axis on the east', () => {
     expect(horizTickXs([0, 1, 2], 10, 100, true, false)).toEqual([100, 90, 80]);
     expect(horizTickXs([0, 1, 2], 10, 30, true, true)).toEqual([25, 15, 5]);
+  });
+});
+
+// Where a tick mark starts: offsetGap out from the axis, the way it points
+// (axis.*.ticks.offsetGap)
+describe('tickMarkStart', () => {
+  it('starts on the axis with no gap', () => {
+    expect(tickMarkStart(0, 0, false)).toBe(0);
+    expect(tickMarkStart(10, 0, true)).toBe(10);
+  });
+
+  it('moves out by the gap, the way the tick points', () => {
+    // A south or east axis: the strip's axis edge is 0, ticks point forward
+    expect(tickMarkStart(0, 4, false)).toBe(4);
+    // A west axis: the axis edge is the strip's far side (tick length plus
+    // gap), ticks point back
+    expect(tickMarkStart(14, 4, true)).toBe(10);
   });
 });

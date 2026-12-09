@@ -228,6 +228,8 @@ export interface AxisHorizTicksConfig extends ConfigGroup {
   strokeLinecap: string;
   /** Length of tick marks in pixels */
   length: number;
+  /** Space between the axis line and the near end of each tick mark, in pixels. At 0, the tick marks touch the axis line */
+  offsetGap: number;
   /** Format for tick labels */
   labelFormat: string;
   /** Interval between tick marks */
@@ -322,6 +324,8 @@ export interface AxisVertTicksConfig extends ConfigGroup {
   strokeLinecap: string;
   /** Length of tick marks in pixels */
   length: number;
+  /** Space between the axis line and the near end of each tick mark, in pixels. At 0, the tick marks touch the axis line */
+  offsetGap: number;
   /** Format for tick labels */
   labelFormat: string;
   /** Interval between tick marks */
@@ -1258,6 +1262,10 @@ export interface UiMinimalConfig extends ConfigGroup {
   symbolStrokeWidth: number;
   /** Minimal mode: draw the axis lines (axis.*.line.isDrawAxisLine); the tick marks and values stay */
   isDrawAxisLines: boolean;
+  /** Minimal mode: space between the axes and their tick marks, in pixels (axis.*.ticks.offsetGap) */
+  tickGap: number;
+  /** Minimal mode: length of the tick marks, in pixels (axis.*.ticks.length) */
+  tickLength: number;
   /** Minimal mode: draw the gridlines (grid.isDrawHorizLines, grid.isDrawVertLines) */
   isDrawGridlines: boolean;
   /** Minimal mode: chart font family (chart.fontFamily) */

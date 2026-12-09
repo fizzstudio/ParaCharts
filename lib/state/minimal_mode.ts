@@ -12,9 +12,10 @@ import type { ConfigGroup, ConfigSetting } from '../config/config_types';
 /**
  * The settings Minimal mode sets, and their values, from its own settings
  * in `config`: thin lines, small filled symbols with thin outlines, no axis
- * lines (the ticks and their values stay), no gridlines, its own font at a
- * smaller size, and more padding. The symbol size is given as a radius in
- * pixels and set as chart.symbolScale.
+ * lines (the ticks, shorter, and their values stay, a little apart from the
+ * axes), no gridlines, its own font at a smaller size, and more padding.
+ * The symbol size is given as a radius in pixels and set as
+ * chart.symbolScale. One tick gap and one tick length serve both axes.
  */
 export function minimalTargets(config: ConfigGroup): [path: string, value: ConfigSetting][] {
   const own = (key: string) => SettingsManager.get(`ui.minimal.${key}`, config);
@@ -27,6 +28,10 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     ['chart.symbolStrokeWidth', own('symbolStrokeWidth')],
     ['axis.horiz.line.isDrawAxisLine', isDrawAxisLines],
     ['axis.vert.line.isDrawAxisLine', isDrawAxisLines],
+    ['axis.horiz.ticks.offsetGap', own('tickGap')],
+    ['axis.vert.ticks.offsetGap', own('tickGap')],
+    ['axis.horiz.ticks.length', own('tickLength')],
+    ['axis.vert.ticks.length', own('tickLength')],
     ['grid.isDrawHorizLines', isDrawGridlines],
     ['grid.isDrawVertLines', isDrawGridlines],
     ['chart.fontFamily', own('fontFamily')],

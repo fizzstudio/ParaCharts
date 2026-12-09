@@ -34,6 +34,10 @@ describe('Minimal mode', () => {
     expect(get(config, 'chart.symbolStrokeWidth')).toBe(1);
     expect(get(config, 'axis.horiz.line.isDrawAxisLine')).toBe(false);
     expect(get(config, 'axis.vert.line.isDrawAxisLine')).toBe(false);
+    expect(get(config, 'axis.horiz.ticks.offsetGap')).toBe(4);
+    expect(get(config, 'axis.vert.ticks.offsetGap')).toBe(4);
+    expect(get(config, 'axis.horiz.ticks.length')).toBe(6);
+    expect(get(config, 'axis.vert.ticks.length')).toBe(6);
     expect(get(config, 'grid.isDrawHorizLines')).toBe(false);
     expect(get(config, 'grid.isDrawVertLines')).toBe(false);
     expect(get(config, 'chart.fontFamily')).toBe('Inter');
@@ -46,7 +50,8 @@ describe('Minimal mode', () => {
     applyMinimalMode(config, new Map(), true);
     expect(get(config, 'axis.horiz.ticks.isDrawTicks')).toBe(true);
     expect(get(config, 'axis.vert.ticks.isDrawTicks')).toBe(true);
-    expect(TARGETS.some(path => path.includes('ticks'))).toBe(false);
+    expect(TARGETS).not.toContain('axis.horiz.ticks.isDrawTicks');
+    expect(TARGETS).not.toContain('axis.vert.ticks.isDrawTicks');
   });
 
   it('takes every value from its own settings', () => {

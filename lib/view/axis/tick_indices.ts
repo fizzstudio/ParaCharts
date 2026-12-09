@@ -97,3 +97,14 @@ export function isEmphasizedZero(position: number, zeroPosition: number, axisPos
   if (emphasis === 'never' || zeroPosition < 0 || position !== zeroPosition) return false;
   return emphasis === 'always' || position !== axisPosition;
 }
+
+/**
+ * Where a tick mark starts, across the axis: `axisPosition` (the tick
+ * strip's edge on the axis side, where the gridlines start) moved
+ * `offsetGap` further out, the way the tick points (`pointsBack`: toward
+ * smaller coordinates, as for a north or west axis), so the gap is between
+ * the axis line and the tick's near end (axis.*.ticks.offsetGap).
+ */
+export function tickMarkStart(axisPosition: number, offsetGap: number, pointsBack: boolean): number {
+  return pointsBack ? axisPosition - offsetGap : axisPosition + offsetGap;
+}

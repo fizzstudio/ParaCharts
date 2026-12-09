@@ -21,7 +21,7 @@ import {
 } from './axis';
 
 import { mapn } from '@fizz/chartsignal-internal';
-import { horizTickIndices, horizTickXs, isEmphasizedZero } from './tick_indices';
+import { horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart } from './tick_indices';
 
 import { svg, type TemplateResult } from 'lit';
 import { HorizGridLine, HorizTick, VertGridLine, VertTick } from './rule';
@@ -150,7 +150,8 @@ export class HorizTickStrip extends TickStrip {
     return [
       this._options.length,
       // NB! The grid lines DON'T COUNT toward the height!
-      this._axisSettings.ticks.length
+      // The ticks, and the gap between them and the axis line
+      this._axisSettings.ticks.length + this._axisSettings.ticks.offsetGap
     ] as [number, number];
   }
 
@@ -177,10 +178,24 @@ export class HorizTickStrip extends TickStrip {
     if (!this._axisSettings.ticks.isDrawTicks) return;
     const isOrthoEast = this._options.orthoAxisPosition === 'east';
     let tickLength = this._axisSettings.ticks.length;
+    // Between the axis line and the ticks' near ends
+    const offsetGap = this._axisSettings.ticks.offsetGap;
+    // _ruleY is where the axis is: where the gridlines start, and the
+    // ticks, offsetGap further out (tickMarkStart())
     this._ruleY = 0;
+    // REVIEW: axis.*.ticks.padding ("Padding around tick marks", default 3)
+    // is used only here, for a horizontal axis on the north, where it puts
+    // space between the ticks' far ends and the strip's top edge (the
+    // labels' side); it does nothing for a south axis or either vertical
+    // axis. Is it needed? If so, it should apply on every side, and its
+    // description should say which space it is: it's easily confused with
+    // ticks.offsetGap (axis line to ticks) and ticks.labels.offsetGap
+    // (ticks to labels), which do apply everywhere. If not, remove it.
+    // Also: the strip's height (computeSize()) doesn't include it, so on the
+    // north the ticks may overlap the labels by that much; not checked.
     if (this._axisSettings.position === 'north') {
       this._ruleY = (this._axisSettings.ticks.isDrawTicks || this._options.isDrawOverhang)
-        ? tickLength + this._axisSettings.ticks.padding
+        ? tickLength + offsetGap + this._axisSettings.ticks.padding
         : 0;
     }
     const isXIntertick = this._options.isChartIntertick && this._options.isFacetIndep;
@@ -202,7 +217,8 @@ export class HorizTickStrip extends TickStrip {
         this._axisSettings.position as VertCardinalDirection,
         this.paraview, idx % this._majorModulus === 0, tickLength));
       this._children.at(-1)!.x = this._ruleXs[i];
-      this._children.at(-1)!.y = this._ruleY;
+      this._children.at(-1)!.y = tickMarkStart(this._ruleY, offsetGap,
+        this._axisSettings.position === 'north');
       //this._children.at(-1)!.hidden = !this._axisSettings.ticks.isDrawTicks;
     });
   }
@@ -255,7 +271,8 @@ export class VertTickStrip extends TickStrip {
   computeSize() {
     return [
       // NB! The grid lines DON'T COUNT toward the width!
-      this._axisSettings.ticks.length,
+      // The ticks, and the gap between them and the axis line
+      this._axisSettings.ticks.length + this._axisSettings.ticks.offsetGap,
       this._options.length
     ] as [number, number];
   }
@@ -279,7 +296,11 @@ export class VertTickStrip extends TickStrip {
     if (!this._axisSettings.ticks.isDrawTicks) return;
     const isNorth = this._options.orthoAxisPosition === 'north';
     const tickLength = this._axisSettings.ticks.length;
-    this._ruleX = tickLength;
+    // Between the axis line and the ticks' near ends
+    const offsetGap = this._axisSettings.ticks.offsetGap;
+    // _ruleX is where the axis is: where the gridlines start, and the
+    // ticks, offsetGap further out (tickMarkStart())
+    this._ruleX = tickLength + offsetGap;
     const isXIntertick = this._options.isChartIntertick && this._options.isFacetIndep;
     this._indices = mapn(this._options.tickCount, i => i);
     if (!this.paraview.paraState.config.grid.isDrawHorizAxisOppositeLine) {
@@ -300,7 +321,8 @@ export class VertTickStrip extends TickStrip {
       this.append(new VertTick(
         this._axisSettings.position as HorizCardinalDirection,
         this.paraview, i % this._majorModulus === 0, tickLength));
-      this._children.at(-1)!.x = this._ruleX;
+      this._children.at(-1)!.x = tickMarkStart(this._ruleX, offsetGap,
+        this._axisSettings.position !== 'east');
       this._children.at(-1)!.y = this._ruleYs[i];
       //this._children.at(-1)!.hidden = !this._axisSettings.ticks.isDrawTicks;
     });
