@@ -217,7 +217,7 @@ export class ParaControlPanel extends ParaComponent {
         toggleButton.addEventListener("pointerenter", () => {
           this._paraState.config.chart.isShowPopups
             && this._paraState.config.popup.activation === "onHover"
-            && !this._paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen) : undefined
+            && !this._paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen, toggleButton) : undefined
         })
         toggleButton.addEventListener("pointerleave", () => {
           this.paraChart.paraView.paraState.removePopup(this.id);
@@ -422,9 +422,31 @@ export class ParaControlPanel extends ParaComponent {
     }
   }
 
-  addPopup(isOpen: boolean) {
+  // The toggle's tooltip: a chart popup, so it's drawn in the chart's SVG.
+  // For the box shapes, at fixed offsets from the chart's bottom left, made
+  // for the box with an arrow pointing down at the toggle. For the 'text'
+  // shape, placed from where the toggle (`anchor`) actually is: its left
+  // edge at the toggle's left edge, and its bottom at the chart's bottom
+  // edge, which is just above the toggle (the SVG can't draw below its own
+  // edge).
+  addPopup(isOpen: boolean, anchor?: Element) {
     let paraview = this.paraChart.paraView
     let text = isOpen ? "Close control panel" : "Customize settings"
+    const near = this.paraChart.paraState.config.popup.shape === 'text' && anchor
+      ? this._chartPointAbove(anchor)
+      : null;
+    if (near) {
+      const popup = new Popup(paraview,
+        { text, x: near.x, y: near.y, margin: 0, id: this.id, type: "controlPanelIcon", inbounds: true },
+        {});
+      // A popup centers itself on its x; move it so its left edge is the
+      // toggle's (the box is drawn at the grid's x, so both move)
+      const shift = near.left - popup.grid.x;
+      popup.grid.x += shift;
+      popup.box.x += shift;
+      paraview.paraState.popups.push(popup);
+      return;
+    }
     let y = paraview.documentView!.height! - 70
     let x = 0 - this.paraChart.paraView.documentView!.chartLayers.x
     let popup = new Popup(paraview,
@@ -442,6 +464,32 @@ export class ParaControlPanel extends ParaComponent {
         shape: "boxWithArrow"
       })
     paraview.paraState.popups.push(popup)
+  }
+
+  // Where `element`'s center and left edge would be, horizontally, in the
+  // chart's plot coordinates (the popups'), and the chart's bottom edge, or
+  // the element's top if that's higher. Screen to SVG with the frame's screen
+  // transform, as the pointer manager does, then less the padding and the
+  // plot's offset. Null if the chart isn't drawn yet.
+  protected _chartPointAbove(element: Element): { x: number, y: number, left: number } | null {
+    const paraview = this.paraChart.paraView;
+    const documentView = paraview.documentView;
+    const toChart = paraview.frame?.getScreenCTM()?.inverse();
+    if (!documentView || !paraview.root || !toChart) return null;
+    const box = element.getBoundingClientRect();
+    const chartBottom = paraview.root.getBoundingClientRect().bottom;
+    const screen = paraview.root.createSVGPoint();
+    screen.x = box.left + box.width / 2;
+    screen.y = Math.min(box.top, chartBottom);
+    const point = screen.matrixTransform(toChart);
+    screen.x = box.left;
+    const leftPoint = screen.matrixTransform(toChart);
+    const offsetX = documentView.padding.left + documentView.chartLayers.x;
+    return {
+      x: point.x - offsetX,
+      y: point.y - documentView.padding.top - documentView.chartLayers.y,
+      left: leftPoint.x - offsetX,
+    };
   }
 
   render() {
