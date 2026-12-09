@@ -75,7 +75,7 @@ export class MinimalDialog extends SettingControlContainer {
       'lineWidth', 'symbolRadius', 'symbolFill', 'symbolStrokeWidth', 'isMutedPalette',
       'isDrawAxisLines', 'tickLength', 'tickGap',
       'horizGridlineWidth', 'vertGridlineWidth',
-      'fontFamily', 'fontScale', 'fontWeight', 'padding', 'titleGap', 'axisTitleGap',
+      'fontFamily', 'fontScale', 'fontWeight', 'padding', 'titleGap', 'axisTitleGap', 'isPlainTabs',
       'isShowPopups', 'popupActivation', 'popupShape', 'popupFill', 'popupFontSize', 'popupOpacity', 'popupMargin', 'popupPadding', 'captionFormat',
       'isExplorationBarVisible',
     ]) {

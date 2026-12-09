@@ -173,6 +173,7 @@
                         "theme_color_light": "highlight color",
                         "theme_contrast_color": "contrast color",
                         "tab_label_style": "tab label style",
+                        "plain_tabs": "plain tabs",
                         "caption_visible": "caption visible",
                         "expl_bar_visible": "exploration bar is visible",
                         "caption_external": "caption external when control panel closed",
@@ -425,7 +426,8 @@
                         "font_weight": "text weight",
                         "padding": "padding (vertical horizontal)",
                         "title_gap": "space below the title",
-                        "axis_title_gap": "space beside the axis titles"
+                        "axis_title_gap": "space beside the axis titles",
+                        "plain_tabs": "plain control panel tabs"
                     },
                     "tactile_mode": "tactile mode",
                     "custom_font": "custom font",

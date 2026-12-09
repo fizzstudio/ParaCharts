@@ -316,6 +316,20 @@
                 "spacing"
             ]
         },
+        "isPlainTabs": {
+            "label": "cpanel.tabs.chart.minimal_dialog.plain_tabs",
+            "description": "Minimal mode: the Control Panel's plain tabs (controlPanel.isPlainTabs)",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "control panel",
+                "tabs"
+            ]
+        },
         "isShowPopups": {
             "label": "cpanel.tabs.chart.minimal_dialog.show_popups",
             "description": "Minimal mode: show popups (chart.isShowPopups)",

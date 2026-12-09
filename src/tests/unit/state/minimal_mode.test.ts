@@ -57,6 +57,7 @@ describe('Minimal mode', () => {
     }
     expect(get(config, 'description.captionFormat')).toBe('concise');
     expect(get(config, 'controlPanel.isExplorationBarVisible')).toBe(false);
+    expect(get(config, 'controlPanel.isPlainTabs')).toBe(true);
     expect(get(config, 'chart.fontFamily')).toBe('Inter');
     expect(get(config, 'chart.fontScale')).toBe(0.9);
     // The thinnest weight, as the CSS string chart.fontWeight holds

@@ -102,6 +102,25 @@ export class ParaControlPanel extends ParaComponent {
         --summary-margin: -2px 0;
       }
 
+      /* PLAIN TABS (controlPanel.isPlainTabs; Minimal mode turns it on): the
+         open panel's tabs as plain text in the panel's text color, the
+         selected one underlined, no tab bar, and a faint 1px frame instead
+         of the theme-colored one. The panel's contents keep the theme
+         colors. The --tab-* hooks are in tabs.ts. */
+      fizz-tabs.expanded.plain {
+        border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+        --tablist-background: transparent;
+        --tabs-border-color: transparent;
+        --tab-text-color: currentColor;
+        --tab-selected-text-color: currentColor;
+        --tab-selected-background: transparent;
+        --tab-selected-text-decoration: underline;
+        /* The toggle and panel icons, ghostwhite for the theme-colored tab
+           bar, would vanish with none */
+        --toggle-button-color: currentColor;
+        --control-panel-icon-color: currentColor;
+      }
+
       fizz-tabs.collapsed.darkmode  {
         --control-panel-icon-color: ghostwhite;
       }
@@ -233,6 +252,8 @@ export class ParaControlPanel extends ParaComponent {
       }
     } else if (shortKey === 'isControlPanelDefaultOpen'
       || shortKey === 'tabLabelStyle'
+      // Plain tabs are a class on <fizz-tabs>, set in render()
+      || shortKey === 'isPlainTabs'
     ) {
       if (shortKey === 'isControlPanelDefaultOpen') {
         this._panelOpenOverride = value as boolean;
@@ -452,10 +473,11 @@ export class ParaControlPanel extends ParaComponent {
     // }}
     return html`
       <div id="wrapper">
+        <!-- With plain tabs on, the class 'plain' too (CSS: fizz-tabs.expanded.plain) -->
         <fizz-tabs
           ${ref(this._tabsRef)}
           ?open=${this.config.isControlPanelDefaultOpen}
-          class=${deetsState}
+          class=${deetsState + (this.config.isPlainTabs ? ' plain' : '')}
           tablabelmode=${tabLabelModes[this.config.tabLabelStyle]}
 		      openbuttonarialabel="ParaCharts control panel"
           style="--tab-text-transform: capitalize"

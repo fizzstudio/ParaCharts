@@ -165,8 +165,12 @@ export class FizzTabs extends LitElement {
         display: grid;
         border-radius: var(--border-radius, 0.15rem);
       }
+      /* --tabs-border-color, --tab-text-color, --tab-selected-*: hooks for
+         a tab style of the page's own, e.g. the Control Panel's plain tabs
+         (control_panel.ts); tab-only names, so setting them doesn't reach
+         the panels' contents the way the theme variables would */
       #tabs-container.open {
-        border: 1px solid var(--theme-color);
+        border: 1px solid var(--tabs-border-color, var(--theme-color));
       }
 
       /* The toggle's icon is a mask over its background color, so the
@@ -232,14 +236,16 @@ export class FizzTabs extends LitElement {
         text-transform: var(--tab-text-transform, none);
       }
 
+      /* The --tab-* hooks (see #tabs-container.open), each falling back to
+         the theme's colors */
       [role='tab'] {
-        color: var(--theme-unselected-text-color);
+        color: var(--tab-text-color, var(--theme-unselected-text-color));
       }
 
       [role='tab'][aria-selected='true'] {
-        background: var(--theme-extra-color);
-        color: var(--theme-text-color);
-        text-decoration: var(--theme-selected-text-decoration);
+        background: var(--tab-selected-background, var(--theme-extra-color));
+        color: var(--tab-selected-text-color, var(--theme-text-color));
+        text-decoration: var(--tab-selected-text-decoration, var(--theme-selected-text-decoration));
         text-underline-offset: 0.25rem;
       }
 

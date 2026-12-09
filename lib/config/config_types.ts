@@ -552,6 +552,8 @@ export interface ControlpanelConfig extends ConfigGroup {
   isControlPanelDefaultOpen: boolean;
   /** Style for tab labels (icon, text, or both) */
   tabLabelStyle: TabLabelStyle;
+  /** Plain tabs: when the Control Panel is open, its tabs are plain text in the panel's text color, the selected one underlined, with no tab bar and a faint frame; the panel's contents keep the theme colors. Minimal mode turns it on */
+  isPlainTabs: boolean;
   /** Control Panel theme color: its border, tab bar and selected text. At the default, the page's --paracharts-theme-color applies */
   themeColor: string;
   /** Control Panel highlight color: hover tints and selections. At the default, the page's --paracharts-theme-color-light applies */
@@ -1288,6 +1290,8 @@ export interface UiMinimalConfig extends ConfigGroup {
   titleGap: number;
   /** Minimal mode: space between each axis title and its axis, in pixels (axis.*.title.gap) */
   axisTitleGap: number;
+  /** Minimal mode: the Control Panel's plain tabs (controlPanel.isPlainTabs) */
+  isPlainTabs: boolean;
   /** Minimal mode: show popups (chart.isShowPopups) */
   isShowPopups: boolean;
   /** Minimal mode: when popups appear (popup.activation) */

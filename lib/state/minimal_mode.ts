@@ -51,6 +51,8 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     ['chart.title.margin', own('titleGap')],
     ['axis.horiz.title.gap', own('axisTitleGap')],
     ['axis.vert.title.gap', own('axisTitleGap')],
+    // The Control Panel's plain tabs
+    ['controlPanel.isPlainTabs', own('isPlainTabs')],
     // Popups: shown, on hover; small text close to the point, on a faint
     // backing of the chart's background color; one padding for all four
     // sides

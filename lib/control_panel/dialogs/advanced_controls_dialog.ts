@@ -160,6 +160,8 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     // the type asks for the buttons too.
     this._paraState.settingControls.insert('controlPanel.tabLabelStyle',
       { layout: 'vert' } as RadioSettingControlOptions);
+    // Plain tabs, under the tab label style
+    this._paraState.settingControls.insert('controlPanel.isPlainTabs');
     // The three theme color pickers (shown in the Theme colors group)
     this._paraState.settingControls.insert('controlPanel.themeColor');
     this._paraState.settingControls.insert('controlPanel.themeColorLight');
