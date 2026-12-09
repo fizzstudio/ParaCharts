@@ -751,8 +751,10 @@ export class ParaView extends ParaComponent implements ViewContext {
           }
         }
         // Likewise, a change to Minimal mode's settings while it's on
-        // re-applies it
-        if (path.startsWith('ui.minimal.') && this._paraState.config.ui.isMinimalModeEnabled) {
+        // re-applies it, and so does dark mode turning on or off, which
+        // swaps its muted palette for the dark set and back
+        if ((path.startsWith('ui.minimal.') || path === 'color.isDarkModeEnabled')
+          && this._paraState.config.ui.isMinimalModeEnabled) {
           this._applyMinimalMode(true);
         }
         break;

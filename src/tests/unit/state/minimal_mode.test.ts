@@ -61,6 +61,29 @@ describe('Minimal mode', () => {
     expect(get(config, 'chart.padding')).toBe('16 40');
   });
 
+  it('uses the muted palette, or its dark set on a dark chart', () => {
+    const config = userConfig();
+    set(config, 'color.colorPalette', 'diva');
+    const saved = new Map<string, ModeSavedValue>();
+    applyMinimalMode(config, saved, true);
+    expect(get(config, 'color.colorPalette')).toBe('om');
+    // Dark mode on: re-applying swaps in the dark set
+    set(config, 'color.isDarkModeEnabled', true);
+    applyMinimalMode(config, saved, true);
+    expect(get(config, 'color.colorPalette')).toBe('aum');
+    // Off: the user's own palette back
+    applyMinimalMode(config, saved, false);
+    expect(get(config, 'color.colorPalette')).toBe('diva');
+  });
+
+  it('leaves the palette alone with its muted colors turned off', () => {
+    const config = userConfig();
+    set(config, 'color.colorPalette', 'warm');
+    set(config, 'ui.minimal.isMutedPalette', false);
+    applyMinimalMode(config, new Map(), true);
+    expect(get(config, 'color.colorPalette')).toBe('warm');
+  });
+
   it('keeps the tick marks', () => {
     const config = userConfig();
     applyMinimalMode(config, new Map(), true);

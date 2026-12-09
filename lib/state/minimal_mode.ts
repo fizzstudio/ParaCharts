@@ -11,7 +11,7 @@ import type { ConfigGroup, ConfigSetting } from '../config/config_types';
 
 /**
  * The settings Minimal mode sets, and their values, from its own settings
- * in `config`: thin lines, small filled symbols with thin outlines, no axis
+ * in `config`: the muted palette (Om, or Aum when dark), thin lines, small filled symbols with thin outlines, no axis
  * lines (the ticks, shorter, and their values stay, a little apart from the
  * axes), horizontal gridlines shown only on hover, its own font at a
  * smaller size, more room around the chart, its title and its axis
@@ -23,7 +23,14 @@ import type { ConfigGroup, ConfigSetting } from '../config/config_types';
 export function minimalTargets(config: ConfigGroup): [path: string, value: ConfigSetting][] {
   const own = (key: string) => SettingsManager.get(`ui.minimal.${key}`, config);
   const isDrawAxisLines = own('isDrawAxisLines');
+  // The muted palette, Om, or Aum, its dark set, on a dark chart (ParaView
+  // re-applies the mode when dark mode changes); none if the mode's setting
+  // is off
+  const palette: [string, ConfigSetting][] = own('isMutedPalette')
+    ? [['color.colorPalette', SettingsManager.get('color.isDarkModeEnabled', config) ? 'aum' : 'om']]
+    : [];
   return [
+    ...palette,
     ['type.line.lineWidth', own('lineWidth')],
     ['chart.symbolScale', symbolScaleForRadius(own('symbolRadius') as number)],
     ['chart.symbolFill', own('symbolFill')],

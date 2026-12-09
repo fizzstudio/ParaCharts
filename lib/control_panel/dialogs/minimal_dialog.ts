@@ -72,7 +72,7 @@ export class MinimalDialog extends SettingControlContainer {
     super.connectedCallback();
     // Inserted in the order shown within each group
     for (const key of [
-      'lineWidth', 'symbolRadius', 'symbolFill', 'symbolStrokeWidth',
+      'lineWidth', 'symbolRadius', 'symbolFill', 'symbolStrokeWidth', 'isMutedPalette',
       'isDrawAxisLines', 'tickLength', 'tickGap',
       'horizGridlineWidth', 'vertGridlineWidth',
       'fontFamily', 'fontScale', 'padding', 'titleGap', 'axisTitleGap',

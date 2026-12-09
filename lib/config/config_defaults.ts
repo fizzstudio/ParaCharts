@@ -499,6 +499,7 @@ export const defaultConfig: Config = {
         symbolRadius: 3,
         symbolFill: "solid",
         symbolStrokeWidth: 1,
+        isMutedPalette: true,
         isDrawAxisLines: false,
         tickGap: 6,
         tickLength: 4,

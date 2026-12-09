@@ -414,6 +414,7 @@
                         "symbol_radius": "symbol size (radius)",
                         "symbol_fill": "symbol fill",
                         "symbol_stroke_width": "symbol outline width",
+                        "muted_palette": "muted colors",
                         "axis_lines": "axis lines",
                         "tick_length": "tick length",
                         "tick_gap": "gap between axis and ticks",

@@ -1264,6 +1264,8 @@ export interface UiMinimalConfig extends ConfigGroup {
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
   /** Minimal mode: data symbol outline width, in pixels (chart.symbolStrokeWidth) */
   symbolStrokeWidth: number;
+  /** Minimal mode: use the muted palettes (color.colorPalette 'om', or 'aum', its dark set, when the chart is dark) */
+  isMutedPalette: boolean;
   /** Minimal mode: draw the axis lines (axis.*.line.isDrawAxisLine); the tick marks and values stay */
   isDrawAxisLines: boolean;
   /** Minimal mode: space between the axes and their tick marks, in pixels (axis.*.ticks.offsetGap) */

@@ -92,6 +92,20 @@
                 "symbol"
             ]
         },
+        "isMutedPalette": {
+            "label": "cpanel.tabs.chart.minimal_dialog.muted_palette",
+            "description": "Minimal mode: use the muted palettes (color.colorPalette 'om', or 'aum', its dark set, when the chart is dark)",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "color",
+                "palette"
+            ]
+        },
         "isDrawAxisLines": {
             "description": "Minimal mode: draw the axis lines (axis.*.line.isDrawAxisLine); the tick marks and values stay",
             "type": "boolean",
