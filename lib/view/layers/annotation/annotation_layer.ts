@@ -448,7 +448,12 @@ export class AnnotationLayer extends PlotLayer {
           opacity: 0.5,
           strokeWidth: 20
         }));
-        this.paraview.paraState.popups.push(...this.parent.popupLayer.addSequencePopups(datapointViews));
+        // Into the 'hover' group (what the old popups array became). This
+        // runs on every render; a sequence popup has the sequence's id, so
+        // each render's copy now replaces the last instead of stacking.
+        for (const popup of this.parent.popupLayer.addSequencePopups(datapointViews)) {
+          this.paraview.paraState.popupStore.add('hover', popup);
+        }
       }
       overlays.slice(-2).forEach(sym => {
         sym.scale = 3;
@@ -583,7 +588,9 @@ export class AnnotationLayer extends PlotLayer {
             break;
           }
           overlays.push((dpView.symbol ?? dpView.shapes[0]).clone());
-          if (this.type === 'foreground' && !this.paraview.paraState.popups.some(p => p.id == dpView.id)) {
+          // Is this datapoint's popup up? (the 'hover' group is what the old
+          // popups array became)
+          if (this.type === 'foreground' && !this.paraview.paraState.popupStore.has('hover', dpView.id)) {
             overlays.forEach(view => this.group('datapoint-annotations')!.append(view));
           }
           if (['pastry', 'pie', 'donut'].includes(this.paraview.paraState.type)) {

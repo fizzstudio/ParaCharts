@@ -339,25 +339,34 @@ describe('ParaState', () => {
       state = new ParaState(new GlobalState({}), {});
     });
 
+    // ParaState's popups are in its popup store; its 'hover' group is what
+    // the old `popups` array became (popup_store.test.ts tests the store)
     it('should remove popup by id', () => {
-      state.popups = [
-        { id: 'popup1', text: 'Test 1' } as any,
-        { id: 'popup2', text: 'Test 2' } as any
-      ];
+      state.popupStore.add('hover', { id: 'popup1', text: 'Test 1' } as any);
+      state.popupStore.add('hover', { id: 'popup2', text: 'Test 2' } as any);
 
       state.removePopup('popup1');
-      expect(state.popups).toHaveLength(1);
-      expect(state.popups[0].id).toBe('popup2');
+      const popups = state.popupStore.get('hover');
+      expect(popups).toHaveLength(1);
+      expect(popups[0].id).toBe('popup2');
     });
 
-    it('should clear all popups', () => {
-      state.popups = [
-        { id: 'popup1', text: 'Test 1' } as any,
-        { id: 'popup2', text: 'Test 2' } as any
-      ];
+    it('should remove nothing for an id that isn\'t there', () => {
+      state.popupStore.add('hover', { id: 'popup1', text: 'Test 1' } as any);
+
+      state.removePopup('missing');
+      expect(state.popupStore.get('hover')).toHaveLength(1);
+    });
+
+    it('should clear all popups and crosshairs', () => {
+      state.popupStore.add('hover', { id: 'popup1', text: 'Test 1' } as any);
+      state.popupStore.add('focus', { id: 'popup2', text: 'Test 2' } as any);
+      state.popupStore.add('select', { id: 'popup3', text: 'Test 3' } as any);
+      state.crosshairStore.add('hover', { id: 'crosshair1', popups: [] });
 
       state.clearPopups();
-      expect(state.popups).toHaveLength(0);
+      expect(state.popupStore.all()).toHaveLength(0);
+      expect(state.crosshairStore.all()).toHaveLength(0);
     });
   });
 

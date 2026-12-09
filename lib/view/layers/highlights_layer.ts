@@ -30,7 +30,10 @@ export class HighlightsLayer extends PlotLayer {
     const datapoint = this.paraview.paraState.getDatapoint(datapointId);
     let datapointView = this._parent.dataLayer.datapointView(datapoint.seriesKey, datapoint.datapointIndex)!;
     overlays.push((datapointView.symbol ?? datapointView.shapes[0]).clone());
-    if (this.type === 'foreground' && !this.paraview.paraState.popups.some(p => p.id == datapointView.id)) {
+    // (Nothing reaches this code any more: datapoint highlights are now
+    // annotations. Changed only so it compiles against the popup store;
+    // the 'hover' group is what the old popups array became.)
+    if (this.type === 'foreground' && !this.paraview.paraState.popupStore.has('hover', datapointView.id)) {
       datapointView.addDatapointPopup();
     }
     //overlays.forEach(sym => {
@@ -84,8 +87,11 @@ export class HighlightsLayer extends PlotLayer {
       underlayRects.push(rect);
       rect.classInfo = { 'underlay-rect': true };
     }
-    if (this.type === 'foreground' && !this.paraview.paraState.popups.some(p => p.id == sequenceId)) {
-      this.paraview.paraState.popups.push(...this.parent.popupLayer.addSequencePopups(datapointViews))
+    // (Unreachable too, as above; changed only so it compiles)
+    if (this.type === 'foreground' && !this.paraview.paraState.popupStore.has('hover', sequenceId)) {
+      for (const popup of this.parent.popupLayer.addSequencePopups(datapointViews)) {
+        this.paraview.paraState.popupStore.add('hover', popup);
+      }
     }
 
     overlays.slice(-2).forEach(sym => {

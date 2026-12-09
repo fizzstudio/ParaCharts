@@ -87,12 +87,15 @@ export class PopupLayer extends PlotLayer {
             }
 
             for (let popup of popups) {
-                this.paraview.paraState.focusPopups.push(popup);
+                // 'focus' is the group the old focusPopups array became
+                this.paraview.paraState.popupStore.add('focus', popup);
             }
         }
         // Popups on selection? (one shared check: popup_activation.ts)
         else if (this.paraview.paraState.config.chart.isShowPopups && popupsOn(this.paraview.paraState.config, 'onSelect')) {
-            this.paraview.paraState.selectPopups.splice(0, this.paraview.paraState.selectPopups.length)
+            // Start the selection popups afresh each render (the group the
+            // old selectPopups array became)
+            this.paraview.paraState.popupStore.clear('select');
             for (let dp of this.paraview.paraState.selectedDatapoints) {
                 const { seriesKey, index } = datapointIdToCursor(dp);
                 const datapointView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
@@ -129,11 +132,12 @@ export class PopupLayer extends PlotLayer {
             const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
             planeChart.makeCrosshairsLocked(crosshairedPoints.map(datapoint => planeChart.datapointView(datapoint.seriesKey, datapoint.datapointIndex)! as PlaneDatapointView), true, undefined, false);
         }
-        let crosshairElements = this.paraview.paraState.crossHairs.map(ch => ch.popups).flat()
+        // Each crosshair holds its lines and labels; draw them all
+        let crosshairElements = this.paraview.paraState.crosshairStore.all().map(ch => ch.popups).flat()
+        // Crosshairs first, then every popup group, in the store's fixed
+        // order (hover, focus, select): the order the arrays were drawn in
         for (const popup of [...crosshairElements,
-        ...this.paraview.paraState.popups,
-        ...this.paraview.paraState.focusPopups,
-        ...this.paraview.paraState.selectPopups,
+        ...this.paraview.paraState.popupStore.all(),
         ]) {
             if (this.type === 'foreground') {
                 if (!popup.parent) {

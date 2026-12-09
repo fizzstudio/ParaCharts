@@ -345,9 +345,15 @@ export abstract class DataLayer extends PlotLayer {
   handleZoom(x: number, y: number) { }
 
   removeDatapointPopup(dpView: DatapointView) {
-    this.paraview.paraState.popups.splice(this.paraview.paraState.popups.findIndex(p => p.id === dpView.id), 1)
-    this.paraview.paraState.focusPopups.splice(this.paraview.paraState.focusPopups.findIndex(p => p.id === dpView.id), 1)
-    this.paraview.paraState.selectPopups.splice(this.paraview.paraState.selectPopups.findIndex(p => p.id === dpView.id), 1)
+    // The datapoint's popup could be in any of the three groups. Removing
+    // from a group that doesn't have it now does nothing; before, each miss
+    // (findIndex() gives -1, and splice(-1, 1) takes the last item) removed
+    // the last popup of that list, someone else's.
+    // `as const` keeps the items typed as these three owner names, not as
+    // any string, so the store accepts them.
+    for (const owner of ['hover', 'focus', 'select'] as const) {
+      this.paraview.paraState.popupStore.remove(owner, dpView.id);
+    }
     dpView.popup?.remove();
     this.paraview.requestUpdate()
   }

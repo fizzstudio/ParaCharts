@@ -519,9 +519,10 @@ export class DatapointView extends DataView {
         shape: shape as ShapeTypes,
         fill: fill
       });
-    focus ? this.paraview.paraState.focusPopups.push(popup) :
-      select ? this.paraview.paraState.selectPopups.push(popup) :
-        this.paraview.paraState.popups.push(popup);
+    // The two flags choose the group, as they chose the array before. A
+    // popup already in that group with this datapoint's id is replaced, so
+    // a popup added again (on each render, say) can't stack a copy.
+    this.paraview.paraState.popupStore.add(focus ? 'focus' : select ? 'select' : 'hover', popup);
     this._popup = popup;
   }
 

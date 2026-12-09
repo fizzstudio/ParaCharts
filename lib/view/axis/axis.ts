@@ -253,7 +253,12 @@ export abstract class Axis<T extends AxisOrientation> extends Container(View) {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    this.paraview.paraState.popups.push(popup)
+    // The 'hover' group is what the old popups array became. add()
+    // replaces a popup with the same id, so the removePopup() at the top is
+    // now redundant (left for the next commit, which moves this to its
+    // owner); it also no longer removes someone else's popup when this one
+    // isn't there yet, as it did on the first hover.
+    this.paraview.paraState.popupStore.add('hover', popup)
     this._popup = popup;
   }
 

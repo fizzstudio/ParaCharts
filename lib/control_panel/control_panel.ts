@@ -421,7 +421,10 @@ export class ParaControlPanel extends ParaComponent {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    paraview.paraState.popups.push(popup)
+    // The 'hover' group is what the old popups array became. A second
+    // hover before this popup is removed replaces it rather than stacking
+    // a copy.
+    paraview.paraState.popupStore.add('hover', popup)
   }
 
   render() {

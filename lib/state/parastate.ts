@@ -53,6 +53,8 @@ import { KeymapManager } from './keymap_manager';
 import { Popup } from '../view/popup';
 import { type DatapointCursor } from '../view/layers/data/navigation';
 import { type PathShape } from '../view/shape';
+// The popup and crosshair stores (popup_store.ts)
+import { PopupStore } from './popup_store';
 import { type GlobalState } from './global_state';
 import { type BaseChartInfo, chartInfoClasses, ComboChartInfo, LineChartInfo, PlaneChartInfo, ScatterChartInfo } from '../chart_types';
 import { firstDataset, type Manifest } from '../loader/common';
@@ -163,15 +165,33 @@ export function makeSequenceId(seriesKey: string, index1: number, index2: number
   return `${seriesKey}${DATAPOINT_ID_SEP}${index1}-${index2}`;
 }
 
+/**
+ * One crosshair: its lines and its axis value labels, drawn together and
+ * removed together. The same shape as the old `crossHairs` array's items,
+ * now with a name so the crosshair store can say what it holds.
+ */
+export interface Crosshair {
+  id: string;
+  // The labels are ordinary Popups; the lines are PathShapes
+  popups: Array<PathShape | Popup>;
+}
+
 export class ParaState extends BaseState {
   readonly symbols = new DataSymbols();
 
   @property() darkMode = false;
   @property() announcement: Announcement = { text: '', html: '', highlights: [], startFrom: 0, target: 'all' };
-  @property() popups: Popup[] = [];
-  @property() focusPopups: Popup[] = [];
-  @property() selectPopups: Popup[] = [];
-  @property() crossHairs: Array<{ id: string, popups: Array<PathShape | Popup> }> = [];
+  // Every popup on the chart, by owner and id (popup_store.ts says why).
+  // These replace four arrays (popups, focusPopups, selectPopups,
+  // crossHairs) that any code could push onto or splice out of. There are
+  // deliberately no getters under the old names: `paraState.popups.push(p)`
+  // on a getter's copy would compile and silently do nothing, while with the
+  // names gone the compiler finds every old use.
+  // Not @property(): the arrays' push() and splice() never triggered a
+  // redraw anyway (Lit only notices a field being given a new value), so
+  // redraws stay with the callers that ask for them, as before.
+  readonly popupStore = new PopupStore<Popup>();
+  readonly crosshairStore = new PopupStore<Crosshair>();
 
   /**
    * The chart's preference manager (set by ParaView), so the Control Panel
@@ -2241,21 +2261,28 @@ export class ParaState extends BaseState {
     this._userTrendLines = [];
   }
 
+  // These three keep their names and callers for now, and hand the work to
+  // the stores. The next commit has each caller work on its own group.
+
   removePopup(id: string) {
-    this.popups.splice(this.popups.findIndex(p => p.id === id), 1);
+    // The 'hover' group is what the old `popups` array held. If the id isn't
+    // there, nothing is removed (the old splice(findIndex(...), 1) removed
+    // the last popup instead).
+    this.popupStore.remove('hover', id);
     this.requestUpdate();
   }
 
   removeCrosshair(id: string) {
-    this.crossHairs.splice(this.crossHairs.findIndex(p => p.id === id), 1);
+    // As removePopup(): a crosshair that isn't there is no longer a reason
+    // to remove a different one
+    this.crosshairStore.remove('hover', id);
     this.requestUpdate();
   }
 
   clearPopups() {
-    this.popups.splice(0, this.popups.length);
-    this.focusPopups.splice(0, this.focusPopups.length);
-    this.selectPopups.splice(0, this.selectPopups.length);
-    this.crossHairs.splice(0, this.crossHairs.length);
+    // Every group of both stores, as the four arrays were all emptied before
+    this.popupStore.clear();
+    this.crosshairStore.clear();
   }
 
   clearCrosshairs() {

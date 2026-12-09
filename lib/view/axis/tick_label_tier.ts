@@ -343,7 +343,8 @@ export class HorizTickLabelTier extends TickLabelTier {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    this.paraview.paraState.popups.push(popup)
+    // The 'hover' group is what the old popups array became
+    this.paraview.paraState.popupStore.add('hover', popup)
   }
 }
 
@@ -463,7 +464,12 @@ export class VertTickLabelTier extends TickLabelTier {
         text: text ?? datapointText,
         x: this._tickLabelX(index ?? 0) + 15,
         y: this._tickLabelY(index ?? 0) + this.paraview.paraState.config.popup.margin - this.children[index ?? 0].height ,
-        id: this.id,
+        // The id the shared pointerLeave in TickLabelTier removes, as the
+        // horizontal tier already does. It was `this.id`, so the removal
+        // never found it; the popup only went away because the old
+        // removePopup() then removed the last popup instead, usually this
+        // one. Now that a missing id removes nothing, the ids must match.
+        id: `${this.id}-${index}`,
         type: "vertTick",
         fill: "hsl(0, 0%, 0%)",
         inbounds: false
@@ -472,6 +478,7 @@ export class VertTickLabelTier extends TickLabelTier {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    this.paraview.paraState.popups.push(popup)
+    // The 'hover' group is what the old popups array became
+    this.paraview.paraState.popupStore.add('hover', popup)
   }
 }

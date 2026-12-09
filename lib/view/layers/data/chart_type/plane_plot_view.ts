@@ -158,7 +158,10 @@ export abstract class PlanePlotView extends DataLayer {
   makeCrosshairsLocked(datapointViews: PlaneDatapointView[], focus?: boolean, chord?: boolean, popup: boolean = true) {
     const chartInfo = this.chartInfo as PlaneChartInfo;
     const type = this.paraview.paraState.type;
-    this.paraview.paraState.crossHairs.splice(0, this.paraview.paraState.crossHairs.length);
+    // Remove every crosshair before drawing these, as emptying the old
+    // crossHairs array did (the next commit gives crosshairs owners, so
+    // this can remove only its own)
+    this.paraview.paraState.crosshairStore.clear();
     for (let nearestPoint of datapointViews) {
       if (popup) {
         if (chord) {
@@ -312,7 +315,11 @@ export abstract class PlanePlotView extends DataLayer {
       for (let line of [vertLine, ...horizLines]) {
         this._styleCrosshairLine(line);
       }
-      this.paraview.paraState.crossHairs.push({ id: datapointViews[0].id, popups: [vertLine, ...horizLines, ...vertLabels, ...horizLabels] });
+      // Each crosshair under its own point's id. It was datapointViews[0].id
+      // for every point in this loop; harmless in an array, but the store
+      // keeps one item per id, so locked crosshairs on several points would
+      // have replaced each other, leaving only the last.
+      this.paraview.paraState.crosshairStore.add('hover', { id: nearestPoint.id, popups: [vertLine, ...horizLines, ...vertLabels, ...horizLabels] });
     }
     this.paraview.requestUpdate();
   }
@@ -368,11 +375,13 @@ export abstract class PlanePlotView extends DataLayer {
     }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
     vertAdjust(vertLabel);
     horizAdjust(horizLabel);
-    this.paraview.paraState.crossHairs.splice(0, this.paraview.paraState.crossHairs.length);
+    // The crosshair that follows the pointer replaces every crosshair, as
+    // emptying the old crossHairs array did
+    this.paraview.paraState.crosshairStore.clear();
     for (let line of [vertLine, horizLine]) {
       this._styleCrosshairLine(line);
     }
-    this.paraview.paraState.crossHairs.push({ id: `crosshair-${nearestPoint.id}`, popups: [vertLabel, horizLabel, vertLine, horizLine] });
+    this.paraview.paraState.crosshairStore.add('hover', { id: `crosshair-${nearestPoint.id}`, popups: [vertLabel, horizLabel, vertLine, horizLine] });
   }
 
 
@@ -431,7 +440,11 @@ export abstract class PlanePlotView extends DataLayer {
       }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
       horizAdjust(horizLabel);
     }
-    this.paraview.paraState.crossHairs.push({ id: `id`, popups: [vertLabel, horizLabel, vertLine, horizLine].filter((item): item is PathShape | Popup => item !== undefined) });
+    // Under the id the caller gives (each intersection has its own). It was
+    // the literal string `id` for every call; the store keeps one item per
+    // id, so every intersection's crosshair but the last would have been
+    // replaced.
+    this.paraview.paraState.crosshairStore.add('hover', { id, popups:[vertLabel, horizLabel, vertLine, horizLine].filter((item): item is PathShape | Popup => item !== undefined) });
   }
 
   addChordPopup(datapoint: PlaneDatapointView, focus?: boolean) {
@@ -459,7 +472,8 @@ export abstract class PlanePlotView extends DataLayer {
         ,
         stroke: "hsl(0, 0%, 0%)"
       });
-    focus ? this.paraview.paraState.focusPopups.push(popup) : this.paraview.paraState.popups.push(popup);
+    // The flag chooses the group, as it chose the array before
+    this.paraview.paraState.popupStore.add(focus ? 'focus' : 'hover', popup);
   }
 
   protected _newSeriesView(seriesKey: string) {
