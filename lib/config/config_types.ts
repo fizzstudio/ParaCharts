@@ -1306,6 +1306,8 @@ export interface UiMinimalConfig extends ConfigGroup {
   popupPadding: number;
   /** Minimal mode: caption format (description.captionFormat) */
   captionFormat: 'full' | 'concise';
+  /** Minimal mode: show the exploration bar (controlPanel.isExplorationBarVisible) */
+  isExplorationBarVisible: boolean;
 }
 /**
  * Self-voicing: speaking the chart aloud, and the voices it can use.

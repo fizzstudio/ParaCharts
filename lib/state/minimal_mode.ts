@@ -65,8 +65,10 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     ['popup.rightPadding', own('popupPadding')],
     ['popup.upPadding', own('popupPadding')],
     ['popup.downPadding', own('popupPadding')],
-    // The concise caption (ParaView remakes the caption when this changes)
+    // The concise caption (ParaView remakes the caption when this changes),
+    // and no exploration bar beside it
     ['description.captionFormat', own('captionFormat')],
+    ['controlPanel.isExplorationBarVisible', own('isExplorationBarVisible')],
   ];
 }
 

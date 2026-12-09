@@ -509,8 +509,8 @@ export const defaultConfig: Config = {
         fontScale: 0.9,
         fontWeight: 100,
         padding: "16 40",
-        titleGap: 30,
-        axisTitleGap: 12,
+        titleGap: 40,
+        axisTitleGap: 20,
         isShowPopups: true,
         popupActivation: "onHover",
         popupShape: "text",
@@ -520,6 +520,7 @@ export const defaultConfig: Config = {
         popupMargin: 12,
         popupPadding: 3,
         captionFormat: "concise",
+        isExplorationBarVisible: false,
       },
       voicing: {
         isEnabled: false,

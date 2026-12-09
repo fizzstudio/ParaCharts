@@ -77,6 +77,7 @@ export class MinimalDialog extends SettingControlContainer {
       'horizGridlineWidth', 'vertGridlineWidth',
       'fontFamily', 'fontScale', 'fontWeight', 'padding', 'titleGap', 'axisTitleGap',
       'isShowPopups', 'popupActivation', 'popupShape', 'popupFill', 'popupFontSize', 'popupOpacity', 'popupMargin', 'popupPadding', 'captionFormat',
+      'isExplorationBarVisible',
     ]) {
       this._paraState.settingControls.insert(`ui.minimal.${key}`);
     }

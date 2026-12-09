@@ -279,7 +279,7 @@
             "label": "cpanel.tabs.chart.minimal_dialog.title_gap",
             "description": "Minimal mode: space between the chart title and the chart, in pixels (chart.title.margin)",
             "type": "number",
-            "default": 30,
+            "default": 40,
             "control": "slider",
             "controlOptions": {
                 "min": 0,
@@ -299,7 +299,7 @@
             "label": "cpanel.tabs.chart.minimal_dialog.axis_title_gap",
             "description": "Minimal mode: space between each axis title and its axis, in pixels (axis.*.title.gap)",
             "type": "number",
-            "default": 12,
+            "default": 20,
             "control": "slider",
             "controlOptions": {
                 "min": 0,
@@ -515,6 +515,20 @@
                 "minimal",
                 "caption",
                 "description"
+            ]
+        },
+        "isExplorationBarVisible": {
+            "label": "cpanel.tabs.chart.minimal_dialog.exploration_bar",
+            "description": "Minimal mode: show the exploration bar (controlPanel.isExplorationBarVisible)",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "exploration",
+                "caption"
             ]
         }
     }
