@@ -66,7 +66,7 @@
         },
         "isCustomLanguageEnabled": {
             "label": "cpanel.tabs.controls.custom_language",
-            "description": "Use the language chosen in Language Settings instead of the browser's languages",
+            "description": "Use the language chosen in Language Options instead of the browser's languages",
             "type": "boolean",
             "default": false,
             "control": "checkbox",
@@ -147,7 +147,7 @@
         },
         "isDyslexiaModeEnabled": {
             "label": "cpanel.tabs.controls.dyslexia_mode",
-            "description": "Dyslexia mode: applies the Dyslexia Settings typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off",
+            "description": "Dyslexia mode: applies the Dyslexia Options typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off",
             "type": "boolean",
             "default": false,
             "control": "checkbox",
@@ -158,7 +158,7 @@
         },
         "isMinimalModeEnabled": {
             "label": "cpanel.tabs.chart.minimal_mode",
-            "description": "Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Settings (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off",
+            "description": "Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Options (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off",
             "type": "boolean",
             "default": false,
             "control": "checkbox",

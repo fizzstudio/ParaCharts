@@ -32,12 +32,13 @@ The Colors tab focuses on color selection and contrast to improve clarity and ac
 
 ## Controls
 
-The Controls tab contains UI-level toggles and access to utility dialogs such as keyboard mappings and advanced settings. It's the place to change how the control panel behaves and to find keyboard/interaction helpers.
+The Controls tab contains UI-level toggles and access to utility dialogs such as keyboard mappings, Control Panel settings (the panel's tab labels and colors) and preferences (export, import, Custom setting and Reset all). It's the place to change how the control panel behaves and to find keyboard/interaction helpers.
 
 - Default panel open (toggle): set whether the control panel should be open by default when a chart loads.
 - Keyboard Controls (button/dialog): open a dialog that lists keyboard shortcuts and (when supported) allows remapping.
 - Fullscreen (button/toggle): enter or exit fullscreen chart view.
-- Advanced Controls (button): open a dialog exposing lower-level settings for power users.
+- Control Panel (button): open Control Panel Options: the tab label style, plain tabs, and the panel's colors.
+- Preferences (button): export or import your saved preferences, set any setting by its path for this session (Custom setting), or reset settings to their defaults (Reset all).
 
 ## Data
 

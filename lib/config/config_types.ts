@@ -1192,7 +1192,7 @@ export interface UiConfig extends ConfigGroup {
   liveUpdateDelay: number;
   /** Enable fullscreen mode */
   isFullscreenEnabled: boolean;
-  /** Use the language chosen in Language Settings instead of the browser's languages */
+  /** Use the language chosen in Language Options instead of the browser's languages */
   isCustomLanguageEnabled: boolean;
   /** Language for chart descriptions, the chart, the controls and the voice, when Custom language is on: en, es, de, zh or ja. A part that doesn't support the language yet uses English. */
   language: 'en' | 'es' | 'de' | 'zh' | 'ja';
@@ -1206,9 +1206,9 @@ export interface UiConfig extends ConfigGroup {
   isVoiceLanguageEnabled: boolean;
   /** Enable low vision accessibility enhancements */
   isLowVisionModeEnabled: boolean;
-  /** Dyslexia mode: applies the Dyslexia Settings typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off */
+  /** Dyslexia mode: applies the Dyslexia Options typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off */
   isDyslexiaModeEnabled: boolean;
-  /** Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Settings (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off */
+  /** Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Options (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off */
   isMinimalModeEnabled: boolean;
   /** Font scale multiplier to apply when low-vision mode is enabled */
   lowVisionFontScale: number;
@@ -1252,7 +1252,7 @@ export interface UiDyslexiaConfig extends ConfigGroup {
   wordSpacing: number;
   /** Dyslexia mode: caption line spacing (unitless line height). Default 1.5, WCAG 2.2 text spacing (1.4.12) */
   lineHeight: number;
-  /** Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Settings */
+  /** Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Options */
   isCrosshairShown: boolean;
 }
 /**
@@ -1328,7 +1328,7 @@ export interface UiVoicingConfig extends ConfigGroup {
   rate: number;
   /** Self-voicing speech pitch. Range: 0.7 to 1.3. Multiplied by a downloaded voice's own pitch adjustment */
   pitch: number;
-  /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Settings dialog. Relative URLs resolve against the page. See the Downloaded Voices guide */
+  /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Options dialog. Relative URLs resolve against the page. See the Downloaded Voices guide */
   downloadedModelsUrl: string;
   /** Experimental. URL of the folder serving the downloaded voices' runtime (onnxruntime-web 1.31.1's files). Used with downloadedModelsUrl */
   downloadedRuntimeUrl: string;

@@ -108,7 +108,11 @@
                     "animation": "アニメーション",
                     "animation_settings": "アニメーション設定",
                     "help": "ヘルプ",
-                    "advanced_controls": "詳細設定",
+                    "control_panel": "コントロールパネル",
+                    "preferences": "環境設定",
+                    "control_panel_dialog": {
+                        "title": "コントロールパネル設定"
+                    },
                     "language_dialog": {
                         "title": "言語設定",
                         "language": "言語",

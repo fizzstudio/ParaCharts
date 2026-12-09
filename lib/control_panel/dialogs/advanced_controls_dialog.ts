@@ -1,8 +1,10 @@
 
 import { ParaComponent } from '../../components';
 // panelButtonStyles: the Export and Import buttons look like the panel's
-import { dialogLayoutStyles, panelButtonStyles, resetButton } from '../../ui';
-import { resetViews, resetAll, previewResetAll, resetChosen, withModeDefaults } from './dialog_reset';
+// (No Reset button: the settings it reset, the Control Panel's look, moved
+// to Control Panel Settings, control_panel_dialog.ts)
+import { dialogLayoutStyles, panelButtonStyles } from '../../ui';
+import { resetAll, previewResetAll, resetChosen, withModeDefaults } from './dialog_reset';
 // Reading the Custom setting field's `path: value`
 import { parseCustomSetting } from '../custom_setting';
 import { SettingsManager } from '../../state/settings_manager';
@@ -17,14 +19,16 @@ import { property, state, customElement } from 'lit/decorators.js';
 import { UserPreferenceManager } from '../../state/preference_manager';
 // The type for the ref; the bare import registers the element
 import { type ImportPreferencesDialog } from './import_preferences_dialog';
-import { type RadioSettingControlOptions } from '../../components/settings/radio';
 import './import_preferences_dialog';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 /**
- * The Advanced Settings dialog (the tab label style, panel colors, saved
- * preferences, Custom setting and Reset all), opened by the Controls tab's
- * "Advanced" button. The class and tag keep their "advanced controls" names.
+ * The Preferences dialog (was Advanced Settings): the user's saved
+ * preferences (export and import), Custom setting and Reset all, opened by
+ * the Controls tab's "Preferences" button. The Control Panel's own look (tab
+ * label style, plain tabs, panel colors) is in Control Panel Settings
+ * (control_panel_dialog.ts). The class, tag and string keys keep their
+ * "advanced controls" names.
  * @public
  */
 @customElement('para-advanced-control-settings-dialog')
@@ -84,29 +88,6 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     fizz-dialog {
       --item-gap: 1rem;
     }
-    /* Tab label style and the panel colors side by side, so the dialog
-       doesn't need to scroll; stacked when there's no room. A wrapping flex
-       row, not a grid: the dialog sizes each item to its content
-       (dialogLayoutStyles), which left an auto-fit grid one column wide. */
-    .top-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      align-items: flex-start;
-    }
-    /* The theme color pickers, stacked in a framed group */
-    #theme-colors {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.5rem;
-      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-      border-radius: 0.3em;
-    }
-    #theme-colors legend::first-letter {
-      text-transform: capitalize;
-    }
-    /* Laid out like the colors group */
     /* A bordered column of hint, buttons and status, capped in width: Your
        preferences, Custom setting and Reset all */
     .panel-group {
@@ -152,45 +133,23 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
-    // A vertical list, beside the panel colors (the setting's own layout is
-    // horizontal). Only the layout is given: insert() lays these options
-    // over the setting's own, so its buttons are kept; the cast is because
-    // the type asks for the buttons too.
-    this._paraState.settingControls.insert('controlPanel.tabLabelStyle',
-      { layout: 'vert' } as RadioSettingControlOptions);
-    // Plain tabs, under the tab label style
-    this._paraState.settingControls.insert('controlPanel.isPlainTabs');
-    // The three theme color pickers (shown in the Theme colors group)
-    this._paraState.settingControls.insert('controlPanel.themeColor');
-    this._paraState.settingControls.insert('controlPanel.themeColorLight');
-    this._paraState.settingControls.insert('controlPanel.themeContrastColor');
-    // The caption and exploration bar settings are in Advanced Caption
-    // Settings (advanced_captions_dialog.ts), opened from the Captions dialog
-  }
+  // No settings controls of its own to insert: the Control Panel's look is
+  // in Control Panel Settings, and the caption and exploration bar settings
+  // in Advanced Caption Settings (advanced_captions_dialog.ts)
 
-  // The dialog's settings groups, then Your preferences (export and
-  // import), with the Import Preferences dialog beside it
+  // Your preferences (export and import), Custom setting and Reset all,
+  // with the Import Preferences dialog beside them
   render() {
     const l10n = this._globalState.l10n;
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading=${this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.title')}
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), {tag: 'ok', text: this.btnText}]}
+        .buttons=${[
+          // OK only: the Reset button reset the Control Panel's look, now in
+          // Control Panel Settings
+          {tag: 'ok', text: this.btnText}]}
       >
-        <div class="top-row">
-          <div>
-            ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.tabLabels')}
-          </div>
-          <!-- Color pickers for the Control Panel's theme colors. At their
-               defaults, the page's CSS applies (see parachart.ts). -->
-          <fieldset id="theme-colors">
-            <legend>${this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.theme_colors')}</legend>
-            ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.theme')}
-          </fieldset>
-        </div>
         <!-- Save the user's preferences to a file, or replace them with one -->
         <fieldset id="preferences" class="panel-group">
           <legend>${l10n.localize('cpanel.tabs.controls.advanced_dialog.preferences')}</legend>
@@ -396,14 +355,6 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     this._customStatus = '';
     this.rebuildChart?.();
     this._resetStatus = key(chosen.length === changes.length ? 'reset_all_done' : 'reset_some_done');
-  }
-
-  protected _resetToDefaults() {
-    // Tab label style and the panel colors. Back at their defaults, the
-    // colors follow the page's CSS again, and the saved colors are forgotten
-    // (UserPreferenceManager).
-    resetViews(this._paraState, ['controlPanel.tabs.controls.dialog.tabLabels',
-      'controlPanel.tabs.controls.dialog.theme']);
   }
 
   /**

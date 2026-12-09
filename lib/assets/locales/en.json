@@ -77,9 +77,9 @@
                     "tour_guide_word_highlight": "highlight each word",
                     "captions": "captions",
                     "captions_dialog": {
-                        "title": "Caption Settings",
+                        "title": "Caption Options",
                         "advanced": "advanced",
-                        "advanced_title": "Advanced Caption Settings",
+                        "advanced_title": "Advanced Caption Options",
                         "preview": "preview caption",
                         "font_family": "font family",
                         "font_size": "font size",
@@ -95,7 +95,7 @@
                         "word_highlight_color": "word highlight color"
                     },
                     "voices_dialog": {
-                        "title": "Voice Settings",
+                        "title": "Voice Options",
                         "reset": "reset to defaults",
                         "voice": "voice",
                         "voice_language": "language",
@@ -136,9 +136,13 @@
                     "animation": "animation",
                     "animation_settings": "animation settings",
                     "help": "help",
-                    "advanced_controls": "Advanced",
+                    "control_panel": "control panel",
+                    "preferences": "preferences",
+                    "control_panel_dialog": {
+                        "title": "Control Panel Options"
+                    },
                     "language_dialog": {
-                        "title": "Language Settings",
+                        "title": "Language Options",
                         "language": "language",
                         "apply_to": "use for",
                         "descriptions": "descriptions",
@@ -155,7 +159,7 @@
                         "using_system_voices": "Speech now uses system voices."
                     },
                     "dyslexia_dialog": {
-                        "title": "Dyslexia Settings",
+                        "title": "Dyslexia Options",
                         "intro": "When Dyslexia mode is on, it uses these settings:",
                         "apply_to": "apply to",
                         "crosshair": "show crosshair"
@@ -167,7 +171,7 @@
                         "animation_origin_value": "animation origin value"
                     },
                     "advanced_dialog": {
-                        "title": "Advanced Settings",
+                        "title": "Preferences",
                         "theme_colors": "control panel colors",
                         "theme_color": "theme color",
                         "theme_color_light": "highlight color",
@@ -396,7 +400,7 @@
                     "title": "chart",
                     "minimal_mode": "minimal mode",
                     "minimal_dialog": {
-                        "title": "Minimal Settings",
+                        "title": "Minimal Options",
                         "intro": "When Minimal mode is on, it uses these settings:",
                         "lines": "lines and symbols",
                         "axes": "axes and grid",
@@ -472,7 +476,7 @@
                     "bubble_min_bubble_size": "min bubble size",
                     "candlestick_hollow": "hollow",
                     "crosshair_dialog": {
-                        "title": "Crosshair Settings",
+                        "title": "Crosshair Options",
                         "show": "show crosshair",
                         "target": "crosshair target",
                         "line_style": "line style",
@@ -499,7 +503,7 @@
                         "pad_popup": "popup"
                     },
                     "font_dialog": {
-                        "title": "Font Settings",
+                        "title": "Font Options",
                         "font_family": "font family",
                         "font_scale": "font scale"
                     },

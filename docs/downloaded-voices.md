@@ -6,7 +6,7 @@ Downloaded voices are an experiment. The API, the file layout and the voices the
 
 By default, ParaCharts speaks through the browser's Web Speech API, so what users hear depends on their browser and operating system. A page can also offer **downloaded voices**: a small neural text-to-speech model ([Paradee v1.3](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.3)) that runs entirely in the browser. No chart text leaves the device.
 
-When a page offers them, the **Voice Settings** dialog (the **Voices** button on the Audio tab) shows a **Use downloaded voices** checkbox. Nothing is downloaded until a user ticks it. Then the voice list shows Paradee's eight voices instead of the system ones, with Heart as the American English default. The choice is saved on the user's device, so the voices load automatically on later visits.
+When a page offers them, the **Voice Options** dialog (the **Voices** button on the Audio tab) shows a **Use downloaded voices** checkbox. Nothing is downloaded until a user ticks it. Then the voice list shows Paradee's eight voices instead of the system ones, with Heart as the American English default. The choice is saved on the user's device, so the voices load automatically on later visits.
 
 Your site serves the voice files itself. This page covers which files to serve, how to point ParaCharts at them, and what your server needs.
 

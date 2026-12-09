@@ -49,7 +49,7 @@
             "keywords": ["audio", "selfvoicing"]
         },
         "downloadedModelsUrl": {
-            "description": "Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Settings dialog. Relative URLs resolve against the page. See the Downloaded Voices guide",
+            "description": "Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Options dialog. Relative URLs resolve against the page. See the Downloaded Voices guide",
             "type": "string",
             "default": "",
             "advanced": true
