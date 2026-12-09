@@ -3,7 +3,7 @@ import { SettingControlContainer } from '../setting_control_container';
 import { HERTZ } from '../../common/constants';
 import { SONI_RIFF_SPEEDS } from '../../chart_types';
 
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -44,7 +44,7 @@ export class SoniSettingsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="Sonification Settings"
+        heading="Sonification Settings"
         .buttons=${[{ tag: 'cancel', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.sonification.dialog')}

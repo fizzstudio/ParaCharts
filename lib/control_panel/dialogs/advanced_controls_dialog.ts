@@ -2,8 +2,8 @@
 import { ParaComponent } from '../../components';
 import { Logger, getLogger } from '@fizz/logger';
 
-import { Dialog } from '@fizz/ui-components';
-import '@fizz/ui-components';
+import { Dialog } from '../../ui';
+import '../../ui';
 
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -46,7 +46,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="Advanced Settings"
+        heading="Advanced Settings"
         .buttons=${[{tag: 'close', text: this.btnText}]}
       >
         <div id="advanced"

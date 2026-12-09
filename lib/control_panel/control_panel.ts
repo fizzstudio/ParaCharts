@@ -7,8 +7,8 @@ import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { Logger, getLogger } from '@fizz/logger';
-import { MessageDialog, FizzTabs, TabLabelMode } from '@fizz/ui-components';
-import '@fizz/ui-components';
+import { MessageDialog, FizzTabs, TabLabelMode } from '../ui';
+import '../ui';
 import { type ParaChart } from '../parachart/parachart';
 import { ParaDialog, ParaComponent } from '../components';
 import { SettingsManager } from '../state/settings_manager';
@@ -31,8 +31,6 @@ import tabAnalysisIcon from '../assets/tab-analysis-icon.svg';
 import cpanelIcon from '../assets/info-icon.svg';
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import warningIcon from '../assets/warning-icon.svg?raw';
-
-import '@fizz/ui-components';
 
 @customElement('para-control-panel')
 export class ParaControlPanel extends ParaComponent {
@@ -67,7 +65,6 @@ export class ParaControlPanel extends ParaComponent {
   protected _tabsReady = new Promise<void>(resolve => this._tabsReadyResolver = resolve);
 
   static styles = [
-    //styles,
     css`
       * {
         font-family: "Trebuchet MS", Helvetica, sans-serif;
@@ -82,21 +79,8 @@ export class ParaControlPanel extends ParaComponent {
         --control-panel-icon-size: 1.1rem;
         --toggle-button-size: 1.5em;
         --contents-margin: 2px 0 0 0;
-        width: 1;
-        /*min-width: 40rem;*/
-        /*max-width: 50%;*/
       }
       fizz-tabs.collapsed {
-        /*width: rem;*/
-        /*min-width: unset;*/
-        /*position: absolute;*/
-        /*bottom: 10px;*/
-        /*--background: none;
-        --control-panel-background: none;
-        --control-panel-icon-color: var(--theme-color);
-        --control-panel-icon-size: 1.5rem;
-        --theme-contrast-color: var(--theme-color);
-        --border: none;*/
         border: 2px solid transparent;
         margin: 4px 0 0 4px;
       }

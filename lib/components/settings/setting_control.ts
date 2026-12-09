@@ -3,7 +3,7 @@ import { ParaComponent } from '../../components';
 import { type SettingControlInfo, SettingsManager } from '../../state';
 //import { styles } from '../styles';
 
-import '@fizz/ui-components';
+import '../../ui';
 
 import { html, css, type TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';

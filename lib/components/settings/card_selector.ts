@@ -1,6 +1,6 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { type ButtonDescriptor } from '@fizz/ui-components';
+import { type ButtonDescriptor } from '../../ui';
 
 export interface CardDescriptor extends ButtonDescriptor {
   /** CSS color values — renders a swatch strip when present. */
