@@ -6,6 +6,8 @@ import { Popup } from "../popup";
 import { trendTranslation } from "../../common";
 import { PlanePlotView, PlaneDatapointView } from "./data/chart_type/plane_plot_view";
 import { PlotLayer } from "./layer";
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn } from '../popup_activation';
 
 export type AnnotationType = 'foreground' | 'background';
 
@@ -50,7 +52,8 @@ export class PopupLayer extends PlotLayer {
     addPopups() {
         this.addGroup('datapoint-popups', true);
         this.group('datapoint-popups')!.clearChildren();
-        if (this.paraview.paraState.config.chart.isShowPopups && this.paraview.paraState.config.popup.activation === "onFocus") {
+        // Popups on focus? (one shared check: popup_activation.ts)
+        if (this.paraview.paraState.config.chart.isShowPopups && popupsOn(this.paraview.paraState.config, 'onFocus')) {
             this.paraview.paraState.clearPopups();
             this.paraview.paraState.userLineBreaks.splice(0, this.paraview.paraState.userLineBreaks.length)
             const cursor = this.paraview.documentView!.chartLayers!.dataLayer.chartInfo.navMap!.cursor!;
@@ -87,7 +90,8 @@ export class PopupLayer extends PlotLayer {
                 this.paraview.paraState.focusPopups.push(popup);
             }
         }
-        else if (this.paraview.paraState.config.chart.isShowPopups && this.paraview.paraState.config.popup.activation === "onSelect") {
+        // Popups on selection? (one shared check: popup_activation.ts)
+        else if (this.paraview.paraState.config.chart.isShowPopups && popupsOn(this.paraview.paraState.config, 'onSelect')) {
             this.paraview.paraState.selectPopups.splice(0, this.paraview.paraState.selectPopups.length)
             for (let dp of this.paraview.paraState.selectedDatapoints) {
                 const { seriesKey, index } = datapointIdToCursor(dp);

@@ -26,6 +26,8 @@ import { Vec2 } from '../../common/vector';
 import { Popup } from '../popup';
 import { type AxisLabelTier } from '../../chart_types';
 import { type AxisHorizConfig, type AxisVertConfig } from '../../config/config_types';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn } from '../popup_activation';
 
 export interface TickLabelTierOptions {
   orientation: AxisOrientation;
@@ -144,7 +146,8 @@ export abstract class TickLabelTier extends Container(View) {
               this._options.content.intervals[i].end);
           }
           if (this.paraview.paraState.config.chart.isShowPopups
-            && this.paraview.paraState.config.popup.activation === "onHover"
+            // Popups on hover? (one shared check: popup_activation.ts)
+            && popupsOn(this.paraview.paraState.config, 'onHover')
             && !this.paraview.paraState.config.ui.isTourGuideEnabled) {
               this.addPopup(labelText[0] == "Q" ? tiers[i] : labelText, i);
           }
@@ -157,7 +160,8 @@ export abstract class TickLabelTier extends Container(View) {
               this._options.content.intervals[i].end);
           }
           if (this.paraview.paraState.config.chart.isShowPopups
-            && this.paraview.paraState.config.popup.activation === "onHover"
+            // Popups on hover? (one shared check: popup_activation.ts)
+            && popupsOn(this.paraview.paraState.config, 'onHover')
             && !this.paraview.paraState.config.ui.isTourGuideEnabled) {
               this.paraview.paraState.removePopup(`${this.id}-${i}`);
           }

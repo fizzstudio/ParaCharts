@@ -12,6 +12,8 @@ import { type PastryPlotView, type RadialDatapointParams } from '../layers';
 import { SeriesView } from './series';
 import { DataView } from './data';
 import { ref } from 'lit/directives/ref.js';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn } from '../popup_activation';
 
 export const SELECTION_MARKER_SIZE = 40;
 
@@ -469,7 +471,8 @@ export class DatapointView extends DataView {
       if (this.paraview.paraState.type === 'bar') {
         y = this.y + this.height / 2;
       }
-      if (this.paraview.paraState.config.popup.activation == "onHover") {
+      // Popups on hover? (one shared check: popup_activation.ts)
+      if (popupsOn(this.paraview.paraState.config, 'onHover')) {
         pointerControlled = true;
       }
     }
@@ -495,7 +498,8 @@ export class DatapointView extends DataView {
       const angle = 2 * Math.PI - ((params.accum * 2 * Math.PI) + (params.percentage * Math.PI) - (chart.config.orientationAngleOffset * 2 * Math.PI / 360))
       x = this.x + chart.radius * (1 - chart.config.annularThickness / 2) * Math.cos(angle)
       y = this.y - chart.radius * (1 - chart.config.annularThickness / 2) * Math.sin(angle)
-      if (this.paraview.paraState.config.popup.activation == "onHover") {
+      // Popups on hover? (one shared check: popup_activation.ts)
+      if (popupsOn(this.paraview.paraState.config, 'onHover')) {
         pointerControlled = true;
       }
     }
@@ -529,13 +533,15 @@ export class DatapointView extends DataView {
     // follows the pointer leaves the popups to hover, as with no crosshair.
     if (['bar', 'column', 'scatter', 'waterfall', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
       return (this.paraview.paraState.config.chart.isShowPopups
-        && this.paraview.paraState.config.popup.activation == 'onHover'
+        // Popups on hover? (one shared check: popup_activation.ts)
+        && popupsOn(this.paraview.paraState.config, 'onHover')
         && (!this.paraview.paraState.config.crosshair.isShown
           || this.paraview.paraState.config.crosshair.target === 'pointer'));
     }
     else if (['pie', 'donut'].includes(this.paraview.paraState.type)) {
       return (this.paraview.paraState.config.chart.isShowPopups
-        && this.paraview.paraState.config.popup.activation == 'onHover');
+        // Popups on hover? (one shared check: popup_activation.ts)
+        && popupsOn(this.paraview.paraState.config, 'onHover'));
     }
     else {
       return false;

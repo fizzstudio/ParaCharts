@@ -28,6 +28,8 @@ import { type PlaneChartInfo } from '../../../../chart_types/plane_chart';
 import { DatapointView } from '../../../data/datapoint';
 import { PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { type BaseChartInfo } from '../../../../chart_types/base_chart';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn } from '../../../popup_activation';
 
 export type DatapointViewType<T extends PlaneDatapointView> =
   (new (...args: any[]) => T);
@@ -78,7 +80,8 @@ export abstract class PlanePlotView extends DataLayer {
     // Hover also runs when only the crosshair is on, so it can show without
     // popups (then with just its axis value labels)
     const config = this.paraview.paraState.config;
-    const showPopups = config.chart.isShowPopups && config.popup.activation === "onHover";
+    // Popups on hover? (one shared check: popup_activation.ts)
+    const showPopups = config.chart.isShowPopups && popupsOn(config, 'onHover');
     const showCrosshair = config.crosshair.isShown;
     if ((showPopups || showCrosshair)
       && !config.ui.isTourGuideEnabled
