@@ -2,7 +2,10 @@
 // (lib/view/axis/tick_indices.ts). The tick at the origin is always drawn,
 // as on the vertical axis; the vertical axis line covers it when drawn.
 import { describe, it, expect } from 'vitest';
-import { horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart, type HorizTickIndexOptions } from '../../../../lib/view/axis/tick_indices';
+import {
+  horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart, parseStrokeWidths, nearestIndex,
+  type HorizTickIndexOptions,
+} from '../../../../lib/view/axis/tick_indices';
 
 // A line chart with five x labels and the default settings
 const base: HorizTickIndexOptions = {
@@ -111,5 +114,38 @@ describe('tickMarkStart', () => {
     // A west axis: the axis edge is the strip's far side (tick length plus
     // gap), ticks point back
     expect(tickMarkStart(14, 4, true)).toBe(10);
+  });
+});
+
+// Gridline widths at rest and on hover (grid.horizStrokeWidth, …)
+describe('parseStrokeWidths', () => {
+  it('reads one width as both', () => {
+    expect(parseStrokeWidths('1')).toEqual({ rest: 1, hover: 1 });
+  });
+
+  it('reads two, separated by spaces or a comma', () => {
+    expect(parseStrokeWidths('0 2')).toEqual({ rest: 0, hover: 2 });
+    expect(parseStrokeWidths('0, 3')).toEqual({ rest: 0, hover: 3 });
+    expect(parseStrokeWidths(' 1   6 ')).toEqual({ rest: 1, hover: 6 });
+    expect(parseStrokeWidths('0.5,1.5')).toEqual({ rest: 0.5, hover: 1.5 });
+  });
+
+  it('falls back for anything else', () => {
+    for (const text of ['', 'wide', '1 2 3', '-1', '1 x']) {
+      expect(parseStrokeWidths(text, 1)).toEqual({ rest: 1, hover: 1 });
+    }
+  });
+});
+
+// The gridline a tick label stands for, by position
+describe('nearestIndex', () => {
+  it('finds the nearest position within reach', () => {
+    expect(nearestIndex([0, 10, 20], 11, 3)).toBe(1);
+    expect(nearestIndex([0, 10, 20], 0, 3)).toBe(0);
+  });
+
+  it('finds none out of reach, or among none', () => {
+    expect(nearestIndex([0, 10, 20], 15, 3)).toBe(-1);
+    expect(nearestIndex([], 5, 3)).toBe(-1);
   });
 });

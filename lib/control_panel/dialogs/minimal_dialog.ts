@@ -73,8 +73,9 @@ export class MinimalDialog extends SettingControlContainer {
     // Inserted in the order shown within each group
     for (const key of [
       'lineWidth', 'symbolRadius', 'symbolFill', 'symbolStrokeWidth',
-      'isDrawAxisLines', 'tickLength', 'tickGap', 'isDrawGridlines',
-      'fontFamily', 'fontScale', 'padding',
+      'isDrawAxisLines', 'tickLength', 'tickGap',
+      'isDrawHorizGridlines', 'isDrawVertGridlines', 'gridlineStrokeWidth',
+      'fontFamily', 'fontScale', 'padding', 'titleGap', 'axisTitleGap',
     ]) {
       this._paraState.settingControls.insert(`ui.minimal.${key}`);
     }

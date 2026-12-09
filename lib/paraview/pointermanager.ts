@@ -114,6 +114,8 @@ export class PointerEventManager {
       this._paraView.paraState.pointerCoords.x = this._coords.x - this._paraView.documentView!.padding.left - this._paraView.documentView!.chartLayers.x
       this._paraView.paraState.pointerCoords.y = this._coords.y - this._paraView.documentView!.padding.top - this._paraView.documentView!.chartLayers.y
       this._paraView.documentView?.pointerMove();
+      // Gridlines near the pointer drawn at their hover width
+      this._paraView.updatePlotGridlineHover(this._paraView.paraState.pointerCoords);
     }
     if (target === this._paraView.root || target === this._dataRoot) {
       this._currentTarget = null;

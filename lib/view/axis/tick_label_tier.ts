@@ -138,6 +138,7 @@ export abstract class TickLabelTier extends Container(View) {
         y: 0,
         pointerEnter: (e) => {
           if (!labelText) return;
+          this._hoverGridline(label, true);
           if (this._options.content.intervals) {
             this.paraview.paraState.highlightRange(
               this._options.content.intervals[i].start,
@@ -151,6 +152,7 @@ export abstract class TickLabelTier extends Container(View) {
         },
         pointerLeave: (e) => {
           if (!labelText) return;
+          this._hoverGridline(label, false);
           if (this._options.content.intervals) {
             this.paraview.paraState.clearRangeHighlight(
               this._options.content.intervals[i].start,
@@ -168,6 +170,21 @@ export abstract class TickLabelTier extends Container(View) {
   }
 
   addPopup(text: string, index: number): void{}
+
+  // GRIDLINE HOVER: show the gridline at this label's place along the axis
+  // at its hover width while the label is hovered (grid.horizStrokeWidth,
+  // grid.vertStrokeWidth). The label and its axis's tick strip share their
+  // coordinates along the axis (side by side in the axis's layout), so the
+  // gridline is found by position (TickStrip.gridlineIdNear()).
+  protected _hoverGridline(label: Label, hovered: boolean) {
+    const documentView = this.paraview.documentView;
+    const axis = this._options.orientation === 'horiz' ? documentView?.horizAxis : documentView?.vertAxis;
+    const position = this._options.orientation === 'horiz' ? label.centerX : label.centerY;
+    const id = axis?.tickStrip?.gridlineIdNear(position);
+    if (id) {
+      this.paraview.paraState.setGridlineHovered(id, hovered);
+    }
+  }
 
   updateTickLabelIds() {
     // const xSeries = todo().controller.model!.indepVar;

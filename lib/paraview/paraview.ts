@@ -32,6 +32,7 @@ import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types
 import { defaultConfig } from '../config/config_defaults';
 import { applyDyslexiaMode, restoreModeValue, type ModeSavedValue } from '../state/dyslexia_mode';
 import { applyMinimalMode } from '../state/minimal_mode';
+import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
 import { type ViewContext } from '../view/view_context';
@@ -891,6 +892,50 @@ export class ParaView extends ParaComponent implements ViewContext {
     return out;
   }
 
+  // GRIDLINE HOVER, in the plot: the gridlines the pointer is near, by id,
+  // so the next move can un-hover them. Tick labels hover their gridlines
+  // separately (TickLabelTier._hoverGridline()).
+  protected _plotHoveredGridlines: string[] = [];
+
+  /**
+   * Hover the gridlines within a few pixels of `point` (in the plot's
+   * coordinates, as paraState.pointerCoords; null when the pointer leaves
+   * the chart), drawing them at their hover width (grid.horizStrokeWidth,
+   * grid.vertStrokeWidth), and un-hover the ones it hovered before. Only
+   * for directions that are drawn and whose hover width differs from their
+   * rest width, so other charts don't redraw on every pointer move. Called
+   * by the pointer manager on each move.
+   */
+  updatePlotGridlineHover(point: { x: number, y: number } | null) {
+    const REACH = 6;
+    const documentView = this._documentView;
+    const grid = this._paraState.config.grid;
+    const next: string[] = [];
+    const layers = documentView?.chartLayers;
+    if (point && layers && point.x >= 0 && point.y >= 0 && point.x <= layers.width && point.y <= layers.height) {
+      const changes = (setting: string) => {
+        const { rest, hover } = parseStrokeWidths(setting);
+        return rest !== hover;
+      };
+      // Horizontal gridlines belong to the vertical axis, and the reverse
+      if (grid.isDrawHorizLines && changes(grid.horizStrokeWidth)) {
+        const id = documentView.vertAxis?.tickStrip?.gridlineIdNear(point.y, REACH);
+        if (id) next.push(id);
+      }
+      if (grid.isDrawVertLines && changes(grid.vertStrokeWidth)) {
+        const id = documentView.horizAxis?.tickStrip?.gridlineIdNear(point.x, REACH);
+        if (id) next.push(id);
+      }
+    }
+    for (const id of this._plotHoveredGridlines) {
+      if (!next.includes(id)) this._paraState.setGridlineHovered(id, false);
+    }
+    for (const id of next) {
+      this._paraState.setGridlineHovered(id, true);
+    }
+    this._plotHoveredGridlines = next;
+  }
+
   // A settings change made by a mode, not the user, so it isn't saved as
   // their preference. Runs it directly if the preference manager doesn't
   // exist yet (a mode switched on by the page's config before the chart
@@ -1670,7 +1715,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         @pointerup=${(ev: PointerEvent) => this._pointerEventManager?.handleEnd(ev)}
         @pointercancel=${(ev: PointerEvent) => this._pointerEventManager?.handleCancel(ev)}
         @pointermove=${(ev: PointerEvent) => this._pointerEventManager?.handleMove(ev)}
-        @pointerleave=${(ev: PointerEvent) => this.requestUpdate()}
+        @pointerleave=${(ev: PointerEvent) => { this.updatePlotGridlineHover(null); this.requestUpdate(); }}
         @click=${(ev: PointerEvent | MouseEvent) => this._pointerEventManager?.handleClick(ev)}
         @dblclick=${(ev: PointerEvent | MouseEvent) => this._pointerEventManager?.handleDoubleClick(ev)}
       >

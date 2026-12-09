@@ -168,10 +168,14 @@
                         "axis_lines": "axis lines",
                         "tick_length": "tick length",
                         "tick_gap": "gap between axis and ticks",
-                        "gridlines": "gridlines",
+                        "horiz_gridlines": "horizontal gridlines",
+                        "vert_gridlines": "vertical gridlines",
+                        "gridline_width": "gridline width (at rest, on hover)",
                         "font_family": "font",
                         "font_scale": "text size",
-                        "padding": "padding (vertical horizontal)"
+                        "padding": "padding (vertical horizontal)",
+                        "title_gap": "space below the title",
+                        "axis_title_gap": "space beside the axis titles"
                     },
                     "dyslexia_dialog": {
                         "title": "Dyslexia Settings",

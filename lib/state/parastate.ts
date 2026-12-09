@@ -194,6 +194,11 @@ export class ParaState extends BaseState {
   @property() frontSeries = '';
   @property() frontDatapoints: Datapoint[] = [];
   @property() pointerCoords: Point = { x: 0, y: 0 }
+  // GRIDLINE HOVER: the ids of the gridlines hovered now (the pointer on
+  // one, or on its tick label), drawn at their hover width
+  // (grid.horizStrokeWidth, grid.vertStrokeWidth). Replaced, never changed
+  // in place, so setting it redraws.
+  @property() hoveredGridlines: readonly string[] = [];
   @property() isTitleHighlighted = false;
   @property() isHorizontalAxisHighlighted = false;
   @property() isVerticalAxisHighlighted = false;
@@ -2074,6 +2079,16 @@ export class ParaState extends BaseState {
       return;
     }
     this._rangeHighlights = [...this._rangeHighlights, { startPortion, endPortion }];
+  }
+
+  /** Mark a gridline, by id, as hovered or not (hoveredGridlines) */
+  setGridlineHovered(id: string, hovered: boolean) {
+    const has = this.hoveredGridlines.includes(id);
+    if (hovered && !has) {
+      this.hoveredGridlines = [...this.hoveredGridlines, id];
+    } else if (!hovered && has) {
+      this.hoveredGridlines = this.hoveredGridlines.filter(other => other !== id);
+    }
   }
 
   clearRangeHighlight(startPortion: number, endPortion: number) {

@@ -13,14 +13,15 @@ import type { ConfigGroup, ConfigSetting } from '../config/config_types';
  * The settings Minimal mode sets, and their values, from its own settings
  * in `config`: thin lines, small filled symbols with thin outlines, no axis
  * lines (the ticks, shorter, and their values stay, a little apart from the
- * axes), no gridlines, its own font at a smaller size, and more padding.
- * The symbol size is given as a radius in pixels and set as
- * chart.symbolScale. One tick gap and one tick length serve both axes.
+ * axes), horizontal gridlines shown only on hover, its own font at a
+ * smaller size, and more room around the chart, its title and its axis
+ * titles. The symbol size is given as a radius in pixels and set as
+ * chart.symbolScale. One tick gap, one tick length, one gridline width and
+ * one axis title gap serve both axes.
  */
 export function minimalTargets(config: ConfigGroup): [path: string, value: ConfigSetting][] {
   const own = (key: string) => SettingsManager.get(`ui.minimal.${key}`, config);
   const isDrawAxisLines = own('isDrawAxisLines');
-  const isDrawGridlines = own('isDrawGridlines');
   return [
     ['type.line.lineWidth', own('lineWidth')],
     ['chart.symbolScale', symbolScaleForRadius(own('symbolRadius') as number)],
@@ -32,11 +33,16 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     ['axis.vert.ticks.offsetGap', own('tickGap')],
     ['axis.horiz.ticks.length', own('tickLength')],
     ['axis.vert.ticks.length', own('tickLength')],
-    ['grid.isDrawHorizLines', isDrawGridlines],
-    ['grid.isDrawVertLines', isDrawGridlines],
+    ['grid.isDrawHorizLines', own('isDrawHorizGridlines')],
+    ['grid.isDrawVertLines', own('isDrawVertGridlines')],
+    ['grid.horizStrokeWidth', own('gridlineStrokeWidth')],
+    ['grid.vertStrokeWidth', own('gridlineStrokeWidth')],
     ['chart.fontFamily', own('fontFamily')],
     ['chart.fontScale', own('fontScale')],
     ['chart.padding', own('padding')],
+    ['chart.title.margin', own('titleGap')],
+    ['axis.horiz.title.gap', own('axisTitleGap')],
+    ['axis.vert.title.gap', own('axisTitleGap')],
   ];
 }
 

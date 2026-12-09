@@ -12,6 +12,16 @@
             "type": "boolean",
             "default": true
         },
+        "horizStrokeWidth": {
+            "description": "Width of the horizontal gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma, e.g. '0 2' to show them only on hover",
+            "type": "string",
+            "default": "1"
+        },
+        "vertStrokeWidth": {
+            "description": "Width of the vertical gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma",
+            "type": "string",
+            "default": "1"
+        },
         "isDrawHorizAxisOppositeLine": {
             "description": "Draw line opposite horizontal axis",
             "type": "boolean",

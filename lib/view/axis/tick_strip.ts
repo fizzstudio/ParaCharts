@@ -21,7 +21,7 @@ import {
 } from './axis';
 
 import { mapn } from '@fizz/chartsignal-internal';
-import { horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart } from './tick_indices';
+import { horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart, nearestIndex } from './tick_indices';
 
 import { svg, type TemplateResult } from 'lit';
 import { HorizGridLine, HorizTick, VertGridLine, VertTick } from './rule';
@@ -113,6 +113,23 @@ export abstract class TickStrip extends Container(View) {
     return `gridline-${this._options.coord}-${index}`;
   }
 
+  // Where each tick in _indices is along the axis, in the same order
+  protected abstract get _rulePositions(): number[];
+
+  /**
+   * The id of the gridline at `position` along the axis (in the strip's
+   * coordinates, which its tick labels and the plot share), within
+   * `maxDistance` (by default a quarter of the tick interval), or null. A
+   * tick label hovered shows its gridline at its hover width this way;
+   * labels between ticks (on bands, with ticks on the boundaries) are a half
+   * interval from any, so find none. The pointer in the plot passes a few
+   * pixels instead (ParaView.updatePlotGridlineHover()).
+   */
+  gridlineIdNear(position: number, maxDistance = this._interval / 4): string | null {
+    const i = nearestIndex(this._rulePositions, position, maxDistance);
+    return i < 0 ? null : this._gridLineId(this._indices[i]);
+  }
+
 }
 
 /**
@@ -160,6 +177,10 @@ export class HorizTickStrip extends TickStrip {
   }
 
   get ruleXs() {
+    return this._ruleXs;
+  }
+
+  protected get _rulePositions() {
     return this._ruleXs;
   }
 
@@ -251,6 +272,11 @@ export class VertTickStrip extends TickStrip {
 
   protected _ruleX = 0;
   protected _ruleYs: number[] = [];
+
+  // _ruleYs is by tick index; _indices holds the indices drawn
+  protected get _rulePositions() {
+    return this._indices.map(i => this._ruleYs[i]);
+  }
 
   constructor(paraview: ViewContext,
     _axisSettings: AxisVertConfig,

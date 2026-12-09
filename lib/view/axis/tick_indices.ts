@@ -108,3 +108,37 @@ export function isEmphasizedZero(position: number, zeroPosition: number, axisPos
 export function tickMarkStart(axisPosition: number, offsetGap: number, pointsBack: boolean): number {
   return pointsBack ? axisPosition - offsetGap : axisPosition + offsetGap;
 }
+
+/**
+ * A gridline width setting (grid.horizStrokeWidth, grid.vertStrokeWidth):
+ * one width, or two, at rest and while hovered, separated by a space or a
+ * comma ('1', '0 2', '1, 6'). One width serves both. Anything that isn't
+ * one or two non-negative numbers gives `fallback` for both.
+ */
+export function parseStrokeWidths(text: string, fallback = 1): { rest: number; hover: number } {
+  const tokens = text.trim().split(/[\s,]+/).filter(token => token !== '');
+  const widths = tokens.map(Number);
+  if (!widths.length || widths.length > 2 || widths.some(width => !Number.isFinite(width) || width < 0)) {
+    return { rest: fallback, hover: fallback };
+  }
+  return { rest: widths[0], hover: widths[1] ?? widths[0] };
+}
+
+/**
+ * The index into `positions` nearest `position`, if it's within
+ * `maxDistance`; otherwise -1. Used to find the gridline a tick label
+ * stands for, by where they are rather than by their indices, which don't
+ * always match (they count from opposite ends on a vertical axis).
+ */
+export function nearestIndex(positions: readonly number[], position: number, maxDistance: number): number {
+  let best = -1;
+  let bestDistance = Infinity;
+  positions.forEach((candidate, i) => {
+    const distance = Math.abs(candidate - position);
+    if (distance < bestDistance) {
+      best = i;
+      bestDistance = distance;
+    }
+  });
+  return bestDistance <= maxDistance ? best : -1;
+}

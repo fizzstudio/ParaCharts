@@ -34,12 +34,17 @@ describe('Minimal mode', () => {
     expect(get(config, 'chart.symbolStrokeWidth')).toBe(1);
     expect(get(config, 'axis.horiz.line.isDrawAxisLine')).toBe(false);
     expect(get(config, 'axis.vert.line.isDrawAxisLine')).toBe(false);
-    expect(get(config, 'axis.horiz.ticks.offsetGap')).toBe(4);
-    expect(get(config, 'axis.vert.ticks.offsetGap')).toBe(4);
-    expect(get(config, 'axis.horiz.ticks.length')).toBe(6);
-    expect(get(config, 'axis.vert.ticks.length')).toBe(6);
-    expect(get(config, 'grid.isDrawHorizLines')).toBe(false);
+    expect(get(config, 'axis.horiz.ticks.offsetGap')).toBe(6);
+    expect(get(config, 'axis.vert.ticks.offsetGap')).toBe(6);
+    expect(get(config, 'axis.horiz.ticks.length')).toBe(4);
+    expect(get(config, 'axis.vert.ticks.length')).toBe(4);
+    // Horizontal gridlines only, shown on hover
+    expect(get(config, 'grid.isDrawHorizLines')).toBe(true);
     expect(get(config, 'grid.isDrawVertLines')).toBe(false);
+    expect(get(config, 'grid.horizStrokeWidth')).toBe('0 2');
+    expect(get(config, 'chart.title.margin')).toBe(30);
+    expect(get(config, 'axis.horiz.title.gap')).toBe(12);
+    expect(get(config, 'axis.vert.title.gap')).toBe(12);
     expect(get(config, 'chart.fontFamily')).toBe('Inter');
     expect(get(config, 'chart.fontScale')).toBe(0.9);
     expect(get(config, 'chart.padding')).toBe('16 40');
@@ -58,12 +63,12 @@ describe('Minimal mode', () => {
     const config = userConfig();
     set(config, 'ui.minimal.lineWidth', 1.5);
     set(config, 'ui.minimal.symbolRadius', 4);
-    set(config, 'ui.minimal.isDrawGridlines', true);
+    set(config, 'ui.minimal.isDrawVertGridlines', true);
     set(config, 'ui.minimal.fontFamily', 'Georgia');
     applyMinimalMode(config, new Map(), true);
     expect(get(config, 'type.line.lineWidth')).toBe(1.5);
     expect(get(config, 'chart.symbolScale')).toBeCloseTo(symbolScaleForRadius(4));
-    expect(get(config, 'grid.isDrawHorizLines')).toBe(true);
+    expect(get(config, 'grid.isDrawVertLines')).toBe(true);
     expect(get(config, 'chart.fontFamily')).toBe('Georgia');
   });
 

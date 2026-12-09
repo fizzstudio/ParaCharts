@@ -648,6 +648,10 @@ export interface GridConfig extends ConfigGroup {
   isDrawHorizLines: boolean;
   /** Draw vertical grid lines */
   isDrawVertLines: boolean;
+  /** Width of the horizontal gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma, e.g. '0 2' to show them only on hover */
+  horizStrokeWidth: string;
+  /** Width of the vertical gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma */
+  vertStrokeWidth: string;
   /** Draw line opposite horizontal axis */
   isDrawHorizAxisOppositeLine: boolean;
   /** Draw line opposite vertical axis */
@@ -1266,14 +1270,22 @@ export interface UiMinimalConfig extends ConfigGroup {
   tickGap: number;
   /** Minimal mode: length of the tick marks, in pixels (axis.*.ticks.length) */
   tickLength: number;
-  /** Minimal mode: draw the gridlines (grid.isDrawHorizLines, grid.isDrawVertLines) */
-  isDrawGridlines: boolean;
+  /** Minimal mode: draw the horizontal gridlines (grid.isDrawHorizLines) */
+  isDrawHorizGridlines: boolean;
+  /** Minimal mode: draw the vertical gridlines (grid.isDrawVertLines) */
+  isDrawVertGridlines: boolean;
+  /** Minimal mode: gridline width, at rest and while hovered, as grid.horizStrokeWidth and grid.vertStrokeWidth: '0 2' shows them only on hover */
+  gridlineStrokeWidth: string;
   /** Minimal mode: chart font family (chart.fontFamily) */
   fontFamily: string;
   /** Minimal mode: chart font size multiplier (chart.fontScale) */
   fontScale: number;
   /** Minimal mode: padding around the chart, as chart.padding: vertical then horizontal, in pixels */
   padding: string;
+  /** Minimal mode: space between the chart title and the chart, in pixels (chart.title.margin) */
+  titleGap: number;
+  /** Minimal mode: space between each axis title and its axis, in pixels (axis.*.title.gap) */
+  axisTitleGap: number;
 }
 /**
  * Self-voicing: speaking the chart aloud, and the voices it can use.

@@ -108,7 +108,7 @@
         "tickGap": {
             "description": "Minimal mode: space between the axes and their tick marks, in pixels (axis.*.ticks.offsetGap)",
             "type": "number",
-            "default": 4,
+            "default": 6,
             "label": "cpanel.tabs.controls.minimal_dialog.tick_gap",
             "control": "slider",
             "controlOptions": {
@@ -128,7 +128,7 @@
         "tickLength": {
             "description": "Minimal mode: length of the tick marks, in pixels (axis.*.ticks.length)",
             "type": "number",
-            "default": 6,
+            "default": 4,
             "label": "cpanel.tabs.controls.minimal_dialog.tick_length",
             "control": "slider",
             "controlOptions": {
@@ -145,12 +145,41 @@
                 "tick"
             ]
         },
-        "isDrawGridlines": {
-            "description": "Minimal mode: draw the gridlines (grid.isDrawHorizLines, grid.isDrawVertLines)",
+        "isDrawHorizGridlines": {
+            "label": "cpanel.tabs.controls.minimal_dialog.horiz_gridlines",
+            "description": "Minimal mode: draw the horizontal gridlines (grid.isDrawHorizLines)",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.axes",
+            "keywords": [
+                "minimal",
+                "grid"
+            ]
+        },
+        "isDrawVertGridlines": {
+            "label": "cpanel.tabs.controls.minimal_dialog.vert_gridlines",
+            "description": "Minimal mode: draw the vertical gridlines (grid.isDrawVertLines)",
             "type": "boolean",
             "default": false,
-            "label": "cpanel.tabs.controls.minimal_dialog.gridlines",
             "control": "checkbox",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.axes",
+            "keywords": [
+                "minimal",
+                "grid"
+            ]
+        },
+        "gridlineStrokeWidth": {
+            "label": "cpanel.tabs.controls.minimal_dialog.gridline_width",
+            "description": "Minimal mode: gridline width, at rest and while hovered, as grid.horizStrokeWidth and grid.vertStrokeWidth: '0 2' shows them only on hover",
+            "type": "string",
+            "default": "0 2",
+            "control": "textfield",
+            "controlOptions": {
+                "inputType": "text"
+            },
             "panel": "controls",
             "parentView": "controlPanel.tabs.controls.minimal.dialog.axes",
             "keywords": [
@@ -219,6 +248,47 @@
             "keywords": [
                 "minimal",
                 "padding",
+                "spacing"
+            ]
+        },
+        "titleGap": {
+            "label": "cpanel.tabs.controls.minimal_dialog.title_gap",
+            "description": "Minimal mode: space between the chart title and the chart, in pixels (chart.title.margin)",
+            "type": "number",
+            "default": 30,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 60,
+                "step": 2,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "title",
+                "spacing"
+            ]
+        },
+        "axisTitleGap": {
+            "label": "cpanel.tabs.controls.minimal_dialog.axis_title_gap",
+            "description": "Minimal mode: space between each axis title and its axis, in pixels (axis.*.title.gap)",
+            "type": "number",
+            "default": 12,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 40,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "axis",
+                "title",
                 "spacing"
             ]
         }
