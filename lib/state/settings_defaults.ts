@@ -22,16 +22,16 @@ export const chartTypeDefaults: Partial<{ [Property in ChartType]: SettingsInput
   bar: {
     'axis.vert.labelOrder': 'northToSouth',
     'axis.horiz.ticks.isDrawTicks': false,
-    'grid.isDrawHorizLines': false,
+    'grid.horizStrokeWidth': '0',
     'legend.position': 'south',
   },
   column: {
     'axis.horiz.ticks.isDrawTicks': true,
     'axis.vert.line.isDrawOverhang': true,
-    'grid.isDrawVertLines': false,
+    'grid.vertStrokeWidth': '0',
   },
   line: {
-    'grid.isDrawVertLines': false
+    'grid.vertStrokeWidth': '0'
   },
   // // @ts-ignore
   // combo: {
@@ -40,7 +40,7 @@ export const chartTypeDefaults: Partial<{ [Property in ChartType]: SettingsInput
   // },
   waterfall: {
     //'axis.horiz.ticks.isDrawTicks': false,
-    'grid.isDrawVertLines': false
+    'grid.vertStrokeWidth': '0'
   },
   scatter: {
     'legend.isAlwaysDrawLegend': true,

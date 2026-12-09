@@ -396,3 +396,39 @@ describe('ParaState', () => {
   });
 
 });
+
+// LOAD ORDER: a chart type's own defaults are in the config before the
+// config-reset callbacks run, which is where UserPreferenceManager applies
+// saved preferences and turns saved modes on. Before, they came after: a
+// mode turned on at load recorded the general default (vertical gridlines
+// on) and put it back on a line chart when turned off.
+describe('chart-type defaults and saved preferences', () => {
+  // Sets the chart type and recreates the config, as setManifest() does
+  class TypedState extends ParaState {
+    load(type: string, input: Record<string, unknown> = {}) {
+      (this as unknown as { _type: string })._type = type;
+      this._createSettings(input as never);
+    }
+  }
+
+  it('has the chart type\'s defaults when the saved preferences are applied', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    let seen: string | undefined;
+    state.onConfigReset(() => { seen = state.config.grid.vertStrokeWidth; });
+    state.load('line');
+    expect(seen).toBe('0');
+    expect(state.config.grid.vertStrokeWidth).toBe('0');
+  });
+
+  it('lets the page\'s own settings win over the chart type\'s defaults', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line', { 'grid.vertStrokeWidth': '1' });
+    expect(state.config.grid.vertStrokeWidth).toBe('1');
+  });
+
+  it('keeps the general default for a chart type without its own', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('scatter');
+    expect(state.config.grid.vertStrokeWidth).toBe('1');
+  });
+});

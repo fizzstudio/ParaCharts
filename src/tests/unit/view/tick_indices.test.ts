@@ -3,7 +3,7 @@
 // as on the vertical axis; the vertical axis line covers it when drawn.
 import { describe, it, expect } from 'vitest';
 import {
-  horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart, parseStrokeWidths, nearestIndex,
+  horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart, parseStrokeWidths, nearestIndex, isGridlineDrawn,
   type HorizTickIndexOptions,
 } from '../../../../lib/view/axis/tick_indices';
 
@@ -147,5 +147,19 @@ describe('nearestIndex', () => {
   it('finds none out of reach, or among none', () => {
     expect(nearestIndex([0, 10, 20], 15, 3)).toBe(-1);
     expect(nearestIndex([], 5, 3)).toBe(-1);
+  });
+});
+
+// A gridline direction is off when both its widths are 0
+describe('isGridlineDrawn', () => {
+  it('draws any width but 0', () => {
+    expect(isGridlineDrawn('1')).toBe(true);
+    expect(isGridlineDrawn('0 2')).toBe(true);
+    expect(isGridlineDrawn('1 0')).toBe(true);
+  });
+
+  it('draws nothing at 0, or 0 and 0', () => {
+    expect(isGridlineDrawn('0')).toBe(false);
+    expect(isGridlineDrawn('0, 0')).toBe(false);
   });
 });

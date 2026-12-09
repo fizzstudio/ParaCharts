@@ -16,8 +16,8 @@ import type { ConfigGroup, ConfigSetting } from '../config/config_types';
  * axes), horizontal gridlines shown only on hover, its own font at a
  * smaller size, and more room around the chart, its title and its axis
  * titles. The symbol size is given as a radius in pixels and set as
- * chart.symbolScale. One tick gap, one tick length, one gridline width and
- * one axis title gap serve both axes.
+ * chart.symbolScale. One tick gap, one tick length and one axis title gap
+ * serve both axes.
  */
 export function minimalTargets(config: ConfigGroup): [path: string, value: ConfigSetting][] {
   const own = (key: string) => SettingsManager.get(`ui.minimal.${key}`, config);
@@ -33,10 +33,8 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     ['axis.vert.ticks.offsetGap', own('tickGap')],
     ['axis.horiz.ticks.length', own('tickLength')],
     ['axis.vert.ticks.length', own('tickLength')],
-    ['grid.isDrawHorizLines', own('isDrawHorizGridlines')],
-    ['grid.isDrawVertLines', own('isDrawVertGridlines')],
-    ['grid.horizStrokeWidth', own('gridlineStrokeWidth')],
-    ['grid.vertStrokeWidth', own('gridlineStrokeWidth')],
+    ['grid.horizStrokeWidth', own('horizGridlineWidth')],
+    ['grid.vertStrokeWidth', own('vertGridlineWidth')],
     ['chart.fontFamily', own('fontFamily')],
     ['chart.fontScale', own('fontScale')],
     ['chart.padding', own('padding')],

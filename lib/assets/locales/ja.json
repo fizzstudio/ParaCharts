@@ -103,7 +103,6 @@
                     "title": "コントロール",
                     "custom_language": "カスタム言語",
                     "dyslexia_mode": "ディスレクシアモード",
-                    "minimal_mode": "ミニマルモード",
                     "keyboard_controls": "ショートカットキー",
                     "fullscreen": "フルスクリーン",
                     "animation": "アニメーション",
@@ -120,10 +119,6 @@
                         "voice": "音声",
                         "browser_languages": "ブラウザーの言語"
                     },
-                    "minimal_dialog": {
-                        "title": "ミニマル設定",
-                        "intro": "ミニマルモードがオンのときの設定："
-                    },
                     "dyslexia_dialog": {
                         "title": "ディスレクシア設定",
                         "intro": "ディスレクシアモードがオンのときの設定：",
@@ -138,6 +133,11 @@
                 },
                 "chart": {
                     "title": "図表",
+                    "minimal_mode": "ミニマルモード",
+                    "minimal_dialog": {
+                        "title": "ミニマル設定",
+                        "intro": "ミニマルモードがオンのときの設定："
+                    },
                     "tactile_mode": "触図モード",
                     "custom_font": "カスタムフォント",
                     "show_legend": "凡例を表示",

@@ -420,6 +420,8 @@ export interface ChartConfig extends ConfigGroup {
   symbolScale: number;
   /** How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode */
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
+  /** While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts) */
+  isDimOtherSeriesOnVisit: boolean;
   /** Scale factor for highlighted symbols */
   symbolHighlightScale: number;
   /** Show direct labels on data points */
@@ -644,13 +646,9 @@ export interface DescriptionConfig extends ConfigGroup {
  * @public
  */
 export interface GridConfig extends ConfigGroup {
-  /** Draw horizontal grid lines */
-  isDrawHorizLines: boolean;
-  /** Draw vertical grid lines */
-  isDrawVertLines: boolean;
-  /** Width of the horizontal gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma, e.g. '0 2' to show them only on hover */
+  /** Width of the horizontal gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma. '0' hides them; '0 2' shows them only on hover */
   horizStrokeWidth: string;
-  /** Width of the vertical gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma */
+  /** Width of the vertical gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma. '0' hides them; '0 2' shows them only on hover */
   vertStrokeWidth: string;
   /** Draw line opposite horizontal axis */
   isDrawHorizAxisOppositeLine: boolean;
@@ -1270,12 +1268,10 @@ export interface UiMinimalConfig extends ConfigGroup {
   tickGap: number;
   /** Minimal mode: length of the tick marks, in pixels (axis.*.ticks.length) */
   tickLength: number;
-  /** Minimal mode: draw the horizontal gridlines (grid.isDrawHorizLines) */
-  isDrawHorizGridlines: boolean;
-  /** Minimal mode: draw the vertical gridlines (grid.isDrawVertLines) */
-  isDrawVertGridlines: boolean;
-  /** Minimal mode: gridline width, at rest and while hovered, as grid.horizStrokeWidth and grid.vertStrokeWidth: '0 2' shows them only on hover */
-  gridlineStrokeWidth: string;
+  /** Minimal mode: horizontal gridline width, at rest and while hovered (grid.horizStrokeWidth): '0 2' shows them only on hover, '0' hides them */
+  horizGridlineWidth: string;
+  /** Minimal mode: vertical gridline width, at rest and while hovered (grid.vertStrokeWidth): '0' hides them */
+  vertGridlineWidth: string;
   /** Minimal mode: chart font family (chart.fontFamily) */
   fontFamily: string;
   /** Minimal mode: chart font size multiplier (chart.fontScale) */

@@ -8,7 +8,7 @@ import { createRef, ref } from 'lit/directives/ref.js';
 import { FontSettingsDialog } from '../dialogs/font_dialog';
 // The SparkBraille settings are on the Data tab, beside its checkbox, and
 // the Marker settings on the Annotations tab
-import { TactileSettingsDialog } from '../dialogs';
+import { TactileSettingsDialog, MinimalDialog } from '../dialogs';
 import { settingWithGear, gearStyles } from '../../ui';
 import { PopupSettingsDialog } from '../../view/popup';
 import { LegendSettingsDialog } from '../dialogs/legend_dialog';
@@ -21,12 +21,14 @@ const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatte
 /**
  * The Chart tab, in three columns: size and y range; this chart type's own
  * options and popups (gear: Popup Settings); and the chart-wide dialogs:
- * Tactile mode and Custom font with gears, and a Legend settings button.
+ * Tactile mode, Minimal mode and Custom font with gears, and a Legend
+ * settings button.
  */
 @customElement('para-chart-panel')
 export class ChartPanel extends ControlPanelTabPanel {
   protected _fontDialogRef = createRef<FontSettingsDialog>();
   protected _tactileDialogRef = createRef<TactileSettingsDialog>();
+  protected _minimalDialogRef = createRef<MinimalDialog>();
   protected _popupDialogRef = createRef<PopupSettingsDialog>();
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
   protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
@@ -84,6 +86,8 @@ export class ChartPanel extends ControlPanelTabPanel {
     this._paraState.settingControls.insert('legend.isDrawLegend');
     // Tactile mode is also in the Tactile dialog, which inserts it too
     this._paraState.settingControls.insert('chart.isTactileEnabled');
+    // Minimal mode, under Tactile mode
+    this._paraState.settingControls.insert('ui.isMinimalModeEnabled');
     // Custom font: a placeholder for now, with no effect yet
     this._paraState.settingControls.insert('chart.isCustomFontEnabled');
     // Show crosshair (also in Crosshair Settings, which inserts it too)
@@ -170,7 +174,8 @@ export class ChartPanel extends ControlPanelTabPanel {
             l10n.localize('cpanel.gear.legend'),
             () => this._legendDialogRef.value?.show())}
         </section>
-        <!-- Tactile mode and Custom font with gears for their dialogs -->
+        <!-- Tactile mode, Minimal mode and Custom font with gears for their
+             dialogs -->
         <section id="dialogs">
           ${settingWithGear(
             // "Tactile mode" here; the Tactile dialog keeps "Enable tactile mode"
@@ -178,6 +183,12 @@ export class ChartPanel extends ControlPanelTabPanel {
               ?.render({ labelKey: 'cpanel.tabs.chart.tactile_mode' }),
             l10n.localize('cpanel.gear.tactile'),
             () => this._tactileDialogRef.value?.show())}
+          <!-- Minimal mode with a gear for Minimal Settings. ParaView applies
+               or restores the mode's settings, and turns low vision off. -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('ui.isMinimalModeEnabled')?.render(),
+            l10n.localize('cpanel.gear.minimal'),
+            () => this._minimalDialogRef.value?.show())}
           <!-- The Custom font checkbox is a placeholder for now: the Fonts
                dialog's settings apply whether it's on or off -->
           ${settingWithGear(
@@ -206,6 +217,11 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="tactile-settings-dialog"
         .globalState=${this._globalState}
       ></para-tactile-settings-dialog>
+      <para-minimal-dialog
+        ${ref(this._minimalDialogRef)}
+        id="minimal-dialog"
+        .globalState=${this._globalState}
+      ></para-minimal-dialog>
       <para-legend-settings-dialog
         ${ref(this._legendDialogRef)}
         id="legend-settings-dialog"

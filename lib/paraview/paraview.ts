@@ -902,8 +902,9 @@ export class ParaView extends ParaComponent implements ViewContext {
    * coordinates, as paraState.pointerCoords; null when the pointer leaves
    * the chart), drawing them at their hover width (grid.horizStrokeWidth,
    * grid.vertStrokeWidth), and un-hover the ones it hovered before. Only
-   * for directions that are drawn and whose hover width differs from their
-   * rest width, so other charts don't redraw on every pointer move. Called
+   * for directions whose hover width differs from their rest width (so
+   * other charts don't redraw on every pointer move; both 0 isn't drawn,
+   * and so is left out too). Called
    * by the pointer manager on each move.
    */
   updatePlotGridlineHover(point: { x: number, y: number } | null) {
@@ -918,11 +919,11 @@ export class ParaView extends ParaComponent implements ViewContext {
         return rest !== hover;
       };
       // Horizontal gridlines belong to the vertical axis, and the reverse
-      if (grid.isDrawHorizLines && changes(grid.horizStrokeWidth)) {
+      if (changes(grid.horizStrokeWidth)) {
         const id = documentView.vertAxis?.tickStrip?.gridlineIdNear(point.y, REACH);
         if (id) next.push(id);
       }
-      if (grid.isDrawVertLines && changes(grid.vertStrokeWidth)) {
+      if (changes(grid.vertStrokeWidth)) {
         const id = documentView.horizAxis?.tickStrip?.gridlineIdNear(point.x, REACH);
         if (id) next.push(id);
       }
@@ -1088,9 +1089,11 @@ export class ParaView extends ParaComponent implements ViewContext {
               { previous: draft.chart.fontScale, applied: ui.lowVisionFontScale });
             draft.chart.fontScale = ui.lowVisionFontScale as number;
           }
+          // Vertical gridlines shown: at 1px (low vision draws gridlines at
+          // least 3px anyway, AxisRule._gridStrokeWidth())
           if (ui.lowVisionIsVertGridlines) {
-            this._modeSaved.set('grid.isDrawVertLines', draft.grid.isDrawVertLines);
-            draft.grid.isDrawVertLines = true;
+            this._modeSaved.set('grid.vertStrokeWidth', draft.grid.vertStrokeWidth);
+            draft.grid.vertStrokeWidth = '1';
           }
         } else {
           if (this._modeSaved.has('animation.isAnimationEnabled')) {
@@ -1113,9 +1116,9 @@ export class ParaView extends ParaComponent implements ViewContext {
               this._dyslexiaSaved);
             this._lowVisionScaleSaved.delete('chart.fontScale');
           }
-          if (this._modeSaved.has('grid.isDrawVertLines')) {
-            draft.grid.isDrawVertLines = this._modeSaved.get('grid.isDrawVertLines');
-            this._modeSaved.delete('grid.isDrawVertLines');
+          if (this._modeSaved.has('grid.vertStrokeWidth')) {
+            draft.grid.vertStrokeWidth = this._modeSaved.get('grid.vertStrokeWidth');
+            this._modeSaved.delete('grid.vertStrokeWidth');
           }
         }
       });

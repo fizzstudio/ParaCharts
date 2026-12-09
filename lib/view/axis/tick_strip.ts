@@ -21,7 +21,9 @@ import {
 } from './axis';
 
 import { mapn } from '@fizz/chartsignal-internal';
-import { horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart, nearestIndex } from './tick_indices';
+import {
+  horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart, nearestIndex, isGridlineDrawn,
+} from './tick_indices';
 
 import { svg, type TemplateResult } from 'lit';
 import { HorizGridLine, HorizTick, VertGridLine, VertTick } from './rule';
@@ -260,7 +262,8 @@ export class HorizTickStrip extends TickStrip {
         this._gridLineId(idx), this._options.coord));
       this._children.at(-1)!.x = this._ruleXs[i];
       this._children.at(-1)!.y = this._ruleY;
-      this._children.at(-1)!.hidden = !this.paraview.paraState.config.grid.isDrawVertLines;
+      // Off when both its widths are 0 (isGridlineDrawn())
+      this._children.at(-1)!.hidden = !isGridlineDrawn(this.paraview.paraState.config.grid.vertStrokeWidth);
     });
   }
 }
@@ -369,7 +372,8 @@ export class VertTickStrip extends TickStrip {
         this._gridLineId(i), this._options.coord));
       this._children.at(-1)!.x = this._ruleX;
       this._children.at(-1)!.y = this._ruleYs[i];
-      this._children.at(-1)!.hidden = !this.paraview.paraState.config.grid.isDrawHorizLines;
+      // Off when both its widths are 0 (isGridlineDrawn())
+      this._children.at(-1)!.hidden = !isGridlineDrawn(this.paraview.paraState.config.grid.horizStrokeWidth);
     });
   }
 }

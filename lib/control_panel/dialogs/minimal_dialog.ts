@@ -15,7 +15,7 @@ import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
-const MINIMAL_VIEW = 'controlPanel.tabs.controls.minimal.dialog';
+const MINIMAL_VIEW = 'controlPanel.tabs.chart.minimal.dialog';
 // The three groups, by their parentView under MINIMAL_VIEW, in the order
 // shown, with their legend's string
 const GROUPS = ['lines', 'axes', 'text'] as const;
@@ -74,7 +74,7 @@ export class MinimalDialog extends SettingControlContainer {
     for (const key of [
       'lineWidth', 'symbolRadius', 'symbolFill', 'symbolStrokeWidth',
       'isDrawAxisLines', 'tickLength', 'tickGap',
-      'isDrawHorizGridlines', 'isDrawVertGridlines', 'gridlineStrokeWidth',
+      'horizGridlineWidth', 'vertGridlineWidth',
       'fontFamily', 'fontScale', 'padding', 'titleGap', 'axisTitleGap',
     ]) {
       this._paraState.settingControls.insert(`ui.minimal.${key}`);
@@ -86,17 +86,17 @@ export class MinimalDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading=${l10n.localize('cpanel.tabs.controls.minimal_dialog.title')}
+        heading=${l10n.localize('cpanel.tabs.chart.minimal_dialog.title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
           { tag: 'ok', text: this.btnText },
         ]}
       >
-        <p>${l10n.localize('cpanel.tabs.controls.minimal_dialog.intro')}</p>
+        <p>${l10n.localize('cpanel.tabs.chart.minimal_dialog.intro')}</p>
         <div class="groups">
           ${GROUPS.map(group => html`
             <fieldset>
-              <legend>${l10n.localize(`cpanel.tabs.controls.minimal_dialog.${group}`)}</legend>
+              <legend>${l10n.localize(`cpanel.tabs.chart.minimal_dialog.${group}`)}</legend>
               <!-- Sliders show their label above the track, as in the
                    Dyslexia dialog (DIALOG_SLIDER_OPTIONS) -->
               ${this._paraState.settingControls.getContent(`${MINIMAL_VIEW}.${group}`, [],

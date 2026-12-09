@@ -142,3 +142,14 @@ export function nearestIndex(positions: readonly number[], position: number, max
   });
   return bestDistance <= maxDistance ? best : -1;
 }
+
+/**
+ * Whether gridlines with this width setting are drawn at all: unless both
+ * widths are 0. (There's no separate switch: grid.horizStrokeWidth or
+ * grid.vertStrokeWidth '0' turns that direction off; '0 2' draws them, at
+ * 0 until hovered.)
+ */
+export function isGridlineDrawn(setting: string): boolean {
+  const { rest, hover } = parseStrokeWidths(setting);
+  return rest > 0 || hover > 0;
+}
