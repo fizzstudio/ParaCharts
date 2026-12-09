@@ -32,6 +32,7 @@ import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types
 import { defaultConfig } from '../config/config_defaults';
 import { applyDyslexiaMode, restoreModeValue, type ModeSavedValue } from '../state/dyslexia_mode';
 import { applyMinimalMode } from '../state/minimal_mode';
+import { primaryFamily } from '../common/fonts';
 import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
@@ -808,22 +809,40 @@ export class ParaView extends ParaComponent implements ViewContext {
   // chart: the axis lines, gridlines and symbols only change when it's
   // drawn again. The mode's changes aren't saved as the user's preferences.
   protected _applyMinimalMode(on: boolean) {
-    // Kept to tell, after applying, whether the mode changed it (see below)
+    // Kept to tell, after applying, whether the mode changed them (see below)
     const captionFormat = this._paraState.config.description.captionFormat;
+    const fontFamily = this._paraState.config.chart.fontFamily;
     this._withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         applyMinimalMode(draft as unknown as ConfigGroup, this._minimalSaved, on, this._dyslexiaSaved);
       });
     });
-    if (this._documentView) {
-      this.createDocumentView();
-    }
+    this._redrawWithFont(fontFamily);
     // The caption is made again only when its format setting's own control
     // changes it (refresh: 'description'), so a change made by the mode
     // remakes it here
     if (this._paraState.config.description.captionFormat !== captionFormat) {
       this._paraState.setCaption();
     }
+  }
+
+  // Redraw the chart after a mode has changed its settings. If the chart's
+  // font family changed (from `previousFamily`), wait for that font to load
+  // first: labels are measured in code, and a font that isn't loaded yet
+  // would be measured as its fallback, so they'd overlap or gap once it
+  // arrived. The fonts are only loaded ahead at startup (ParaChart), so a
+  // font a mode switches to later may not be. A font that fails to load
+  // still redraws, in the fallback.
+  protected _redrawWithFont(previousFamily: string) {
+    if (!this._documentView) return;
+    const family = this._paraState.config.chart.fontFamily;
+    if (family === previousFamily || !document.fonts?.load) {
+      this.createDocumentView();
+      return;
+    }
+    document.fonts.load(`16px "${primaryFamily(family)}"`)
+      .catch(() => { /* drawn in the fallback font */ })
+      .finally(() => this.createDocumentView());
   }
 
   // Turn a mode off because its opposite is turning on, without saving: a

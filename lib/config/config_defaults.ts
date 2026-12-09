@@ -507,6 +507,7 @@ export const defaultConfig: Config = {
         vertGridlineWidth: "0",
         fontFamily: "Inter",
         fontScale: 0.9,
+        fontWeight: 100,
         padding: "16 40",
         titleGap: 30,
         axisTitleGap: 12,

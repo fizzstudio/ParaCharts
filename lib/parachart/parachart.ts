@@ -47,7 +47,14 @@ import { fontStack, primaryFamily } from '../common/fonts';
 import { defaultConfig } from '../config/config_defaults';
 import { SlotLoader } from '../loader/slotloader';
 import { TourBus } from './tour_bus';
+// Atkinson Hyperlegible, the chart's default font, by the Braille Institute,
+// under the SIL Open Font License, whose text is in
+// lib/assets/Atkinson-Hyperlegible-LICENSE.txt
 import hyperFont from '../assets/Atkinson-Hyperlegible-Regular-102a.woff2';
+// Inter, Minimal mode's font: the variable font, Latin only (from Google
+// Fonts' Inter, v21), under the SIL Open Font License, whose text is in
+// lib/assets/Inter-LICENSE.txt
+import interFont from '../assets/Inter-Latin-Variable.woff2';
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import { type BrailleGrade, type BrailleTranslationProvider } from '../braille/braille_translation_provider';
 import { BrailleTranslationService } from '../braille/braille_translation_service';
@@ -300,6 +307,9 @@ export class ParaChart extends ParaComponent {
     this._globalState.init();
     this.isControlPanelOpen = this._paraState.config.controlPanel.isControlPanelDefaultOpen;
     this._injectFontFace('Atkinson Hyperlegible', hyperFont);
+    // A variable font, so its weight range is declared: otherwise the browser
+    // takes the file for weight 400 only, and chart.fontWeight 300 isn't light
+    this._injectFontFace('Inter', interFont, '100 900');
     this._styleManager = new StyleManager();
     this.shadowRoot!.adoptedStyleSheets = [
       ...this.shadowRoot!.adoptedStyleSheets,
@@ -445,6 +455,7 @@ export class ParaChart extends ParaComponent {
         document.fonts.load(`16px "${family}"`).catch(() => { }),
         document.fonts.load(`16px "${captionFamily}"`).catch(() => { }),
         document.fonts.load('16px "Atkinson Hyperlegible"').catch(() => { }),
+        document.fonts.load('16px "Inter"').catch(() => { }),
         document.fonts.load('36pt "Braille36 US"').catch(() => { })
       ];
       const timeout = new Promise(resolve => setTimeout(resolve, 500));
@@ -502,7 +513,9 @@ export class ParaChart extends ParaComponent {
     `
   ];
 
-  protected _injectFontFace(family: string, url: string) {
+  // `weight`: the font-weight descriptor, for a variable font's range
+  // ('100 900'); left out, the face is the normal weight
+  protected _injectFontFace(family: string, url: string, weight?: string) {
     // @font-face rules don't work inside of shadow DOM stylesheets, so
     // we have to inject a rule into the document adopted stylesheets.
     // See https://github.com/mdn/interactive-examples/issues/887,
@@ -520,7 +533,8 @@ export class ParaChart extends ParaComponent {
       const fontFaceSheet = new CSSStyleSheet();
       fontFaceSheet.replaceSync(`@font-face {
         font-family: "${family}";
-        src: url("${url}") format('woff2');
+        src: url("${url}") format('woff2');${weight ? `
+        font-weight: ${weight};` : ''}
       }`);
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, fontFaceSheet];
     }

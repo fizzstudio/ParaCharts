@@ -1280,6 +1280,8 @@ export interface UiMinimalConfig extends ConfigGroup {
   fontFamily: string;
   /** Minimal mode: chart font size multiplier (chart.fontScale) */
   fontScale: number;
+  /** Minimal mode: chart text weight, 100 (thinnest) to 900 (chart.fontWeight); Inter has every weight */
+  fontWeight: number;
   /** Minimal mode: padding around the chart, as chart.padding: vertical then horizontal, in pixels */
   padding: string;
   /** Minimal mode: space between the chart title and the chart, in pixels (chart.title.margin) */

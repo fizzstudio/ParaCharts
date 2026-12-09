@@ -17,6 +17,10 @@
  */
 export const FONT_STACKS = {
   'Atkinson Hyperlegible': '"Atkinson Hyperlegible", sans-serif',
+  // Bundled, like Atkinson Hyperlegible (ParaChart injects both): the
+  // variable font, Latin only, every weight from 100 to 900; Minimal mode's
+  // font
+  'Inter': 'Inter, Helvetica, Arial, sans-serif',
   'Arial': 'Arial, Helvetica, sans-serif',
   'Helvetica': 'Helvetica, Arial, sans-serif',
   'Verdana': 'Verdana, sans-serif',

@@ -422,6 +422,7 @@
                         "vert_gridline_width": "vertical gridlines (width at rest, on hover)",
                         "font_family": "font",
                         "font_scale": "text size",
+                        "font_weight": "text weight",
                         "padding": "padding (vertical horizontal)",
                         "title_gap": "space below the title",
                         "axis_title_gap": "space beside the axis titles"

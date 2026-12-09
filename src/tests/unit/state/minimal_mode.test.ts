@@ -58,6 +58,8 @@ describe('Minimal mode', () => {
     expect(get(config, 'description.captionFormat')).toBe('concise');
     expect(get(config, 'chart.fontFamily')).toBe('Inter');
     expect(get(config, 'chart.fontScale')).toBe(0.9);
+    // The thinnest weight, as the CSS string chart.fontWeight holds
+    expect(get(config, 'chart.fontWeight')).toBe('100');
     expect(get(config, 'chart.padding')).toBe('16 40');
   });
 
