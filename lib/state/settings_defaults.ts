@@ -17,7 +17,12 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 import { SettingsInput } from '../config/config_types';
 import { ChartType } from '@fizz/chartsignal-internal';
 
-// Per-chart-type default settings outside of the chart's own setting group
+// Per-chart-type default settings outside of the chart's own setting group.
+// Applied over the general defaults when the config is made, before the
+// user's saved preferences and modes (ParaState._createSettings()). A
+// gridline width of '0' turns that direction off: horizontal bar charts
+// have no horizontal gridlines, and vertical bar, line and waterfall charts
+// no vertical ones.
 export const chartTypeDefaults: Partial<{ [Property in ChartType]: SettingsInput }> = {
   bar: {
     'axis.vert.labelOrder': 'northToSouth',

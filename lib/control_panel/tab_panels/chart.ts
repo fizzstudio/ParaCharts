@@ -217,6 +217,8 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="tactile-settings-dialog"
         .globalState=${this._globalState}
       ></para-tactile-settings-dialog>
+      <!-- Minimal Settings, opened by Minimal mode's gear (the dialogs
+           column above) -->
       <para-minimal-dialog
         ${ref(this._minimalDialogRef)}
         id="minimal-dialog"

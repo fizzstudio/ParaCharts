@@ -1116,6 +1116,7 @@ export class ParaView extends ParaComponent implements ViewContext {
               this._dyslexiaSaved);
             this._lowVisionScaleSaved.delete('chart.fontScale');
           }
+          // The vertical gridlines' width back as it was (often '0', off)
           if (this._modeSaved.has('grid.vertStrokeWidth')) {
             draft.grid.vertStrokeWidth = this._modeSaved.get('grid.vertStrokeWidth');
             this._modeSaved.delete('grid.vertStrokeWidth');
@@ -1718,7 +1719,11 @@ export class ParaView extends ParaComponent implements ViewContext {
         @pointerup=${(ev: PointerEvent) => this._pointerEventManager?.handleEnd(ev)}
         @pointercancel=${(ev: PointerEvent) => this._pointerEventManager?.handleCancel(ev)}
         @pointermove=${(ev: PointerEvent) => this._pointerEventManager?.handleMove(ev)}
-        @pointerleave=${(ev: PointerEvent) => { this.updatePlotGridlineHover(null); this.requestUpdate(); }}
+        @pointerleave=${(ev: PointerEvent) => {
+          // The pointer has left the chart: no gridline is near it any more
+          this.updatePlotGridlineHover(null);
+          this.requestUpdate();
+        }}
         @click=${(ev: PointerEvent | MouseEvent) => this._pointerEventManager?.handleClick(ev)}
         @dblclick=${(ev: PointerEvent | MouseEvent) => this._pointerEventManager?.handleDoubleClick(ev)}
       >

@@ -224,6 +224,11 @@ export class ControlsPanel extends ControlPanelTabPanel {
       </para-animation-dialog>
       <div id="file-save-placeholder" style="display: none;">
       </div>
+      <!-- Advanced Settings. What it needs from the chart: a redraw after
+           Custom setting and Reset all, and, for Reset all's list, the
+           settings the modes hold for now and each mode's own starting
+           values, which it leaves out (ParaView.modeHeldPaths,
+           ParaView.modeDefaults) -->
       <para-advanced-control-settings-dialog
         ${ref(this._advancedControlDialogRef)}
         id="advanced-control-settings-dialog"

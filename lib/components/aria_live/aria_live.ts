@@ -7,6 +7,8 @@ import { Voicing } from './voicing';
 import { styles } from '../../view/styles';
 import { type Announcement } from '../../state';
 import { HighlightReaderBridge } from './highlightreaderbridge';
+// Delivers announcements to the screen reader bridge, holding one made
+// before the first render, when there's no bridge yet
 import { deliverAnnouncement } from './deliver_announcement';
 
 @customElement('para-aria-live-region')
@@ -101,6 +103,7 @@ export class AriaLive extends ParaComponent {
     this._srb?.clear();
   }
 
+  // Undefined before the first render, when there's no bridge yet
   get lastAnnouncement() {
     return this._srb?.lastCreatedElement?.textContent;
   }
