@@ -21,7 +21,7 @@ import {
 } from './axis';
 
 import { mapn } from '@fizz/chartsignal-internal';
-import { horizTickIndices } from './tick_indices';
+import { horizTickIndices, isEmphasizedZero } from './tick_indices';
 
 import { svg, type TemplateResult } from 'lit';
 import { HorizGridLine, HorizTick, VertGridLine, VertTick } from './rule';
@@ -206,10 +206,14 @@ export class HorizTickStrip extends TickStrip {
   addRules(length: number) {
     this._indices.forEach((idx, i) => {
       // Matched by tick position, not by place in _indices: the two differ
-      // whenever a tick before it is left out (horizTickIndices())
+      // whenever a tick before it is left out (horizTickIndices()).
+      // By grid.zeroLineEmphasis; by default only inside the plot, since
+      // position 0 is on the vertical axis, whose line marks it
+      // (isEmphasizedZero())
       this.append(new HorizGridLine(
         this._axisSettings.position as VertCardinalDirection,
-        this.paraview, undefined, length, idx === this._options.zeroIndex,
+        this.paraview, undefined, length, isEmphasizedZero(idx, this._options.zeroIndex, 0,
+          this.paraview.paraState.config.grid.zeroLineEmphasis),
         this._gridLineId(idx), this._options.coord));
       this._children.at(-1)!.x = this._ruleXs[i];
       this._children.at(-1)!.y = this._ruleY;
@@ -302,7 +306,12 @@ export class VertTickStrip extends TickStrip {
         this._axisSettings.position as HorizCardinalDirection,
         // XXX don't use `plotWidth` here
         this.paraview, undefined, length,
-        this._indices.length - i - 1 === this._options.zeroIndex,
+        // By grid.zeroLineEmphasis; by default only inside the plot, since
+        // the last position is on the horizontal axis (north or south),
+        // whose line marks it (isEmphasizedZero()). The zero label counts
+        // from the other end.
+        isEmphasizedZero(i, this._options.zeroIndex < 0 ? -1 : this._indices.length - 1 - this._options.zeroIndex,
+          this._options.tickCount - 1, this.paraview.paraState.config.grid.zeroLineEmphasis),
         this._gridLineId(i), this._options.coord));
       this._children.at(-1)!.x = this._ruleX;
       this._children.at(-1)!.y = this._ruleYs[i];

@@ -59,3 +59,20 @@ export function horizTickIndices(options: HorizTickIndexOptions): number[] {
   }
   return indices;
 }
+
+/** grid.zeroLineEmphasis: when the zero gridline is emphasized */
+export type ZeroLineEmphasis = 'inside' | 'always' | 'never';
+
+/**
+ * Whether the gridline at tick `position` is drawn as the zero line
+ * (emphasized: darker and thicker), by grid.zeroLineEmphasis: 'inside'
+ * (the default), only when zero falls inside the plot, since a zero line on
+ * the axis lies under the axis line, which marks it; 'always'; or 'never'.
+ * `zeroPosition` is the zero label's tick position (-1 if none);
+ * `axisPosition` is the position on the axis line's side.
+ */
+export function isEmphasizedZero(position: number, zeroPosition: number, axisPosition: number,
+  emphasis: ZeroLineEmphasis = 'inside'): boolean {
+  if (emphasis === 'never' || zeroPosition < 0 || position !== zeroPosition) return false;
+  return emphasis === 'always' || position !== axisPosition;
+}

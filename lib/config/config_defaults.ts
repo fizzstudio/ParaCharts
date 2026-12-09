@@ -219,6 +219,7 @@ export const defaultConfig: Config = {
       isDrawVertLines: true,
       isDrawHorizAxisOppositeLine: true,
       isDrawVertAxisOppositeLine: true,
+      zeroLineEmphasis: "inside",
     },
     legend: {
       boxStyle: {

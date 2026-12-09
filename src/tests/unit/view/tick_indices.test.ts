@@ -2,7 +2,7 @@
 // (lib/view/axis/tick_indices.ts). The tick at the origin is always drawn,
 // as on the vertical axis; the vertical axis line covers it when drawn.
 import { describe, it, expect } from 'vitest';
-import { horizTickIndices, type HorizTickIndexOptions } from '../../../../lib/view/axis/tick_indices';
+import { horizTickIndices, isEmphasizedZero, type HorizTickIndexOptions } from '../../../../lib/view/axis/tick_indices';
 
 // A line chart with five x labels and the default settings
 const base: HorizTickIndexOptions = {
@@ -49,5 +49,34 @@ describe('horizTickIndices', () => {
     it('drops the last position with the vertical axis on the east', () => {
       expect(horizTickIndices({ ...noOpposite, isOrthoEast: true })).toEqual([0, 1, 2, 3]);
     });
+  });
+});
+
+// The zero gridline, by grid.zeroLineEmphasis: by default emphasized only
+// inside the plot, since on the axis the axis line marks it
+describe('isEmphasizedZero', () => {
+  it('emphasizes the zero line inside the plot', () => {
+    expect(isEmphasizedZero(3, 3, 0)).toBe(true);
+  });
+
+  it('draws it as a plain gridline when it lies on the axis', () => {
+    expect(isEmphasizedZero(0, 0, 0)).toBe(false);
+    expect(isEmphasizedZero(5, 5, 5)).toBe(false);
+  });
+
+  it('emphasizes no other gridline, and none when there is no zero', () => {
+    expect(isEmphasizedZero(2, 3, 0)).toBe(false);
+    expect(isEmphasizedZero(0, -1, 5)).toBe(false);
+  });
+
+  it("with 'always', emphasizes it on the axis too", () => {
+    expect(isEmphasizedZero(0, 0, 0, 'always')).toBe(true);
+    expect(isEmphasizedZero(3, 3, 0, 'always')).toBe(true);
+    expect(isEmphasizedZero(2, 3, 0, 'always')).toBe(false);
+  });
+
+  it("with 'never', emphasizes it nowhere", () => {
+    expect(isEmphasizedZero(3, 3, 0, 'never')).toBe(false);
+    expect(isEmphasizedZero(0, 0, 0, 'never')).toBe(false);
   });
 });

@@ -644,6 +644,8 @@ export interface GridConfig extends ConfigGroup {
   isDrawHorizAxisOppositeLine: boolean;
   /** Draw line opposite vertical axis */
   isDrawVertAxisOppositeLine: boolean;
+  /** When the zero gridline is drawn darker and thicker than the others: 'inside', only when zero falls inside the plot (on an axis, the axis line marks it); 'always'; or 'never', so all gridlines look alike */
+  zeroLineEmphasis: 'inside' | 'always' | 'never';
 }
 /**
  * Legend visibility, positioning, and styling.
