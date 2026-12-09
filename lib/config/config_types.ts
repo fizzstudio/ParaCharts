@@ -1012,6 +1012,8 @@ export interface TypeLineConfig extends TypePlaneConfig {
   seriesLabelPadding: number;
   /** Length of leader lines to labels */
   leaderLineLength: number;
+  /** Width of the leader lines from direct labels to their series, in pixels (6 in low-vision mode) */
+  leaderLineWidth: number;
   /** Always show series labels regardless of space */
   isAlwaysShowSeriesLabel: boolean;
   /** Enable trend-following navigation mode */
@@ -1266,6 +1268,8 @@ export interface UiMinimalConfig extends ConfigGroup {
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
   /** Minimal mode: data symbol outline width, in pixels (chart.symbolStrokeWidth) */
   symbolStrokeWidth: number;
+  /** Minimal mode: width of the lines from direct labels to their series, in pixels (type.line.leaderLineWidth) */
+  leaderLineWidth: number;
   /** Minimal mode: use the muted palettes (color.colorPalette 'om', or 'aum', its dark set, when the chart is dark) */
   isMutedPalette: boolean;
   /** Minimal mode: draw the axis lines (axis.*.line.isDrawAxisLine); the tick marks and values stay */

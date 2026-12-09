@@ -92,6 +92,26 @@
                 "symbol"
             ]
         },
+        "leaderLineWidth": {
+            "label": "cpanel.tabs.chart.minimal_dialog.leader_line_width",
+            "description": "Minimal mode: width of the lines from direct labels to their series, in pixels (type.line.leaderLineWidth)",
+            "type": "number",
+            "default": 1,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0.5,
+                "max": 4,
+                "step": 0.5,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "label",
+                "line"
+            ]
+        },
         "isMutedPalette": {
             "label": "cpanel.tabs.chart.minimal_dialog.muted_palette",
             "description": "Minimal mode: use the muted palettes (color.colorPalette 'om', or 'aum', its dark set, when the chart is dark)",
@@ -242,7 +262,7 @@
             "label": "cpanel.tabs.chart.minimal_dialog.font_weight",
             "description": "Minimal mode: chart text weight, 100 (thinnest) to 900 (chart.fontWeight); Inter has every weight",
             "type": "number",
-            "default": 100,
+            "default": 300,
             "control": "slider",
             "controlOptions": {
                 "min": 100,

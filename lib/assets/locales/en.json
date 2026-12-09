@@ -415,6 +415,7 @@
                         "line_width": "line width",
                         "symbol_radius": "symbol size (radius)",
                         "symbol_fill": "symbol fill",                        "symbol_stroke_width": "symbol outline width",
+                        "leader_line_width": "label line width",
                         "muted_palette": "muted colors",
                         "axis_lines": "axis lines",
                         "tick_length": "tick length",

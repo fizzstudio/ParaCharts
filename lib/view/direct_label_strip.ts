@@ -20,7 +20,7 @@ import { fixed } from '../common/utils';
 import { View, Container } from './base_view';
 
 import { svg, TemplateResult } from 'lit';
-import { styleMap, StyleInfo } from 'lit/directives/style-map.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import { ClassInfo, classMap } from 'lit/directives/class-map.js';
 import { type ViewContext } from './view_context';
 import { type PlaneChartInfo } from '../chart_types';
@@ -244,12 +244,8 @@ class LineLabelLeader extends View {
       L${this._endX},${this._endY}`;
   }
 
-  get styleInfo(): StyleInfo {
-    return {
-      strokeWidth: this.paraview.paraState.config.ui.isLowVisionModeEnabled ? 6 : 2,
-    };
-  }
-
+  // The leader line's width is CSS (.label-leader, from --leader-line-width:
+  // type.line.leaderLineWidth, or 6 in low-vision mode), not an inline style
   get classInfo(): ClassInfo {
     const color = this.paraview.paraState.seriesProperties!.properties(this._seriesKey).colorIndex;
     const numColors = this.paraview.paraState.colors.numSeriesColors;

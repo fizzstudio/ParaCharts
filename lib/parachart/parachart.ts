@@ -402,6 +402,10 @@ export class ParaChart extends ParaComponent {
       '--horiz-axis-tick-label-font-size': () => this._paraState.config.axis.horiz.ticks.labels.fontSize,
       '--vert-axis-tick-label-font-size': () => this._paraState.config.axis.vert.ticks.labels.fontSize,
       '--direct-label-font-size': () => this._paraState.config.chart.directLabelFontSize,
+      // Leader lines from direct labels (.label-leader): their setting, or 6
+      // in low-vision mode
+      '--leader-line-width': () => this._paraState.config.ui.isLowVisionModeEnabled
+        ? 6 : this._paraState.config.type.line.leaderLineWidth,
       // POPUPS: the text's size (popup.fontSize), and the opacity of the
       // background fill (popup.opacity; the other fills put it in their
       // color)

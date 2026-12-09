@@ -35,6 +35,8 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     ['chart.symbolScale', symbolScaleForRadius(own('symbolRadius') as number)],
     ['chart.symbolFill', own('symbolFill')],
     ['chart.symbolStrokeWidth', own('symbolStrokeWidth')],
+    // Thinner lines from direct labels to their series
+    ['type.line.leaderLineWidth', own('leaderLineWidth')],
     ['axis.horiz.line.isDrawAxisLine', isDrawAxisLines],
     ['axis.vert.line.isDrawAxisLine', isDrawAxisLines],
     ['axis.horiz.ticks.offsetGap', own('tickGap')],

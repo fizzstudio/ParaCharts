@@ -32,6 +32,7 @@ describe('Minimal mode', () => {
     expect(get(config, 'chart.symbolScale')).toBeCloseTo(symbolScaleForRadius(3));
     expect(get(config, 'chart.symbolFill')).toBe('solid');
     expect(get(config, 'chart.symbolStrokeWidth')).toBe(1);
+    expect(get(config, 'type.line.leaderLineWidth')).toBe(1);
     expect(get(config, 'axis.horiz.line.isDrawAxisLine')).toBe(false);
     expect(get(config, 'axis.vert.line.isDrawAxisLine')).toBe(false);
     expect(get(config, 'axis.horiz.ticks.offsetGap')).toBe(6);
@@ -60,8 +61,8 @@ describe('Minimal mode', () => {
     expect(get(config, 'controlPanel.isPlainTabs')).toBe(true);
     expect(get(config, 'chart.fontFamily')).toBe('Inter');
     expect(get(config, 'chart.fontScale')).toBe(0.9);
-    // The thinnest weight, as the CSS string chart.fontWeight holds
-    expect(get(config, 'chart.fontWeight')).toBe('100');
+    // A light weight, as the CSS string chart.fontWeight holds
+    expect(get(config, 'chart.fontWeight')).toBe('300');
     expect(get(config, 'chart.padding')).toBe('16 40');
   });
 

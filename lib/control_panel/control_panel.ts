@@ -115,6 +115,8 @@ export class ParaControlPanel extends ParaComponent {
         --tab-selected-text-color: currentColor;
         --tab-selected-background: transparent;
         --tab-selected-text-decoration: underline;
+        /* The open panel the same as the tab row: no background of its own */
+        --tab-panels-background: transparent;
         /* The toggle and panel icons, ghostwhite for the theme-colored tab
            bar, would vanish with none */
         --toggle-button-color: currentColor;

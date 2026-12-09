@@ -259,8 +259,9 @@ export class FizzTabs extends LitElement {
         display: inline-block;
       }
 
+      /* --tab-panels-background: another tab hook (see #tabs-container.open) */
       .panels {
-        background: var(--theme-contrast-color);
+        background: var(--tab-panels-background, var(--theme-contrast-color));
         padding: var(--contents-padding);
         margin: 0;
         border-radius: 0 0 var(--border-radius, 0.1rem) var(--border-radius, 0.1rem);

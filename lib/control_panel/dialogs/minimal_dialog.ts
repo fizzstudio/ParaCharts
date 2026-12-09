@@ -19,6 +19,9 @@ const MINIMAL_VIEW = 'controlPanel.tabs.chart.minimal.dialog';
 // The four groups, by their parentView under MINIMAL_VIEW, in the order
 // shown, with their legend's string
 const GROUPS = ['lines', 'axes', 'text', 'popups'] as const;
+// How they're laid out: lines and symbols; axes and grid above text and
+// spacing; popups and captions on the right
+const COLUMNS: (typeof GROUPS[number])[][] = [['lines'], ['axes', 'text'], ['popups']];
 
 /**
  * The Minimal Settings dialog: an intro line, then the ui.minimal.*
@@ -52,6 +55,12 @@ export class MinimalDialog extends SettingControlContainer {
       gap: 1rem;
       align-items: flex-start;
     }
+    /* Each column's groups stacked */
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
     /* Framed like Advanced Settings' groups; wide enough for the sliders */
     fieldset {
       display: flex;
@@ -72,7 +81,7 @@ export class MinimalDialog extends SettingControlContainer {
     super.connectedCallback();
     // Inserted in the order shown within each group
     for (const key of [
-      'lineWidth', 'symbolRadius', 'symbolFill', 'symbolStrokeWidth', 'isMutedPalette',
+      'lineWidth', 'symbolRadius', 'symbolFill', 'symbolStrokeWidth', 'leaderLineWidth', 'isMutedPalette',
       'isDrawAxisLines', 'tickLength', 'tickGap',
       'horizGridlineWidth', 'vertGridlineWidth',
       'fontFamily', 'fontScale', 'fontWeight', 'padding', 'titleGap', 'axisTitleGap', 'isPlainTabs',
@@ -95,15 +104,20 @@ export class MinimalDialog extends SettingControlContainer {
         ]}
       >
         <p>${l10n.localize('cpanel.tabs.chart.minimal_dialog.intro')}</p>
+        <!-- Three columns (COLUMNS); the groups in each stacked -->
         <div class="groups">
-          ${GROUPS.map(group => html`
-            <fieldset>
-              <legend>${l10n.localize(`cpanel.tabs.chart.minimal_dialog.${group}`)}</legend>
-              <!-- Sliders show their label above the track, as in the
-                   Dyslexia dialog (DIALOG_SLIDER_OPTIONS) -->
-              ${this._paraState.settingControls.getContent(`${MINIMAL_VIEW}.${group}`, [],
-                { slider: DIALOG_SLIDER_OPTIONS })}
-            </fieldset>
+          ${COLUMNS.map(column => html`
+            <div class="column">
+              ${column.map(group => html`
+                <fieldset>
+                  <legend>${l10n.localize(`cpanel.tabs.chart.minimal_dialog.${group}`)}</legend>
+                  <!-- Sliders show their label above the track, as in the
+                       Dyslexia dialog (DIALOG_SLIDER_OPTIONS) -->
+                  ${this._paraState.settingControls.getContent(`${MINIMAL_VIEW}.${group}`, [],
+                    { slider: DIALOG_SLIDER_OPTIONS })}
+                </fieldset>
+              `)}
+            </div>
           `)}
         </div>
       </fizz-dialog>

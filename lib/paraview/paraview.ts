@@ -266,8 +266,10 @@ export class ParaView extends ParaComponent implements ViewContext {
         stroke: white;
         stroke-width: 2;
       }
+      /* Leader lines from direct labels: type.line.leaderLineWidth, or 6
+         in low-vision mode (--leader-line-width, set by ParaChart) */
       .label-leader {
-        stroke-width: 2;
+        stroke-width: var(--leader-line-width, 2);
       }
       #vert-axis-line {
         fill: none;
