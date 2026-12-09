@@ -788,6 +788,65 @@ describe('UserPreferenceManager preferences import', () => {
       expect(manager.load()).toEqual({});
     });
   });
+
+  // RESET ALL's confirmation list, and resetting only what's chosen
+  describe('previewReset and resetSelected', () => {
+    const defaults = (path: string) => path.split('.').reduce((group: any, key) => group[key], defaultConfig);
+    const keysOf = (changes: { key: string }[]) => changes.map(change => change.key);
+
+    it('lists nothing when everything is at its default', () => {
+      expect(manager.previewReset([], defaults)).toEqual([]);
+    });
+
+    it('lists each setting not at its default, as current → default', () => {
+      manager.importPreferences({ display: { settings: { 'ui.voicing.rate': 2 } } });
+      state.updateConfig(draft => { draft.axis.vert.line.isDrawAxisLine = false; });
+      const changes = manager.previewReset(['axis.vert.line.isDrawAxisLine'], defaults);
+      expect(changes).toContainEqual(expect.objectContaining(
+        { key: 'ui.voicing.rate', path: 'ui.voicing.rate', from: 2, to: undefined, defaultValue: 1 }));
+      expect(changes).toContainEqual(expect.objectContaining(
+        { key: 'axis.vert.line.isDrawAxisLine', from: false, defaultValue: true }));
+    });
+
+    it('leaves out the settings a mode holds', () => {
+      state.updateConfig(draft => { draft.chart.fontScale = 2; });
+      expect(keysOf(manager.previewReset(['chart.fontScale'], defaults))).toContain('chart.fontScale');
+      expect(keysOf(manager.previewReset(['chart.fontScale'], defaults, ['chart.fontScale'])))
+        .not.toContain('chart.fontScale');
+    });
+
+    it('lists saved key changes and voice choices as their own entries', () => {
+      manager.applyKeymapPreset('jaws');
+      localStorage.setItem('paracharts:voicePreferences:v1', JSON.stringify({ useHostedVoices: true }));
+      const keys = keysOf(manager.previewReset([], defaults));
+      expect(keys).toContain('store:keymap');
+      expect(keys).toContain('store:voices');
+      expect(keys).not.toContain('store:palettes');
+    });
+
+    it('resets only the chosen entries, and forgets only those', () => {
+      manager.importPreferences({ display: { dyslexiaFontSize: 1.6, settings: { 'ui.voicing.rate': 2 } } });
+      manager.applyKeymapPreset('jaws');
+      manager.resetSelected(['ui.voicing.rate', 'store:keymap'], defaults);
+      expect(state.config.ui.voicing.rate).toBe(1);
+      expect(manager.load().settings).toBeUndefined();
+      expect(manager.load().keymap).toBeUndefined();
+      // Not chosen: kept, and still saved
+      expect(state.config.ui.dyslexia.fontSize).toBe(1.6);
+      expect(manager.load().dyslexiaFontSize).toBe(1.6);
+      expect(keysOf(manager.previewReset([], defaults))).toEqual(['ui.dyslexia.fontSize']);
+    });
+
+    it('keeps Dyslexia mode on unless it was chosen', () => {
+      manager.importPreferences({ display: { dyslexiaMode: true, settings: { 'ui.voicing.rate': 2 } } });
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);
+      manager.resetSelected(['ui.voicing.rate'], defaults);
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);
+      manager.resetSelected(['ui.isDyslexiaModeEnabled'], defaults);
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+      expect(manager.load().dyslexiaMode).toBeUndefined();
+    });
+  });
 });
 
 // CUSTOM PALETTE: saving, choosing, editing, deleting, exporting and

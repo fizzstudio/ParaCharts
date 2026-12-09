@@ -56,6 +56,10 @@ export interface SVGView {
   height: number;
 }
 
+// DYSLEXIA MODE: the crosshair it starts, where the user hasn't changed
+// these (ParaView._showDyslexiaCrosshair())
+const DYSLEXIA_CROSSHAIR = { target: 'closestDatapoint', width: 2.5 } as const;
+
 @customElement('para-view')
 export class ParaView extends ParaComponent implements ViewContext {
   paraChart!: ParaChart;
@@ -765,10 +769,10 @@ export class ParaView extends ParaComponent implements ViewContext {
       });
       this._paraState.updateConfig(draft => {
         if (draft.crosshair.target === defaultConfig.crosshair.target) {
-          draft.crosshair.target = 'closestDatapoint';
+          draft.crosshair.target = DYSLEXIA_CROSSHAIR.target;
         }
         if (draft.crosshair.width === defaultConfig.crosshair.width) {
-          draft.crosshair.width = 2.5;
+          draft.crosshair.width = DYSLEXIA_CROSSHAIR.width;
         }
       });
     } else if (this._dyslexiaCrosshairSaved !== null) {
@@ -786,6 +790,41 @@ export class ParaView extends ParaComponent implements ViewContext {
         this.requestUpdate();
       }
     }
+  }
+
+  /**
+   * The settings the modes (low vision, Dyslexia, fullscreen) have changed
+   * for now and will put back when they turn off. Advanced Settings' Reset
+   * all leaves them off its list, since their current values aren't the
+   * user's own.
+   */
+  get modeHeldPaths(): string[] {
+    return [...new Set([
+      ...this._modeSaved.keys(),
+      ...this._lowVisionScaleSaved.keys(),
+      ...this._dyslexiaSaved.keys(),
+      ...(this._dyslexiaCrosshairSaved !== null ? ['crosshair.isShown'] : []),
+    ])];
+  }
+
+  /**
+   * The settings that are a mode's own starting values, by the setting
+   * that turns the mode on, while the mode is on: Dyslexia mode's crosshair
+   * target and width, while they're still the values it starts them at.
+   * Unlike modeHeldPaths these are saved as the user's (so they stay when
+   * the mode turns off), but Reset all treats them as part of the mode: it
+   * doesn't list them, and resets them with the mode.
+   */
+  get modeDefaults(): Record<string, string[]> {
+    const out: Record<string, string[]> = {};
+    if (this._dyslexiaCrosshairSaved !== null) {
+      const crosshair = this._paraState.config.crosshair;
+      out['ui.isDyslexiaModeEnabled'] = [
+        ...(crosshair.target === DYSLEXIA_CROSSHAIR.target ? ['crosshair.target'] : []),
+        ...(crosshair.width === DYSLEXIA_CROSSHAIR.width ? ['crosshair.width'] : []),
+      ];
+    }
+    return out;
   }
 
   // A settings change made by a mode, not the user, so it isn't saved as

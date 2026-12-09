@@ -69,6 +69,36 @@ export function resetAll(paraState: ParaState, extraPaths: string[]) {
   }
 }
 
+/**
+ * What Reset all would change, for its confirmation dialog
+ * (UserPreferenceManager.previewReset()): every chart-wide control and
+ * `extraPaths` not at this chart's default, leaving out `exclude` (the
+ * settings a mode holds for now), and the user's saved palettes, keys and
+ * voices. Empty before the preference manager exists.
+ */
+export function previewResetAll(paraState: ParaState, extraPaths: string[], exclude: readonly string[]) {
+  const paths = [...paraState.settingControls.allInfos()
+    .filter(info => !info.instanceID).map(info => info.key), ...extraPaths];
+  return paraState.preferences?.previewReset(paths, path => defaultOf(paraState, path), exclude) ?? [];
+}
+
+/**
+ * The chosen entries of Reset all's list, plus the starting values of any
+ * mode among them (ParaView.modeDefaults, by the setting that turns the mode
+ * on), which aren't listed on their own: resetting a mode resets them too.
+ */
+export function withModeDefaults(chosen: readonly string[], modeDefaults: Record<string, readonly string[]>): string[] {
+  return [...new Set([...chosen, ...chosen.flatMap(key => modeDefaults[key] ?? [])])];
+}
+
+/**
+ * Reset only the chosen entries of previewResetAll() (their keys), to this
+ * chart's defaults (UserPreferenceManager.resetSelected()).
+ */
+export function resetChosen(paraState: ParaState, keys: readonly string[]) {
+  paraState.preferences?.resetSelected(keys, path => defaultOf(paraState, path));
+}
+
 // Each instance's own controls (legends, marker regions) among `infos`,
 // back to their defaults
 function resetInstances(paraState: ParaState, infos: { key: string; instanceID?: string }[]) {

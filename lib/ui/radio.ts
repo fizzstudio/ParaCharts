@@ -250,7 +250,9 @@ export class RadioGroup extends LitElement {
       .wrapper.vert {
         flex-direction: column;
         align-items: flex-start;
-        width: min-content;
+        /* Each label on one line: min-content wrapped every label to its
+           longest word ("Icon / and / label") */
+        width: max-content;
         margin-left: auto;
         margin-right: auto;
       }

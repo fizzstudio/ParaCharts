@@ -229,6 +229,8 @@ export class ControlsPanel extends ControlPanelTabPanel {
         id="advanced-control-settings-dialog"
         .globalState=${this._globalState}
         .rebuildChart=${() => { this.controlPanel.paraChart.paraView.createDocumentView(); }}
+        .modeHeldPaths=${() => this.controlPanel.paraChart.paraView.modeHeldPaths}
+        .modeDefaults=${() => this.controlPanel.paraChart.paraView.modeDefaults}
       ></para-advanced-control-settings-dialog>
       <para-language-dialog
         ${ref(this._languageDialogRef)}

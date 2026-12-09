@@ -2,7 +2,7 @@
 import { ParaComponent } from '../../components';
 // panelButtonStyles: the Export and Import buttons look like the panel's
 import { dialogLayoutStyles, panelButtonStyles, resetButton } from '../../ui';
-import { resetViews, resetAll } from './dialog_reset';
+import { resetViews, resetAll, previewResetAll, resetChosen, withModeDefaults } from './dialog_reset';
 // Reading the Custom setting field's `path: value`
 import { parseCustomSetting } from '../custom_setting';
 import { SettingsManager } from '../../state/settings_manager';
@@ -17,6 +17,7 @@ import { property, state, customElement } from 'lit/decorators.js';
 import { UserPreferenceManager } from '../../state/preference_manager';
 // The type for the ref; the bare import registers the element
 import { type ImportPreferencesDialog } from './import_preferences_dialog';
+import { type RadioSettingControlOptions } from '../../components/settings/radio';
 import './import_preferences_dialog';
 import { ref, createRef } from 'lit/directives/ref.js';
 
@@ -52,6 +53,23 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
    */
   @property({ attribute: false }) rebuildChart?: () => void;
 
+  /**
+   * The settings the modes hold for now (ParaView.modeHeldPaths), set by
+   * the Controls tab; Reset all's list leaves them out
+   */
+  @property({ attribute: false }) modeHeldPaths?: () => string[];
+
+  /**
+   * Each mode's own starting values (ParaView.modeDefaults), by the setting
+   * that turns it on, set by the Controls tab. Reset all doesn't list them,
+   * and resets them along with their mode.
+   */
+  @property({ attribute: false }) modeDefaults?: () => Record<string, string[]>;
+
+  // RESET ALL: its confirmation dialog, the Import Preferences dialog with
+  // Reset all's strings
+  protected _resetDialogRef = createRef<ImportPreferencesDialog>();
+
   // CUSTOM SETTING: what's typed in the field, and the message after Apply
   // (announced, like _preferenceStatus)
   @state() protected _customText = '';
@@ -65,6 +83,16 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
   static styles = [dialogLayoutStyles, panelButtonStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
+    }
+    /* Tab label style and the panel colors side by side, so the dialog
+       doesn't need to scroll; stacked when there's no room. A wrapping flex
+       row, not a grid: the dialog sizes each item to its content
+       (dialogLayoutStyles), which left an auto-fit grid one column wide. */
+    .top-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: flex-start;
     }
     /* The theme color pickers, stacked in a framed group */
     #theme-colors {
@@ -126,7 +154,12 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
 
   connectedCallback() {
     super.connectedCallback();
-    this._paraState.settingControls.insert('controlPanel.tabLabelStyle');
+    // A vertical list, beside the panel colors (the setting's own layout is
+    // horizontal). Only the layout is given: insert() lays these options
+    // over the setting's own, so its buttons are kept; the cast is because
+    // the type asks for the buttons too.
+    this._paraState.settingControls.insert('controlPanel.tabLabelStyle',
+      { layout: 'vert' } as RadioSettingControlOptions);
     // The three theme color pickers (shown in the Theme colors group)
     this._paraState.settingControls.insert('controlPanel.themeColor');
     this._paraState.settingControls.insert('controlPanel.themeColorLight');
@@ -145,15 +178,17 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
         heading=${this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.title')}
         .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), {tag: 'ok', text: this.btnText}]}
       >
-        <div>
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.tabLabels')}
+        <div class="top-row">
+          <div>
+            ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.tabLabels')}
+          </div>
+          <!-- Color pickers for the Control Panel's theme colors. At their
+               defaults, the page's CSS applies (see parachart.ts). -->
+          <fieldset id="theme-colors">
+            <legend>${this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.theme_colors')}</legend>
+            ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.theme')}
+          </fieldset>
         </div>
-        <!-- Color pickers for the Control Panel's theme colors. At their
-             defaults, the page's CSS applies (see parachart.ts). -->
-        <fieldset id="theme-colors">
-          <legend>${this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.theme_colors')}</legend>
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.theme')}
-        </fieldset>
         <!-- Save the user's preferences to a file, or replace them with one -->
         <fieldset id="preferences" class="panel-group">
           <legend>${l10n.localize('cpanel.tabs.controls.advanced_dialog.preferences')}</legend>
@@ -178,7 +213,12 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
           <p role="status" class="preference-status">${this._preferenceStatus}</p>
         </fieldset>
         <!-- Any setting by its path, for this session only. A form, so
-             Enter in the field applies too. -->
+             Enter in the field applies too.
+             TODO: type-ahead: after "axis." offer horiz and vert, and so on
+             down to the setting; after the colon offer its values (true and
+             false, a radio's or dropdown's options). configMetadata has the
+             groups, settings, types and control options. See
+             _ignore/ai/claude/minimal-mode-plan.md. -->
         <fieldset id="custom-setting" class="panel-group">
           <legend>${l10n.localize('cpanel.tabs.controls.advanced_dialog.custom_setting')}</legend>
           <p class="hint" id="custom-setting-hint">${l10n.localize('cpanel.tabs.controls.advanced_dialog.custom_setting_hint')}</p>
@@ -198,7 +238,8 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
           </form>
           <p role="status" class="preference-status">${this._customStatus}</p>
         </fieldset>
-        <!-- Everything back to its default: a clean slate -->
+        <!-- Settings back to their defaults, chosen in a confirmation
+             dialog that lists them all -->
         <fieldset id="reset-all" class="panel-group">
           <legend>${l10n.localize('cpanel.tabs.controls.advanced_dialog.reset_all')}</legend>
           <p class="hint">${l10n.localize('cpanel.tabs.controls.advanced_dialog.reset_all_hint')}</p>
@@ -213,6 +254,12 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       <para-import-preferences-dialog
         ${ref(this._importDialogRef)}
         .globalState=${this._globalState}
+      ></para-import-preferences-dialog>
+      <!-- The same dialog, confirming Reset all: opened by _resetAll() -->
+      <para-import-preferences-dialog
+        ${ref(this._resetDialogRef)}
+        .globalState=${this._globalState}
+        stringsKey="reset_dialog"
       ></para-import-preferences-dialog>
     `;
   }
@@ -317,14 +364,36 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       .replace('{path}', result.path).replace('{value}', String(result.value));
   }
 
-  // Everything back to its default (resetAll() in dialog_reset.ts), the
-  // Custom setting changes included, then redraw the chart
-  protected _resetAll() {
-    resetAll(this._paraState, [...this._customPaths]);
-    this._customPaths.clear();
+  // List everything not at its default (previewResetAll() in
+  // dialog_reset.ts), the Custom setting changes included, in the
+  // confirmation dialog, all checked. Nothing changes on Cancel. With
+  // everything still checked, it's the clean slate (resetAll()); otherwise
+  // only the checked ones are reset (resetChosen()). Then the chart redraws.
+  protected async _resetAll() {
+    const key = (k: string) => this._globalState.l10n.localize(`cpanel.tabs.controls.advanced_dialog.${k}`);
+    const modeDefaults = this.modeDefaults?.() ?? {};
+    const exclude = [...(this.modeHeldPaths?.() ?? []), ...Object.values(modeDefaults).flat()];
+    const changes = previewResetAll(this._paraState, [...this._customPaths], exclude);
+    if (!changes.length) {
+      this._resetStatus = key('reset_all_nothing');
+      return;
+    }
+    const chosen = await this._resetDialogRef.value!.confirm(changes, 0);
+    if (!chosen) {
+      this._resetStatus = key('reset_all_cancelled');
+      return;
+    }
+    if (chosen.length === changes.length) {
+      resetAll(this._paraState, [...this._customPaths]);
+      this._customPaths.clear();
+    } else {
+      // A mode chosen brings its own starting values with it
+      resetChosen(this._paraState, withModeDefaults(chosen, modeDefaults));
+      for (const path of chosen) this._customPaths.delete(path);
+    }
     this._customStatus = '';
     this.rebuildChart?.();
-    this._resetStatus = this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.reset_all_done');
+    this._resetStatus = key(chosen.length === changes.length ? 'reset_all_done' : 'reset_some_done');
   }
 
   protected _resetToDefaults() {
