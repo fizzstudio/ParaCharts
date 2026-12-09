@@ -281,6 +281,207 @@
                 "title",
                 "spacing"
             ]
+        },
+        "isShowPopups": {
+            "label": "cpanel.tabs.chart.minimal_dialog.show_popups",
+            "description": "Minimal mode: show popups (chart.isShowPopups)",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup"
+            ]
+        },
+        "popupActivation": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_activation",
+            "description": "Minimal mode: when popups appear (popup.activation)",
+            "type": "'onHover' | 'onFocus' | 'onSelect'",
+            "default": "onHover",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": [
+                    "hover",
+                    "focus",
+                    "selection"
+                ],
+                "values": [
+                    "onHover",
+                    "onFocus",
+                    "onSelect"
+                ]
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup"
+            ]
+        },
+        "popupShape": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_shape",
+            "description": "Minimal mode: popup shape (popup.shape): 'text', the text alone, with no outline, arrow or shadow",
+            "type": "'box' | 'boxWithArrow' | 'text'",
+            "default": "text",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "text": {
+                        "label": "Text only",
+                        "title": "The text alone, with no outline, arrow or shadow"
+                    },
+                    "box": {
+                        "label": "Box",
+                        "title": "A box"
+                    },
+                    "boxWithArrow": {
+                        "label": "Box with arrow",
+                        "title": "A box with an arrow to the point"
+                    }
+                },
+                "layout": "vert"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup"
+            ]
+        },
+        "popupFill": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_fill",
+            "description": "Minimal mode: popup fill (popup.backgroundColor): 'background', the chart's own background color",
+            "type": "'dark' | 'light' | 'background'",
+            "default": "background",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "background": {
+                        "label": "Chart background",
+                        "title": "The chart's background color"
+                    },
+                    "light": {
+                        "label": "Light tint",
+                        "title": "A light tint of the series color"
+                    },
+                    "dark": {
+                        "label": "Series color",
+                        "title": "The series color"
+                    }
+                },
+                "layout": "vert"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup"
+            ]
+        },
+        "popupFontSize": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_font_size",
+            "description": "Minimal mode: popup text size, as a CSS font size (popup.fontSize)",
+            "type": "string",
+            "default": "0.8em",
+            "control": "textfield",
+            "controlOptions": {
+                "inputType": "text"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup",
+                "font"
+            ]
+        },
+        "popupOpacity": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_opacity",
+            "description": "Minimal mode: popup backing opacity (popup.opacity)",
+            "type": "number",
+            "default": 0.75,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 1,
+                "step": 0.05,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup"
+            ]
+        },
+        "popupMargin": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_margin",
+            "description": "Minimal mode: distance from the point to the popup, in pixels (popup.margin)",
+            "type": "number",
+            "default": 12,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 40,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup",
+                "spacing"
+            ]
+        },
+        "popupPadding": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_padding",
+            "description": "Minimal mode: padding inside the popup, on every side, in pixels (popup.leftPadding, rightPadding, upPadding, downPadding)",
+            "type": "number",
+            "default": 3,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 10,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup",
+                "spacing"
+            ]
+        },
+        "captionFormat": {
+            "label": "cpanel.tabs.chart.minimal_dialog.caption_format",
+            "description": "Minimal mode: caption format (description.captionFormat)",
+            "type": "'full' | 'concise'",
+            "default": "concise",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "concise": {
+                        "label": "Concise",
+                        "title": "A short caption"
+                    },
+                    "full": {
+                        "label": "Full",
+                        "title": "The full caption"
+                    }
+                },
+                "layout": "vert"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "caption",
+                "description"
+            ]
         }
     }
 }

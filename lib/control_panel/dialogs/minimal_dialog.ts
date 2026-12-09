@@ -1,7 +1,7 @@
 // MINIMAL SETTINGS: the dialog opened by the gear beside "Minimal mode" on
 // the Controls tab. It sets the values Minimal mode applies (the
-// ui.minimal.* settings), in three groups side by side: lines and symbols,
-// axes and grid, and text and spacing. Changes apply at once while the mode
+// ui.minimal.* settings), in four groups side by side: lines and symbols,
+// axes and grid, text and spacing, and popups and captions. Changes apply at once while the mode
 // is on (ParaView.settingDidChange re-applies it). The values are saved on
 // the device as the user's preferences, since each has a control.
 
@@ -16,13 +16,13 @@ import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 const MINIMAL_VIEW = 'controlPanel.tabs.chart.minimal.dialog';
-// The three groups, by their parentView under MINIMAL_VIEW, in the order
+// The four groups, by their parentView under MINIMAL_VIEW, in the order
 // shown, with their legend's string
-const GROUPS = ['lines', 'axes', 'text'] as const;
+const GROUPS = ['lines', 'axes', 'text', 'popups'] as const;
 
 /**
  * The Minimal Settings dialog: an intro line, then the ui.minimal.*
- * controls in three groups, with Reset to defaults.
+ * controls in four groups, with Reset to defaults.
  * @public
  */
 @customElement('para-minimal-dialog')
@@ -76,6 +76,7 @@ export class MinimalDialog extends SettingControlContainer {
       'isDrawAxisLines', 'tickLength', 'tickGap',
       'horizGridlineWidth', 'vertGridlineWidth',
       'fontFamily', 'fontScale', 'padding', 'titleGap', 'axisTitleGap',
+      'isShowPopups', 'popupActivation', 'popupShape', 'popupFill', 'popupFontSize', 'popupOpacity', 'popupMargin', 'popupPadding', 'captionFormat',
     ]) {
       this._paraState.settingControls.insert(`ui.minimal.${key}`);
     }

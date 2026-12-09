@@ -44,6 +44,18 @@ describe('Minimal mode', () => {
     expect(get(config, 'chart.title.margin')).toBe(30);
     expect(get(config, 'axis.horiz.title.gap')).toBe(12);
     expect(get(config, 'axis.vert.title.gap')).toBe(12);
+    // Popups as small text close to the point, on a faint backing
+    expect(get(config, 'chart.isShowPopups')).toBe(true);
+    expect(get(config, 'popup.activation')).toBe('onHover');
+    expect(get(config, 'popup.shape')).toBe('text');
+    expect(get(config, 'popup.backgroundColor')).toBe('background');
+    expect(get(config, 'popup.fontSize')).toBe('0.8em');
+    expect(get(config, 'popup.opacity')).toBe(0.75);
+    expect(get(config, 'popup.margin')).toBe(12);
+    for (const side of ['left', 'right', 'up', 'down']) {
+      expect(get(config, `popup.${side}Padding`)).toBe(3);
+    }
+    expect(get(config, 'description.captionFormat')).toBe('concise');
     expect(get(config, 'chart.fontFamily')).toBe('Inter');
     expect(get(config, 'chart.fontScale')).toBe(0.9);
     expect(get(config, 'chart.padding')).toBe('16 40');

@@ -93,15 +93,28 @@
             },
             "parentView": "controlPanel.tabs.chart.dialog.popups"
         },
+        "fontSize": {
+            "description": "Font size of popup text, as a CSS font size (1em is the size around it, as before this setting)",
+            "type": "string",
+            "default": "1em"
+        },
         "shape": {
             "label": "cpanel.tabs.chart.popup_dialog.shape",
-            "description": "Visual style of popup",
-            "type": "'box' | 'boxWithArrow'",
+            "description": "Visual style of popup: 'box', 'boxWithArrow', or 'text', the text alone, with no outline, arrow or shadow (its fill, popup.backgroundColor, is a backing behind the text)",
+            "type": "'box' | 'boxWithArrow' | 'text'",
             "default": "boxWithArrow",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["box", "box with arrow"],
-                "values": ["box", "boxWithArrow"]
+                "options": [
+                    "box",
+                    "box with arrow",
+                    "text only"
+                ],
+                "values": [
+                    "box",
+                    "boxWithArrow",
+                    "text"
+                ]
             },
             "parentView": "controlPanel.tabs.chart.dialog.popups"
         },
@@ -112,8 +125,16 @@
             "default": "onHover",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["hover", "focus", "selection"],
-                "values": ["onHover", "onFocus", "onSelect"]
+                "options": [
+                    "hover",
+                    "focus",
+                    "selection"
+                ],
+                "values": [
+                    "onHover",
+                    "onFocus",
+                    "onSelect"
+                ]
             },
             "parentView": "controlPanel.tabs.chart.dialog.popups"
         },
@@ -132,13 +153,21 @@
         },
         "backgroundColor": {
             "label": "cpanel.tabs.chart.popup_dialog.bg_color",
-            "description": "How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color). Ignored in low-vision mode",
-            "type": "'dark' | 'light'",
+            "description": "How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color); 'background' with the chart's own background color (outlined in the series color, the chart's text color), at popup.opacity. Ignored in low-vision mode",
+            "type": "'dark' | 'light' | 'background'",
             "default": "dark",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["series color", "light tint"],
-                "values": ["dark", "light"]
+                "options": [
+                    "series color",
+                    "light tint",
+                    "chart background"
+                ],
+                "values": [
+                    "dark",
+                    "light",
+                    "background"
+                ]
             },
             "parentView": "controlPanel.tabs.chart.dialog.popups"
         }

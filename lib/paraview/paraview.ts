@@ -426,6 +426,19 @@ export class ParaView extends ParaComponent implements ViewContext {
       }
       .popup-text {
         pointer-events: none;
+        font-size: var(--popup-font-size);
+      }
+      /* The 'text' popup shape: no outline or shadow */
+      .popup-box.popup-box-text {
+        stroke: none;
+        filter: none;
+      }
+      /* The 'background' popup fill, and the 'text' shape's: the chart's own
+         background color, at popup.opacity (the other fills put the opacity
+         in their color, inline) */
+      .popup-box.popup-box-background {
+        fill: var(--background-color);
+        fill-opacity: var(--popup-opacity);
       }
       .underlay-rect {
         pointer-events: none;
@@ -793,6 +806,8 @@ export class ParaView extends ParaComponent implements ViewContext {
   // chart: the axis lines, gridlines and symbols only change when it's
   // drawn again. The mode's changes aren't saved as the user's preferences.
   protected _applyMinimalMode(on: boolean) {
+    // Kept to tell, after applying, whether the mode changed it (see below)
+    const captionFormat = this._paraState.config.description.captionFormat;
     this._withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         applyMinimalMode(draft as unknown as ConfigGroup, this._minimalSaved, on, this._dyslexiaSaved);
@@ -800,6 +815,12 @@ export class ParaView extends ParaComponent implements ViewContext {
     });
     if (this._documentView) {
       this.createDocumentView();
+    }
+    // The caption is made again only when its format setting's own control
+    // changes it (refresh: 'description'), so a change made by the mode
+    // remakes it here
+    if (this._paraState.config.description.captionFormat !== captionFormat) {
+      this._paraState.setCaption();
     }
   }
 

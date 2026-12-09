@@ -467,7 +467,9 @@ export class DatapointView extends DataView {
     let y = this.y;
     let color = this.colorIndex;
     let fill = undefined;
-    let shape = "boxWithArrow";
+    // The popup shape setting (default 'boxWithArrow'); this was always a
+    // box with an arrow, so popup.shape did nothing for a point's popup
+    let shape = this.paraview.paraState.config.popup.shape;
     let pointerControlled = false;
     if (['bar', 'column', 'waterfall', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
       x = this.x + this.width / 2

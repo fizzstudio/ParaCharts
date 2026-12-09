@@ -730,14 +730,16 @@ export interface PopupConfig extends ConfigGroup {
   margin: number;
   /** Maximum width before text wraps */
   maxWidth: number;
-  /** Visual style of popup */
-  shape: 'box' | 'boxWithArrow';
+  /** Font size of popup text, as a CSS font size (1em is the size around it, as before this setting) */
+  fontSize: string;
+  /** Visual style of popup: 'box', 'boxWithArrow', or 'text', the text alone, with no outline, arrow or shadow (its fill, popup.backgroundColor, is a backing behind the text) */
+  shape: 'box' | 'boxWithArrow' | 'text';
   /** When popup appears */
   activation: 'onHover' | 'onFocus' | 'onSelect';
   /** Corner radius for rounded popups */
   borderRadius: number;
-  /** How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color). Ignored in low-vision mode */
-  backgroundColor: 'dark' | 'light';
+  /** How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color); 'background' with the chart's own background color (outlined in the series color, the chart's text color), at popup.opacity. Ignored in low-vision mode */
+  backgroundColor: 'dark' | 'light' | 'background';
 }
 /**
  * Narrative scrolling features.
@@ -1282,6 +1284,24 @@ export interface UiMinimalConfig extends ConfigGroup {
   titleGap: number;
   /** Minimal mode: space between each axis title and its axis, in pixels (axis.*.title.gap) */
   axisTitleGap: number;
+  /** Minimal mode: show popups (chart.isShowPopups) */
+  isShowPopups: boolean;
+  /** Minimal mode: when popups appear (popup.activation) */
+  popupActivation: 'onHover' | 'onFocus' | 'onSelect';
+  /** Minimal mode: popup shape (popup.shape): 'text', the text alone, with no outline, arrow or shadow */
+  popupShape: 'box' | 'boxWithArrow' | 'text';
+  /** Minimal mode: popup fill (popup.backgroundColor): 'background', the chart's own background color */
+  popupFill: 'dark' | 'light' | 'background';
+  /** Minimal mode: popup text size, as a CSS font size (popup.fontSize) */
+  popupFontSize: string;
+  /** Minimal mode: popup backing opacity (popup.opacity) */
+  popupOpacity: number;
+  /** Minimal mode: distance from the point to the popup, in pixels (popup.margin) */
+  popupMargin: number;
+  /** Minimal mode: padding inside the popup, on every side, in pixels (popup.leftPadding, rightPadding, upPadding, downPadding) */
+  popupPadding: number;
+  /** Minimal mode: caption format (description.captionFormat) */
+  captionFormat: 'full' | 'concise';
 }
 /**
  * Self-voicing: speaking the chart aloud, and the voices it can use.

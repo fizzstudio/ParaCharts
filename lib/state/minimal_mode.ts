@@ -14,10 +14,11 @@ import type { ConfigGroup, ConfigSetting } from '../config/config_types';
  * in `config`: thin lines, small filled symbols with thin outlines, no axis
  * lines (the ticks, shorter, and their values stay, a little apart from the
  * axes), horizontal gridlines shown only on hover, its own font at a
- * smaller size, and more room around the chart, its title and its axis
- * titles. The symbol size is given as a radius in pixels and set as
+ * smaller size, more room around the chart, its title and its axis
+ * titles, popups as small text close to the point on a faint backing, and
+ * the concise caption. The symbol size is given as a radius in pixels and set as
  * chart.symbolScale. One tick gap, one tick length and one axis title gap
- * serve both axes.
+ * serve both axes; one popup padding serves all four sides.
  */
 export function minimalTargets(config: ConfigGroup): [path: string, value: ConfigSetting][] {
   const own = (key: string) => SettingsManager.get(`ui.minimal.${key}`, config);
@@ -41,6 +42,22 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     ['chart.title.margin', own('titleGap')],
     ['axis.horiz.title.gap', own('axisTitleGap')],
     ['axis.vert.title.gap', own('axisTitleGap')],
+    // Popups: shown, on hover; small text close to the point, on a faint
+    // backing of the chart's background color; one padding for all four
+    // sides
+    ['chart.isShowPopups', own('isShowPopups')],
+    ['popup.activation', own('popupActivation')],
+    ['popup.shape', own('popupShape')],
+    ['popup.backgroundColor', own('popupFill')],
+    ['popup.fontSize', own('popupFontSize')],
+    ['popup.opacity', own('popupOpacity')],
+    ['popup.margin', own('popupMargin')],
+    ['popup.leftPadding', own('popupPadding')],
+    ['popup.rightPadding', own('popupPadding')],
+    ['popup.upPadding', own('popupPadding')],
+    ['popup.downPadding', own('popupPadding')],
+    // The concise caption (ParaView remakes the caption when this changes)
+    ['description.captionFormat', own('captionFormat')],
   ];
 }
 
