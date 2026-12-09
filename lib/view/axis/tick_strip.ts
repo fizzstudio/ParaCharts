@@ -21,7 +21,7 @@ import {
 } from './axis';
 
 import { mapn } from '@fizz/chartsignal-internal';
-import { horizTickIndices, isEmphasizedZero } from './tick_indices';
+import { horizTickIndices, horizTickXs, isEmphasizedZero } from './tick_indices';
 
 import { svg, type TemplateResult } from 'lit';
 import { HorizGridLine, HorizTick, VertGridLine, VertTick } from './rule';
@@ -131,6 +131,14 @@ export class HorizTickStrip extends TickStrip {
     this._canWidthFlex = true;
   }
 
+  // AT-RISK: axis.horiz.ticks.step (see HorizAxis._createTickStrip()).
+  // REVIEW: above 1, this looks like it spaces ticks `step` times too far
+  // apart: the interval here is already `step` positions wide, and
+  // horizTickXs() multiplies it by each tick's position, which is itself a
+  // multiple of `step` (horizTickIndices()). E.g. step 2: the tick at
+  // position 2 lands where position 4 should be. Not checked in the browser;
+  // the default step is 1, which is unaffected. VertTickStrip has the same
+  // formula.
   protected _computeInterval() {
     const n = (this._options.isChartIntertick && this._options.isFacetIndep)
       ? this._options.tickCount
@@ -176,9 +184,9 @@ export class HorizTickStrip extends TickStrip {
         : 0;
     }
     const isXIntertick = this._options.isChartIntertick && this._options.isFacetIndep;
-    // Which positions get a tick, including the one at the origin, which
-    // the vertical axis line covers when it's drawn (horizTickIndices(),
-    // tick_indices.ts)
+    // Which positions get a tick, and where (horizTickIndices() and
+    // horizTickXs(), tick_indices.ts): one per label, or per band, or per
+    // boundary between bands, with the label's index
     this._indices = horizTickIndices({
       tickCount: this._options.tickCount,
       tickStep: this._options.tickStep,
@@ -187,12 +195,8 @@ export class HorizTickStrip extends TickStrip {
       isOrthoEast,
       isDrawOppositeLine: this.paraview.paraState.config.grid.isDrawVertAxisOppositeLine,
     });
-    const xOffset = (this._axisSettings.ticks.isOnDatapoint && isXIntertick)
-      ? this._interval / 2
-      : 0;
-    this._ruleXs = this._indices.map(i => isOrthoEast
-      ? this.width - i * this._interval
-      : i * this._interval - xOffset);
+    this._ruleXs = horizTickXs(this._indices, this._interval, this.width, isOrthoEast,
+      this._axisSettings.ticks.isOnDatapoint && isXIntertick);
     this._indices.forEach((idx, i) => {
       this.append(new HorizTick(
         this._axisSettings.position as VertCardinalDirection,
@@ -209,10 +213,12 @@ export class HorizTickStrip extends TickStrip {
       // whenever a tick before it is left out (horizTickIndices()).
       // By grid.zeroLineEmphasis; by default only inside the plot, since
       // position 0 is on the vertical axis, whose line marks it
-      // (isEmphasizedZero())
+      // (isEmphasizedZero()). With ticks on bands, none is on the axis.
+      const axisPosition = (this._axisSettings.ticks.isOnDatapoint
+        && this._options.isChartIntertick && this._options.isFacetIndep) ? -1 : 0;
       this.append(new HorizGridLine(
         this._axisSettings.position as VertCardinalDirection,
-        this.paraview, undefined, length, isEmphasizedZero(idx, this._options.zeroIndex, 0,
+        this.paraview, undefined, length, isEmphasizedZero(idx, this._options.zeroIndex, axisPosition,
           this.paraview.paraState.config.grid.zeroLineEmphasis),
         this._gridLineId(idx), this._options.coord));
       this._children.at(-1)!.x = this._ruleXs[i];

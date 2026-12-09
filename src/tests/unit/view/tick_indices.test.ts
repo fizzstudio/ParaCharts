@@ -2,7 +2,7 @@
 // (lib/view/axis/tick_indices.ts). The tick at the origin is always drawn,
 // as on the vertical axis; the vertical axis line covers it when drawn.
 import { describe, it, expect } from 'vitest';
-import { horizTickIndices, isEmphasizedZero, type HorizTickIndexOptions } from '../../../../lib/view/axis/tick_indices';
+import { horizTickIndices, horizTickXs, isEmphasizedZero, type HorizTickIndexOptions } from '../../../../lib/view/axis/tick_indices';
 
 // A line chart with five x labels and the default settings
 const base: HorizTickIndexOptions = {
@@ -27,15 +27,15 @@ describe('horizTickIndices', () => {
     expect(horizTickIndices({ ...base, tickStep: 2 })).toEqual([0, 2, 4]);
   });
 
-  describe('ticks between categories (bar charts)', () => {
+  describe('bands (vertical bar charts)', () => {
     const intertick = { ...base, isXIntertick: true };
 
-    it('has one more position than labels, a boundary on each side of every category', () => {
+    it('with ticks between bands, has one more position than labels, a boundary on each side of every band', () => {
       expect(horizTickIndices(intertick)).toEqual([0, 1, 2, 3, 4, 5]);
     });
 
-    it('leaves out position 0 when ticks sit on the categories, where it falls outside the plot', () => {
-      expect(horizTickIndices({ ...intertick, isOnDatapoint: true })).toEqual([1, 2, 3, 4, 5]);
+    it('with ticks on bands, has one position per band, 0 the first, as on the vertical axis', () => {
+      expect(horizTickIndices({ ...intertick, isOnDatapoint: true })).toEqual([0, 1, 2, 3, 4]);
     });
   });
 
@@ -78,5 +78,21 @@ describe('isEmphasizedZero', () => {
   it("with 'never', emphasizes it nowhere", () => {
     expect(isEmphasizedZero(3, 3, 0, 'never')).toBe(false);
     expect(isEmphasizedZero(0, 0, 0, 'never')).toBe(false);
+  });
+});
+
+// Where each tick goes, from the vertical axis's side
+describe('horizTickXs', () => {
+  it('puts points and boundaries at position × interval', () => {
+    expect(horizTickXs([0, 1, 2], 10, 100, false, false)).toEqual([0, 10, 20]);
+  });
+
+  it('puts ticks on bands in the middle of each band', () => {
+    expect(horizTickXs([0, 1, 2], 10, 30, false, true)).toEqual([5, 15, 25]);
+  });
+
+  it('measures from the right edge with the vertical axis on the east', () => {
+    expect(horizTickXs([0, 1, 2], 10, 100, true, false)).toEqual([100, 90, 80]);
+    expect(horizTickXs([0, 1, 2], 10, 30, true, true)).toEqual([25, 15, 5]);
   });
 });

@@ -25,9 +25,12 @@ export interface HorizTickIndexOptions {
   tickCount: number;
   /** Draw every `tickStep`th tick */
   tickStep: number;
-  /** Ticks fall between categories (bar and column charts), so there's one more */
+  /** The categories are bands (vertical bar charts), not points */
   isXIntertick: boolean;
-  /** Ticks are offset half an interval onto the categories (ticks.isOnDatapoint) */
+  /**
+   * With bands: a tick at the middle of each band (ticks.isOnDatapoint),
+   * rather than at the boundaries between them
+   */
   isOnDatapoint: boolean;
   /** The vertical axis is on the east side, so index 0 is the right edge */
   isOrthoEast: boolean;
@@ -36,15 +39,19 @@ export interface HorizTickIndexOptions {
 }
 
 /**
- * The tick positions (0 is the vertical axis's side) that get a tick mark.
- * The tick at the origin is always drawn, as on the vertical axis: when the
- * vertical axis line is drawn, it covers the tick (same 2px width, drawn
- * after the tick strip); when it isn't, the origin isn't left bare. The
- * first position is left out only when ticks are offset onto the
- * categories, where position 0 falls half an interval outside the plot.
+ * The tick positions (0 is the vertical axis's side) that get a tick mark,
+ * as on the vertical axis: tick, label and category share an index.
+ * - Points (line charts and the like): one position per label, 0 at the
+ *   origin. That tick is always drawn; when the vertical axis line is drawn,
+ *   it covers the tick (same 2px width, drawn after the tick strip).
+ * - Bands with ticks on them: one position per band, 0 at the first band's
+ *   middle (horizTickXs() places them).
+ * - Bands with ticks between them: one more position than bands, the
+ *   boundaries, 0 at the origin.
  */
 export function horizTickIndices(options: HorizTickIndexOptions): number[] {
-  let indices = mapn(options.tickCount + (options.isXIntertick ? 1 : 0), i => i)
+  const isBoundaries = options.isXIntertick && !options.isOnDatapoint;
+  let indices = mapn(options.tickCount + (isBoundaries ? 1 : 0), i => i)
     .filter(i => i % options.tickStep === 0);
   // KNOWN ISSUE (unchanged here): with the vertical axis on the west, this
   // drops a tick from the axis side, not the far side the "opposite line"
@@ -54,10 +61,24 @@ export function horizTickIndices(options: HorizTickIndexOptions): number[] {
       ? indices.slice(0, -1)
       : indices.slice(1);
   }
-  if (options.isOnDatapoint && options.isXIntertick) {
-    indices = indices.slice(1);
-  }
   return indices;
+}
+
+/**
+ * Where each tick position goes, from the vertical axis's side: at
+ * `position × interval` on points and boundaries, and half an interval
+ * further, in the band's middle, with ticks on bands (`isOnBands`). With
+ * the vertical axis on the east, measured from the right edge, `width`.
+ * Before, ticks on bands were placed half an interval back from the
+ * boundary after them, and only on the west: on the east they sat on the
+ * boundaries.
+ */
+export function horizTickXs(indices: readonly number[], interval: number, width: number,
+  isOrthoEast: boolean, isOnBands: boolean): number[] {
+  const offset = isOnBands ? interval / 2 : 0;
+  return indices.map(i => isOrthoEast
+    ? width - (i * interval + offset)
+    : i * interval + offset);
 }
 
 /** grid.zeroLineEmphasis: when the zero gridline is emphasized */
