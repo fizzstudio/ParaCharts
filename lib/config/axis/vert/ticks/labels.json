@@ -18,9 +18,9 @@
             "default": 0
         },
         "offsetGap": {
-            "description": "Offset distance from tick marks",
+            "description": "Space between the tick labels and the tick marks, in pixels",
             "type": "number",
-            "default": 0
+            "default": 4
         },
         "gap": {
             "description": "Gap between adjacent labels",

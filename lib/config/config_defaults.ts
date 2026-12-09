@@ -78,7 +78,7 @@ export const defaultConfig: Config = {
             isDrawTickLabels: true,
             fontSize: "10pt",
             angle: 0,
-            offsetGap: 0,
+            offsetGap: 4,
             gap: 10,
           },
         },

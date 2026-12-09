@@ -248,7 +248,7 @@ export interface AxisHorizTicksLabelsConfig extends ConfigGroup {
   fontSize: string;
   /** Rotation angle for labels in degrees */
   angle: number;
-  /** Offset distance from tick marks */
+  /** Space between the tick labels and the tick marks, in pixels */
   offsetGap: number;
   /** Gap between adjacent labels */
   gap: number;
@@ -342,7 +342,7 @@ export interface AxisVertTicksLabelsConfig extends ConfigGroup {
   fontSize: string;
   /** Rotation angle for labels in degrees */
   angle: number;
-  /** Offset distance from tick marks */
+  /** Space between the tick labels and the tick marks, in pixels */
   offsetGap: number;
   /** Gap between adjacent labels */
   gap: number;
