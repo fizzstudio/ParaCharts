@@ -33,6 +33,7 @@ import { defaultConfig } from '../config/config_defaults';
 import { applyDyslexiaMode, restoreModeValue, type ModeSavedValue } from '../state/dyslexia_mode';
 import { applyMinimalMode } from '../state/minimal_mode';
 import { primaryFamily } from '../common/fonts';
+import { isFocusBoxShown } from '../view/layers/focus/focus_layer';
 import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
@@ -428,6 +429,18 @@ export class ParaView extends ParaComponent implements ViewContext {
       .popup-text {
         pointer-events: none;
         font-size: var(--popup-font-size);
+      }
+      /* MINIMAL MODE: the chart's own focus ring, a thin line in the label
+         color instead of the browser's thick blue one, when the chart itself
+         has keyboard focus; none while a data point's focus box shows focus
+         (.focus-box-shown), so there's always one focus indicator (WCAG
+         2.4.7) and never two */
+      svg.canvas.minimal-mode:focus-visible {
+        outline: 1px solid var(--label-color);
+        outline-offset: 2px;
+      }
+      svg.canvas.minimal-mode.focus-box-shown:focus-visible {
+        outline: none;
       }
       /* The 'text' popup shape: no outline or shadow */
       .popup-box.popup-box-text {
@@ -1680,6 +1693,10 @@ export class ParaView extends ParaComponent implements ViewContext {
     return {
       canvas: true,
       darkmode: this._paraState.config.color.isDarkModeEnabled,
+      // MINIMAL MODE: its quieter focus ring (static styles), hidden while
+      // a data point's focus box shows focus instead (isFocusBoxShown())
+      'minimal-mode': this._paraState.config.ui.isMinimalModeEnabled,
+      'focus-box-shown': !!this._paraState.chartInfo && isFocusBoxShown(this._paraState),
       // These JS classes mirror the @media (forced-colors: active) and
       // @media (inverted-colors: inverted) blocks in static styles. The @media blocks
       // handle standard browser support. These classes exist as the fallback hook for
