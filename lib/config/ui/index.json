@@ -156,6 +156,11 @@
             "parentView": "controlPanel.tabs.controls.dyslexia",
             "keywords": ["controls", "accessibility", "dyslexia"]
         },
+        "isMinimalModeEnabled": {
+            "description": "Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Settings (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off",
+            "type": "boolean",
+            "default": false
+        },
         "lowVisionFontScale": {
             "description": "Font scale multiplier to apply when low-vision mode is enabled",
             "type": "number",

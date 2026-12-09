@@ -82,15 +82,31 @@ export function applyDyslexiaMode(
   config: ConfigGroup, saved: Map<string, ModeSavedValue>, on: boolean, applyTo: DyslexiaApplyTo,
   other?: Map<string, ModeSavedValue>,
 ) {
+  applyModeValues(config, saved, on, () => dyslexiaTargets(applyTo)
+    .map(([target, source]) => [target, SettingsManager.get(source, config)]), other);
+}
+
+/**
+ * Turn a mode's settings on or off in `config` (Dyslexia and Minimal modes
+ * share this). `saved` holds the values the mode replaced and set; any are
+ * restored first (restoreModeValue(), which keeps a change made since by
+ * the user or by the other mode, `other`), so re-applying starts from the
+ * user's own values. Then, if on, each setting `targets()` names is saved
+ * and set to its value. `targets` is called after the restore, so values
+ * worked out from the config see the user's own.
+ */
+export function applyModeValues(
+  config: ConfigGroup, saved: Map<string, ModeSavedValue>, on: boolean,
+  targets: () => [path: string, value: ConfigSetting][], other?: Map<string, ModeSavedValue>,
+) {
   for (const [path, value] of saved) {
     restoreModeValue(config, path, value, other);
   }
   saved.clear();
   if (on) {
-    for (const [target, source] of dyslexiaTargets(applyTo)) {
-      const applied = SettingsManager.get(source, config);
-      saved.set(target, { previous: SettingsManager.get(target, config), applied });
-      SettingsManager.set(target, applied, config);
+    for (const [path, applied] of targets()) {
+      saved.set(path, { previous: SettingsManager.get(path, config), applied });
+      SettingsManager.set(path, applied, config);
     }
   }
 }

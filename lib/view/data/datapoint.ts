@@ -3,6 +3,7 @@ import { type ClassInfo, classMap } from 'lit/directives/class-map.js';
 import { type StyleInfo } from 'lit/directives/style-map.js';
 import { Datapoint } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../symbol';
+import { symbolTypeWithFill } from '../symbol_style';
 import { makeDatapointId } from '../../state';
 import { Shape } from '../shape/shape';
 import { RectShape } from '../shape/rect';
@@ -300,12 +301,16 @@ export class DatapointView extends DataView {
 
   protected _createSymbol() {
     const series = this.seriesProps;
-    let symbolType = series.symbol;
+    const chart = this.paraview.paraState.config.chart;
+    // The series' symbol, with chart.symbolFill's fill if it sets one
+    // (symbol_style.ts), at chart.symbolScale's size
+    const symbolType = symbolTypeWithFill(series.symbol, chart.symbolFill);
     // If datapoints are laid out again after the initial layout,
     // we need to replace the original shape and symbol
     this._symbol?.remove();
     this._symbol = DataSymbol.fromType(this.paraview, symbolType,
-      { blackBorder: this.paraview.paraState.config.ui.isLowVisionModeEnabled, borderStrokeWidth: 3, datapoint: this.datapoint });
+      { blackBorder: this.paraview.paraState.config.ui.isLowVisionModeEnabled, borderStrokeWidth: 3,
+        datapoint: this.datapoint, baseSize: chart.symbolScale });
     this.append(this._symbol);
   }
 

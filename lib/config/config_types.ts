@@ -412,6 +412,10 @@ export interface ChartConfig extends ConfigGroup {
   strokeHighlightScale: number;
   /** Stroke width for symbols in pixels */
   symbolStrokeWidth: number;
+  /** Size of data symbols, as a multiple of the default size (a circle of about 5.6px radius, or the same area for other shapes). Set by Minimal mode */
+  symbolScale: number;
+  /** How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode */
+  symbolFill: 'series' | 'solid' | 'outline' | 'empty';
   /** Scale factor for highlighted symbols */
   symbolHighlightScale: number;
   /** Show direct labels on data points */
@@ -1192,6 +1196,8 @@ export interface UiConfig extends ConfigGroup {
   isLowVisionModeEnabled: boolean;
   /** Dyslexia mode: applies the Dyslexia Settings typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off */
   isDyslexiaModeEnabled: boolean;
+  /** Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Settings (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off */
+  isMinimalModeEnabled: boolean;
   /** Font scale multiplier to apply when low-vision mode is enabled */
   lowVisionFontScale: number;
   /** Enable vertical gridlines when low-vision mode is enabled */
@@ -1212,6 +1218,8 @@ export interface UiConfig extends ConfigGroup {
   navRunTimeoutMs: number;
   /** Dyslexia mode: what it applies to, and the typography it applies (saved on the device, like the low-vision defaults). */
   dyslexia: UiDyslexiaConfig;
+  /** Minimal mode: the values it applies (saved on the device, like the Dyslexia settings). */
+  minimal: UiMinimalConfig;
   /** Self-voicing: speaking the chart aloud, and the voices it can use. */
   voicing: UiVoicingConfig;
 }
@@ -1234,6 +1242,30 @@ export interface UiDyslexiaConfig extends ConfigGroup {
   lineHeight: number;
   /** Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Settings */
   isCrosshairShown: boolean;
+}
+/**
+ * Minimal mode: the values it applies (saved on the device, like the Dyslexia settings).
+ * @public
+ */
+export interface UiMinimalConfig extends ConfigGroup {
+  /** Minimal mode: line chart line width, in pixels (type.line.lineWidth) */
+  lineWidth: number;
+  /** Minimal mode: data symbol size, as the radius in pixels of a circle of the same area (sets chart.symbolScale) */
+  symbolRadius: number;
+  /** Minimal mode: how data symbols are filled (chart.symbolFill) */
+  symbolFill: 'series' | 'solid' | 'outline' | 'empty';
+  /** Minimal mode: data symbol outline width, in pixels (chart.symbolStrokeWidth) */
+  symbolStrokeWidth: number;
+  /** Minimal mode: draw the axis lines (axis.*.line.isDrawAxisLine); the tick marks and values stay */
+  isDrawAxisLines: boolean;
+  /** Minimal mode: draw the gridlines (grid.isDrawHorizLines, grid.isDrawVertLines) */
+  isDrawGridlines: boolean;
+  /** Minimal mode: chart font family (chart.fontFamily) */
+  fontFamily: string;
+  /** Minimal mode: chart font size multiplier (chart.fontScale) */
+  fontScale: number;
+  /** Minimal mode: padding around the chart, as chart.padding: vertical then horizontal, in pixels */
+  padding: string;
 }
 /**
  * Self-voicing: speaking the chart aloud, and the voices it can use.

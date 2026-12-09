@@ -1,0 +1,50 @@
+{
+    "description": "Minimal mode: the values it applies (saved on the device, like the Dyslexia settings).",
+    "settings": {
+        "lineWidth": {
+            "description": "Minimal mode: line chart line width, in pixels (type.line.lineWidth)",
+            "type": "number",
+            "default": 2
+        },
+        "symbolRadius": {
+            "description": "Minimal mode: data symbol size, as the radius in pixels of a circle of the same area (sets chart.symbolScale)",
+            "type": "number",
+            "default": 3
+        },
+        "symbolFill": {
+            "description": "Minimal mode: how data symbols are filled (chart.symbolFill)",
+            "type": "'series' | 'solid' | 'outline' | 'empty'",
+            "default": "solid"
+        },
+        "symbolStrokeWidth": {
+            "description": "Minimal mode: data symbol outline width, in pixels (chart.symbolStrokeWidth)",
+            "type": "number",
+            "default": 1
+        },
+        "isDrawAxisLines": {
+            "description": "Minimal mode: draw the axis lines (axis.*.line.isDrawAxisLine); the tick marks and values stay",
+            "type": "boolean",
+            "default": false
+        },
+        "isDrawGridlines": {
+            "description": "Minimal mode: draw the gridlines (grid.isDrawHorizLines, grid.isDrawVertLines)",
+            "type": "boolean",
+            "default": false
+        },
+        "fontFamily": {
+            "description": "Minimal mode: chart font family (chart.fontFamily)",
+            "type": "string",
+            "default": "Inter"
+        },
+        "fontScale": {
+            "description": "Minimal mode: chart font size multiplier (chart.fontScale)",
+            "type": "number",
+            "default": 0.9
+        },
+        "padding": {
+            "description": "Minimal mode: padding around the chart, as chart.padding: vertical then horizontal, in pixels",
+            "type": "string",
+            "default": "16 40"
+        }
+    }
+}

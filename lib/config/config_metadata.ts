@@ -56,6 +56,7 @@ import TypeVennOutsidelabelsJson from "./type/venn/outsideLabels.json" with { ty
 import TypeWaterfallJson from "./type/waterfall.json" with { type: "json" };
 import UiJson from "./ui/index.json" with { type: "json" };
 import UiDyslexiaJson from "./ui/dyslexia.json" with { type: "json" };
+import UiMinimalJson from "./ui/minimal.json" with { type: "json" };
 import UiVoicingJson from "./ui/voicing.json" with { type: "json" };
 
 import { type ConfigGroupMetadata, type ConfigMetadata } from './config_metadata_types';
@@ -115,6 +116,7 @@ export const configMetadata: ConfigMetadata = {
   'type.waterfall': TypeWaterfallJson as unknown as ConfigGroupMetadata,
   'ui': UiJson as unknown as ConfigGroupMetadata,
   'ui.dyslexia': UiDyslexiaJson as unknown as ConfigGroupMetadata,
+  'ui.minimal': UiMinimalJson as unknown as ConfigGroupMetadata,
   'ui.voicing': UiVoicingJson as unknown as ConfigGroupMetadata,
 }
 

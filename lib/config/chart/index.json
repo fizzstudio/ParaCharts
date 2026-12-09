@@ -205,6 +205,16 @@
             "type": "number",
             "default": 2
         },
+        "symbolScale": {
+            "description": "Size of data symbols, as a multiple of the default size (a circle of about 5.6px radius, or the same area for other shapes). Set by Minimal mode",
+            "type": "number",
+            "default": 1
+        },
+        "symbolFill": {
+            "description": "How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode",
+            "type": "'series' | 'solid' | 'outline' | 'empty'",
+            "default": "series"
+        },
         "symbolHighlightScale": {
             "description": "Scale factor for highlighted symbols",
             "type": "number",
