@@ -411,6 +411,12 @@ describe('UserPreferenceManager preferences import', () => {
     localStorage.clear();
   });
 
+  it('saves every Minimal mode setting, each having a control', () => {
+    for (const key of Object.keys(defaultConfig.ui.minimal)) {
+      expect(SAVED_SETTING_PATHS).toContain(`ui.minimal.${key}`);
+    }
+  });
+
   it('saves self-voicing and its rate, but not chart size or the low-vision switch', () => {
     expect(SAVED_SETTING_PATHS).toContain('ui.voicing.isEnabled');
     expect(SAVED_SETTING_PATHS).toContain('ui.voicing.rate');

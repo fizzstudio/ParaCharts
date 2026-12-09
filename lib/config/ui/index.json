@@ -157,9 +157,15 @@
             "keywords": ["controls", "accessibility", "dyslexia"]
         },
         "isMinimalModeEnabled": {
+            "label": "cpanel.tabs.controls.minimal_mode",
             "description": "Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Settings (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off",
             "type": "boolean",
-            "default": false
+            "default": false,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal",
+            "keywords": ["controls", "minimal", "calm", "simple"]
         },
         "lowVisionFontScale": {
             "description": "Font scale multiplier to apply when low-vision mode is enabled",

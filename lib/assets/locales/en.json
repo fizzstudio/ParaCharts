@@ -21,6 +21,7 @@
                 "legend": "legend options",
                 "animation": "animation options",
                 "dyslexia": "dyslexia options",
+                "minimal": "minimal mode options",
                 "low_vision": "low vision options",
                 "sparkbraille": "SparkBraille options"
             },
@@ -130,6 +131,7 @@
                     "title": "controls",
                     "custom_language": "custom language",
                     "dyslexia_mode": "dyslexia mode",
+                    "minimal_mode": "minimal mode",
                     "keyboard_controls": "keyboard controls",
                     "fullscreen": "fullscreen",
                     "animation": "animation",
@@ -152,6 +154,24 @@
                         "no_downloaded_voice": "No downloaded voice speaks {language}.",
                         "use_system_voices": "use system voices",
                         "using_system_voices": "Speech now uses system voices."
+                    },
+                    "minimal_dialog": {
+                        "title": "Minimal Settings",
+                        "intro": "When Minimal mode is on, it uses these settings:",
+                        "lines": "lines and symbols",
+                        "axes": "axes and grid",
+                        "text": "text and spacing",
+                        "line_width": "line width",
+                        "symbol_radius": "symbol size (radius)",
+                        "symbol_fill": "symbol fill",
+                        "symbol_stroke_width": "symbol outline width",
+                        "axis_lines": "axis lines",
+                        "tick_length": "tick length",
+                        "tick_gap": "gap between axis and ticks",
+                        "gridlines": "gridlines",
+                        "font_family": "font",
+                        "font_scale": "text size",
+                        "padding": "padding (vertical horizontal)"
                     },
                     "dyslexia_dialog": {
                         "title": "Dyslexia Settings",

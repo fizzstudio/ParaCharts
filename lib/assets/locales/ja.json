@@ -20,6 +20,7 @@
                 "legend": "凡例のオプション",
                 "animation": "アニメーションのオプション",
                 "dyslexia": "ディスレクシアのオプション",
+                "minimal": "ミニマルモードのオプション",
                 "low_vision": "ロービジョンのオプション",
                 "sparkbraille": "SparkBrailleのオプション"
             },
@@ -102,6 +103,7 @@
                     "title": "コントロール",
                     "custom_language": "カスタム言語",
                     "dyslexia_mode": "ディスレクシアモード",
+                    "minimal_mode": "ミニマルモード",
                     "keyboard_controls": "ショートカットキー",
                     "fullscreen": "フルスクリーン",
                     "animation": "アニメーション",
@@ -117,6 +119,10 @@
                         "controls": "コントロール",
                         "voice": "音声",
                         "browser_languages": "ブラウザーの言語"
+                    },
+                    "minimal_dialog": {
+                        "title": "ミニマル設定",
+                        "intro": "ミニマルモードがオンのときの設定："
                     },
                     "dyslexia_dialog": {
                         "title": "ディスレクシア設定",

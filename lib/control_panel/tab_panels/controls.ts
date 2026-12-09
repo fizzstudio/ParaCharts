@@ -2,7 +2,7 @@
 import { ControlPanelTabPanel } from './tab_panel';
 import { AdvancedControlSettingsDialog } from '../dialogs';
 import { AnimationDialog } from '../dialogs';
-import { LanguageDialog, DyslexiaDialog, KeyboardControlsDialog } from '../dialogs';
+import { LanguageDialog, DyslexiaDialog, MinimalDialog, KeyboardControlsDialog } from '../dialogs';
 import { settingWithGear, gearStyles } from '../../ui';
 import { formatKeyId, splitKeyId } from '../../state/key_combo';
 
@@ -25,6 +25,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
   protected _animationDialogRef = createRef<AnimationDialog>();
   protected _languageDialogRef = createRef<LanguageDialog>();
   protected _dyslexiaDialogRef = createRef<DyslexiaDialog>();
+  protected _minimalDialogRef = createRef<MinimalDialog>();
   protected _keyboardDialogRef = createRef<KeyboardControlsDialog>();
 
   static styles = [
@@ -61,6 +62,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
     this._paraState.settingControls.insert('ui.isFullscreenEnabled');
     this._paraState.settingControls.insert('animation.isAnimationEnabled');
     this._paraState.settingControls.insert('ui.isDyslexiaModeEnabled');
+    this._paraState.settingControls.insert('ui.isMinimalModeEnabled');
     // Custom language: its gear opens Language Settings (language_dialog.ts)
     this._paraState.settingControls.insert('ui.isCustomLanguageEnabled');
   }
@@ -172,8 +174,8 @@ export class ControlsPanel extends ControlPanelTabPanel {
   render() {
     return html`
       <!-- Three columns, like the Audio and Chart tabs: checkboxes for
-           Fullscreen and Animation; Dyslexia mode and Custom language; the
-           button-only items -->
+           Fullscreen and Animation; Dyslexia mode, Minimal mode and Custom
+           language; the button-only items -->
       <div id="controls-tab" class="tab-content">
         <section id="settings">
           ${this._paraState.settingControls.info('ui.isFullscreenEnabled')?.render()}
@@ -192,6 +194,12 @@ export class ControlsPanel extends ControlPanelTabPanel {
             this._paraState.settingControls.info('ui.isDyslexiaModeEnabled')?.render(),
             this._globalState.l10n.localize('cpanel.gear.dyslexia'),
             () => this._dyslexiaDialogRef.value?.show())}
+          <!-- Minimal mode with a gear for Minimal Settings. ParaView applies
+               or restores the mode's settings, and turns low vision off. -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('ui.isMinimalModeEnabled')?.render(),
+            this._globalState.l10n.localize('cpanel.gear.minimal'),
+            () => this._minimalDialogRef.value?.show())}
           ${settingWithGear(
             this._paraState.settingControls.info('ui.isCustomLanguageEnabled')?.render(),
             this._globalState.l10n.localize('cpanel.gear.language'),
@@ -237,6 +245,11 @@ export class ControlsPanel extends ControlPanelTabPanel {
         id="language-dialog"
         .globalState=${this._globalState}
       ></para-language-dialog>
+      <para-minimal-dialog
+        ${ref(this._minimalDialogRef)}
+        id="minimal-dialog"
+        .globalState=${this._globalState}
+      ></para-minimal-dialog>
       <para-dyslexia-dialog
         ${ref(this._dyslexiaDialogRef)}
         id="dyslexia-dialog"

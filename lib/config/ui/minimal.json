@@ -4,57 +4,223 @@
         "lineWidth": {
             "description": "Minimal mode: line chart line width, in pixels (type.line.lineWidth)",
             "type": "number",
-            "default": 2
+            "default": 2,
+            "label": "cpanel.tabs.controls.minimal_dialog.line_width",
+            "control": "slider",
+            "controlOptions": {
+                "min": 1,
+                "max": 6,
+                "step": 0.5,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "line"
+            ]
         },
         "symbolRadius": {
             "description": "Minimal mode: data symbol size, as the radius in pixels of a circle of the same area (sets chart.symbolScale)",
             "type": "number",
-            "default": 3
+            "default": 3,
+            "label": "cpanel.tabs.controls.minimal_dialog.symbol_radius",
+            "control": "slider",
+            "controlOptions": {
+                "min": 1,
+                "max": 6,
+                "step": 0.5,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "symbol"
+            ]
         },
         "symbolFill": {
             "description": "Minimal mode: how data symbols are filled (chart.symbolFill)",
             "type": "'series' | 'solid' | 'outline' | 'empty'",
-            "default": "solid"
+            "default": "solid",
+            "label": "cpanel.tabs.controls.minimal_dialog.symbol_fill",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "solid": {
+                        "label": "Filled",
+                        "title": "Fill every symbol"
+                    },
+                    "outline": {
+                        "label": "Outlined",
+                        "title": "Outline every symbol"
+                    },
+                    "empty": {
+                        "label": "Empty",
+                        "title": "Every symbol empty, with no outline fill"
+                    },
+                    "series": {
+                        "label": "As each series",
+                        "title": "Keep each series' own symbol fill"
+                    }
+                },
+                "layout": "vert"
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "symbol"
+            ]
         },
         "symbolStrokeWidth": {
             "description": "Minimal mode: data symbol outline width, in pixels (chart.symbolStrokeWidth)",
             "type": "number",
-            "default": 1
+            "default": 1,
+            "label": "cpanel.tabs.controls.minimal_dialog.symbol_stroke_width",
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 3,
+                "step": 0.5,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "symbol"
+            ]
         },
         "isDrawAxisLines": {
             "description": "Minimal mode: draw the axis lines (axis.*.line.isDrawAxisLine); the tick marks and values stay",
             "type": "boolean",
-            "default": false
+            "default": false,
+            "label": "cpanel.tabs.controls.minimal_dialog.axis_lines",
+            "control": "checkbox",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.axes",
+            "keywords": [
+                "minimal",
+                "axis"
+            ]
         },
         "tickGap": {
             "description": "Minimal mode: space between the axes and their tick marks, in pixels (axis.*.ticks.offsetGap)",
             "type": "number",
-            "default": 4
+            "default": 4,
+            "label": "cpanel.tabs.controls.minimal_dialog.tick_gap",
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 10,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.axes",
+            "keywords": [
+                "minimal",
+                "axis",
+                "tick"
+            ]
         },
         "tickLength": {
             "description": "Minimal mode: length of the tick marks, in pixels (axis.*.ticks.length)",
             "type": "number",
-            "default": 6
+            "default": 6,
+            "label": "cpanel.tabs.controls.minimal_dialog.tick_length",
+            "control": "slider",
+            "controlOptions": {
+                "min": 2,
+                "max": 12,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.axes",
+            "keywords": [
+                "minimal",
+                "axis",
+                "tick"
+            ]
         },
         "isDrawGridlines": {
             "description": "Minimal mode: draw the gridlines (grid.isDrawHorizLines, grid.isDrawVertLines)",
             "type": "boolean",
-            "default": false
+            "default": false,
+            "label": "cpanel.tabs.controls.minimal_dialog.gridlines",
+            "control": "checkbox",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.axes",
+            "keywords": [
+                "minimal",
+                "grid"
+            ]
         },
         "fontFamily": {
             "description": "Minimal mode: chart font family (chart.fontFamily)",
             "type": "string",
-            "default": "Inter"
+            "default": "Inter",
+            "label": "cpanel.tabs.controls.minimal_dialog.font_family",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": [
+                    "Inter",
+                    "Atkinson Hyperlegible",
+                    "Arial",
+                    "Helvetica",
+                    "Verdana",
+                    "Tahoma",
+                    "Calibri",
+                    "Times New Roman",
+                    "Georgia",
+                    "Courier",
+                    "Comic Sans"
+                ]
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "font"
+            ]
         },
         "fontScale": {
             "description": "Minimal mode: chart font size multiplier (chart.fontScale)",
             "type": "number",
-            "default": 0.9
+            "default": 0.9,
+            "label": "cpanel.tabs.controls.minimal_dialog.font_scale",
+            "control": "slider",
+            "controlOptions": {
+                "min": 0.5,
+                "max": 1.5,
+                "step": 0.05,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "font"
+            ]
         },
         "padding": {
             "description": "Minimal mode: padding around the chart, as chart.padding: vertical then horizontal, in pixels",
             "type": "string",
-            "default": "16 40"
+            "default": "16 40",
+            "label": "cpanel.tabs.controls.minimal_dialog.padding",
+            "control": "textfield",
+            "controlOptions": {
+                "inputType": "text"
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "padding",
+                "spacing"
+            ]
         }
     }
 }
