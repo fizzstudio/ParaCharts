@@ -302,8 +302,6 @@ export class Legend extends Container(View) {
     const alreadyMoved: number[] = [];
     const dataLayer = this.paraview.documentView?.chartLayers.dataLayer!;
     const clv = dataLayer.chartLandingView!;
-    //NB Sam: I don't know where this comes from but it aligns the horizontal direct legends correctly by eye
-    const WEIRD_MAGIC_NUMBER = 70;
     if (dir == "east" || dir == "west") {
       if (['bar'].includes(this.paraview.paraState.type)) {
         return;
@@ -346,19 +344,24 @@ export class Legend extends Container(View) {
         return;
       }
       for (let i = 0; i < this._items.length; i++) {
-        let newX = 0;
-        if (dir == "south") {
-          const lastDatapointView = clv.getSeriesView(this._items[i].seriesKey)!.children.at(-1)!;
-          newX = dataLayer.height - lastDatapointView.centerY - this.x + WEIRD_MAGIC_NUMBER;
-        }
-        else if (dir == "north") {
-          const firstDatapointView = clv.getSeriesView(this._items[i].seriesKey)!.children.at(0)!;
-          newX = dataLayer.height - firstDatapointView.centerY - this.x + WEIRD_MAGIC_NUMBER;
-        }
-        const horizDiff = this._grid.children[2 * i + 1].centerX - this._grid.children[2 * i].centerX;
-        this._grid.children[2 * i].centerX = newX;
-        this._grid.children[2 * i + 1].centerX = newX + horizDiff;
-        bundledItems.push([this._grid.children[2 * i], this._grid.children[2 * i + 1]])
+        // Center each entry's symbol on the horizontal middle of its series'
+        // last (south) or first (north) datapoint, e.g. a bar segment.
+        // Positions are compared on the page (absolute coordinates), since
+        // the legend and the data layer sit in different containers.
+        // Horizontal bars used to be drawn as rotated columns, and this was
+        // computed from the datapoint's vertical position with a hand-tuned
+        // offset; that broke when bars became natively horizontal (#1461).
+        const seriesView = clv.getSeriesView(this._items[i].seriesKey)!;
+        const datapointView = dir == "south" ? seriesView.children.at(-1)! : seriesView.children.at(0)!;
+        const targetX = datapointView.absoluteLeft + datapointView.width / 2;
+        const symbol = this._grid.children[2 * i];
+        const label = this._grid.children[2 * i + 1];
+        const horizDiff = label.centerX - symbol.centerX;
+        // How far the symbol's containers shift it on the page
+        const containerShift = symbol.absoluteLeft - symbol.left;
+        symbol.centerX = targetX - containerShift;
+        label.centerX = symbol.centerX + horizDiff;
+        bundledItems.push([symbol, label]);
       }
       const sortedItems = bundledItems.toSorted((a, b) => a[1].y - b[1].y);
       for (let i = 0; i < sortedItems.length; i++) {
