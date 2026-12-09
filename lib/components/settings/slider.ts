@@ -18,6 +18,8 @@ export interface SliderSettingControlOptions {
   showValue?: boolean;
   compact?: boolean;
   width?: string;
+  /** The track fills the control's width (with compact, in the settings dialogs) */
+  fullWidth?: boolean;
   instanceID?: string;
 }
 
@@ -29,6 +31,13 @@ export class SliderSettingControl extends SettingControl<'slider'> {
     css`
       fizz-slider {
         --first-letter-text-transform: capitalize;
+      }
+      /* fizz-slider sizes its track from --width, which inherits into its
+         shadow DOM; display: block lets the slider fill this control. The
+         container must stretch this control too (the dialogs do). */
+      fizz-slider.full-width {
+        display: block;
+        --width: 100%;
       }
     `
   ];
@@ -45,6 +54,7 @@ export class SliderSettingControl extends SettingControl<'slider'> {
       <fizz-slider
         ${ref(sliderRef)}
         style=${styleMap(styles)}
+        class=${opts?.fullWidth ? 'full-width' : nothing}
         label=${this.label}
         key=${strToId(this.info.key)}
         value=${this._value}

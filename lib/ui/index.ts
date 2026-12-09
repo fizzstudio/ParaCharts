@@ -7,3 +7,4 @@ export * from './tabs';
 export * from './dropdown';
 export * from './slider';
 export * from './radio';
+export * from './dialog_layout';
