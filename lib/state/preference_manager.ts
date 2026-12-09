@@ -436,6 +436,8 @@ interface StoredUserPreferences {
   // Whether Dyslexia mode is on, so it stays on for a dyslexic user across
   // visits
   dyslexiaMode?: boolean;
+  // Whether Minimal mode is on, kept across visits the same way
+  minimalMode?: boolean;
   // The focus ring colors from the Low Vision dialog's pickers, saved only
   // while changed from the default
   focusRingHaloColor?: string;
@@ -497,6 +499,8 @@ const CROSSHAIR_PREFS = {
 // crosshair options still at their defaults).
 const MODE_PREFS = {
   'ui.isDyslexiaModeEnabled': 'dyslexiaMode',
+  // Saved like Dyslexia mode, and turned back on by a saved preference
+  'ui.isMinimalModeEnabled': 'minimalMode',
 } as const;
 
 // All of the above. The spread keeps their order, which is the order they're
@@ -1178,8 +1182,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
   }
 
   /**
-   * Reset all (Advanced Settings dialog): a clean slate. Low-vision and
-   * Dyslexia modes turn off first, putting back their own values, as in
+   * Reset all (Advanced Settings dialog): a clean slate. Low-vision,
+   * Dyslexia and Minimal modes turn off first, putting back their own values, as in
    * reapplySavedPreferences(). Then everything saved on this device is
    * forgotten (the display and voice stores, so also custom palettes and
    * key changes), every saved setting and every one in `paths` (the
@@ -1193,6 +1197,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       this._paraState.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = false;
         draft.ui.isDyslexiaModeEnabled = false;
+        draft.ui.isMinimalModeEnabled = false;
       });
     });
     this.clear();
@@ -1283,6 +1288,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       this._paraState.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = false;
         draft.ui.isDyslexiaModeEnabled = false;
+        draft.ui.isMinimalModeEnabled = false;
       });
     });
     const paths = keys.filter(key => !STORE_RESETS.includes(key));
@@ -1333,14 +1339,14 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    * colors, the low-vision defaults), and where the theme and contrast came
    * from, so the result matches a reload.
    */
-  // Low-vision and Dyslexia modes keep the values they replaced (in
-  // ParaView) and put them back when they turn off. Reset underneath them,
-  // those saved values would come back later on top of the import, or mix
-  // with the defaults partway through. So both modes are turned off first,
-  // each putting back its own values cleanly; then the reset and the import
-  // apply to the user's own settings; then low-vision mode, which isn't
-  // saved, goes back on if it was on. Dyslexia mode is saved, so the import
-  // decides it (_loadAndApply()).
+  // Low-vision, Dyslexia and Minimal modes keep the values they replaced
+  // (in ParaView) and put them back when they turn off. Reset underneath
+  // them, those saved values would come back later on top of the import, or
+  // mix with the defaults partway through. So the modes are turned off
+  // first, each putting back its own values cleanly; then the reset and the
+  // import apply to the user's own settings; then low-vision mode, which
+  // isn't saved, goes back on if it was on. Dyslexia and Minimal modes are
+  // saved, so the import decides them (_loadAndApply()).
   reapplySavedPreferences(): void {
     const wasLowVision = this._paraState.config.ui.isLowVisionModeEnabled;
     // Without saving: the modes are turned off to step aside, not by the
@@ -1350,6 +1356,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       this._paraState.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = false;
         draft.ui.isDyslexiaModeEnabled = false;
+        draft.ui.isMinimalModeEnabled = false;
       });
     });
     const paths = this._savedPaths();

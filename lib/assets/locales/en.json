@@ -1,6 +1,10 @@
 {
     "en": {
         "cpanel": {
+            "announce": {
+                "minimal_mode_on": "Minimal mode on",
+                "minimal_mode_off": "Minimal mode off"
+            },
             "dialogs": {
                 "reset": "reset to defaults"
             },

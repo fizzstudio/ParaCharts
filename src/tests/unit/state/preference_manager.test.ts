@@ -777,14 +777,16 @@ describe('UserPreferenceManager preferences import', () => {
       expect(state.config.chart.fontScale).toBe(1.25);
     });
 
-    it('turns low-vision and Dyslexia modes off', () => {
+    it('turns low-vision, Dyslexia and Minimal modes off', () => {
       state.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = true;
         draft.ui.isDyslexiaModeEnabled = true;
+        draft.ui.isMinimalModeEnabled = true;
       });
       manager.resetAll([], defaults);
       expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
       expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+      expect(state.config.ui.isMinimalModeEnabled).toBe(false);
       expect(manager.load()).toEqual({});
     });
   });
@@ -835,6 +837,17 @@ describe('UserPreferenceManager preferences import', () => {
       expect(state.config.ui.dyslexia.fontSize).toBe(1.6);
       expect(manager.load().dyslexiaFontSize).toBe(1.6);
       expect(keysOf(manager.previewReset([], defaults))).toEqual(['ui.dyslexia.fontSize']);
+    });
+
+    it('saves Minimal mode, and keeps it on unless it was chosen', () => {
+      state.updateConfig(draft => { draft.ui.isMinimalModeEnabled = true; });
+      expect(manager.load().minimalMode).toBe(true);
+      manager.importPreferences({ display: { minimalMode: true, settings: { 'ui.voicing.rate': 2 } } });
+      manager.resetSelected(['ui.voicing.rate'], defaults);
+      expect(state.config.ui.isMinimalModeEnabled).toBe(true);
+      manager.resetSelected(['ui.isMinimalModeEnabled'], defaults);
+      expect(state.config.ui.isMinimalModeEnabled).toBe(false);
+      expect(manager.load().minimalMode).toBeUndefined();
     });
 
     it('keeps Dyslexia mode on unless it was chosen', () => {

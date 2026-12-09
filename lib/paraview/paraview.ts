@@ -31,6 +31,7 @@ import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
 import { applyDyslexiaMode, restoreModeValue, type ModeSavedValue } from '../state/dyslexia_mode';
+import { applyMinimalMode } from '../state/minimal_mode';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
 import { type ViewContext } from '../view/view_context';
@@ -681,7 +682,26 @@ export class ParaView extends ParaComponent implements ViewContext {
         this._handleFullscreen(newValue);
         break;
       case 'ui.isLowVisionModeEnabled':
+        // Low vision and Minimal mode are opposites: turning one on turns
+        // the other off first, so it puts back its own values before these
+        // are applied
+        if (newValue && this._paraState.config.ui.isMinimalModeEnabled) {
+          this._turnModeOff('ui.isMinimalModeEnabled');
+        }
         this._handleLowVisionMode(newValue);
+        break;
+      case 'ui.isMinimalModeEnabled':
+        // Not announced when restored before the chart has rendered, as
+        // with Dyslexia mode below
+        if (this._ariaLiveRegionRef.value) {
+          this._paraState.announce(this._globalState.l10n.localize(
+            `cpanel.announce.minimal_mode_${newValue ? 'on' : 'off'}`));
+        }
+        // Low vision steps aside first (see above)
+        if (newValue && this._paraState.config.ui.isLowVisionModeEnabled) {
+          this._turnModeOff('ui.isLowVisionModeEnabled');
+        }
+        this._applyMinimalMode(!!newValue);
         break;
       case 'ui.voicing.isEnabled':
         this._handleVoicing();
@@ -716,6 +736,11 @@ export class ParaView extends ParaComponent implements ViewContext {
             this._applyDyslexiaMode(true);
           }
         }
+        // Likewise, a change to Minimal mode's settings while it's on
+        // re-applies it
+        if (path.startsWith('ui.minimal.') && this._paraState.config.ui.isMinimalModeEnabled) {
+          this._applyMinimalMode(true);
+        }
         break;
     }
   }
@@ -739,12 +764,50 @@ export class ParaView extends ParaComponent implements ViewContext {
   // Turn Dyslexia mode's settings on or off, in one update (see
   // applyDyslexiaMode). The mode's changes aren't saved as the user's
   // preferences.
+  // Both low vision and Minimal mode change chart.fontScale, and Minimal
+  // also the font, but they're never on together, so Dyslexia hands values
+  // to whichever holds them (_fontModeSaved).
   protected _applyDyslexiaMode(on: boolean) {
     this._withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         applyDyslexiaMode(draft as unknown as ConfigGroup, this._dyslexiaSaved, on,
-          draft.ui.dyslexia.applyTo, this._lowVisionScaleSaved);
+          draft.ui.dyslexia.applyTo, this._fontModeSaved);
       });
+    });
+  }
+
+  // MINIMAL MODE: the settings it overrides, with their values before it
+  // did and the values it set, like _dyslexiaSaved (applyMinimalMode() in
+  // minimal_mode.ts). The chart's font and size, which Dyslexia mode also
+  // sets, are handed between the two.
+  protected _minimalSaved = new Map<string, ModeSavedValue>();
+
+  // The saved values of the mode, low vision or Minimal, that Dyslexia mode
+  // hands the chart's font and size to and from: whichever is holding any
+  get _fontModeSaved(): Map<string, ModeSavedValue> {
+    return this._minimalSaved.size ? this._minimalSaved : this._lowVisionScaleSaved;
+  }
+
+  // Turn Minimal mode's settings on or off, in one update, then redraw the
+  // chart: the axis lines, gridlines and symbols only change when it's
+  // drawn again. The mode's changes aren't saved as the user's preferences.
+  protected _applyMinimalMode(on: boolean) {
+    this._withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        applyMinimalMode(draft as unknown as ConfigGroup, this._minimalSaved, on, this._dyslexiaSaved);
+      });
+    });
+    if (this._documentView) {
+      this.createDocumentView();
+    }
+  }
+
+  // Turn a mode off because its opposite is turning on, without saving: a
+  // saved Minimal mode stays saved, so it's back after a reload (low vision
+  // is never saved)
+  protected _turnModeOff(path: 'ui.isLowVisionModeEnabled' | 'ui.isMinimalModeEnabled') {
+    this._withoutSaving(() => {
+      this._paraState.updateConfig(draft => { draft.ui[path.slice(3) as 'isLowVisionModeEnabled' | 'isMinimalModeEnabled'] = false; });
     });
   }
 
@@ -793,7 +856,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   /**
-   * The settings the modes (low vision, Dyslexia, fullscreen) have changed
+   * The settings the modes (low vision, Dyslexia, Minimal, fullscreen) have changed
    * for now and will put back when they turn off. Advanced Settings' Reset
    * all leaves them off its list, since their current values aren't the
    * user's own.
@@ -803,6 +866,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       ...this._modeSaved.keys(),
       ...this._lowVisionScaleSaved.keys(),
       ...this._dyslexiaSaved.keys(),
+      ...this._minimalSaved.keys(),
       ...(this._dyslexiaCrosshairSaved !== null ? ['crosshair.isShown'] : []),
     ])];
   }

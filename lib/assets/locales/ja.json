@@ -1,6 +1,10 @@
 {
     "ja": {
         "cpanel": {
+            "announce": {
+                "minimal_mode_on": "ミニマルモードをオンにしました",
+                "minimal_mode_off": "ミニマルモードをオフにしました"
+            },
             "dialogs": {
                 "reset": "既定値に戻す"
             },
