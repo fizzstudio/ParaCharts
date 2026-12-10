@@ -507,8 +507,9 @@ export const PATH_PREFS = { ...DYSLEXIA_PREFS, ...FOCUS_RING_PREFS, ...CROSSHAIR
 // Settings with a Control Panel control that are NOT saved as the user's
 // preference:
 // - ones that belong to a particular chart's design or data (its size and
-//   y-range, which data columns it plots, histogram bins), which would
-//   otherwise follow the user to every chart;
+//   y-range, which data columns it plots, and every chart type's own
+//   options: a pie's ring thickness, a line's width, histogram bins, and so
+//   on), which would otherwise follow the user to every chart;
 // - per-legend settings (stored per legend instance);
 // - momentary states (fullscreen, Tour Guide running or paused);
 // - the low-vision and tactile mode switches themselves (their settings are
@@ -525,6 +526,12 @@ const NOT_SAVED: RegExp[] = [
   // bubbleFacet)
   /Facet$/,
   /^type\.histogram\.bins$/,
+  // Every chart type's own options (type.pie.annularThickness,
+  // type.scatter.isShowTrendLine, …). They're the chart's design, set by
+  // its author, not the user's preference; no mode sets any of them. (They
+  // were saved before, so a ring thickness chosen on one pie followed the
+  // user to every pie.) The exceptions are in CHART_TYPE_PREFS below.
+  /^type\./,
   /^legend\./,
   /^ui\.(isFullscreenEnabled|isTourGuideEnabled|isTourGuidePaused)$/,
   /^ui\.isLowVisionModeEnabled$/,
@@ -535,6 +542,12 @@ const NOT_SAVED: RegExp[] = [
   // Saved as the panelThemeColor… fields (PANEL_COLOR_PREFS)
   /^controlPanel\.(themeColor|themeColorLight|themeContrastColor)$/,
 ];
+
+// Chart type options that ARE the user's preference, though NOT_SAVED and
+// Chart Type Settings would otherwise leave them out: how thick lines are
+// and whether datapoint symbols show are about how easily the user can
+// see the chart, not about any one chart's design.
+const CHART_TYPE_PREFS: readonly string[] = ['type.line.lineWidth', 'chart.isDrawSymbols'];
 
 /**
  * Every setting the Control Panel offers (it has a `control` in its
@@ -556,6 +569,13 @@ export const SAVED_SETTING_PATHS: readonly string[] = (() => {
       // No control: not something the user can change in the panel
       if (!(setting as { control?: string }).control) continue;
       const path = group ? `${group}.${name}` : name;
+      // Shown in Chart Type Settings: this chart type's own options, the
+      // chart's design rather than the user's preference, like the type.*
+      // settings in NOT_SAVED, unless it's one of CHART_TYPE_PREFS. (The
+      // view's name is CHART_TYPE_VIEW in chart_type_dialog.ts; written out
+      // here to keep state code from importing the Control Panel.)
+      if ((setting as { parentView?: string }).parentView === 'controlPanel.tabs.chart.chart'
+        && !CHART_TYPE_PREFS.includes(path)) continue;
       if (existing.includes(path)) {
         paths.add(path);
       } else if (path.startsWith('type.')) {
@@ -572,8 +592,10 @@ export const SAVED_SETTING_PATHS: readonly string[] = (() => {
       }
     }
   }
-  // Leave out the PATH_PREFS (saved under their own fields) and NOT_SAVED
-  return [...paths].filter(path => !(path in PATH_PREFS) && !NOT_SAVED.some(re => re.test(path)));
+  // Leave out the PATH_PREFS (saved under their own fields) and NOT_SAVED,
+  // but keep CHART_TYPE_PREFS, which NOT_SAVED's type.* rule would catch
+  return [...paths].filter(path => !(path in PATH_PREFS)
+    && (CHART_TYPE_PREFS.includes(path) || !NOT_SAVED.some(re => re.test(path))));
 })();
 
 // Control Panel theme color setting key -> stored field

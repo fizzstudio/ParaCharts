@@ -17,6 +17,7 @@ export * from './guide_options_dialog';
 export * from './language_dialog';
 export * from './dyslexia_dialog';
 export * from './crosshair_dialog';
+export * from './chart_type_dialog';
 export * from './keyboard_controls_dialog';
 export * from './key_conflict_dialog';
 export * from './custom_palette_dialog';

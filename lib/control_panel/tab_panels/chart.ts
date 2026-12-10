@@ -13,15 +13,18 @@ import { settingWithGear, gearStyles } from '../../ui';
 import { PopupSettingsDialog } from '../../view/popup';
 import { LegendSettingsDialog } from '../dialogs/legend_dialog';
 import { CrosshairSettingsDialog } from '../dialogs/crosshair_dialog';
+// This chart type's own options, in their own dialog
+import { ChartTypeSettingsDialog, CHART_TYPE_VIEW } from '../dialogs/chart_type_dialog';
 
 // Chart types that draw a crosshair
 const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatter', 'histogram', 'heatmap'];
 
 
 /**
- * The Chart tab, in three columns: size and y range; this chart type's own
- * options and popups (gear: Popup Settings); and the chart-wide dialogs:
- * Tactile mode and Custom font with gears, and a Legend settings button.
+ * The Chart tab, in three columns: size and y range; a button for this
+ * chart type's own options (Chart Type Settings), then popups (gear: Popup
+ * Settings), the crosshair, and the legend; and the chart-wide dialogs:
+ * Tactile mode and Custom font with gears.
  */
 @customElement('para-chart-panel')
 export class ChartPanel extends ControlPanelTabPanel {
@@ -30,6 +33,7 @@ export class ChartPanel extends ControlPanelTabPanel {
   protected _popupDialogRef = createRef<PopupSettingsDialog>();
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
   protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
+  protected _chartTypeDialogRef = createRef<ChartTypeSettingsDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -125,7 +129,9 @@ export class ChartPanel extends ControlPanelTabPanel {
   }
 
   render() {
-    const chartContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.chart`);
+    // This chart type's own controls, only to see whether it has any: they're
+    // shown in Chart Type Settings, not here
+    const hasChartTypeOptions = this._paraState.settingControls.getContent(CHART_TYPE_VIEW).length > 0;
     const popupsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.popups`);
     const l10n = this._globalState.l10n;
     return html`
@@ -136,9 +142,16 @@ export class ChartPanel extends ControlPanelTabPanel {
           ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.minY`)}
           ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.maxY`)}
         </section>
-        <!-- This chart's own options (they vary by chart type), then popups -->
+        <!-- A button for this chart type's own options, which vary from one
+             chart type to the next (they were listed here, so the column
+             changed shape with the chart type); then popups -->
         <section id="chart-options">
-          ${chartContent}
+          ${hasChartTypeOptions
+            ? html`
+              <button @click=${() => this._chartTypeDialogRef.value?.show()}>
+                ${l10n.localize('cpanel.tabs.chart.chart_type_settings')}
+              </button>`
+            : ''}
           <!-- Show popups with a gear for Popup Settings. Some chart types
                don't offer popups; then only the gear shows. -->
           ${settingWithGear(
@@ -186,6 +199,11 @@ export class ChartPanel extends ControlPanelTabPanel {
             () => this._fontDialogRef.value?.show())}
         </section>
       </div>
+      <para-chart-type-settings-dialog
+        ${ref(this._chartTypeDialogRef)}
+        id="chart-type-settings-dialog"
+        .globalState=${this._globalState}
+      ></para-chart-type-settings-dialog>
       <para-crosshair-settings-dialog
         ${ref(this._crosshairDialogRef)}
         id="crosshair-settings-dialog"

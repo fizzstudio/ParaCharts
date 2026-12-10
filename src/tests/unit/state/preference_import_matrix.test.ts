@@ -201,7 +201,10 @@ describe('every saved preference through import', () => {
   });
 
   it('covers every saved preference, each with a value to choose', () => {
-    expect(ENTRIES.length).toBeGreaterThan(100);
+    // A floor, so a broken list (none found) can't pass. It was 100 when
+    // every chart type's options (type.*) were saved too; they're the
+    // chart's design now, not preferences, and there are 100 left.
+    expect(ENTRIES.length).toBeGreaterThan(80);
     expect(ENTRIES.filter(entry => !entry.values.length).map(entry => entry.key)).toEqual([]);
     expect(new Set(ENTRIES.map(entry => entry.key)).size).toBe(ENTRIES.length);
   });

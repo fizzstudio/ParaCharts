@@ -191,7 +191,11 @@
                         "import_skipped": "{count} weren't recognized and were skipped.",
                         "import_error": "Something went wrong applying those preferences. Details are in the browser console.",
                         "import_unchanged": "Nothing in that file differs from your current preferences.",
-                        "import_cancelled": "Import cancelled. Nothing was changed."
+                        "import_cancelled": "Import cancelled. Nothing was changed.",
+                        "chart_settings": "chart settings",
+                        "chart_settings_hint": "Export this chart's current settings to a file, to send with a problem report. It's a snapshot for reading, not for importing.",
+                        "export_chart_settings": "export chart settings",
+                        "chart_settings_exported": "Chart settings exported."
                     },
                     "import_dialog": {
                         "title": "Import Preferences",
@@ -386,6 +390,7 @@
                     "pastry_orientation": "orientation",
                     "pastry_explode": "explode",
                     "pastry_ring_thickness": "ring thickness",
+                    "chart_type_settings": "chart type settings",
                     "pastry_center_label": "center label",
                     "pastry_center_label_padding": "center label padding",
                     "pastry_explode_distance": "slice explode distance",
@@ -422,6 +427,9 @@
                     "bubble_max_bubble_size": "max bubble size",
                     "bubble_min_bubble_size": "min bubble size",
                     "candlestick_hollow": "hollow",
+                    "chart_type_dialog": {
+                        "title": "Chart Type Settings"
+                    },
                     "crosshair_dialog": {
                         "title": "Crosshair Settings",
                         "show": "show crosshair",
