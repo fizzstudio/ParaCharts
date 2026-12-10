@@ -26,14 +26,6 @@ const LIB_DIR = resolve(__dirname, '../../../../lib');
 // Settings that are meant to have no control of their own, though their
 // JSON gives them one. Each needs a reason; keep this list short.
 const NOT_SHOWN = new Map<string, string>([
-  // Found by this test on 2026-12-10: a "Ring thickness" slider for pie and
-  // donut charts (type.pastry, which pie and donut take theirs from) that
-  // no dialog or tab has ever inserted. Listed here until someone decides
-  // whether it should be shown; then insert it (pastry_chart.ts, beside
-  // the other pastry controls) and take these off the list.
-  ['type.pastry.annularThickness', 'never shown; undecided'],
-  ['type.pie.annularThickness', 'never shown; undecided'],
-  ['type.donut.annularThickness', 'never shown; undecided'],
 ]);
 
 /** Every .ts file under `dir`, recursively. */

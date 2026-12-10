@@ -176,7 +176,9 @@ export abstract class PastryPlotView extends DataLayer {
 
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting): void {
 
-    const settings = ['explode', 'orientationAngleOffset', 'insideLabels.contents', 'outsideLabels.contents'];
+    // annularThickness: the ring's thickness changes the slices' shapes and
+    // where inside labels fit, so it's laid out again like the rest
+    const settings = ['explode', 'orientationAngleOffset', 'insideLabels.contents', 'outsideLabels.contents', 'annularThickness'];
     if (settings.map(s => `type.${this.paraview.paraState.type}.${s}`).includes(path)) {
       this._resetRadius();
       this._chartLandingView.clearChildren();
