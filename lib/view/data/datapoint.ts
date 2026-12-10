@@ -41,6 +41,11 @@ export interface DatapointPopupOptions {
    * own: a datapoint can have several, each with different text.
    */
   id?: string;
+  /**
+   * A line added after the popup's text: an annotation's text, so an
+   * annotation popup shows the value and then the annotation
+   */
+  note?: string;
 }
 
 /**
@@ -420,13 +425,14 @@ export class DatapointView extends DataView {
 
   addDatapointPopup(options: DatapointPopupOptions = {}) {
     // `owner = 'hover'` gives `owner` a default when options leaves it out
-    const { text, xInput, yInput, owner = 'hover', id = this.id } = options;
+    const { text, xInput, yInput, owner = 'hover', id = this.id, note } = options;
     // What this popup shows, for persistent popups: this datapoint, and
     // its text only if the caller gave one (left out, it's the value
     // summary below, worked out again whenever it's built)
     const source: PopupSource = {
       target: { kind: 'datapoint', datapointId: makeDatapointId(this.seriesKey, this.index) },
       text,
+      note,
     };
     // A persistent popup already showing the same thing here: leave this
     // one out, so the same content isn't drawn twice in one place. A
@@ -532,7 +538,8 @@ export class DatapointView extends DataView {
     }
     const popup = new Popup(this.paraview,
       {
-        text: text ?? datapointText,
+        // The note (an annotation's text) on a line of its own after it
+        text: (text ?? datapointText) + (note ? `\n${note}` : ''),
         x: xInput ?? x,
         y: yInput ?? y,
         id,

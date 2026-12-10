@@ -49,6 +49,12 @@ export interface PopupSource {
   // `?` makes it optional: left out, the popup shows its target's usual
   // text, worked out again each time it's built, so it stays current
   readonly text?: string;
+  /**
+   * A line added after the text: an annotation's text, for an annotation
+   * popup, which shows the point's value and then the annotation. Kept
+   * apart from `text` so the value part is still worked out afresh.
+   */
+  readonly note?: string;
 }
 
 /**
@@ -129,15 +135,15 @@ export function sameTarget(a: PopupTarget, b: PopupTarget): boolean {
 }
 
 /**
- * Whether two popups show the same thing: the same target, and the same
- * text (both the usual text, or the same custom text).
+ * Whether two popups show the same thing: the same target, the same text
+ * (both the usual text, or the same custom text), and the same note.
  *
  * This, not "on the same point", is what counts as a duplicate. A point can
  * have several popups with different content (a value and an annotation,
  * say); only a second copy of the *same* content is left out.
  */
 export function sameContent(a: PopupSource, b: PopupSource): boolean {
-  return sameTarget(a.target, b.target) && a.text === b.text;
+  return sameTarget(a.target, b.target) && a.text === b.text && a.note === b.note;
 }
 
 /** Whether two sets of conditions are the same (no conditions = `{}`). */
@@ -160,4 +166,14 @@ export function sameConditions(a: PopupConditions | undefined, b: PopupCondition
 /** Whether two persistent popups are the same in every way: id, content, and conditions. */
 export function samePersistentPopup(a: PersistentPopup, b: PersistentPopup): boolean {
   return a.id === b.id && sameContent(a, b) && sameConditions(a.when, b.when);
+}
+
+/**
+ * The popup id for an annotation: its persistent popup's while it's
+ * selected, its annotation popup's otherwise. One function, so the code
+ * that makes these popups (PopupLayer) and the code that removes them
+ * (ParaState, when an annotation goes) can't disagree.
+ */
+export function annotationPopupId(annotationId: string): string {
+  return `annotation:${annotationId}`;
 }

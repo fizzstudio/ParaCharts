@@ -58,7 +58,7 @@ import { PopupStore, type PopupOwner } from './popup_store';
 // Persistent popups: what's kept, and when each shows (persistent_popups.ts)
 import {
   type PersistentPopup, type PopupConditions, type PopupSource,
-  conditionsHold, popupContext, sameContent, samePersistentPopup,
+  conditionsHold, popupContext, sameContent, samePersistentPopup, annotationPopupId,
 } from './persistent_popups';
 import { type GlobalState } from './global_state';
 import { type BaseChartInfo, chartInfoClasses, ComboChartInfo, LineChartInfo, PlaneChartInfo, ScatterChartInfo } from '../chart_types';
@@ -1605,6 +1605,18 @@ export class ParaState extends BaseState {
     const targetAnnotation = this.model!.allDatapointAnnotations.filter(dp =>
       dp.seriesIndex == seriesIndex && dp.datapointIndex == index)[0];
     this.model?.removeAnnotation(targetAnnotation.id);
+    this._removeAnnotationPopups(targetAnnotation.id);
+  }
+
+  /**
+   * Remove an annotation's popup, whichever kind it is (persistent while
+   * it's selected, an annotation popup otherwise), and redraw. For a
+   * highlight, which is a temporary annotation, being cleared: its popup
+   * goes now, not at the next render.
+   */
+  protected _removeAnnotationPopups(annotationId: string) {
+    this.removePersistentPopup(annotationPopupId(annotationId));
+    this.removePopup(annotationPopupId(annotationId), 'annotation');
   }
 
   get crosshairedDatapoints() {
@@ -1716,6 +1728,7 @@ export class ParaState extends BaseState {
       && a.startIndex == startIndex
       && a.endIndex == endIndex)[0];
     this.model!.removeAnnotation(targetAnnot.id);
+    this._removeAnnotationPopups(targetAnnot.id);
   }
 
   clearAllSequenceHighlights() {

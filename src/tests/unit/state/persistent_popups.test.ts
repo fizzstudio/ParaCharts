@@ -3,7 +3,7 @@
 // them are tested in parastate.test.ts.
 import { describe, it, expect } from 'vitest';
 import {
-  conditionsHold, popupContext, sameConditions, sameContent, samePersistentPopup, sameTarget,
+  annotationPopupId, conditionsHold, popupContext, sameConditions, sameContent, samePersistentPopup, sameTarget,
   type PopupContext, type PopupTarget,
 } from '../../../../lib/state/persistent_popups';
 
@@ -74,6 +74,12 @@ describe('sameContent', () => {
     expect(sameContent({ target: point('a@1'), text: 'One' }, { target: point('a@1'), text: 'Two' })).toBe(false);
   });
 
+  it('is different content when the note differs', () => {
+    // An annotation popup (value plus note) isn't a copy of the value popup
+    expect(sameContent({ target: point('a@1') }, { target: point('a@1'), note: 'Peak' })).toBe(false);
+    expect(sameContent({ target: point('a@1'), note: 'Peak' }, { target: point('a@1'), note: 'Peak' })).toBe(true);
+  });
+
   it('is different content on a different point', () => {
     expect(sameContent({ target: point('a@1') }, { target: point('a@2') })).toBe(false);
   });
@@ -108,5 +114,14 @@ describe('samePersistentPopup', () => {
     expect(samePersistentPopup(popup, { ...popup, id: 'q' })).toBe(false);
     expect(samePersistentPopup(popup, { ...popup, text: 'Note' })).toBe(false);
     expect(samePersistentPopup(popup, { ...popup, when: { tourGuide: true } })).toBe(false);
+  });
+});
+
+describe('annotationPopupId', () => {
+  it('starts every id with the same prefix, the one for the empty id', () => {
+    // PopupLayer passes annotationPopupId('') to syncPersistentPopups() as
+    // the prefix of all of them
+    expect(annotationPopupId('note-1').startsWith(annotationPopupId(''))).toBe(true);
+    expect(annotationPopupId('note-1')).not.toBe(annotationPopupId('note-2'));
   });
 });

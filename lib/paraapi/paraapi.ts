@@ -21,7 +21,7 @@ import {
 } from '../state/preference_manager';
 import { ORIENTATION_SENTENCES, PASTRY_ORIENTATION_SENTENCES, type BaseChartInfo } from '../chart_types';
 import { type ParaChart } from '../parachart/parachart';
-import { HotkeyEvent, makeSequenceId, SettingsManager } from '../state';
+import { HotkeyEvent, SettingsManager } from '../state';
 import { CardinalDirection, Direction, SettingsInput, ConfigSetting, HorizDirection, PlaneDirection } from '../config/config_types';
 import { CustomPropertyLoader } from '../state/custom_property_loader';
 import { ActionArgumentMap, AvailableActions } from '../state/action_map';
@@ -1229,14 +1229,13 @@ export class ParaAPIPointGroup {
     this._datapoints.forEach(datapoint => {
       this._apiSeriesGroup.api.paraChart.paraState.clearDatapointHighlight(
         datapoint.seriesKey, datapoint.datapointIndex);
-      const id = this._apiSeriesGroup.api.paraChart.paraView.documentView!.chartLayers.dataLayer.datapointView(datapoint.seriesKey, datapoint.datapointIndex)?.id ?? '';
-      // A highlight is a temporary annotation, so its popup is an
-      // annotation popup: remove it now, rather than at the next render.
-      // (This removed by id from the hover list, where it never was. A
+      // A highlight is a temporary annotation, and clearDatapointHighlight()
+      // removes its popup too, so there's nothing more to do here. (This
+      // removed a popup by the datapoint's id, which annotation popups no
+      // longer use: they're by annotation, so a point can have several. A
       // highlight makes no crosshair, so the crosshair removal that was
       // here is gone; crosshairs added with addCrosshair() are removed by
       // removeCrosshair().)
-      this._apiSeriesGroup.api.paraChart.paraState.removePopup(id, 'annotation');
     }
     );
   }
@@ -1320,10 +1319,10 @@ export class ParaAPISequenceGroup {
     this._apiSeriesGroup.keys.forEach(key => {
       this._boundaryPairs.forEach(pair => {
         this._apiSeriesGroup.api.paraChart.paraState.clearSequenceHighlight(key, pair[0], pair[1]);
-        // A sequence highlight is a temporary sequence annotation, so its
-        // popup is in the annotation group (it was looked for among hover
-        // popups)
-        this._apiSeriesGroup.api.paraChart.paraState.removePopup(makeSequenceId(key, pair[0], pair[1]), 'annotation')
+        // A sequence highlight is a temporary sequence annotation, and
+        // clearSequenceHighlight() removes its popup too. (This removed a
+        // popup by the sequence's id, which annotation popups no longer
+        // use: they're by annotation.)
       });
     });
   }
