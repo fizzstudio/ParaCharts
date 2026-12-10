@@ -124,7 +124,7 @@
             "advanced": true
         },
         "contrastMode": {
-            "label": "Contrast preference",
+            "label": "cpanel.tabs.colors.contrast_mode",
             "description": "Contrast level preference: follow system, lower, normal, higher, or custom",
             "type": "'system' | 'lower' | 'normal' | 'higher' | 'custom'",
             "default": "system",
@@ -182,14 +182,14 @@
             "advanced": true
         },
         "backgroundColorLight": {
-            "label": "Background color (light mode)",
+            "label": "cpanel.tabs.colors.background_color_light",
             "description": "Explicit background color for light mode as an oklch() string. Empty string uses the theme default.",
             "type": "string",
             "default": "",
             "advanced": true
         },
         "backgroundColorDark": {
-            "label": "Background color (dark mode)",
+            "label": "cpanel.tabs.colors.background_color_dark",
             "description": "Explicit background color for dark mode as an oklch() string. Empty string uses the theme default.",
             "type": "string",
             "default": "",

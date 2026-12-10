@@ -19,7 +19,7 @@
             "parentView": "controlPanel.tabs.chart.chart"
         },
         "centerLabel": {
-            "label": "Center label",
+            "label": "cpanel.tabs.chart.pastry_center_label",
             "description": "What to show in center label",
             "type": "'none' | 'title'",
             "default": "none",
@@ -28,7 +28,7 @@
             "panel": "chart"
         },
         "centerLabelPadding": {
-            "label": "Center label padding",
+            "label": "cpanel.tabs.chart.pastry_center_label_padding",
             "description": "Padding around center label",
             "type": "number",
             "default": 10,
@@ -70,7 +70,7 @@
             "parentView": "controlPanel.tabs.chart.chart"
         },
         "explodeDistance": {
-            "label": "Slice explode distance",
+            "label": "cpanel.tabs.chart.pastry_explode_distance",
             "description": "Distance for exploded slices",
             "type": "number",
             "default": 20,

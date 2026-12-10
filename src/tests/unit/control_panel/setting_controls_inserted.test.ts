@@ -19,10 +19,11 @@
 // dialog that builds a control by hand but names the key elsewhere, such as
 // in a reset, looked as if it inserted it.)
 //
-// It also checks each shown control's label. A setting's `label` is a
-// localization key, looked up in lib/assets/locales/en.json; plain text
-// (as the ring thickness slider had, "Ring thickness") looks up nothing, so
-// the control shows with no label at all.
+// It also checks labels. A setting's `label` is a localization key, looked
+// up in lib/assets/locales/en.json; plain text (as the ring thickness
+// slider had, "Ring thickness") looks up nothing, so the control shows with
+// no label at all. Every shown control must have one, and every label, on
+// any setting, must be such a key.
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -156,6 +157,23 @@ describe('setting controls', () => {
       // The label as well as the key, so the failure says what's wrong
       .map(({ key, label }) => `${key}: ${label ?? '(no label)'}`);
     expect(unlabeled).toEqual([]);
+  });
+
+  it('gives every setting that has a label a localization key with English text, shown or not', () => {
+    // Shown or not: a label is also shown when preferences are imported
+    // (preference_manager.ts), and a plain-text label would come up blank
+    // the day its setting gets a control. All 21 plain-text labels were
+    // turned into keys when this check was added.
+    const plain: string[] = [];
+    for (const [group, metadata] of Object.entries(configMetadata)) {
+      for (const [name, setting] of Object.entries(metadata.settings ?? {})) {
+        const { label } = setting as { label?: string };
+        if (label !== undefined && typeof english(label) !== 'string') {
+          plain.push(`${group}.${name}: ${label}`);
+        }
+      }
+    }
+    expect(plain).toEqual([]);
   });
 
   it('lists only settings that would otherwise fail in NOT_SHOWN', () => {

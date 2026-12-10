@@ -46,7 +46,7 @@
             "keywords": ["audio", "selfvoicing"]
         },
         "liveUpdateDelay": {
-            "label": "Live update delay",
+            "label": "cpanel.tabs.controls.live_update_delay",
             "description": "Delay in seconds between live update announcements",
             "type": "number",
             "default": 1,
@@ -181,7 +181,7 @@
             "advanced": true
         },
         "isFocusRingEnabled": {
-            "label": "Show focus ring",
+            "label": "cpanel.tabs.controls.focus_ring",
             "description": "Show focus ring around active elements",
             "type": "boolean",
             "default": false,
@@ -189,7 +189,7 @@
             "advanced": true
         },
         "focusRingGap": {
-            "label": "Focus ring gap",
+            "label": "cpanel.tabs.controls.focus_ring_gap",
             "description": "Gap size around focus ring in pixels",
             "type": "number",
             "default": 10,
@@ -197,7 +197,7 @@
             "advanced": true
         },
         "focusRingHaloColor": {
-            "label": "Focus halo color",
+            "label": "cpanel.tabs.controls.focus_halo_color",
             "description": "Color of the wide halo around the focus ring (set in the Low Vision dialog)",
             "type": "string",
             "default": "#ffff00",
@@ -205,7 +205,7 @@
             "advanced": true
         },
         "focusRingInnerColor": {
-            "label": "Focus ring color",
+            "label": "cpanel.tabs.controls.focus_ring_color",
             "description": "Color of the thin line inside the focus halo (set in the Low Vision dialog)",
             "type": "string",
             "default": "#000000",
@@ -213,7 +213,7 @@
             "advanced": true
         },
         "navRunTimeoutMs": {
-            "label": "Navigation run timeout (ms)",
+            "label": "cpanel.tabs.controls.nav_run_timeout",
             "description": "Timeout in milliseconds for navigation runs",
             "type": "number",
             "default": 125,
