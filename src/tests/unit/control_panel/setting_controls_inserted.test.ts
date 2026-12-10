@@ -10,22 +10,43 @@
 //
 // How: a plain text check of the source, not a running Control Panel. It
 // reads every file under lib/ that calls settingControls.insert(), collects
-// the setting keys it names, and checks each setting in the config against
-// them. The keys are taken from every quoted string in those files, not
-// only from inside insert(...), because some dialogs keep their keys in a
-// list and insert them in a loop (language_dialog.ts). A template string
+// the setting keys it inserts, and checks each setting in the config against
+// them. A key is the first argument of an insert() call. A template string
 // such as `type.${this._type}.explode` matches any one key segment in place
-// of each ${...}.
+// of each ${...}. Where a file inserts a variable instead (language_dialog.ts
+// keeps its keys in a list and inserts them in a loop), every plainly quoted
+// string in that file counts. (Every quoted string in every file was too loose: a
+// dialog that builds a control by hand but names the key elsewhere, such as
+// in a reset, looked as if it inserted it.)
+//
+// It also checks each shown control's label. A setting's `label` is a
+// localization key, looked up in lib/assets/locales/en.json; plain text
+// (as the ring thickness slider had, "Ring thickness") looks up nothing, so
+// the control shows with no label at all.
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { configMetadata } from '../../../../lib/config/config_metadata';
 
 const LIB_DIR = resolve(__dirname, '../../../../lib');
+// The English strings, which every label must be found in (other languages
+// fall back to English: l10n.ts)
+const EN = JSON.parse(readFileSync(resolve(LIB_DIR, 'assets/locales/en.json'), 'utf-8')).en;
+
+/** The English string at a dotted key such as 'cpanel.tabs.chart.pastry_explode'. */
+function english(key: string): unknown {
+  // Step into the nested groups one key segment at a time; `?.` stops at
+  // a missing group instead of throwing
+  return key.split('.').reduce<any>((group, part) => group?.[part], EN);
+}
 
 // Settings that are meant to have no control of their own, though their
 // JSON gives them one. Each needs a reason; keep this list short.
 const NOT_SHOWN = new Map<string, string>([
+  // Color Preferences builds the contrast choices by hand (radio buttons,
+  // with a level slider that only the 'custom' choice enables), so the
+  // generated control isn't used
+  ['color.contrastMode', 'built by hand in color_prefs_dialog.ts'],
 ]);
 
 /** Every .ts file under `dir`, recursively. */
@@ -40,53 +61,73 @@ function tsFiles(dir: string): string[] {
 }
 
 /**
- * Matchers for the keys the inserting files name: a plain string matches
+ * A matcher for one key as written in the source: a plain string matches
  * itself; a template string matches with each ${...} standing for one key
  * segment.
  */
+function keyMatcher(text: string): (key: string) => boolean {
+  if (!text.includes('${')) {
+    return key => key === text;
+  }
+  // Escape the dots, and let each ${...} match one segment
+  const pattern = text
+    .split(/\$\{[^}]+\}/)
+    .map(part => part.replace(/\./g, '\\.'))
+    .join('[^.]+');
+  const regex = new RegExp(`^${pattern}$`);
+  return key => regex.test(key);
+}
+
+// A quoted key: single, double, or template quotes around key characters
+// (and ${...} parts, in a template)
+const QUOTED_KEY = String.raw`(['"\`])((?:[\w.]|\$\{[^}]+\})+)\1`;
+
+/** Matchers for every key the source inserts (see the header for the rules). */
 function insertedKeyMatchers(): ((key: string) => boolean)[] {
   const matchers: ((key: string) => boolean)[] = [];
   for (const file of tsFiles(LIB_DIR)) {
     const source = readFileSync(file, 'utf-8');
-    if (!source.includes('settingControls.insert(')) {
+    const calls = [...source.matchAll(/settingControls\.insert\(\s*([^,)]+)/g)].map(match => match[1].trim());
+    if (calls.length === 0) {
       continue;
     }
-    // Single- and double-quoted strings
-    for (const [, , text] of source.matchAll(/(['"])([\w.]+)\1/g)) {
-      matchers.push(key => key === text);
-    }
-    // Template strings made of key characters and ${...} parts
-    for (const [, text] of source.matchAll(/`((?:[\w.]|\$\{[^}]+\})+)`/g)) {
-      if (!text.includes('${')) {
-        matchers.push(key => key === text);
-        continue;
+    // A quoted first argument: that key
+    for (const argument of calls) {
+      const quoted = argument.match(new RegExp(`^${QUOTED_KEY}$`));
+      if (quoted) {
+        matchers.push(keyMatcher(quoted[2]));
       }
-      // Escape the dots, and let each ${...} match one segment
-      const pattern = text
-        .split(/\$\{[^}]+\}/)
-        .map(part => part.replace(/\./g, '\\.'))
-        .join('[^.]+');
-      const regex = new RegExp(`^${pattern}$`);
-      matchers.push(key => regex.test(key));
+    }
+    // A variable as the first argument: every plainly quoted key in the
+    // file. Not template strings: there, one such as `${KEY}.${key}`
+    // (language_dialog.ts, for localization keys) would match every
+    // two-part setting key.
+    if (calls.some(argument => !new RegExp(`^${QUOTED_KEY}$`).test(argument))) {
+      for (const [, , text] of source.matchAll(new RegExp(QUOTED_KEY, 'g'))) {
+        if (!text.includes('${')) {
+          matchers.push(keyMatcher(text));
+        }
+      }
     }
   }
   return matchers;
 }
 
-/** Every setting key whose JSON gives it both a control and a parentView. */
-function settingsWithControls(): string[] {
-  const keys: string[] = [];
+/** Every setting whose JSON gives it both a control and a parentView, with its label. */
+function settingsWithControls(): { key: string; label?: string }[] {
+  const settings: { key: string; label?: string }[] = [];
   for (const [group, metadata] of Object.entries(configMetadata)) {
     for (const [name, setting] of Object.entries(metadata.settings ?? {})) {
       // `as`: the generated metadata type doesn't promise these fields on
       // every setting, so read them loosely
-      const { control, parentView } = setting as { control?: string; parentView?: string };
+      const { control, parentView, label } =
+        setting as { control?: string; parentView?: string; label?: string };
       if (control && parentView) {
-        keys.push(`${group}.${name}`);
+        settings.push({ key: `${group}.${name}`, label });
       }
     }
   }
-  return keys;
+  return settings;
 }
 
 describe('setting controls', () => {
@@ -102,9 +143,19 @@ describe('setting controls', () => {
 
   it('shows every setting whose JSON gives it a control and a parentView', () => {
     const missing = settingsWithControls()
+      .map(setting => setting.key)
       .filter(key => !NOT_SHOWN.has(key) && !isInserted(key));
     // The list itself in the failure message says which ones to add
     expect(missing).toEqual([]);
+  });
+
+  it('labels every shown control with a localization key that has English text', () => {
+    const unlabeled = settingsWithControls()
+      .filter(({ key }) => isInserted(key))
+      .filter(({ label }) => !label || typeof english(label) !== 'string')
+      // The label as well as the key, so the failure says what's wrong
+      .map(({ key, label }) => `${key}: ${label ?? '(no label)'}`);
+    expect(unlabeled).toEqual([]);
   });
 
   it('lists only settings that would otherwise fail in NOT_SHOWN', () => {
