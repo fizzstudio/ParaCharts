@@ -376,6 +376,7 @@
                     "sparkbraille_settings": "sparkbraille settings",
                     "pastry_orientation": "orientation",
                     "pastry_explode": "explode",
+                    "pastry_ring_thickness": "ring thickness",
                     "pastry_inside_labels": "inside labels",
                     "pastry_outside_labels": "outside labels",
                     "scatter_trend_line": "trend line",

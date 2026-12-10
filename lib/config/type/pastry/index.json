@@ -4,7 +4,7 @@
     "family": "radial",
     "settings": {
         "annularThickness": {
-            "label": "Ring thickness",
+            "label": "cpanel.tabs.chart.pastry_ring_thickness",
             "description": "Thickness of donut/gauge ring",
             "type": "number",
             "default": 1,
