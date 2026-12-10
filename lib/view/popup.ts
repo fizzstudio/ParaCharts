@@ -18,6 +18,7 @@ import { type LegendItem } from "./legend";
 import { type DatapointView } from "./data/datapoint";
 import { type WaterfallBarView } from "./layers";
 import { type PopupSource } from "../state/persistent_popups";
+import { type PopupSide } from "./popup_sides";
 
 export interface PopupLabelOptions extends LabelOptions {
     colorIndex?: number;
@@ -66,6 +67,14 @@ export class Popup extends View {
     // A public field, not a constructor option: the constructor's options
     // are also handed to the popup's Label, which has no use for it
     source?: PopupSource;
+    // Where the popup points to (its datapoint, usually), as given to the
+    // constructor, before applyDefaults() takes the margin off y: what
+    // placeAt() places it around
+    protected _anchorX: number;
+    protected _anchorY: number;
+    // Where it was built, saved so a popup moved to another side
+    // (placeAt()) can go back (resetPlacement()); null until it's moved
+    protected _built: { x: number; y: number; arrow: Popup['arrowPosition']; horizShift: number } | null = null;
 
     get grid() {
         return this._grid;
@@ -113,6 +122,9 @@ export class Popup extends View {
 
     constructor(paraview: ViewContext, private popupLabelOptions: PopupLabelOptions, private popupShapeOptions: PopupShapeOptions) {
         super(paraview);
+        // Before applyDefaults(), which changes y
+        this._anchorX = popupLabelOptions.x ?? 0;
+        this._anchorY = popupLabelOptions.y ?? 0;
         this.applyDefaults();
         this._label = new Label(this.paraview, this.popupLabelOptions)
         if (this.paraview.paraState.config.popup.backgroundColor === "dark") {
@@ -176,6 +188,99 @@ export class Popup extends View {
         //but we also need the box to render behind the grid
         this._children[0] = this.box;
         this._children[1] = this.grid;
+    }
+
+    // PLACEMENT AROUND A POINT. Several popups on one datapoint are spread
+    // around it (above, right, left, below) by PopupLayer; popup_sides.ts
+    // decides which side each gets. These move one popup to a side and back.
+
+    /** The side of its point this popup is on now, from its arrow. */
+    get side(): PopupSide {
+        // The arrow is on the side facing the point, so the popup is on the
+        // opposite side: an arrow at its bottom means it's above
+        switch (this.arrowPosition) {
+            case 'up': return 'below';
+            case 'left': return 'right';
+            case 'right': return 'left';
+            default: return 'above';
+        }
+    }
+
+    /**
+     * Where the grid (the text) would go on `side`: the same distance from
+     * the point as a popup built above it, so all sides look alike.
+     */
+    protected _gridPositionAt(side: PopupSide): { x: number; y: number } {
+        const width = this.grid.width;
+        const height = this.grid.height;
+        // The gap a popup above leaves between its arrow tip and the point
+        const gap = Math.max(0, this.margin - this.downPadding - BOX_ARROW_HEIGHT);
+        switch (side) {
+            case 'above':
+                return { x: this._anchorX - width / 2, y: this._anchorY - this.margin - height };
+            case 'below':
+                return { x: this._anchorX - width / 2, y: this._anchorY + this.margin };
+            case 'right':
+                return { x: this._anchorX + gap + BOX_ARROW_HEIGHT + this.leftPadding, y: this._anchorY - height / 2 };
+            case 'left':
+                return { x: this._anchorX - gap - BOX_ARROW_HEIGHT - this.rightPadding - width, y: this._anchorY - height / 2 };
+        }
+    }
+
+    /** Whether the popup's box would be inside the plot on `side`. */
+    fitsAt(side: PopupSide): boolean {
+        const { x, y } = this._gridPositionAt(side);
+        const layers = this.paraview.documentView!.chartLayers;
+        return x - this.leftPadding >= 0
+            && x + this.grid.width + this.rightPadding <= layers.width
+            && y - this.upPadding >= 0
+            && y + this.grid.height + this.downPadding <= layers.height;
+    }
+
+    /**
+     * Move the popup to `side` of its point, with its arrow pointing back
+     * at the point. The first move saves where it was built, for
+     * resetPlacement().
+     */
+    placeAt(side: PopupSide) {
+        if (!this._built) {
+            this._built = {
+                x: this.grid.x, y: this.grid.y,
+                arrow: this.arrowPosition, horizShift: this._horizShift,
+            };
+        }
+        const { x, y } = this._gridPositionAt(side);
+        this.grid.x = x;
+        this.grid.y = y;
+        // Centered on the point, so no sideways shift of the arrow
+        this._horizShift = 0;
+        this.arrowPosition = side === 'above' ? 'bottom'
+            : side === 'below' ? 'up'
+            : side === 'right' ? 'left'
+            : 'right';
+        this._rebuildBox();
+    }
+
+    /** Put a popup moved by placeAt() back where it was built. */
+    resetPlacement() {
+        if (!this._built) {
+            return;
+        }
+        this.grid.x = this._built.x;
+        this.grid.y = this._built.y;
+        this.arrowPosition = this._built.arrow;
+        this._horizShift = this._built.horizShift;
+        this._built = null;
+        this._rebuildBox();
+    }
+
+    // The box is drawn around the grid when it's made, so moving the grid
+    // means making a new box. remove() takes the old one out of the
+    // popup's children; generateBox() puts the new one first, behind the
+    // text.
+    protected _rebuildBox() {
+        this._box.remove();
+        this.generateBox(this.popupShapeOptions);
     }
 
     applyDefaults() {

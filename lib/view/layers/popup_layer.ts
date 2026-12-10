@@ -11,7 +11,9 @@ import { type DatapointView } from "../data/datapoint";
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn, focusPopupsShown } from '../popup_activation';
 // Who owns a popup, and what a persistent popup is
-import { type PopupOwner } from '../../state/popup_store';
+import { type PopupOwner, POPUP_OWNERS } from '../../state/popup_store';
+// Spreading several popups around one point
+import { assignSides, byPriority, type PopupSide } from '../popup_sides';
 import { type PersistentPopup, type PopupSource, annotationPopupId } from '../../state/persistent_popups';
 
 export type AnnotationType = 'foreground' | 'background';
@@ -295,6 +297,12 @@ export class PopupLayer extends PlotLayer {
                     }
                 });
             });
+        // Several popups on one point: spread them around it, so they don't
+        // cover each other (popup_sides.ts). Only once, in the foreground
+        // layer, which is the one that draws them.
+        if (this.type === 'foreground') {
+            this._placeAroundPoints();
+        }
         // Each crosshair holds its lines and labels; draw them all
         let crosshairElements = this.paraview.paraState.crosshairStore.all().map(ch => ch.popups).flat()
         // Crosshairs first, then every popup group, in the store's fixed
@@ -315,6 +323,49 @@ export class PopupLayer extends PlotLayer {
                     this.removeGroup('datapoint-popups', true);
                 }
             }
+        }
+    }
+
+    /**
+     * Spread the popups that share a datapoint around it: the most
+     * immediate keeps its place, and each of the others takes the next
+     * free side that fits (popup_sides.ts). Runs on every render, since
+     * which popups share a point changes as the user moves around; each
+     * popup is first put back where it was built, so one moved aside for a
+     * popup that's gone returns to its own place.
+     */
+    protected _placeAroundPoints() {
+        const store = this.paraview.paraState.popupStore;
+        // Each datapoint's popups, with their owners. Only popups that say
+        // which datapoint they're on (`source`): tooltips, tick labels, and
+        // chord and series popups are left as they are.
+        const byPoint = new Map<string, { popup: Popup; owner: PopupOwner }[]>();
+        for (const owner of POPUP_OWNERS) {
+            for (const popup of store.get(owner)) {
+                popup.resetPlacement();
+                const target = popup.source?.target;
+                if (target?.kind !== 'datapoint') {
+                    continue;
+                }
+                const onPoint = byPoint.get(target.datapointId) ?? [];
+                onPoint.push({ popup, owner });
+                byPoint.set(target.datapointId, onPoint);
+            }
+        }
+        for (const onPoint of byPoint.values()) {
+            if (onPoint.length < 2) {
+                continue;
+            }
+            const ordered = byPriority(onPoint, item => item.owner);
+            const sides = assignSides(ordered[0].popup.side,
+                ordered.map(({ popup }) => (side: PopupSide) => popup.fitsAt(side)));
+            // The first keeps its place; a popup with no side (null) stays
+            // where it was built
+            sides.forEach((side, i) => {
+                if (i > 0 && side) {
+                    ordered[i].popup.placeAt(side);
+                }
+            });
         }
     }
 
