@@ -21,9 +21,9 @@ import {
 import { type DataLayerContext } from '../../../view_context';
 import { Popup } from '../../../popup';
 import { PathShape } from '../../../shape';
-import { horizAdjust, Vec2, vertAdjust, aboveAdjust, rightAdjust } from '../../../../common';
+import { Vec2, moveCrosshairLabel } from '../../../../common';
 // Which edges a crosshair's value labels go on (crosshair.labelSide)
-import { crosshairLabelSides } from '../../../crosshair_label_sides';
+import { crosshairLabelSides, roomAroundPlot } from '../../../crosshair_label_sides';
 // Who a popup or crosshair belongs to (popup_store.ts)
 import { type PopupOwner } from '../../../../state/popup_store';
 import { ConfigSetting } from '../../../../config/config_types';
@@ -140,6 +140,12 @@ export abstract class PlanePlotView extends DataLayer {
             // only that: a crosshair locked by keyboard or placed by the
             // API belongs to another owner and stays
             this.paraview.paraState.crosshairStore.clear('hover');
+            // Likewise its popup replaces the pointer's last popup. Without
+            // this, moving over the plot between datapoints (above the bars,
+            // say) left one popup per datapoint passed: a datapoint removes
+            // its popup only when the pointer leaves its own shape, which it
+            // never entered. Line and candlestick charts clear the same way.
+            this.paraview.paraState.popupStore.clear('hover');
             // The datapoint (or chord) popup only when popups are on
             this.makeCrosshairsLocked([nearestPoint], 'hover', isChord, showPopups);
           }
@@ -166,6 +172,32 @@ export abstract class PlanePlotView extends DataLayer {
   }
 
   /**
+   * The room between each edge of the plot and the SVG's edge
+   * (crosshair_label_sides.ts). The plot sits inside the document's
+   * padding, offset by the chart layers' position, as the pointer code
+   * reckons it (pointermanager.ts). The SVG's size is its viewBox, read
+   * from the element once it's drawn, before that the document's size
+   * with its padding.
+   */
+  protected _roomAroundPlot() {
+    const document = this.paraview.documentView!;
+    const layers = document.chartLayers;
+    const viewBox = this.paraview.root?.viewBox.baseVal;
+    const svg = viewBox && viewBox.width > 0
+      ? { width: viewBox.width, height: viewBox.height }
+      : {
+        width: document.padding.left + document.width + document.padding.right,
+        height: document.padding.top + document.height + document.padding.bottom,
+      };
+    return roomAroundPlot({
+      x: document.padding.left + layers.x,
+      y: document.padding.top + layers.y,
+      width: this.width,
+      height: this.height,
+    }, svg);
+  }
+
+  /**
    * A crosshair's value labels, on the edges crosshair.labelSide picks
    * (crosshair_label_sides.ts): `xLabel` where the vertical line meets the
    * bottom and/or top edge, and each of `yLabels` where its horizontal line
@@ -188,32 +220,34 @@ export abstract class PlanePlotView extends DataLayer {
       new Popup(this.paraview, {
         text, x, y, margin: 0, inbounds, fill: 'black',
       }, { shape: 'box', fill: 'hsl(0, 0%, 100%)' });
+    const room = this._roomAroundPlot();
+    const { upPadding, downPadding, leftPadding, rightPadding } = config.popup;
+    // A label for each edge asked for: outside the plot if it fits before
+    // the SVG's edge, else just inside the plot's edge. How far it reaches
+    // past the edge: the 11px gap, its text, and its box's padding.
+    const place = (popup: Popup, edge: 'top' | 'bottom' | 'left' | 'right') => {
+      const reach = 11 + (edge === 'top' ? popup.grid.height + upPadding
+        : edge === 'bottom' ? popup.grid.height + downPadding
+        : edge === 'left' ? popup.grid.width + leftPadding
+        : popup.grid.width + rightPadding);
+      moveCrosshairLabel(popup, edge, reach <= room[edge], this.width, this.height);
+      return popup;
+    };
     const labels: Popup[] = [];
     if (xLabel) {
-      // Each is made at the bottom edge, then moved below it or above the top
-      if (sides.bottom) {
-        const below = label(xLabel.text, xLabel.x, this.height, true);
-        vertAdjust(below);
-        labels.push(below);
-      }
-      if (sides.top) {
-        const above = label(xLabel.text, xLabel.x, this.height, true);
-        aboveAdjust(above, this.height);
-        labels.push(above);
+      // Each is made at the bottom edge, then moved to its edge
+      for (const edge of ['bottom', 'top'] as const) {
+        if (sides[edge]) {
+          labels.push(place(label(xLabel.text, xLabel.x, this.height, true), edge));
+        }
       }
     }
     for (const yLabel of yLabels) {
-      // Each is made at the left edge, then moved left of it or right of
-      // the right edge
-      if (sides.left) {
-        const left = label(yLabel.text, 0, yLabel.y, false);
-        horizAdjust(left);
-        labels.push(left);
-      }
-      if (sides.right) {
-        const right = label(yLabel.text, 0, yLabel.y, false);
-        rightAdjust(right, this.width);
-        labels.push(right);
+      // Each is made at the left edge, then moved to its edge
+      for (const edge of ['left', 'right'] as const) {
+        if (sides[edge]) {
+          labels.push(place(label(yLabel.text, 0, yLabel.y, false), edge));
+        }
       }
     }
     return labels;

@@ -6,7 +6,9 @@
 // they meet the left or right edge with their y-values. Until this setting,
 // those labels always went at the bottom and the left, wherever the axes
 // were. Now 'axis' puts them next to the axes, 'opposite' on the far
-// sides, and 'both' on all four.
+// sides, and 'both' on all four. Each goes outside the plot when there's
+// room before the SVG's edge, and just inside the plot when there isn't
+// (roomAroundPlot()).
 //
 // In a module of its own, with no imports from the views, so it can be
 // unit-tested on plain values (src/tests/unit/view/crosshair_label_sides.test.ts).
@@ -22,6 +24,35 @@ export interface CrosshairLabelSides {
   readonly bottom: boolean;
   readonly left: boolean;
   readonly right: boolean;
+}
+
+/** Room in pixels between each edge of the plot and the edge of the SVG. */
+export interface PlotRoom {
+  readonly top: number;
+  readonly bottom: number;
+  readonly left: number;
+  readonly right: number;
+}
+
+/**
+ * The room around the plot inside the SVG, from where the plot is in the
+ * SVG and the SVG's size. A crosshair label goes outside the plot when it
+ * fits in this room, and just inside the plot's edge when it doesn't, so it
+ * never goes past the SVG's edge, where it would be cut off.
+ *
+ * @param plot - the plot's position and size in the SVG's coordinates
+ * @param svg - the SVG's viewBox size
+ */
+export function roomAroundPlot(
+  plot: { x: number; y: number; width: number; height: number },
+  svg: { width: number; height: number },
+): PlotRoom {
+  return {
+    top: plot.y,
+    bottom: svg.height - (plot.y + plot.height),
+    left: plot.x,
+    right: svg.width - (plot.x + plot.width),
+  };
 }
 
 /**

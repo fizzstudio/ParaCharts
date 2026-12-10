@@ -1,7 +1,7 @@
 // CROSSHAIR LABEL SIDES: which plot edges a crosshair's value labels go on
 // (lib/view/crosshair_label_sides.ts).
 import { describe, it, expect } from 'vitest';
-import { crosshairLabelSides } from '../../../../lib/view/crosshair_label_sides';
+import { crosshairLabelSides, roomAroundPlot } from '../../../../lib/view/crosshair_label_sides';
 
 describe('crosshairLabelSides', () => {
   it('\'axis\' with the axes where they usually are: bottom and left, as before the setting', () => {
@@ -42,5 +42,18 @@ describe('crosshairLabelSides', () => {
         }
       }
     }
+  });
+});
+
+describe('roomAroundPlot', () => {
+  it('measures from each edge of the plot to the edge of the SVG', () => {
+    // A 400 x 300 plot at (60, 40) in a 500 x 400 SVG
+    expect(roomAroundPlot({ x: 60, y: 40, width: 400, height: 300 }, { width: 500, height: 400 }))
+      .toEqual({ top: 40, bottom: 60, left: 60, right: 40 });
+  });
+
+  it('gives no room on an edge where the plot reaches the SVG\'s edge', () => {
+    expect(roomAroundPlot({ x: 60, y: 0, width: 440, height: 300 }, { width: 500, height: 400 }))
+      .toEqual({ top: 0, bottom: 100, left: 60, right: 0 });
   });
 });

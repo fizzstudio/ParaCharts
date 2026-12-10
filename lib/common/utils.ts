@@ -285,28 +285,53 @@ export function horizAdjust(label: Popup) {
   label.grid.y -= (label.grid.height / 2);
   label.box.y -= (label.grid.height / 2);
 };
-// The opposite sides' forms of the two above, for crosshair labels above
-// and right of the plot (crosshair.labelSide). Each mirrors its partner, so
-// a label sits the same 11px from the plot's edge on either side.
+// Crosshair value labels on any edge of the plot (crosshair.labelSide), in
+// place of the two above, which put them only below and left of it.
 /**
- * Move a crosshair label made at the plot's bottom edge (as vertAdjust()
- * expects) to above the plot's top edge. Made at the bottom, not at the
- * top, so the popup's own keep-in-bounds check, which runs when it's made,
- * doesn't push it back down into the plot.
+ * Move a crosshair value label to `edge` of the plot: outside it, or just
+ * inside it (for when there's no room outside before the SVG's edge,
+ * where it would be cut off). Either way 11px from the edge, as
+ * vertAdjust() and horizAdjust() leave it.
+ *
+ * An x-value label (top or bottom) must have been made at the plot's
+ * bottom edge, with the popup's keep-in-bounds check on, so that check
+ * can't push it into the plot from the top; a y-value label (left or
+ * right) at the plot's left edge with it off. Those are where the crosshair
+ * builders made them before this setting.
  */
-export function aboveAdjust(label: Popup, plotHeight: number) {
-  label.grid.y -= plotHeight + 11;
-  label.box.y -= plotHeight + 11;
-};
-/**
- * Move a crosshair label made at the plot's left edge (as horizAdjust()
- * expects) to right of the plot's right edge.
- */
-export function rightAdjust(label: Popup, plotWidth: number) {
-  label.grid.x += plotWidth + (label.grid.width / 2) + 11;
-  label.box.x += plotWidth + (label.grid.width / 2) + 11;
-  label.grid.y -= (label.grid.height / 2);
-  label.box.y -= (label.grid.height / 2);
+export function moveCrosshairLabel(
+  label: Popup,
+  edge: 'top' | 'bottom' | 'left' | 'right',
+  outside: boolean,
+  plotWidth: number,
+  plotHeight: number,
+) {
+  const width = label.grid.width;
+  const height = label.grid.height;
+  let dx = 0;
+  let dy = 0;
+  if (edge === 'top' || edge === 'bottom') {
+    // Made at the bottom edge, its top is at plotHeight - height. Where its
+    // top should be, for each edge, inside or out:
+    const top = edge === 'bottom'
+      ? (outside ? plotHeight + 11 : plotHeight - 11 - height)
+      : (outside ? -11 - height : 11);
+    dy = top - (plotHeight - height);
+  }
+  else {
+    // Made at the left edge, it's centered on x = 0; centered on its line
+    // vertically by moving up half its height. Where its left side should
+    // be, for each edge, inside or out:
+    const left = edge === 'left'
+      ? (outside ? -11 - width : 11)
+      : (outside ? plotWidth + 11 : plotWidth - 11 - width);
+    dx = left + width / 2;
+    dy = -height / 2;
+  }
+  label.grid.x += dx;
+  label.box.x += dx;
+  label.grid.y += dy;
+  label.box.y += dy;
 };
 
 export const trendTranslation = {
