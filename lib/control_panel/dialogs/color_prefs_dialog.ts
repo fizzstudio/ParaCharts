@@ -1,7 +1,9 @@
 import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, resetButton } from '../../ui';
+import { resetViews, resetSettings } from './dialog_reset';
 import { hexToOklch, oklchToHex, formatOklch, parseOklch } from '../../common/color_space';
 
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 
 import warningIcon from '../../assets/warning-icon.svg?raw';
 
@@ -26,9 +28,9 @@ export class ColorPrefsDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  @property() btnText = 'Okay';
+  @property() btnText = 'OK';
 
-  static styles = css`
+  static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
@@ -107,7 +109,7 @@ export class ColorPrefsDialog extends SettingControlContainer {
       gap: 0;
       vertical-align: -0.09em;
     }
-  `;
+  `];
 
   connectedCallback() {
     super.connectedCallback();
@@ -119,8 +121,8 @@ export class ColorPrefsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="Color Preference Settings"
-        .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+        heading="Color Preference Settings"
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent(THEME_VIEW)}
 
@@ -186,21 +188,17 @@ export class ColorPrefsDialog extends SettingControlContainer {
       <div class="contrast-warnings" role="alert">
         <span class="warning-icon">${unsafeSVG(warningIcon)}</span> Low contrast against this background:
         <ul>
-          ${unique.map(w => {
-            const dataLabel = w.role === 'series'
-              ? this._paraState.model?.series[w.seriesIndex!]?.getLabel()
-              : undefined;
-            return html`
+          ${unique.map(w => html`
             <li>
               ${w.role === 'series' ? html`
                 <span class="series-label">
-                  <span class="color-swatch" style="background-color:${w.fg}"></span>${w.seriesIndex! + 1}${w.seriesName ? html` (${w.seriesName})` : ''}${dataLabel ? html`, ${dataLabel}` : ''}
+                  <span class="color-swatch" style="background-color:${w.fg}"></span>${w.usedBy?.join(', ')}${w.colorName ? html` (${w.colorName})` : ''}
                 </span>
               ` : ROLE_LABELS[w.role] ?? w.role}:
               WCAG ${w.result.wcag.ratio.toFixed(1)}:1
               ${w.result.wcag.AA ? '' : html`<em>(AA fail)</em>`}
             </li>
-          `; })}
+          `)}
         </ul>
       </div>
     `;
@@ -228,6 +226,15 @@ export class ColorPrefsDialog extends SettingControlContainer {
 
   private _setContrastLevel(level: number) {
     this._paraState.updateConfig(draft => { draft.color.contrastLevel = level; });
+  }
+
+  protected _resetToDefaults() {
+    // The theme control, then the settings of the hand-built contrast and
+    // background controls
+    resetViews(this._paraState, [THEME_VIEW]);
+    resetSettings(this._paraState, ['color.contrastMode', 'color.contrastLevel',
+      'color.backgroundColorLight', 'color.backgroundColorDark']);
+    this.requestUpdate();
   }
 
   async show() {

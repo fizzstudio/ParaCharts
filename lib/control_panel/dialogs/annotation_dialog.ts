@@ -1,5 +1,5 @@
 
-import { Dialog } from '@fizz/ui-components';
+import { Dialog } from '../../ui';
 import { TemplateResult, css, html } from 'lit';
 import { Ref, createRef, ref } from 'lit/directives/ref.js';
 import { ParaDialog } from '../../components';
@@ -57,7 +57,7 @@ export class AnnotationDialog extends ParaDialog {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="${this.title}"
+        heading="${this.title}"
         .buttons=${buttons}
       >
         ${this._content}

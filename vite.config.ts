@@ -34,6 +34,17 @@ export default defineConfig({
     }
   },
 
+  // The downloaded voices' worker (lib/speech/hosted/paradee_worker.ts) is a
+  // module worker
+  worker: { format: 'es' },
+  // Built asset URLs (the worker's) relative to the chunk that loads them.
+  // Otherwise the build writes new URL("/assets/paradee_worker-….js",
+  // import.meta.url), which points at the site root, not at the package.
+  // Build only; the dev server is unchanged.
+  experimental: {
+    renderBuiltUrl: () => ({ relative: true }),
+  },
+
   server: {
     port: 5180,
     fs: {
@@ -79,8 +90,6 @@ export default defineConfig({
       '@lit-app/state',
       'immer',
       '@fizz/chartsignal-internal',
-      '@fizz/ui-components',
-      '@fizz/jimerator',
       'decimal.js',
       'papaparse'
     ]

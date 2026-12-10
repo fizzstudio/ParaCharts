@@ -1,7 +1,7 @@
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { type Ref, ref, createRef } from 'lit/directives/ref.js';
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 import { ParaComponent } from '../../components';
 
 @customElement('para-aria-live-history-dialog')
@@ -11,7 +11,7 @@ export class AriaLiveHistoryDialog extends ParaComponent {
   /**
    * Close button text.
    */
-  @property() btnText = 'Okay';
+  @property() btnText = 'OK';
 
   /**
    * Status bar history.
@@ -29,7 +29,7 @@ export class AriaLiveHistoryDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)} 
-        title="History" 
+        heading="History" 
         .buttons=${buttons}
       >
         <ul class="history"

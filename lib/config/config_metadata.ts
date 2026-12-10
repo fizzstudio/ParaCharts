@@ -21,6 +21,7 @@ import ChartTitleJson from "./chart/title.json" with { type: "json" };
 import ColorJson from "./color.json" with { type: "json" };
 import ControlpanelJson from "./controlPanel/index.json" with { type: "json" };
 import ControlpanelCaptionJson from "./controlPanel/caption.json" with { type: "json" };
+import CrosshairJson from "./crosshair.json" with { type: "json" };
 import DescriptionJson from "./description.json" with { type: "json" };
 import GridJson from "./grid.json" with { type: "json" };
 import LegendJson from "./legend/index.json" with { type: "json" };
@@ -53,7 +54,9 @@ import TypeVennJson from "./type/venn/index.json" with { type: "json" };
 import TypeVennInsidelabelsJson from "./type/venn/insideLabels.json" with { type: "json" };
 import TypeVennOutsidelabelsJson from "./type/venn/outsideLabels.json" with { type: "json" };
 import TypeWaterfallJson from "./type/waterfall.json" with { type: "json" };
-import UiJson from "./ui.json" with { type: "json" };
+import UiJson from "./ui/index.json" with { type: "json" };
+import UiDyslexiaJson from "./ui/dyslexia.json" with { type: "json" };
+import UiVoicingJson from "./ui/voicing.json" with { type: "json" };
 
 import { type ConfigGroupMetadata, type ConfigMetadata } from './config_metadata_types';
 export type * from './config_metadata_types';
@@ -77,6 +80,7 @@ export const configMetadata: ConfigMetadata = {
   'color': ColorJson as unknown as ConfigGroupMetadata,
   'controlPanel': ControlpanelJson as unknown as ConfigGroupMetadata,
   'controlPanel.caption': ControlpanelCaptionJson as unknown as ConfigGroupMetadata,
+  'crosshair': CrosshairJson as unknown as ConfigGroupMetadata,
   'description': DescriptionJson as unknown as ConfigGroupMetadata,
   'grid': GridJson as unknown as ConfigGroupMetadata,
   'legend': LegendJson as unknown as ConfigGroupMetadata,
@@ -110,6 +114,8 @@ export const configMetadata: ConfigMetadata = {
   'type.venn.outsideLabels': TypeVennOutsidelabelsJson as unknown as ConfigGroupMetadata,
   'type.waterfall': TypeWaterfallJson as unknown as ConfigGroupMetadata,
   'ui': UiJson as unknown as ConfigGroupMetadata,
+  'ui.dyslexia': UiDyslexiaJson as unknown as ConfigGroupMetadata,
+  'ui.voicing': UiVoicingJson as unknown as ConfigGroupMetadata,
 }
 
 for (const [k, v] of Object.entries(configMetadata)) {

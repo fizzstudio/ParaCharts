@@ -1,11 +1,14 @@
 
 import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, resetButton } from '../../ui';
+import { resetViews, resetSettings } from './dialog_reset';
 
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { live } from 'lit/directives/live.js';
 
 
 
@@ -20,13 +23,29 @@ export class LegendSettingsDialog extends SettingControlContainer {
     /**
      * Close button text.
      */
-    @property() btnText = 'Okay';
+    @property() btnText = 'OK';
 
-    static styles = css`
+    static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
-  `;
+    /* The hand-built direct labels checkbox, laid out and capitalized like
+       the generated ones */
+    label.dialog-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25em;
+    }
+    label.dialog-toggle input {
+      margin-inline-start: 0;
+    }
+    label.dialog-toggle span {
+      display: inline-block;
+    }
+    label.dialog-toggle span::first-letter {
+      text-transform: uppercase;
+    }
+  `];
 
     connectedCallback() {
         super.connectedCallback();
@@ -57,12 +76,68 @@ export class LegendSettingsDialog extends SettingControlContainer {
         return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="Legend Settings"
-        .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+        heading="Legend Settings"
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
       >
+        <!-- The master switch (legend.isDrawLegend, "Show legend") first, then
+             direct labels, then the per-legend settings, including "Always
+             show legend" (isAlwaysDrawLegend). The Chart tab's Show legend
+             drives both; here they're separate. The Chart tab inserts the
+             master switch's control. -->
+        ${this._paraState.settingControls.info('legend.isDrawLegend')?.render()}
+        ${this._renderDirectLabels()}
         ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.legend.dialog')}
       </fizz-dialog>
     `;
+    }
+
+    // A checkbox for chart.hasDirectLabels. Its checked state is what the
+    // chart reports (isDirectLabelsDrawn), and it's disabled, with a tooltip
+    // saying why, on charts that can't draw direct labels (anything but a
+    // line chart with several series), where checking it would change
+    // nothing. Hand-built, since its state comes from the chart rather than
+    // straight from the setting.
+    protected _renderDirectLabels() {
+        const l10n = this._globalState.l10n;
+        let drawn = false;
+        let possible = false;
+        try {
+            drawn = this._paraState.chartInfo.isDirectLabelsDrawn();
+            possible = this._paraState.chartInfo.canDrawDirectLabels();
+        } catch {
+            // No chart yet
+        }
+        // KNOWN ISSUE: the reason it's disabled is only in the label's title
+        // tooltip. A disabled checkbox can't take focus, so keyboard and
+        // screen reader users never get the reason.
+        return html`
+            <label class="dialog-toggle"
+                title=${possible ? '' : l10n.localize('cpanel.tabs.chart.legend_dialog.direct_labels_unavailable')}
+            >
+                <!-- live(): compare with the checkbox's actual state, which
+                     a click has already changed, not Lit's last value -->
+                <input
+                    type="checkbox"
+                    .checked=${live(drawn)}
+                    ?disabled=${!possible}
+                    @change=${(e: Event) => {
+                        const on = (e.target as HTMLInputElement).checked;
+                        this._paraState.updateConfig(draft => {
+                            draft.chart.hasDirectLabels = on;
+                        });
+                        // Re-render, so the box shows what the chart now draws
+                        this.requestUpdate();
+                    }}
+                >
+                <span>${l10n.localize('cpanel.tabs.chart.legend_dialog.direct_labels')}</span>
+            </label>
+        `;
+    }
+
+    protected _resetToDefaults() {
+      // The master switch and direct labels, then the per-legend settings
+      resetSettings(this._paraState, ['legend.isDrawLegend', 'chart.hasDirectLabels']);
+      resetViews(this._paraState, ['controlPanel.tabs.chart.legend.dialog']);
     }
 
     /**

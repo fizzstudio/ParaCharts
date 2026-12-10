@@ -56,6 +56,9 @@ export abstract class BaseState extends State {
   }
 
   waitForSetting(path: string, value: ConfigSetting): Promise<void> {
+    // Changes are reported under the current path, so wait on that, even if
+    // given a moved setting's old path
+    path = SettingsManager.canonicalPath(path);
     if (SettingsManager.get(path, this.config) === value) Promise.resolve();
     if (this._waitedSettings[path]) {
       return this._waitedSettings[path].promise;

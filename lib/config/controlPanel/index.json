@@ -29,13 +29,40 @@
             },
             "parentView": "controlPanel.tabs.controls.dialog.tabLabels"
         },
+        "themeColor": {
+            "label": "cpanel.tabs.controls.advanced_dialog.theme_color",
+            "description": "Control Panel theme color: its border, tab bar and selected text. At the default, the page's --paracharts-theme-color applies",
+            "type": "string",
+            "default": "#000080",
+            "control": "colorPicker",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dialog.theme"
+        },
+        "themeColorLight": {
+            "label": "cpanel.tabs.controls.advanced_dialog.theme_color_light",
+            "description": "Control Panel highlight color: hover tints and selections. At the default, the page's --paracharts-theme-color-light applies",
+            "type": "string",
+            "default": "#c2e0ff",
+            "control": "colorPicker",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dialog.theme"
+        },
+        "themeContrastColor": {
+            "label": "cpanel.tabs.controls.advanced_dialog.theme_contrast_color",
+            "description": "Control Panel contrast color: text on the theme color, such as the tab labels. At the default, the page's --paracharts-theme-contrast-color applies",
+            "type": "string",
+            "default": "#f8f8ff",
+            "control": "colorPicker",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dialog.theme"
+        },
         "isCaptionVisible": {
             "label": "cpanel.tabs.controls.advanced_dialog.caption_visible",
             "description": "Show chart caption",
             "type": "boolean",
             "default": true,
             "control": "checkbox",
-            "parentView": "controlPanel.tabs.controls.dialog.settings"
+            "parentView": "controlPanel.tabs.audio.captions.advanced.dialog"
         },
         "isExplorationBarVisible": {
             "label": "cpanel.tabs.controls.advanced_dialog.expl_bar_visible",
@@ -43,7 +70,7 @@
             "type": "boolean",
             "default": true,
             "control": "checkbox",
-            "parentView": "controlPanel.tabs.controls.dialog.settings"
+            "parentView": "controlPanel.tabs.audio.captions.advanced.dialog"
         },
         "isSparkBrailleVisible": {
             "description": "Show spark braille display",

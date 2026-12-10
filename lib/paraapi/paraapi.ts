@@ -25,6 +25,7 @@ import explainers from '../explainers';
 import { type ConfigGroupMetadata, type ConfigGroupSettingsMetadata, configMetadata } from '../config/config_metadata';
 import { type BrailleTranslationProvider } from '../braille/braille_translation_provider';
 import { getAnnotationCreator } from '../state/annotation_context';
+import { ParaAPIUI } from './ui';
 
 type Actions = { [Property in keyof AvailableActions]: ((args?: ActionArgumentMap) => void | Promise<void>) };
 
@@ -37,8 +38,11 @@ export class ParaAPI {
   protected _tourGuideActions: Actions;
   protected _liveUpdateRecordCount = 0;
   protected _liveUpdateWaiting = false;
+  /** User-interface features, starting with `voices` */
+  readonly ui: ParaAPIUI;
 
   constructor(protected _paraChart: ParaChart) {
+    this.ui = new ParaAPIUI(_paraChart);
     const paraView = _paraChart.paraView;
 
     // we use a function here bc the chartInfo object may get replaced
@@ -145,8 +149,8 @@ export class ParaAPI {
       /** Toggle self-voicing mode. */
       toggleVoicingMode() {
         paraView.paraState.updateConfig(draft => {
-          draft.ui.isVoicingEnabled = !draft.ui.isVoicingEnabled;
-          const endisable = draft.ui.isVoicingEnabled ? 'enable' : 'disable';
+          draft.ui.voicing.isEnabled = !draft.ui.voicing.isEnabled;
+          const endisable = draft.ui.voicing.isEnabled ? 'enable' : 'disable';
           _paraChart.postNotice(endisable + 'Voicing', null);
         });
       },
@@ -179,6 +183,12 @@ export class ParaAPI {
             draft.ui.isLowVisionModeEnabled = true;
             _paraChart.postNotice('enableLowVisionMode', null);
           }
+        });
+      },
+      /** Toggle dyslexia mode; ParaView applies or restores its settings and announces the change. */
+      toggleDyslexiaMode() {
+        paraView.paraState.updateConfig(draft => {
+          draft.ui.isDyslexiaModeEnabled = !draft.ui.isDyslexiaModeEnabled;
         });
       },
       /** Open the help dialog. */
@@ -414,15 +424,15 @@ export class ParaAPI {
         const concise = await this._paraChart.paraState.chartInfo.summarizer.getConciseSummaryHighlighted();
         const announcement = `Live update: ${this._liveUpdateRecordCount} record${this._liveUpdateRecordCount > 1 ? 's' : ''} added. ${concise.text}`;
         this._liveUpdateRecordCount = 0;
-        if (this._paraChart.paraState.config.ui.isVoicingEnabled) {
+        if (this._paraChart.paraState.config.ui.voicing.isEnabled) {
           await this._paraChart.paraView.ariaLiveRegion.voicing.speak(announcement, []);
           await sleep(liveUpdateDelayMs);
         } else {
           this._paraChart.paraState.announce(announcement + ' Press spacebar for next update.');
-          // Await spacebar OR ui.isVoicingEnabled becoming true
+          // Await spacebar OR ui.voicing.isEnabled becoming true
           await Promise.any([
             waitKey(' '),
-            this._paraChart.paraState.waitForSetting('ui.isVoicingEnabled', true)]);
+            this._paraChart.paraState.waitForSetting('ui.voicing.isEnabled', true)]);
         }
         this._liveUpdateWaiting = false;
       }

@@ -1,9 +1,11 @@
 
 import { ParaComponent } from '../../components';
+import { dialogLayoutStyles, resetButton } from '../../ui';
+import { resetViews } from './dialog_reset';
 import { Logger, getLogger } from '@fizz/logger';
 
-import { Dialog } from '@fizz/ui-components';
-import '@fizz/ui-components';
+import { Dialog } from '../../ui';
+import '../../ui';
 
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -20,13 +22,13 @@ export class AnimationDialog extends ParaComponent {
   /**
    * Close button text.
    */
-  @property() btnText = 'Okay';
+  @property() btnText = 'OK';
 
-  static styles = css`
+  static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
-  `;
+  `];
 
   connectedCallback() {
     super.connectedCallback();
@@ -53,12 +55,16 @@ export class AnimationDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="Animation Settings"
-        .buttons=${[{ tag: 'close', text: this.btnText }]}
+        heading="Animation Settings"
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'close', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.animation')}
       </fizz-dialog>
     `;
+  }
+
+  protected _resetToDefaults() {
+    resetViews(this._paraState, ['controlPanel.tabs.controls.dialog.animation']);
   }
 
   /**

@@ -1,0 +1,145 @@
+{
+    "description": "Dyslexia mode: what it applies to, and the typography it applies (saved on the device, like the low-vision defaults).",
+    "settings": {
+        "applyTo": {
+            "label": "cpanel.tabs.controls.dyslexia_dialog.apply_to",
+            "description": "What Dyslexia mode changes: the caption, the chart's text, or both. The chart takes only the font family and size (applied as its font scale); the spacing applies to captions only, since chart labels are laid out by measuring their text",
+            "type": "'captions' | 'chart' | 'both'",
+            "default": "both",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "captions": {
+                        "label": "Captions",
+                        "title": "Apply to the caption only"
+                    },
+                    "chart": {
+                        "label": "Chart",
+                        "title": "Apply to the chart's text only (font family and size)"
+                    },
+                    "both": {
+                        "label": "Both",
+                        "title": "Apply to the caption and the chart's text"
+                    }
+                }
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dyslexia.dialog",
+            "keywords": [
+                "dyslexia"
+            ]
+        },
+        "fontFamily": {
+            "label": "cpanel.tabs.audio.captions_dialog.font_family",
+            "description": "Dyslexia mode: caption font family",
+            "type": "string",
+            "default": "Atkinson Hyperlegible",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": [
+                    "Atkinson Hyperlegible",
+                    "Arial",
+                    "Helvetica",
+                    "Verdana",
+                    "Tahoma",
+                    "Calibri",
+                    "Times New Roman",
+                    "Georgia",
+                    "Courier",
+                    "Comic Sans"
+                ]
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dyslexia.dialog",
+            "keywords": [
+                "dyslexia",
+                "font"
+            ]
+        },
+        "fontSize": {
+            "label": "cpanel.tabs.audio.captions_dialog.font_size",
+            "description": "Dyslexia mode: caption font size, in em",
+            "type": "number",
+            "default": 1.1,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0.75,
+                "max": 2,
+                "step": 0.05,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dyslexia.dialog",
+            "keywords": [
+                "dyslexia",
+                "font"
+            ]
+        },
+        "letterSpacing": {
+            "label": "cpanel.tabs.audio.captions_dialog.letter_spacing",
+            "description": "Dyslexia mode: caption letter spacing, in em. Default 0.12, WCAG 2.2 text spacing (1.4.12)",
+            "type": "number",
+            "default": 0.12,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 0.3,
+                "step": 0.01,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dyslexia.dialog",
+            "keywords": [
+                "dyslexia",
+                "spacing"
+            ]
+        },
+        "wordSpacing": {
+            "label": "cpanel.tabs.audio.captions_dialog.word_spacing",
+            "description": "Dyslexia mode: caption word spacing, in em. Default 0.16, WCAG 2.2 text spacing (1.4.12); finer steps than the caption control so it can sit at 0.16",
+            "type": "number",
+            "default": 0.16,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 1,
+                "step": 0.01,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dyslexia.dialog",
+            "keywords": [
+                "dyslexia",
+                "spacing"
+            ]
+        },
+        "lineHeight": {
+            "label": "cpanel.tabs.audio.captions_dialog.line_spacing",
+            "description": "Dyslexia mode: caption line spacing (unitless line height). Default 1.5, WCAG 2.2 text spacing (1.4.12)",
+            "type": "number",
+            "default": 1.5,
+            "control": "slider",
+            "controlOptions": {
+                "min": 1,
+                "max": 3,
+                "step": 0.1,
+                "showValue": true
+            },
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dyslexia.dialog",
+            "keywords": [
+                "dyslexia",
+                "spacing"
+            ]
+        },
+        "isCrosshairShown": {
+            "label": "cpanel.tabs.controls.dyslexia_dialog.crosshair",
+            "description": "Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Settings",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dyslexia.dialog"
+        }
+    }
+}

@@ -1,7 +1,9 @@
 
 import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, resetButton } from '../../ui';
+import { resetViews } from './dialog_reset';
 
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -20,20 +22,22 @@ export class TactileSettingsDialog extends SettingControlContainer {
   /**
    * Close button text.
    */
-  @property() btnText = 'Okay';
+  @property() btnText = 'OK';
 
-  static styles = css`
+  static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
-  `;
+  `];
 
   connectedCallback() {
     super.connectedCallback();
     this._paraState.settingControls.insert('chart.isTactileEnabled');
     this._paraState.settingControls.insert('chart.tactileBrailleGrade');
     this._paraState.settingControls.insert('chart.tactileLabelMode');
-    this._paraState.settingControls.insert('chart.pageSize');
+    // Tactile mode's own page size; chart.pageSize applies only outside
+    // tactile mode, and isn't in this dialog
+    this._paraState.settingControls.insert('chart.tactilePageSize');
     this._paraState.settingControls.insert('chart.pageMarginLeft');
     this._paraState.settingControls.insert('chart.pageMarginRight');
     this._paraState.settingControls.insert('chart.pageMarginTop');
@@ -44,12 +48,16 @@ export class TactileSettingsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="Tactile Settings"
-        .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+        heading="Tactile Settings"
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.tactile.dialog')}
       </fizz-dialog>
     `;
+  }
+
+  protected _resetToDefaults() {
+    resetViews(this._paraState, ['controlPanel.tabs.chart.tactile.dialog']);
   }
 
   /**

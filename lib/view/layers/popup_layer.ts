@@ -70,7 +70,10 @@ export class PopupLayer extends PlotLayer {
                 for (let dp of this.paraview.paraState.visitedDatapoints) {
                     const { seriesKey, index } = datapointIdToCursor(dp);
                     const datapointView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
-                    if (datapointViews[0].chart instanceof PlanePlotView && this.paraview.paraState.config.popup.isShowCrosshair) {
+                    // With the crosshair on, a datapoint reached by keyboard
+                    // gets a crosshair locked to it (whatever its target,
+                    // since there's no pointer to follow) instead of a popup
+                    if (datapointViews[0].chart instanceof PlanePlotView && this.paraview.paraState.config.crosshair.isShown) {
                         datapointViews[0].chart.makeCrosshairsLocked([datapointView as PlaneDatapointView], true, false)
                     }
                     else {
@@ -157,7 +160,10 @@ export class PopupLayer extends PlotLayer {
 
         if (datapointViews[0].chart instanceof PlanePlotView) {
             const planeChart = datapointViews[0].chart as PlanePlotView;
-            if (this.paraview.paraState.config.popup.isShowCrosshair) {
+            // As above: with the crosshair on, the focused datapoint (and, in
+            // chord mode, its cousins) gets a locked crosshair, which draws
+            // the popup itself
+            if (this.paraview.paraState.config.crosshair.isShown) {
                 planeChart.makeCrosshairsLocked([datapointViews[0] as PlaneDatapointView], true, true)
                 this.paraview.documentView?.chartLayers.backgroundAnnotationLayer.render()!;
                 return [];

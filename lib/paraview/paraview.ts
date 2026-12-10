@@ -28,7 +28,9 @@ import { ParaComponent, type AriaLive } from '../components';
 import { type HotkeyEvent } from '../state';
 import { AvailableActions } from '../state/action_map';
 import { ColorPrefManager } from '../state/preference_manager';
-import { ConfigSetting, ViewBox } from '../config/config_types';
+import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
+import { defaultConfig } from '../config/config_defaults';
+import { applyDyslexiaMode } from '../state/dyslexia_mode';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
 import { type ViewContext } from '../view/view_context';
@@ -136,6 +138,9 @@ export class ParaView extends ParaComponent implements ViewContext {
       svg.canvas {
         width: var(--chart-width);
         height: var(--chart-height);
+        /* FONT UNIFICATION (Plan A): chart text family, set on para-chart's
+           :host (parachart.ts); was an inline style from _rootStyle() */
+        font-family: var(--chart-font-family);
       }
       svg.scalable {
         width: 100%;
@@ -430,9 +435,9 @@ export class ParaView extends ParaComponent implements ViewContext {
         stroke-width: 2;
         opacity: 0.5;
       }
+      /* The crosshair's color, width and dashes come from the crosshair.*
+         settings (PlanePlotView._styleCrosshairLine) */
       .crosshair {
-      stroke-dasharray: 12 12;
-      stroke-width: 1.5;
       pointer-events: none;
       }
       /* -----------------------------------------------------------------------
@@ -590,6 +595,10 @@ export class ParaView extends ParaComponent implements ViewContext {
     this._storeChangeUnsub = this._paraState.subscribe(async (key, value) => {
       await this._documentView?.storeDidChange(key, value);
       await this._paraState.chartInfo?.storeDidChange(key, value);
+      if (key === 'clusterAnalyses') {
+        // Scatter points are recolored by cluster
+        this._colorPrefManager?.refreshContrastWarnings();
+      }
     });
     this.computeViewBox();
     // this._hotkeyActions ??= new NormalHotkeyActions(this);
@@ -619,6 +628,8 @@ export class ParaView extends ParaComponent implements ViewContext {
       this._paraState.chartInfo.setParaView(this);
       this._paraState.comboChartInfo?.setParaView(this);
       await this.createDocumentView();
+      // The chart's data colors are only known once the data and chart type are known
+      this._colorPrefManager?.refreshContrastWarnings();
       if (this.paraChart.headless) {
         await this.addJIMSeriesSummaries();
       }
@@ -664,7 +675,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       case 'ui.isLowVisionModeEnabled':
         this._handleLowVisionMode(newValue);
         break;
-      case 'ui.isVoicingEnabled':
+      case 'ui.voicing.isEnabled':
         this._handleVoicing();
         break;
       case 'ui.isTourGuideEnabled':
@@ -673,8 +684,105 @@ export class ParaView extends ParaComponent implements ViewContext {
       case 'ui.isTourGuidePaused':
         this._handleTourGuidePaused();
         break;
-      default:
+      case 'ui.isDyslexiaModeEnabled':
+        // KNOWN ISSUE: the announcement is English only
+        this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
+        this._applyDyslexiaMode(!!newValue);
+        // Turning the mode on shows the crosshair, if the Dyslexia dialog's
+        // Show crosshair is on; turning it off puts crosshair.isShown back
+        this._showDyslexiaCrosshair(!!newValue && this._paraState.config.ui.dyslexia.isCrosshairShown);
         break;
+      default:
+        // While Dyslexia mode is on, a change in the Dyslexia dialog applies
+        // at once: its Show crosshair shows or hides the crosshair; anything
+        // else (what it applies to, or its typography) re-applies the mode
+        if (path.startsWith('ui.dyslexia.') && this._paraState.config.ui.isDyslexiaModeEnabled) {
+          if (path === 'ui.dyslexia.isCrosshairShown') {
+            this._showDyslexiaCrosshair(!!newValue);
+          } else {
+            this._applyDyslexiaMode(true);
+          }
+        }
+        break;
+    }
+  }
+
+  // DYSLEXIA MODE: the settings it overrides, and their values before it did,
+  // so turning it off restores them. Kept apart from low-vision mode's
+  // _modeSaved, so neither mode restores the other's values.
+  // Both do save chart.fontScale, though: see the KNOWN ISSUE in
+  // applyDyslexiaMode (dyslexia_mode.ts).
+  protected _dyslexiaSaved = new Map<string, ConfigSetting>();
+  // crosshair.isShown before Dyslexia mode showed the crosshair (null when
+  // it hasn't). Kept apart from _dyslexiaSaved, which applyDyslexiaMode
+  // replays and clears whenever the typography changes.
+  protected _dyslexiaCrosshairSaved: boolean | null = null;
+
+  // Turn Dyslexia mode's settings on or off, in one update (see
+  // applyDyslexiaMode). The mode's changes aren't saved as the user's
+  // preferences.
+  protected _applyDyslexiaMode(on: boolean) {
+    this._withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        applyDyslexiaMode(draft as unknown as ConfigGroup, this._dyslexiaSaved, on,
+          draft.ui.dyslexia.applyTo);
+      });
+    });
+  }
+
+  // Dyslexia mode shows the crosshair the way low-vision mode changes its
+  // settings (_modeSaved): the previous crosshair.isShown is kept in
+  // _dyslexiaCrosshairSaved and put back when the mode (or its Show
+  // crosshair checkbox) turns off, so the Chart tab's checkbox shows the
+  // truth. The mode's change isn't saved as the user's preference, so a
+  // reload doesn't keep it. Showing also starts the crosshair at the closest
+  // datapoint with 2.5px lines where the user hasn't already changed those;
+  // those, and any change the user makes, are saved as usual and stay when
+  // the mode turns off.
+  // KNOWN ISSUE: crosshair.isShown is the exception. Turning the mode off
+  // always puts back its value from before the mode, even if the user has
+  // set Show crosshair themselves in the meantime (as applyDyslexiaMode
+  // does for the typography).
+  protected _showDyslexiaCrosshair(show: boolean) {
+    if (show) {
+      if (this._dyslexiaCrosshairSaved === null) {
+        this._dyslexiaCrosshairSaved = this._paraState.config.crosshair.isShown;
+      }
+      this._withoutSaving(() => {
+        this._paraState.updateConfig(draft => { draft.crosshair.isShown = true; });
+      });
+      this._paraState.updateConfig(draft => {
+        if (draft.crosshair.target === defaultConfig.crosshair.target) {
+          draft.crosshair.target = 'closestDatapoint';
+        }
+        if (draft.crosshair.width === defaultConfig.crosshair.width) {
+          draft.crosshair.width = 2.5;
+        }
+      });
+    } else if (this._dyslexiaCrosshairSaved !== null) {
+      const previous = this._dyslexiaCrosshairSaved;
+      this._dyslexiaCrosshairSaved = null;
+      this._withoutSaving(() => {
+        this._paraState.updateConfig(draft => { draft.crosshair.isShown = previous; });
+      });
+      if (!previous) {
+        // A crosshair the mode was showing goes at once, not on the next
+        // pointer move
+        this._paraState.clearCrosshairs();
+        this.requestUpdate();
+      }
+    }
+  }
+
+  // A settings change made by a mode, not the user, so it isn't saved as
+  // their preference. Runs it directly if the preference manager doesn't
+  // exist yet (a mode switched on by the page's config before the chart
+  // finished setting up).
+  protected _withoutSaving(change: () => void) {
+    if (this._colorPrefManager) {
+      this._colorPrefManager.withoutSaving(change);
+    } else {
+      change();
     }
   }
 
@@ -838,7 +946,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   protected _handleVoicing() {
-    if (this._paraState.config.ui.isVoicingEnabled) {
+    if (this._paraState.config.ui.voicing.isEnabled) {
       if (this._paraState.config.ui.isTourGuideEnabled) {
         this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
       }
@@ -866,7 +974,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       // if (this._paraState.settings.ui.isVoicingEnabled) {
       //   this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
       // }
-      if (this._paraState.config.ui.isVoicingEnabled) {
+      if (this._paraState.config.ui.voicing.isEnabled) {
         this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
         this._paraState.announce(this.paraChart.paraState.caption);
       } else {
@@ -894,8 +1002,8 @@ export class ParaView extends ParaComponent implements ViewContext {
     this._paraState.updateConfig(draft => {
       draft.ui.isTourGuideEnabled = true;
       if (!noSelfVoicing) {
-        this._tourGuideSelfVoicingState = draft.ui.isVoicingEnabled;
-        draft.ui.isVoicingEnabled = true;
+        this._tourGuideSelfVoicingState = draft.ui.voicing.isEnabled;
+        draft.ui.voicing.isEnabled = true;
       }
     });
   }
@@ -903,7 +1011,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   disableTourGuide() {
     this._paraState.updateConfig(draft => {
       if (!this._tourGuideNoSelfVoicing) {
-        draft.ui.isVoicingEnabled = this._tourGuideSelfVoicingState;
+        draft.ui.voicing.isEnabled = this._tourGuideSelfVoicingState;
       }
       this._tourGuideNoSelfVoicing = true;
     });
@@ -990,7 +1098,9 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   computeViewBox() {
-    if (this._paraState.config.chart.pageSize === 'auto') {
+    // The page size in effect, which in tactile mode is its own setting
+    // (ParaState.pageSize)
+    if (this._paraState.pageSize === 'auto') {
       this._viewBox = {
         x: 0,
         y: 0,
@@ -998,7 +1108,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         height: this._paraState.config.chart.height
       };
     } else {
-      const paperInfo = PAPER_INFO[this._paraState.config.chart.pageSize];
+      const paperInfo = PAPER_INFO[this._paraState.pageSize];
       const width = (paperInfo.widthMm / MM_PER_INCH) * CSS_DPI;
       const height = (paperInfo.heightMm / MM_PER_INCH) * CSS_DPI;
       this._viewBox = {
@@ -1286,16 +1396,12 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   protected _rootStyle() {
-    const fontFamilyClasses: Record<string, string> = {
-      'Helvetica': 'sans-serif',
-      'Verdana': 'sans-serif',
-      'Tahoma': 'sans-serif',
-      'Times New Roman': 'serif',
-      'Georgia': 'serif'
-    };
+    // FONT UNIFICATION (Plan A): font-family is no longer set inline here. The
+    // old fontFamilyClasses table had no entry for the default (Atkinson
+    // Hyperlegible), giving "Atkinson Hyperlegible,undefined". The family now
+    // comes from --chart-font-family (parachart.ts, using lib/common/fonts.ts),
+    // applied by the `svg.canvas` rule in static styles.
     const style: { [prop: string]: any } = {
-      fontFamily: this._paraState.config.chart.fontFamily
-        + ',' + fontFamilyClasses[this._paraState.config.chart.fontFamily],
       fontWeight: this._paraState.config.chart.fontWeight
     };
     if (this._isFullscreen) {

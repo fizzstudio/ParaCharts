@@ -1,10 +1,12 @@
 import { Logger, getLogger } from '@fizz/logger';
 import { type ParaState } from './parastate';
-import { ConfigSetting, type ColorPrefSource } from '../config/config_types';
+import { ConfigSetting, type ColorPrefSource, type ConfigGroup } from '../config/config_types';
+import { defaultConfig } from '../config/config_defaults';
+import { SettingsManager } from './settings_manager';
 import { hexToOklch, formatOklch } from '../common/color_space';
 import {
   cssColorToHex, checkContrast,
-  type ContrastWarning, type ContrastRole,
+  type ContrastWarning, type ContrastRole, type ChartColorUse,
 } from '../common/contrast';
 
 // ---------------------------------------------------------------------------
@@ -70,7 +72,85 @@ interface StoredColorPrefs {
   lowVisionIsVertGridlines?: boolean;
   lowVisionDisableAnimations?: boolean;
   lowVisionIsFullscreen?: boolean;
+  // The Control Panel theme colors from the Control Panel Settings pickers
+  // (controlPanel.themeColor, themeColorLight, themeContrastColor). Saved
+  // only while the user has chosen a color; a color set back to its default
+  // is removed, so the page's theme applies again.
+  panelThemeColor?: string;
+  panelThemeColorLight?: string;
+  panelThemeContrastColor?: string;
+  // What Dyslexia mode applies to, and the typography it uses (ui.dyslexia.*,
+  // set in the Dyslexia Settings dialog). Saved only while different from
+  // the default, like the panel colors.
+  dyslexiaApplyTo?: 'captions' | 'chart' | 'both';
+  dyslexiaFontFamily?: string;
+  dyslexiaFontSize?: number;
+  dyslexiaLetterSpacing?: number;
+  dyslexiaWordSpacing?: number;
+  dyslexiaLineHeight?: number;
+  // Whether Dyslexia mode shows the crosshair
+  dyslexiaCrosshair?: boolean;
+  // Whether Dyslexia mode is on, so it stays on for a dyslexic user across
+  // visits
+  dyslexiaMode?: boolean;
+  // The focus ring colors from the Low Vision dialog's pickers, saved only
+  // while changed from the default
+  focusRingHaloColor?: string;
+  focusRingInnerColor?: string;
+  // The Crosshair Settings dialog's choices, saved only while changed from
+  // the default
+  crosshairIsShown?: boolean;
+  crosshairTarget?: 'allDatapoints' | 'closestDatapoint' | 'pointer';
+  crosshairLineStyle?: 'dashed' | 'solid';
+  crosshairWidth?: number;
+  crosshairColor?: string;
 }
+
+// Setting path -> stored field, for the preferences saved while different
+// from their defaults and applied by path on load (PATH_PREFS)
+const DYSLEXIA_PREFS = {
+  'ui.dyslexia.applyTo': 'dyslexiaApplyTo',
+  'ui.dyslexia.fontFamily': 'dyslexiaFontFamily',
+  'ui.dyslexia.fontSize': 'dyslexiaFontSize',
+  'ui.dyslexia.letterSpacing': 'dyslexiaLetterSpacing',
+  'ui.dyslexia.wordSpacing': 'dyslexiaWordSpacing',
+  'ui.dyslexia.lineHeight': 'dyslexiaLineHeight',
+  'ui.dyslexia.isCrosshairShown': 'dyslexiaCrosshair',
+} as const;
+
+// The focus ring colors from the Low Vision dialog's pickers
+const FOCUS_RING_PREFS = {
+  'ui.focusRingHaloColor': 'focusRingHaloColor',
+  'ui.focusRingInnerColor': 'focusRingInnerColor',
+} as const;
+
+// The Crosshair Settings dialog's settings. Dyslexia mode's own showing of
+// the crosshair isn't saved here: ParaView makes that change without saving.
+const CROSSHAIR_PREFS = {
+  'crosshair.isShown': 'crosshairIsShown',
+  'crosshair.target': 'crosshairTarget',
+  'crosshair.lineStyle': 'crosshairLineStyle',
+  'crosshair.width': 'crosshairWidth',
+  'crosshair.color': 'crosshairColor',
+} as const;
+
+// Dyslexia mode itself. Last, so on load its typography and the saved
+// crosshair options are in place before the mode turns on (it only fills in
+// crosshair options still at their defaults).
+const MODE_PREFS = {
+  'ui.isDyslexiaModeEnabled': 'dyslexiaMode',
+} as const;
+
+// All of the above. The spread keeps their order, which is the order they're
+// applied on load, so MODE_PREFS must stay last.
+const PATH_PREFS = { ...DYSLEXIA_PREFS, ...FOCUS_RING_PREFS, ...CROSSHAIR_PREFS, ...MODE_PREFS };
+
+// Control Panel theme color setting key -> stored field
+const PANEL_COLOR_PREFS = {
+  themeColor: 'panelThemeColor',
+  themeColorLight: 'panelThemeColorLight',
+  themeContrastColor: 'panelThemeContrastColor',
+} as const;
 
 /** Live system media-query state (never persisted). */
 export interface SystemColorState {
@@ -160,6 +240,21 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
   // -------------------------------------------------------------------------
   // Mode-driven default changes (no-op when user has explicitly chosen)
   // -------------------------------------------------------------------------
+
+  /**
+   * Run a settings change made by a mode (e.g. Dyslexia mode applying its
+   * typography) without saving it as the user's preference, the same guard
+   * the manager uses for its own mode defaults. The mode restores the
+   * previous values when it turns off.
+   */
+  withoutSaving(change: () => void): void {
+    this._programmaticUpdate = true;
+    try {
+      change();
+    } finally {
+      this._programmaticUpdate = false;
+    }
+  }
 
   /**
    * Apply a mode default (e.g. low-vision dark default).
@@ -267,6 +362,15 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
       forcedColorsActive:   this._mql.get('forced-colors')?.matches   ?? false,
       invertedColorsActive: this._mql.get('inverted-colors')?.matches ?? false,
     };
+  }
+
+  /**
+   * Re-run the contrast check without re-resolving preferences. Call when the
+   * colors the chart draws may have changed: data loaded, chart type changed,
+   * clustering finished, palette changed.
+   */
+  refreshContrastWarnings(): void {
+    this._paraState.updateContrastWarnings(this._checkContrast());
   }
 
   // -------------------------------------------------------------------------
@@ -382,6 +486,38 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
     const lvAnimFn         = (_old: ConfigSetting, newVal: ConfigSetting) => { if (!this._programmaticUpdate) this.save({ lowVisionDisableAnimations: newVal as boolean }); };
     const lvFullscreenFn   = (_old: ConfigSetting, newVal: ConfigSetting) => { if (!this._programmaticUpdate) this.save({ lowVisionIsFullscreen:     newVal as boolean }); };
 
+    // These change which data colors are drawn, not the resolved preferences
+    const drawnColorsFn = () => this.refreshContrastWarnings();
+    const drawnColorPaths = ['color.colorPalette', 'color.colorVisionMode', 'type.bar.colorByDatapoint'];
+    for (const path of drawnColorPaths) {
+      this._paraState.observeSetting(path, drawnColorsFn);
+      this._settingObservers.push({ path, fn: drawnColorsFn });
+    }
+
+    // A user's panel color choice is saved; a color back at its default is
+    // forgotten. undefined removes the field, since save() writes JSON.
+    for (const [setting, field] of Object.entries(PANEL_COLOR_PREFS)) {
+      const key = setting as keyof typeof PANEL_COLOR_PREFS;
+      const path = `controlPanel.${key}`;
+      const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
+        if (this._programmaticUpdate) return;
+        this.save({ [field]: newVal === defaultConfig.controlPanel[key] ? undefined : newVal as string });
+      };
+      this._paraState.observeSetting(path, fn);
+      this._settingObservers.push({ path, fn });
+    }
+
+    // The same for the preferences kept by path (PATH_PREFS)
+    for (const [path, field] of Object.entries(PATH_PREFS)) {
+      const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
+        if (this._programmaticUpdate) return;
+        const fallback = SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
+        this.save({ [field]: newVal === fallback ? undefined : newVal } as Partial<StoredColorPrefs>);
+      };
+      this._paraState.observeSetting(path, fn);
+      this._settingObservers.push({ path, fn });
+    }
+
     this._paraState.observeSetting('color.themeMode',                themeFn);
     this._paraState.observeSetting('color.contrastMode',             contrastFn);
     this._paraState.observeSetting('color.backgroundColorLight',     bgLightFn);
@@ -451,6 +587,36 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
         if (prefs.lowVisionDisableAnimations !== undefined) draft.ui.lowVisionDisableAnimations = prefs.lowVisionDisableAnimations;
         if (prefs.lowVisionIsFullscreen !== undefined)    draft.ui.lowVisionIsFullscreen       = prefs.lowVisionIsFullscreen;
       }, true /* ignoreObservers */);
+    }
+
+    // The preferences kept by path (Dyslexia mode's typography, the focus
+    // ring colors, and Dyslexia mode itself) and the panel colors are applied
+    // with observers on, unlike the preferences above: the chart applies
+    // Dyslexia mode, and recomputes its theme CSS variables, only when a
+    // setting change is announced. _programmaticUpdate keeps the observers
+    // above from saving them again. Saved panel colors win over the manifest
+    // and the page's CSS.
+    const savedByPath = Object.entries(PATH_PREFS)
+      .filter(([, field]) => prefs[field] !== undefined);
+    if (savedByPath.length) {
+      this.withoutSaving(() => {
+        this._paraState.updateConfig(draft => {
+          for (const [path, field] of savedByPath) {
+            SettingsManager.set(path, prefs[field]!, draft as unknown as ConfigGroup);
+          }
+        });
+      });
+    }
+    const savedPanelColors = Object.entries(PANEL_COLOR_PREFS)
+      .filter(([, field]) => prefs[field] !== undefined);
+    if (savedPanelColors.length) {
+      this.withoutSaving(() => {
+        this._paraState.updateConfig(draft => {
+          for (const [setting, field] of savedPanelColors) {
+            draft.controlPanel[setting as keyof typeof PANEL_COLOR_PREFS] = prefs[field]!;
+          }
+        });
+      });
     }
 
     this._resolve();
@@ -576,25 +742,39 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
       }
     }
 
-    // Check first 6 series palette colors separately to capture index + name.
-    const paletteColors = this._paraState.colors;
-    if (paletteColors) {
-      const paletteSize = Math.min(6, paletteColors.palette?.colors?.length ?? 0);
-      for (let i = 0; i < paletteSize; i++) {
-        const fgCss = paletteColors.colorValueAt(i);
-        const fgHex = cssColorToHex(fgCss);
-        if (!fgHex) continue;
+    // Check only the data colors the chart actually draws. Before a chart is
+    // loaded there are none; refreshContrastWarnings() re-runs this once it is.
+    // Several things may share one color (e.g. when the palette wraps), so group
+    // by color and check each once.
+    const colorUses = new Map<string, { fgCss: string; usedBy: string[]; colorName?: string }>();
+    let chartColors: ChartColorUse[] = [];
+    try {
+      chartColors = this._paraState.chartInfo?.colorsInUse() ?? [];
+    } catch (err) {
+      // Chart may be mid-load (e.g. series properties not yet reset); a throw
+      // here must not abort preference resolution in _resolve()
+      this._log.warn('Could not determine chart colors for contrast check', err);
+    }
+    for (const use of chartColors) {
+      const fgHex = cssColorToHex(use.color);
+      if (!fgHex) continue;
+      const entry = colorUses.get(fgHex);
+      if (entry) {
+        entry.usedBy.push(use.label);
+      } else {
+        colorUses.set(fgHex, { fgCss: use.color, usedBy: [use.label], colorName: use.colorName });
+      }
+    }
 
-        const result = checkContrast(fgHex, bgHex, 'non-text', 'spot');
-        if (!result.wcag.AA || !result.apca.pass) {
-          const seriesName = paletteColors.palette.colors[i]?.name;
-          warnings.push({ role: 'series', fg: fgHex, bg: bgHex, result, seriesIndex: i, seriesName });
-          this._log.warn(
-            `Contrast warning [series]: fg=${fgCss} bg=${bgRaw} ` +
-            `WCAG ${result.wcag.ratio.toFixed(2)}:1 (AA ${result.wcag.AA ? 'pass' : 'FAIL'}) ` +
-            `APCA Lc${result.apca.lc.toFixed(1)} (${result.apca.pass ? 'pass' : 'FAIL'})`
-          );
-        }
+    for (const [fgHex, { fgCss, usedBy, colorName }] of colorUses) {
+      const result = checkContrast(fgHex, bgHex, 'non-text', 'spot');
+      if (!result.wcag.AA || !result.apca.pass) {
+        warnings.push({ role: 'series', fg: fgHex, bg: bgHex, result, usedBy, colorName });
+        this._log.warn(
+          `Contrast warning [series]: fg=${fgCss} bg=${bgRaw} used by ${usedBy.join(', ')} ` +
+          `WCAG ${result.wcag.ratio.toFixed(2)}:1 (AA ${result.wcag.AA ? 'pass' : 'FAIL'}) ` +
+          `APCA Lc${result.apca.lc.toFixed(1)} (${result.apca.pass ? 'pass' : 'FAIL'})`
+        );
       }
     }
 

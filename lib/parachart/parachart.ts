@@ -32,6 +32,7 @@ import { CustomPropertyLoader } from '../state/custom_property_loader';
 import '../components/aria_live';
 import { StyleManager, StyleManagerDeclarationValue } from './style_manager';
 import { ParaAPI } from '../paraapi/paraapi';
+import { offerDownloadedVoices } from '../speech/hosted/offer';
 import {
   Scrollyteller,
   type ScrollytellerOptions,
@@ -40,6 +41,10 @@ import '../paraview';
 import '../components/data_table';
 import '../control_panel';
 import '../control_panel/caption';
+// FONT UNIFICATION (Plan A): one font-stack table for chart and caption text
+// (replaces CAPTION_FONT_STACKS from ../control_panel/caption)
+import { fontStack, primaryFamily } from '../common/fonts';
+import { defaultConfig } from '../config/config_defaults';
 import { SlotLoader } from '../loader/slotloader';
 import { TourBus } from './tour_bus';
 import hyperFont from '../assets/Atkinson-Hyperlegible-Regular-102a.woff2';
@@ -300,10 +305,47 @@ export class ParaChart extends ParaComponent {
       ...this.shadowRoot!.adoptedStyleSheets,
       this._styleManager.stylesheet
     ];
+    // CAPTIONS DIALOG: caption typography and highlight colors. While a
+    // setting is at its default, the property defers to page CSS
+    // (--paracharts-caption-<name>) and then to the built-in default; once the
+    // user (Captions dialog) or config changes it, the setting wins over page
+    // CSS. NB: choosing the default value again hands control back to CSS.
+    const captionConfig = () => this._paraState.config.controlPanel.caption;
+    const captionDefaults = defaultConfig.controlPanel.caption;
+    const captionVar = <K extends keyof typeof captionDefaults>(
+      key: K, name: string, cssDefault: string,
+      format: (value: (typeof captionDefaults)[K]) => string = value => `${value}`
+    ) => () => {
+      const value = captionConfig()[key];
+      return value === captionDefaults[key]
+        ? `var(--paracharts-caption-${name}, ${cssDefault})`
+        : format(value);
+    };
+    // The Control Panel's theme colors, from the Control Panel Settings
+    // pickers (controlPanel.themeColor, themeColorLight, themeContrastColor).
+    // As with the caption properties, a setting at its default defers to page
+    // CSS, then the built-in color; a chosen color wins.
+    const themeVar = (
+      key: 'themeColor' | 'themeColorLight' | 'themeContrastColor', name: string, cssDefault: string
+    ) => () => {
+      const value = this._paraState.config.controlPanel[key];
+      return value === defaultConfig.controlPanel[key]
+        ? `var(--paracharts-${name}, ${cssDefault})`
+        : value;
+    };
     const hostDeclarations: Record<string, StyleManagerDeclarationValue> = {
       '--background-color': 'white',
-      '--fizz-theme-color': 'var(--paracharts-theme-color, navy)',
-      '--fizz-theme-color-light': 'var(--paracharts-theme-color-light, hsl(210.5, 100%, 88%))',
+      '--fizz-theme-color': themeVar('themeColor', 'theme-color', 'navy'),
+      '--fizz-theme-color-light': themeVar('themeColorLight', 'theme-color-light', 'hsl(210.5, 100%, 88%)'),
+      '--fizz-theme-contrast-color': themeVar('themeContrastColor', 'theme-contrast-color', 'ghostwhite'),
+      // The Control Panel's gear buttons (lib/ui/gear.ts): the theme color,
+      // or its light variant in dark mode so it stays visible on a dark
+      // background. Follows the resolved dark mode (color.isDarkModeEnabled,
+      // which includes "auto"). Pages can set --paracharts-gear-color and
+      // --paracharts-gear-color-dark.
+      '--para-gear-color': () => this._paraState.config.color.isDarkModeEnabled
+        ? 'var(--paracharts-gear-color-dark, var(--fizz-theme-color-light))'
+        : 'var(--paracharts-gear-color, var(--fizz-theme-color))',
       '--visited-color': () => this._paraState.colors.colorValue('visit'),
       '--visited-stroke-width': () =>
         this._paraViewRef.value?.documentView?.chartLayers.dataLayer.visitedStrokeWidth ?? 0,
@@ -324,6 +366,17 @@ export class ParaChart extends ParaComponent {
         : 'none',
       '--chart-width': () => `${this._paraState.config.chart.width}px`,
       '--chart-height': () => `${this._paraState.config.chart.height}px`,
+      // FONT UNIFICATION (Plan A): chart text family as a custom property,
+      // consumed by `svg.canvas` in ParaView's static styles (it used to be an
+      // inline style from ParaView._rootStyle()). Same precedence as the
+      // caption properties: at the default, page CSS
+      // --paracharts-chart-font-family applies; otherwise the setting wins.
+      '--chart-font-family': () => {
+        const family = this._paraState.config.chart.fontFamily;
+        return family === defaultConfig.chart.fontFamily
+          ? `var(--paracharts-chart-font-family, ${fontStack(family)})`
+          : fontStack(family);
+      },
       '--chart-font-scale': () => this._paraState.config.chart.fontScale,
       '--chart-title-font-size': () => this._paraState.config.chart.title.fontSize,
       '--chart-subtitle-font-size': () => this._paraState.config.chart.subtitle.fontSize,
@@ -336,6 +389,19 @@ export class ParaChart extends ParaComponent {
       '--bar-label-font-size': () => this._paraState.config.type.bar.labelFontSize,
       '--column-label-font-size': () => this._paraState.config.type.column.labelFontSize,
       '--waterfall-label-font-size': () => this._paraState.config.type.waterfall.labelFontSize,
+      // CAPTIONS DIALOG: consumed by ParaCaptionBox styles (caption.ts)
+      // FONT UNIFICATION (Plan A): stacks now come from lib/common/fonts.ts
+      '--caption-font-family': captionVar('fontFamily', 'font-family',
+        fontStack(captionDefaults.fontFamily), fontStack),
+      '--caption-font-size': captionVar('fontSize', 'font-size', '1em', value => `${value}em`),
+      '--caption-letter-spacing': captionVar('letterSpacing', 'letter-spacing', 'normal', value => `${value}em`),
+      '--caption-word-spacing': captionVar('wordSpacing', 'word-spacing', 'normal', value => `${value}em`),
+      '--caption-line-height': captionVar('lineHeight', 'line-height', 'normal'),
+      '--caption-phrase-highlight-color': captionVar('phraseHighlightColor', 'phrase-highlight-color',
+        'var(--fizz-theme-color-light)'),
+      '--caption-word-highlight-color': captionVar('wordHighlightColor', 'word-highlight-color',
+        'var(--fizz-theme-color)'),
+      '--caption-word-highlight-text-color': 'var(--paracharts-caption-word-highlight-text-color, white)',
       'display': 'block',
       'font-family': '"Trebuchet MS", Helvetica, sans-serif',
       'font-size': 'var(--chart-view-font-size, 1rem)'
@@ -357,10 +423,15 @@ export class ParaChart extends ParaComponent {
     // Ensure webfonts are actually loaded before initial measurements.
     // Use a small timeout as a safety cap so we don't hang forever.
     if (document.fonts && document.fonts.load) {
-      const family = this._paraState.config.chart.fontFamily;
+      // FONT UNIFICATION (Plan A): load the primary family of each stack
+      // (e.g. "Comic Sans MS" for "Comic Sans"), and the caption family too,
+      // not only the chart family
+      const family = primaryFamily(this._paraState.config.chart.fontFamily);
+      const captionFamily = primaryFamily(this._paraState.config.controlPanel.caption.fontFamily);
       const loads = [
         // representative sizes so glyph metrics are available
         document.fonts.load(`16px "${family}"`).catch(() => { }),
+        document.fonts.load(`16px "${captionFamily}"`).catch(() => { }),
         document.fonts.load('16px "Atkinson Hyperlegible"').catch(() => { }),
         document.fonts.load('36pt "Braille36 US"').catch(() => { })
       ];
@@ -466,6 +537,9 @@ export class ParaChart extends ParaComponent {
         this._paraState.clearPopups();
       }
       await this._paraState.setManifest(manifest, data, resetSettings, inputSettings);
+      // setManifest applies manifest settings without notifying observers,
+      // so check the downloaded-voice settings here
+      this._offerDownloadedVoicesFromConfig();
       this._paraState.dataState = 'complete';
       // NB: cpanel doesn't exist in headless mode
       this._controlPanelRef.value?.descriptionPanel.positionCaptionBox();
@@ -503,6 +577,25 @@ export class ParaChart extends ParaComponent {
     if (path.startsWith('description.')) {
       this._paraState.setCaption();
     }
+    // Downloaded-voice settings set later, e.g. through the API
+    if (path === 'ui.voicing.downloadedModelsUrl' || path === 'ui.voicing.downloadedRuntimeUrl') {
+      this._offerDownloadedVoicesFromConfig();
+    }
+  }
+
+  /**
+   * If this chart's settings name both downloaded-voice URLs
+   * (ui.voicing.downloadedModelsUrl and downloadedRuntimeUrl), offer the
+   * voices to the page. Settings are the one way to offer them:
+   * chart.api.ui.voices.offerDownloaded() sets these same settings. The
+   * voices are page-wide: charts naming the same URLs share one offer (and
+   * one loaded model); different URLs replace the offer. Settings never
+   * withdraw an offer. Not in headless mode, which doesn't speak.
+   */
+  protected _offerDownloadedVoicesFromConfig() {
+    if (this.headless) return;
+    const { downloadedModelsUrl: modelsUrl, downloadedRuntimeUrl: runtimeUrl } = this._paraState.config.ui.voicing;
+    if (modelsUrl && runtimeUrl) offerDownloadedVoices({ modelsUrl, runtimeUrl });
   }
 
   postNotice(key: string, value: any) {

@@ -1,12 +1,35 @@
 {
     "en": {
         "cpanel": {
+            "dialogs": {
+                "reset": "reset to defaults",
+                "no_options": "No options yet."
+            },
+            "gear": {
+                "voices": "voice options",
+                "language": "language options",
+                "font": "font options",
+                "tour_guide": "tour guide options",
+                "captions": "caption options",
+                "sonification": "sonification options",
+                "popups": "popup options",
+                "crosshair": "crosshair options",
+                "tactile": "tactile options",
+                "legend": "legend options",
+                "animation": "animation options",
+                "dyslexia": "dyslexia options",
+                "low_vision": "low vision options",
+                "sparkbraille": "SparkBraille options"
+            },
             "tabs": {
                 "description": {
+                    "history": "history",
                     "title": "description"
                 },
                 "data": {
                     "title": "data",
+                    "save": "save",
+                    "sparkbraille": "SparkBraille",
                     "source": "source",
                     "unknown": "unknown",
                     "save_data": "save data",
@@ -32,7 +55,49 @@
                     "self_voicing": "self-voicing",
                     "tour_guide": "tour guide",
                     "pause_tour_guide": "play/pause tour guide",
+                    "tour_guide_word_highlight": "highlight each word",
+                    "captions": "captions",
+                    "captions_dialog": {
+                        "title": "Caption Settings",
+                        "advanced": "advanced",
+                        "advanced_title": "Advanced Caption Settings",
+                        "preview": "preview caption",
+                        "phrase_highlight_color": "phrase highlight color",
+                        "word_highlight_color": "word highlight color",
+                        "font_family": "font family",
+                        "font_size": "font size",
+                        "letter_spacing": "letter spacing",
+                        "word_spacing": "word spacing",
+                        "line_spacing": "line spacing",
+                        "reset": "reset to defaults"
+                    },
+                    "voices": "voices",
+                    "guide_dialog": {
+                        "title": "Tour Guide Options"
+                    },
+                    "voices_dialog": {
+                        "title": "Voice Settings",
+                        "reset": "reset to defaults",
+                        "voice": "voice",
+                        "voice_language": "language",
+                        "voice_default": "Default",
+                        "voice_none_local": "none on this device",
+                        "voice_unavailable": "unavailable",
+                        "voice_remote_group": "Online voices (text is sent to an external service)",
+                        "voice_preview": "preview voice",
+                        "voice_preview_stop": "stop preview",
+                        "voice_preview_text": "This line chart shows monthly revenue from January to June. Revenue increased from twelve thousand five hundred dollars in January to eighteen thousand two hundred dollars in June, an increase of forty-five point six percent. The largest monthly decline occurred in March.",
+                        "voice_status_unsupported": "Speech synthesis isn't available in this browser.",
+                        "voice_status_loading": "Loading voices…",
+                        "voice_status_no_local": "No on-device voice is available, so self-voicing is silent. Choose an online voice to enable it; chart text will then be sent to an external service.",
+                        "voice_status_unavailable": "The selected voice isn't available on this device; using the default voice instead.",
+                        "voice_status_remote": "This is an online voice: chart text will be sent to an external speech service.",
+                        "voice_use_hosted": "use downloaded voices (they run on this device)",
+                        "voice_status_hosted_loading": "Downloading voices… System voices are used until they're ready.",
+                        "voice_status_hosted_failed": "The downloaded voices couldn't be loaded, so system voices are used."
+                    },
                     "speech_rate": "speech rate",
+                    "speech_pitch": "speech pitch",
                     "announce_screen_reader": "announce to screen reader",
                     "soni_dialog": {
                         "play_series_riff": "play series riffs",
@@ -45,12 +110,23 @@
                 },
                 "controls": {
                     "title": "controls",
+                    "custom_language": "custom language",
+                    "dyslexia_mode": "dyslexia mode",
                     "keyboard_controls": "keyboard controls",
                     "fullscreen": "fullscreen",
                     "animation": "animation",
                     "animation_settings": "animation settings",
                     "help": "help",
-                    "advanced_controls": "advanced controls",
+                    "advanced_controls": "Control Panel",
+                    "language_dialog": {
+                        "title": "Language Settings"
+                    },
+                    "dyslexia_dialog": {
+                        "title": "Dyslexia Settings",
+                        "intro": "When Dyslexia mode is on, it uses these settings:",
+                        "apply_to": "apply to",
+                        "crosshair": "show crosshair"
+                    },
                     "anim_dialog": {
                         "animation_type": "animation type",
                         "animation_rate": "animation rate",
@@ -58,6 +134,11 @@
                         "animation_origin_value": "animation origin value"
                     },
                     "advanced_dialog": {
+                        "title": "Control Panel Settings",
+                        "theme_colors": "control panel colors",
+                        "theme_color": "theme color",
+                        "theme_color_light": "highlight color",
+                        "theme_contrast_color": "contrast color",
                         "tab_label_style": "tab label style",
                         "caption_visible": "caption visible",
                         "expl_bar_visible": "exploration bar is visible",
@@ -67,6 +148,9 @@
                 },
                 "chart": {
                     "title": "chart",
+                    "tactile_mode": "tactile mode",
+                    "custom_font": "custom font",
+                    "show_legend": "show legend",
                     "width": "width",
                     "height": "height",
                     "min_y": "min y-value",
@@ -105,22 +189,35 @@
                     "bubble_max_bubble_size": "max bubble size",
                     "bubble_min_bubble_size": "min bubble size",
                     "candlestick_hollow": "hollow",
+                    "crosshair_dialog": {
+                        "title": "Crosshair Settings",
+                        "show": "show crosshair",
+                        "target": "crosshair target",
+                        "line_style": "line style",
+                        "width": "line thickness",
+                        "color": "line color"
+                    },
                     "popup_dialog": {
                         "opacity": "opacity",
                         "left_padding": "left padding",
                         "right_padding": "right padding",
-                        "up_padding": "up padding",
-                        "down_padding": "down padding",
+                        "up_padding": "top padding",
+                        "down_padding": "bottom padding",
                         "margin": "vertical margin",
                         "max_width": "max width",
                         "shape": "shape",
                         "activation": "activate popups on",
                         "border_radius": "border radius",
-                        "bg_color": "color mode",
-                        "crosshair": "Show crosshair?",
-                        "crosshair_follow": "Track crosshair to pointer?"
+                        "bg_color": "popup fill",
+                        "padding": "padding",
+                        "pad_top": "top",
+                        "pad_left": "left",
+                        "pad_right": "right",
+                        "pad_bottom": "bottom",
+                        "pad_popup": "popup"
                     },
                     "font_dialog": {
+                        "title": "Font Settings",
                         "font_family": "font family",
                         "font_scale": "font scale"
                     },
@@ -135,7 +232,9 @@
                         "margin_bottom": "bottom margin (in)"
                     },
                     "legend_dialog": {
-                        "show": "show legend",
+                        "direct_labels": "direct labels",
+                        "direct_labels_unavailable": "Only line charts with more than one series have direct labels",
+                        "show": "always show legend",
                         "position": "legend position",
                         "item_order": "legend item order",
                         "direct": "use direct legend"
@@ -152,7 +251,14 @@
                 },
                 "annotations": {
                     "title": "annotations",
+                    "add_hint": "Move to a data point in the chart first, then press Add annotation.",
+                    "edit": "edit annotation",
+                    "delete": "delete annotation",
+                    "cancel": "cancel new annotation",
+                    "annotation_text": "annotation text",
+                    "advanced": "advanced",
                     "add_annotation": "add annotation",
+                    "marker_settings": "marker settings",
                     "add_line_breaks": "add line breaks",
                     "remove_line_breaks": "remove added line breaks",
                     "show_annotations": "show trend annotations",

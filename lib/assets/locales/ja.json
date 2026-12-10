@@ -1,12 +1,34 @@
 {
     "ja": {
         "cpanel": {
+            "dialogs": {
+                "reset": "既定値に戻す",
+                "no_options": "まだオプションはありません。"
+            },
+            "gear": {
+                "voices": "音声のオプション",
+                "language": "言語のオプション",
+                "font": "フォントのオプション",
+                "tour_guide": "ツアーガイドのオプション",
+                "captions": "キャプションのオプション",
+                "sonification": "ソニフィケーションのオプション",
+                "popups": "ポップアップのオプション",
+                "tactile": "触図のオプション",
+                "legend": "凡例のオプション",
+                "animation": "アニメーションのオプション",
+                "dyslexia": "ディスレクシアのオプション",
+                "low_vision": "ロービジョンのオプション",
+                "sparkbraille": "SparkBrailleのオプション"
+            },
             "tabs": {
                 "description": {
+                    "history": "履歴",
                     "title": "記述"
                 },
                 "data": {
                     "title": "データ",
+                    "save": "保存",
+                    "sparkbraille": "SparkBraille",
                     "source": "情報源",
                     "unknown": "不明",
                     "save_data": "データを保存",
@@ -27,17 +49,69 @@
                     "self_voicing": "自己発声",
                     "tour_guide": "ツアーガイド",
                     "pause_tour_guide": "ツアーガイドを再生/一時停止",
+                    "tour_guide_word_highlight": "単語ごとにハイライト",
+                    "captions": "キャプション",
+                    "captions_dialog": {
+                        "title": "キャプション設定",
+                        "advanced": "詳細設定",
+                        "advanced_title": "キャプションの詳細設定",
+                        "preview": "キャプションをプレビュー",
+                        "phrase_highlight_color": "フレーズのハイライト色",
+                        "word_highlight_color": "単語のハイライト色",
+                        "font_family": "フォント",
+                        "font_size": "文字サイズ",
+                        "letter_spacing": "文字間隔",
+                        "word_spacing": "単語間隔",
+                        "line_spacing": "行間",
+                        "reset": "既定値に戻す"
+                    },
+                    "voices": "音声",
+                    "guide_dialog": {
+                        "title": "ツアーガイドのオプション"
+                    },
+                    "voices_dialog": {
+                        "title": "音声設定",
+                        "reset": "既定値に戻す",
+                        "voice": "音声",
+                        "voice_language": "言語",
+                        "voice_default": "既定",
+                        "voice_none_local": "この端末にはありません",
+                        "voice_unavailable": "利用不可",
+                        "voice_remote_group": "オンライン音声（テキストは外部サービスに送信されます）",
+                        "voice_preview": "音声をプレビュー",
+                        "voice_preview_stop": "プレビューを停止",
+                        "voice_preview_text": "この折れ線グラフは、1月から6月までの月間売上を示しています。売上は1月の12,500ドルから6月の18,200ドルに増加し、45.6パーセントの増加となりました。最も大きな月間の減少は3月に発生しました。",
+                        "voice_status_unsupported": "このブラウザでは音声合成を利用できません。",
+                        "voice_status_loading": "音声を読み込み中…",
+                        "voice_status_no_local": "端末上の音声がないため、自己発声は無音です。有効にするにはオンライン音声を選択してください。その場合、グラフのテキストは外部サービスに送信されます。",
+                        "voice_status_unavailable": "選択した音声はこの端末で利用できません。代わりに既定の音声を使用します。",
+                        "voice_status_remote": "これはオンライン音声です。グラフのテキストは外部の音声サービスに送信されます。",
+                        "voice_use_hosted": "ダウンロードした音声を使う（このデバイス上で動作します）",
+                        "voice_status_hosted_loading": "音声をダウンロード中… 準備ができるまでシステム音声を使用します。",
+                        "voice_status_hosted_failed": "ダウンロードした音声を読み込めなかったため、システム音声を使用します。"
+                    },
                     "speech_rate": "発声速度",
+                    "speech_pitch": "声の高さ",
                     "announce_screen_reader": "スクリーンリーダーに発表"
                 },
                 "controls": {
                     "title": "コントロール",
+                    "custom_language": "カスタム言語",
+                    "dyslexia_mode": "ディスレクシアモード",
                     "keyboard_controls": "ショートカットキー",
                     "fullscreen": "フルスクリーン",
                     "animation": "アニメーション",
                     "animation_settings": "アニメーション設定",
                     "help": "ヘルプ",
-                    "advanced_controls": "詳細設定",
+                    "advanced_controls": "コントロールパネル",
+                    "language_dialog": {
+                        "title": "言語設定"
+                    },
+                    "dyslexia_dialog": {
+                        "title": "ディスレクシア設定",
+                        "intro": "ディスレクシアモードがオンのときの設定：",
+                        "apply_to": "適用先"
+                    },
                     "anim_dialog": {
                         "animation_type": "アニメーション型",
                         "animation_rate": "アニメーション速度",
@@ -47,6 +121,9 @@
                 },
                 "chart": {
                     "title": "図表",
+                    "tactile_mode": "触図モード",
+                    "custom_font": "カスタムフォント",
+                    "show_legend": "凡例を表示",
                     "width": "横",
                     "height": "縦",
                     "min_y": "最小のY値",
@@ -57,15 +134,26 @@
                     "show_popups": "ポップアップを表示",
                     "show_all_annotations": "SHOW ALL ANNOTATIONS",
                     "popup_settings": "ポップアップ設定",
-                    "font_settings": "フォント設定"
+                    "font_settings": "フォント設定",
+                    "font_dialog": {
+                        "title": "フォント設定",
+                        "font_family": "フォント",
+                        "font_scale": "文字の倍率"
+                    }
                 },
                 "annotations": {
                     "title": "注釈",
+                    "add_hint": "まずグラフのデータ点に移動してから、「注釈を追加」を押してください。",
+                    "edit": "注釈を編集",
+                    "delete": "注釈を削除",
+                    "cancel": "新しい注釈を取り消す",
+                    "annotation_text": "注釈のテキスト",
+                    "advanced": "詳細設定",
                     "add_annotation": "注釈を追加",
+                    "marker_settings": "マーカー設定",
                     "add_line_breaks": "線切断を追加",
                     "remove_line_breaks": "線切断を除去",
                     "show_annotations": "トレンド注釈を表示"
-
                 }
             }
         }

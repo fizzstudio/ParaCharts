@@ -60,7 +60,8 @@ export const settingRanges: Record<string, NumericRange> = {
   // ============================================
   // UI Settings
   // ============================================
-  'ui.speechRate': { min: 0.5, type: 'float' },
+  'ui.voicing.rate': { min: 0.5, type: 'float' },
+  'ui.voicing.pitch': { min: 0.7, max: 1.3, type: 'float' },
   'ui.focusRingGap': { min: 0, type: 'int' },
   'ui.navRunTimeoutMs': { min: 0, type: 'int' },
 

@@ -524,11 +524,16 @@ export class DatapointView extends DataView {
   }
 
   shouldAddHoverPopup(): boolean {
+    // On these plane charts, hovering a datapoint shows its own popup only
+    // when no crosshair is locked to datapoints. With crosshair.isShown and
+    // a datapoint target, PlanePlotView.pointerMove() draws the crosshair
+    // and, when popups are on, the datapoint's popup. A crosshair that
+    // follows the pointer leaves the popups to hover, as with no crosshair.
     if (['bar', 'column', 'scatter', 'waterfall', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
       return (this.paraview.paraState.config.chart.isShowPopups
         && this.paraview.paraState.config.popup.activation == 'onHover'
-        && (!this.paraview.paraState.config.popup.isShowCrosshair
-          || this.paraview.paraState.config.popup.isCrosshairFollowPointer));
+        && (!this.paraview.paraState.config.crosshair.isShown
+          || this.paraview.paraState.config.crosshair.target === 'pointer'));
     }
     else if (['pie', 'donut'].includes(this.paraview.paraState.type)) {
       return (this.paraview.paraState.config.chart.isShowPopups

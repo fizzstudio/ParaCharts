@@ -1,7 +1,9 @@
 
 import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, resetButton } from '../../ui';
+import { resetViews } from './dialog_reset';
 
-import * as ui from '@fizz/ui-components';
+import * as ui from '../../ui';
 
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -19,13 +21,13 @@ export class SparkBrailleSettingsDialog extends SettingControlContainer {
   /**
    * Close button text.
    */
-  @property() btnText = 'Okay';
+  @property() btnText = 'OK';
 
-  static styles = css`
+  static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
-  `;
+  `];
 
   connectedCallback() {
     super.connectedCallback();
@@ -36,12 +38,16 @@ export class SparkBrailleSettingsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        title="SparkBraille Settings"
-        .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+        heading="SparkBraille Settings"
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.sparkbraille.dialog')}
       </fizz-dialog>
     `;
+  }
+
+  protected _resetToDefaults() {
+    resetViews(this._paraState, ['controlPanel.tabs.chart.sparkbraille.dialog']);
   }
 
   /**

@@ -69,8 +69,11 @@ export interface SettingControlInfo<T extends SettingControlType = SettingContro
   key: string;
   /** Setting control element reference. */
   //settingControlRef: Ref<SettingControl<T>>;
-  /** Rendered DOM content for the control. */
-  render: () => TemplateResult;
+  /**
+   * Rendered DOM content for the control. `optionsOverride` changes options
+   * for this one rendering, so a control shown in two places can differ.
+   */
+  render: (optionsOverride?: Record<string, unknown>) => TemplateResult;
   /** Tag indicating where the setting control will be displayed. */
   parentView: string;
   /** Type-specific options. */
@@ -79,6 +82,8 @@ export interface SettingControlInfo<T extends SettingControlType = SettingContro
   validator?: Validator;
   refresh: RefreshTarget;
   instanceID?: string;
+  /** The control type, so getContent() can apply options to one type only */
+  controlType?: SettingControlType;
 }
 
 const inputTypeTags = {
@@ -123,6 +128,7 @@ export class SettingControlManager extends State {
       controlInfo.key = key;
       controlInfo.parentView = metadata.parentView;
       controlInfo.instanceID = instanceID;
+      controlInfo.controlType = metadata.control;
       // controlInfo.options = metadata.controlOptions ?? controlOptions;
       if (metadata.controlOptions) {
         // We can't mutate metadata.controlOptions, so we make a new object that we can
@@ -135,17 +141,26 @@ export class SettingControlManager extends State {
       }
       controlInfo.validator = validator;
       controlInfo.refresh = metadata.refresh;
-      controlInfo.render = () => {
+      controlInfo.render = (optionsOverride?: Record<string, unknown>) => {
         // use instance-aware getter
         let value = SettingsManager.getForInstance(key, this._paraState.config, instanceID);
         if (valueTransformer) value = valueTransformer(value);
         // include instanceID in element id to avoid collisions
         const idSuffix = instanceID ? `.${instanceID}` : '';
+        // A copy of the info with the overridden options; the shared info
+        // itself is left alone
+        const info = optionsOverride
+          ? { ...controlInfo, options: { ...controlInfo.options, ...optionsOverride } }
+          : controlInfo;
         return html`
           <${tag}
             .value=${value}
-            .label=${this._paraState.globalState.l10n.localize(metadata.label!)}
-            .info=${controlInfo}
+            .label=${this._paraState.globalState.l10n.localize(
+              // optionsOverride.labelKey shows a different label in one place
+              // (e.g. "Captions" on the Audio tab for
+              // controlPanel.isCaptionVisible, "Caption visible" elsewhere)
+              (optionsOverride?.labelKey as string | undefined) ?? metadata.label!)}
+            .info=${info}
             .globalState=${this._paraState.globalState}
             ?hidden=${metadata.hidden}
             id="setting-${strToId(key + idSuffix)}"
@@ -158,6 +173,16 @@ export class SettingControlManager extends State {
 
   info(key: string) {
     return this._settingControlInfo[key];
+  }
+
+  /**
+   * The controls shown in these views, including per-instance ones (each
+   * legend's, each marker region's), so a dialog's Reset to defaults can
+   * reset exactly what it shows.
+   */
+  infosForViews(parentViews: string[]): SettingControlInfo[] {
+    return Object.values(this._settingControlInfo)
+      .filter(settingInfo => parentViews.includes(settingInfo.parentView));
   }
 
   // value<T extends Setting>(key: string) {
@@ -180,10 +205,21 @@ export class SettingControlManager extends State {
   //   }
   // }
 
-  getContent(parentView: string): TemplateResult[] {
+  /**
+   * The rendered controls of a view. `except` leaves out keys the caller
+   * renders separately. `overridesByType` gives option overrides for this
+   * rendering by control type, e.g. `{ slider: { compact: true } }`.
+   */
+  getContent(
+    parentView: string,
+    except: string[] = [],
+    overridesByType: Partial<Record<SettingControlType, Record<string, unknown>>> = {}
+  ): TemplateResult[] {
     const results = Object.values(this._settingControlInfo)
-      .filter(settingInfo => settingInfo.parentView === parentView)
-      .map(settingInfo => settingInfo.render());
+      .filter(settingInfo => settingInfo.parentView === parentView
+        && !except.includes(settingInfo.key))
+      .map(settingInfo => settingInfo.render(
+        settingInfo.controlType ? overridesByType[settingInfo.controlType] : undefined));
     return results;
   }
 

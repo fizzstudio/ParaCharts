@@ -1,17 +1,6 @@
 {
     "description": "User interface and accessibility features.",
     "settings": {
-        "isVoicingEnabled": {
-            "label": "cpanel.tabs.audio.self_voicing",
-            "description": "Enable voice output for screen reader users",
-            "type": "boolean",
-            "default": false,
-            "control": "checkbox",
-            "advanced": false,
-            "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.voicing",
-            "keywords": ["audio", "selfvoicing"]
-        },
         "isTourGuideEnabled": {
             "label": "cpanel.tabs.audio.tour_guide",
             "description": "Enable visual highlighting when narrative elements are announced",
@@ -34,29 +23,23 @@
             "parentView": "controlPanel.tabs.audio.narrative",
             "keywords": ["audio", "tourguide"]
         },
+        "isTourGuideWordHighlightEnabled": {
+            "label": "cpanel.tabs.audio.tour_guide_word_highlight",
+            "description": "Highlight each word in the caption as the Tour Guide speaks it",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "audio",
+            "parentView": "controlPanel.tabs.audio.captions.dialog",
+            "keywords": ["audio", "tourguide", "highlight"]
+        },
         "isAnnouncementEnabled": {
             "label": "cpanel.tabs.audio.announce_screen_reader",
             "description": "Enable aria-live announcements",
             "type": "boolean",
             "default": true,
             "control": "checkbox",
-            "advanced": false,
-            "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.voicing",
-            "keywords": ["audio", "selfvoicing"]
-        },
-        "speechRate": {
-            "label": "cpanel.tabs.audio.speech_rate",
-            "description": "Self-voicing speech rate. Range: 0.5 to 2",
-            "type": "number",
-            "default": 1,
-            "control": "slider",
-            "controlOptions": {
-                "min": 0.5,
-                "max": 2,
-                "step": 0.1,
-                "percent": true
-            },
             "advanced": false,
             "panel": "audio",
             "parentView": "controlPanel.tabs.audio.voicing",
@@ -71,15 +54,26 @@
             "keywords": ["audio", "liveupdate"]
         },
         "isFullscreenEnabled": {
-            "label": "Fullscreen",
+            "label": "cpanel.tabs.controls.fullscreen",
             "description": "Enable fullscreen mode",
             "type": "boolean",
             "default": false,
-            "control": "button",
+            "control": "checkbox",
             "advanced": false,
             "panel": "controls",
             "parentView": "controlPanel.tabs.controls.fullscreen",
             "keywords": ["controls", "fullscreen"]
+        },
+        "isCustomLanguageEnabled": {
+            "label": "cpanel.tabs.controls.custom_language",
+            "description": "Experimental. Custom language: a placeholder for using the Language dialog's choices instead of the browser's language; it has no effect yet",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language",
+            "keywords": ["controls", "language"]
         },
         "isLowVisionModeEnabled": {
             "label": "cpanel.tabs.colors.low_vision",
@@ -91,6 +85,17 @@
             "panel": "color",
             "parentView": "controlPanel.tabs.color.lowVision",
             "keywords": ["color", "accessibility"]
+        },
+        "isDyslexiaModeEnabled": {
+            "label": "cpanel.tabs.controls.dyslexia_mode",
+            "description": "Dyslexia mode: applies the Dyslexia Settings typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dyslexia",
+            "keywords": ["controls", "accessibility", "dyslexia"]
         },
         "lowVisionFontScale": {
             "description": "Font scale multiplier to apply when low-vision mode is enabled",
@@ -130,6 +135,22 @@
             "type": "number",
             "default": 10,
             "control": "textfield",
+            "advanced": true
+        },
+        "focusRingHaloColor": {
+            "label": "Focus halo color",
+            "description": "Color of the wide halo around the focus ring (set in the Low Vision dialog)",
+            "type": "string",
+            "default": "#ffff00",
+            "control": "colorPicker",
+            "advanced": true
+        },
+        "focusRingInnerColor": {
+            "label": "Focus ring color",
+            "description": "Color of the thin line inside the focus halo (set in the Low Vision dialog)",
+            "type": "string",
+            "default": "#000000",
+            "control": "colorPicker",
             "advanced": true
         },
         "navRunTimeoutMs": {

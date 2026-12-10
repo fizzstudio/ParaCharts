@@ -2,183 +2,200 @@ import { ControlPanelTabPanel } from './tab_panel';
 
 import {
   html, css,
-  TemplateResult,
 } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { FontSettingsDialog } from '../dialogs/font_dialog';
-import { TactileSettingsDialog, SparkBrailleSettingsDialog } from '../dialogs';
+// The SparkBraille settings are on the Data tab, beside its checkbox, and
+// the Marker settings on the Annotations tab
+import { TactileSettingsDialog } from '../dialogs';
+import { settingWithGear, gearStyles } from '../../ui';
 import { PopupSettingsDialog } from '../../view/popup';
 import { LegendSettingsDialog } from '../dialogs/legend_dialog';
-import { MarkerSettingsDialog } from '../dialogs/marker_dialog';
+import { CrosshairSettingsDialog } from '../dialogs/crosshair_dialog';
+
+// Chart types that draw a crosshair
+const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatter', 'histogram', 'heatmap'];
 
 
+/**
+ * The Chart tab, in three columns: size and y range; this chart type's own
+ * options and popups (gear: Popup Settings); and the chart-wide dialogs:
+ * Tactile mode and Custom font with gears, and a Legend settings button.
+ */
 @customElement('para-chart-panel')
 export class ChartPanel extends ControlPanelTabPanel {
   protected _fontDialogRef = createRef<FontSettingsDialog>();
   protected _tactileDialogRef = createRef<TactileSettingsDialog>();
   protected _popupDialogRef = createRef<PopupSettingsDialog>();
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
-  protected _markerDialogRef = createRef<MarkerSettingsDialog>();
-  protected _sparkBrailleDialogRef = createRef<SparkBrailleSettingsDialog>();
+  protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
+    gearStyles,
     css`
-      #columns {
-        display: grid;
-        /*grid-template-columns: 9rem minmax(0, 20rem) 9.5rem 8rem;*/
-        grid-template-rows: 2.5rem 2.5rem;
-        padding: 0.25rem;
-        column-gap: 0.5rem;
-        row-gap: 0.5rem;
-        align-items: center;
-        justify-items: center;
+      /* Three columns like the Audio tab's (size; this chart's own options
+         with popups; the settings dialogs), left- and top-aligned, as tall
+         as the tallest, with a faint border between them */
+      .tab-content {
+        padding: 0.75em;
+        gap: 0.75rem;
+        align-items: stretch;
       }
-      #width {
-        grid-row: 1;
-        grid-column: 1;
-        justify-self: end;
-      }
-      #height {
-        grid-row: 2;
-        grid-column: 1;
-        justify-self: end;
-      }
-      #min-y {
-        grid-row: 1;
-        grid-column: 2;
-        justify-self: end;
-      }
-      #max-y {
-        grid-row: 2;
-        grid-column: 2;
-        justify-self: end;
-      }
-      #chart-content {
-        grid-column: 3;
-        justify-self: center;
-      }
-      #popup-content {
-        grid-row: 1;
-        grid-column: 4;
-        justify-self: center;
-      }
-      #popups {
-        grid-row: 2;
-        grid-column: 4;
-        justify-self: center;
-      }
-      #panel {
+      .tab-content > section {
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
-        align-items: center;
+        justify-content: flex-start;
+        align-items: flex-start;
+        gap: 0.5em;
+        white-space: nowrap;
+      }
+      .tab-content > section + section {
+        border-inline-start: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+        padding-inline-start: 0.75rem;
       }
       button::first-letter {
         text-transform: capitalize;
       }
+      /* The hand-built Show legend checkbox, laid out like the generated
+         checkboxes */
+      label.legend-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25em;
+        white-space: nowrap;
+      }
+      label.legend-toggle input {
+        margin-inline-start: 0;
+      }
+      label.legend-toggle span {
+        display: inline-block;
+      }
+      label.legend-toggle span::first-letter {
+        text-transform: uppercase;
+      }
     `
   ];
 
-  get markerDialogRef() {
-    return this._markerDialogRef;
-  }
-
   connectedCallback() {
     super.connectedCallback();
-    this._paraState.settingControls.insert('description.captionFormat');
+    // The legend's master switch; the Legend dialog renders its control
+    this._paraState.settingControls.insert('legend.isDrawLegend');
+    // Tactile mode is also in the Tactile dialog, which inserts it too
+    this._paraState.settingControls.insert('chart.isTactileEnabled');
+    // Custom font: a placeholder for now, with no effect yet
+    this._paraState.settingControls.insert('chart.isCustomFontEnabled');
+    // Show crosshair (also in Crosshair Settings, which inserts it too)
+    this._paraState.settingControls.insert('crosshair.isShown');
+  }
+
+  // Whether this chart currently draws its legend, asked of the chart itself
+  // (BaseChartInfo.isLegendDrawn), so each chart type's own rule applies
+  protected get _isLegendShown(): boolean {
+    try {
+      return this._paraState.chartInfo.isLegendDrawn();
+    } catch {
+      // No chart yet: fall back to the master switch
+      return this._paraState.config.legend.isDrawLegend;
+    }
+  }
+
+  // Show sets both the master switch (isDrawLegend) and "always"
+  // (isAlwaysDrawLegend) on, so even a single-series chart shows a legend;
+  // hide sets both off. Each legend's own isAlwaysDrawLegend is set first
+  // (the Legend dialog stores that per legend, and a legend's own value
+  // wins), then the chart-wide values. The legend ids are captured before
+  // any change, since changing these settings rebuilds the legends and
+  // resets their ids; and the chart-wide change goes last, so the final
+  // rebuild (data_layer.ts) sees the finished state.
+  protected _setLegendShown(on: boolean) {
+    const ids = this._paraState._legends.length
+      ? this._paraState._legends.map(legend => legend.id)
+      : ['legend-0'];
+    for (const id of ids) {
+      this._paraState.updateConfig(draft => {
+        draft.legend.isAlwaysDrawLegend = on;
+      }, false, id);
+    }
+    this._paraState.updateConfig(draft => {
+      draft.legend.isDrawLegend = on;
+      draft.legend.isAlwaysDrawLegend = on;
+    });
   }
 
   render() {
     const chartContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.chart`);
     const popupsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.popups`);
-    const fontsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.fonts`);
-    const legendContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.legend`);
+    const l10n = this._globalState.l10n;
     return html`
-      <section id="panel">
-        <div id="columns">
-          <div id="width">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.width`)}
-          </div>
-          <div id="height">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.height`)}
-          </div>
-          <div id="min-y">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.minY`)}
-          </div>
-          <div id="max-y">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.maxY`)}
-          </div>
-          ${chartContent.map(columnContent => html`
-            <div id="chart-content">
-              ${columnContent}
-            </div>
-          `)}
-          <div>
-            <button
-              @click=${() => this._fontDialogRef.value?.show()}
-            >
-              ${this._globalState.l10n.localize('cpanel.tabs.chart.font_settings')}
-            </button>
-          </div>
-          <div>
-            <button
-              @click=${() => this._tactileDialogRef.value?.show()}
-            >
-              ${this._globalState.l10n.localize('cpanel.tabs.chart.tactile_settings')}
-            </button>
-          </div>
-          <div>
-            <button
-              @click=${() => this._legendDialogRef.value?.show()}
-            >
-              Legend settings
-            </button>
-          </div>
-          <div>
-            <button
-              @click=${() => this._markerDialogRef.value?.show()}
-            >
-              Marker settings
-            </button>
-          </div>
-          <div>
-            <button
-              @click=${() => this._sparkBrailleDialogRef.value?.show()}
-            >
-              ${this._globalState.l10n.localize('cpanel.tabs.chart.sparkbraille_settings')}
-            </button>
-          </div>
-          ${popupsContent.map(columnContent => html`
-            <div id="popup-content">
-              ${columnContent}
-            </div>
-          `)}
-
-          <section id="popups">
-            <button
-              @click=${() => {
-                  this._popupDialogRef.value?.show()
-                }}
-            >
-              ${this._globalState.l10n.localize('cpanel.tabs.chart.popup_settings')}
-            </button>
-            <para-popup-settings-dialog
-              ${ref(this._popupDialogRef)}
-              id="popup-settings-dialog"
-              .globalState=${this._globalState}
-            >
-            </para-popup-settings-dialog>
-          </section>
-        </div>
-        <div>
-          ${fontsContent}
-        </div>
-        <div>
-          ${legendContent}
-        </div>
-      </section>
+      <div class="tab-content">
+        <section id="size">
+          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.width`)}
+          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.height`)}
+          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.minY`)}
+          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.maxY`)}
+        </section>
+        <!-- This chart's own options (they vary by chart type), then popups -->
+        <section id="chart-options">
+          ${chartContent}
+          <!-- Show popups with a gear for Popup Settings. Some chart types
+               don't offer popups; then only the gear shows. -->
+          ${settingWithGear(
+            popupsContent,
+            l10n.localize('cpanel.gear.popups'),
+            () => this._popupDialogRef.value?.show())}
+          <!-- Show crosshair with a gear for Crosshair Settings, on chart
+               types that draw a crosshair -->
+          ${CROSSHAIR_TYPES.includes(this._paraState.type)
+            ? settingWithGear(
+                this._paraState.settingControls.info('crosshair.isShown')?.render(),
+                l10n.localize('cpanel.gear.crosshair'),
+                () => this._crosshairDialogRef.value?.show())
+            : ''}
+          <!-- A true show/hide: checked always shows the legend, unchecked
+               never does (see _setLegendShown). The Legend dialog keeps the
+               two settings apart. -->
+          ${settingWithGear(
+            html`
+              <label class="legend-toggle">
+                <input
+                  type="checkbox"
+                  .checked=${this._isLegendShown}
+                  @change=${(e: Event) => this._setLegendShown((e.target as HTMLInputElement).checked)}
+                >
+                <span>${l10n.localize('cpanel.tabs.chart.show_legend')}</span>
+              </label>
+            `,
+            l10n.localize('cpanel.gear.legend'),
+            () => this._legendDialogRef.value?.show())}
+        </section>
+        <!-- Tactile mode and Custom font with gears for their dialogs -->
+        <section id="dialogs">
+          ${settingWithGear(
+            // "Tactile mode" here; the Tactile dialog keeps "Enable tactile mode"
+            this._paraState.settingControls.info('chart.isTactileEnabled')
+              ?.render({ labelKey: 'cpanel.tabs.chart.tactile_mode' }),
+            l10n.localize('cpanel.gear.tactile'),
+            () => this._tactileDialogRef.value?.show())}
+          <!-- The Custom font checkbox is a placeholder for now: the Fonts
+               dialog's settings apply whether it's on or off -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('chart.isCustomFontEnabled')?.render(),
+            l10n.localize('cpanel.gear.font'),
+            () => this._fontDialogRef.value?.show())}
+        </section>
+      </div>
+      <para-crosshair-settings-dialog
+        ${ref(this._crosshairDialogRef)}
+        id="crosshair-settings-dialog"
+        .globalState=${this._globalState}
+      ></para-crosshair-settings-dialog>
+      <para-popup-settings-dialog
+        ${ref(this._popupDialogRef)}
+        id="popup-settings-dialog"
+        .globalState=${this._globalState}
+      ></para-popup-settings-dialog>
       <para-font-settings-dialog
         ${ref(this._fontDialogRef)}
         id="font-settings-dialog"
@@ -194,16 +211,6 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="legend-settings-dialog"
         .globalState=${this._globalState}
       ></para-legend-settings-dialog>
-      <para-marker-settings-dialog
-        ${ref(this._markerDialogRef)}
-        id="marker-settings-dialog"
-        .globalState=${this._globalState}
-      ></para-marker-settings-dialog>
-      <para-sparkbraille-settings-dialog
-        ${ref(this._sparkBrailleDialogRef)}
-        id="sparkbraille-settings-dialog"
-        .globalState=${this._globalState}
-      ></para-sparkbraille-settings-dialog>
     `;
   }
 

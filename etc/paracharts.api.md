@@ -6,7 +6,6 @@
 
 import { AllSeriesData } from '@fizz/chartsignal-internal';
 import { BaseAnnotation } from '@fizz/chartsignal-internal';
-import { ButtonDescriptor } from '@fizz/ui-components';
 import { ChartType } from '@fizz/chartsignal-internal';
 import { ClassInfo } from 'lit/directives/class-map.js';
 import { ClassInfo as ClassInfo_2 } from 'lit-html/directives/class-map.js';
@@ -15,12 +14,10 @@ import { CSSResult } from 'lit';
 import { Datapoint } from '@fizz/chartsignal-internal';
 import { Datatype } from '@fizz/dataframe';
 import { Datatype as Datatype_2 } from '@fizz/chartsignal-internal';
-import { Dialog } from '@fizz/ui-components';
 import { DirectiveResult } from 'lit-html/directive.js';
 import { ExtendedSummarizer } from '@fizz/chartsignal-internal';
 import { Facet } from '@fizz/chartsignal-internal';
 import { FacetSignature } from '@fizz/chartsignal-internal';
-import { FizzTabs } from '@fizz/ui-components';
 import { FormatType } from '@fizz/chartsignal-internal';
 import { Highlight as Highlight_2 } from '@fizz/chartsignal-internal';
 import { HighlightedSummary } from '@fizz/chartsignal-internal';
@@ -29,7 +26,6 @@ import { Jimerator } from '@fizz/chartsignal-internal';
 import { LitElement } from 'lit';
 import { Logger } from '@fizz/logger';
 import { Manifest } from '@fizz/chartsignal-internal';
-import { MessageDialog } from '@fizz/ui-components';
 import { Model } from '@fizz/chartsignal-internal';
 import { Patch } from 'immer';
 import { PlaneDatapoint } from '@fizz/chartsignal-internal';
@@ -52,7 +48,6 @@ import { StyleInfo as StyleInfo_2 } from 'lit-html/directives/style-map.js';
 import { SVGTemplateResult } from 'lit';
 import { TemplateResult } from 'lit';
 import { TemplateResult as TemplateResult_2 } from 'lit-html';
-import * as ui from '@fizz/ui-components';
 import { Unsubscribe } from '@lit-app/state';
 
 // @public
@@ -209,6 +204,7 @@ export interface ChartConfig extends ConfigGroup {
     hasDirectLabels: boolean;
     hasLegendWithDirectLabels: boolean;
     height: number;
+    isCustomFontEnabled: boolean;
     isDrawSymbols: boolean;
     isShowPopups: boolean;
     isShowVisitedDatapointsOnly: boolean;
@@ -231,6 +227,7 @@ export interface ChartConfig extends ConfigGroup {
     symbolStrokeWidth: number;
     tactileBrailleGrade: 1 | 2;
     tactileLabelMode: 'Braille' | 'Latin' | 'Both' | 'None';
+    tactilePageSize: 'auto' | 'letter_portrait' | 'letter_landscape' | 'tractor_us_standard' | 'tractor_us_rotated' | 'tractor_de_standard' | 'tractor_de_rotated' | 'a4_portrait' | 'a4_landscape' | 'tabloid_portrait' | 'tabloid_landscape' | 'monarch_portrait' | 'monarch_landscape';
     title: ChartTitleConfig;
     type: ChartType;
     width: number;
@@ -301,6 +298,7 @@ export interface Config extends ConfigGroup {
     chart: ChartConfig;
     color: ColorConfig;
     controlPanel: ControlpanelConfig;
+    crosshair: CrosshairConfig;
     description: DescriptionConfig;
     grid: GridConfig;
     legend: LegendConfig;
@@ -368,9 +366,16 @@ export interface ConfigSettingMetadata<T extends ConfigControlType = ConfigContr
 
 // @public
 export interface ControlpanelCaptionConfig extends ConfigGroup {
+    fontFamily: string;
+    fontSize: number;
     hasBorder: boolean;
     isCaptionExternalWhenControlPanelClosed: boolean;
     isExplorationBarBeside: boolean;
+    letterSpacing: number;
+    lineHeight: number;
+    phraseHighlightColor: string;
+    wordHighlightColor: string;
+    wordSpacing: number;
 }
 
 // @public
@@ -394,6 +399,18 @@ export interface ControlpanelConfig extends ConfigGroup {
     isSparkBrailleControlVisible: boolean;
     isSparkBrailleVisible: boolean;
     tabLabelStyle: TabLabelStyle;
+    themeColor: string;
+    themeColorLight: string;
+    themeContrastColor: string;
+}
+
+// @public
+export interface CrosshairConfig extends ConfigGroup {
+    color: string;
+    isShown: boolean;
+    lineStyle: 'dashed' | 'solid';
+    target: 'allDatapoints' | 'closestDatapoint' | 'pointer';
+    width: number;
 }
 
 // @public (undocumented)
@@ -490,6 +507,9 @@ export type HorizCardinalDirection = 'east' | 'west';
 
 // @public (undocumented)
 export type HorizDirection = 'left' | 'right';
+
+// @public
+export type HostedVoiceStatus = 'off' | 'loading' | 'ready' | 'failed';
 
 // @public (undocumented)
 export function inferDefaultsFromCsvText(csvText: string, fileName?: string): CsvInferredDefaults;
@@ -711,8 +731,44 @@ export class ParaAPI {
     protected _standardActions: Actions;
     // (undocumented)
     protected _tourGuideActions: Actions;
+    readonly ui: ParaAPIUI;
     unhideAllSeries(): void;
     waitForManifest(): Promise<void>;
+}
+
+// @public
+export interface ParaAPIDownloadedVoicesOptions {
+    modelsUrl: string;
+    runtimeUrl: string;
+    tuning?: Record<string, {
+        pitch?: number;
+        rate?: number;
+    }>;
+}
+
+// @public
+export class ParaAPIUI {
+    constructor(paraChart: ParaChart);
+    readonly voices: ParaAPIVoices;
+}
+
+// @public
+export interface ParaAPIVoiceInfo {
+    isDownloaded: boolean;
+    lang: string;
+    // (undocumented)
+    name: string;
+    voiceURI: string;
+}
+
+// @public
+export class ParaAPIVoices {
+    constructor(_paraChart: ParaChart);
+    get downloadedStatus(): HostedVoiceStatus;
+    list(): ParaAPIVoiceInfo[];
+    offerDownloaded(options: ParaAPIDownloadedVoicesOptions): void;
+    // (undocumented)
+    protected _paraChart: ParaChart;
 }
 
 // Warning: (ae-forgotten-export) The symbol "ParaComponent" needs to be exported by the entry point index.d.ts
@@ -781,6 +837,7 @@ export class ParaChart extends ParaComponent {
     manifestType: SourceKind;
     // (undocumented)
     protected _noticeCounts: Map<string, number>;
+    protected _offerDownloadedVoicesFromConfig(): void;
     // (undocumented)
     protected _paraAPI: ParaAPI;
     // Warning: (ae-forgotten-export) The symbol "ParaState" needs to be exported by the entry point index.d.ts
@@ -885,8 +942,6 @@ export interface PopupConfig extends ConfigGroup {
     backgroundColor: 'dark' | 'light';
     borderRadius: number;
     downPadding: number;
-    isCrosshairFollowPointer: boolean;
-    isShowCrosshair: boolean;
     leftPadding: number;
     margin: number;
     maxWidth: number;
@@ -902,6 +957,9 @@ export interface ScrollytellingConfig extends ConfigGroup {
     isScrollySoniEnabled: boolean;
     isScrollytellingEnabled: boolean;
 }
+
+// @public
+export const SETTING_ALIASES: Readonly<Record<string, string>>;
 
 // @public
 export type SettingsInput = {
@@ -1153,21 +1211,46 @@ export interface TypeWaterfallConfig extends TypePlaneConfig {
 
 // @public
 export interface UiConfig extends ConfigGroup {
+    dyslexia: UiDyslexiaConfig;
     focusRingGap: number;
+    focusRingHaloColor: string;
+    focusRingInnerColor: string;
     isAnnouncementEnabled: boolean;
+    isCustomLanguageEnabled: boolean;
+    isDyslexiaModeEnabled: boolean;
     isFocusRingEnabled: boolean;
     isFullscreenEnabled: boolean;
     isLowVisionModeEnabled: boolean;
     isTourGuideEnabled: boolean;
     isTourGuidePaused: boolean;
-    isVoicingEnabled: boolean;
+    isTourGuideWordHighlightEnabled: boolean;
     liveUpdateDelay: number;
     lowVisionDisableAnimations: boolean;
     lowVisionFontScale: number;
     lowVisionIsFullscreen: boolean;
     lowVisionIsVertGridlines: boolean;
     navRunTimeoutMs: number;
-    speechRate: number;
+    voicing: UiVoicingConfig;
+}
+
+// @public
+export interface UiDyslexiaConfig extends ConfigGroup {
+    applyTo: 'captions' | 'chart' | 'both';
+    fontFamily: string;
+    fontSize: number;
+    isCrosshairShown: boolean;
+    letterSpacing: number;
+    lineHeight: number;
+    wordSpacing: number;
+}
+
+// @public
+export interface UiVoicingConfig extends ConfigGroup {
+    downloadedModelsUrl: string;
+    downloadedRuntimeUrl: string;
+    isEnabled: boolean;
+    pitch: number;
+    rate: number;
 }
 
 // @public (undocumented)
