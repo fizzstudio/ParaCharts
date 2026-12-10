@@ -14,6 +14,8 @@ import { DataView } from './data';
 import { ref } from 'lit/directives/ref.js';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../popup_activation';
+// Who a popup belongs to (popup_store.ts)
+import { type PopupOwner } from '../../state/popup_store';
 
 export const SELECTION_MARKER_SIZE = 40;
 
@@ -26,8 +28,12 @@ export interface DatapointPopupOptions {
   text?: string;
   xInput?: number;
   yInput?: number;
-  focus?: boolean;
-  select?: boolean;
+  /**
+   * Whose popup this is: which group of the popup store it goes in. Hover,
+   * if left out. (Replaces two flags, `focus` and `select`, which could both
+   * be set at once.)
+   */
+  owner?: PopupOwner;
 }
 
 /**
@@ -406,7 +412,8 @@ export class DatapointView extends DataView {
 
 
   addDatapointPopup(options: DatapointPopupOptions = {}) {
-    const { text, xInput, yInput, focus, select } = options;
+    // `owner = 'hover'` gives `owner` a default when options leaves it out
+    const { text, xInput, yInput, owner = 'hover' } = options;
     let datapointText = `${this.index + 1}/${this.series.datapoints.length}: ${this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar')}`;
     if (this.paraview.paraState.model!.multi) {
       datapointText = `${this.series.label} ${datapointText}`;
@@ -519,10 +526,9 @@ export class DatapointView extends DataView {
         shape: shape as ShapeTypes,
         fill: fill
       });
-    // The two flags choose the group, as they chose the array before. A
-    // popup already in that group with this datapoint's id is replaced, so
-    // a popup added again (on each render, say) can't stack a copy.
-    this.paraview.paraState.popupStore.add(focus ? 'focus' : select ? 'select' : 'hover', popup);
+    // Into its owner's group. A popup already there with this datapoint's
+    // id is replaced, so a popup added again can't stack a copy.
+    this.paraview.paraState.popupStore.add(owner, popup);
     this._popup = popup;
   }
 

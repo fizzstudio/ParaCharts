@@ -93,11 +93,106 @@ describe('PopupStore', () => {
     expect(ids(store.all())).toEqual(['h', 'f', 's']);
   });
 
+  it('draws annotation popups between focus and selection popups', () => {
+    // Annotation popups were in the focus list before they had their own
+    // group, so they're drawn where that list was
+    store.add('select', { id: 's' });
+    store.add('annotation', { id: 'a' });
+    store.add('focus', { id: 'f' });
+    expect(ids(store.all())).toEqual(['f', 'a', 's']);
+  });
+
   it('all() can be limited to some owners, still in drawing order', () => {
     store.add('hover', { id: 'h' });
     store.add('focus', { id: 'f' });
     store.add('select', { id: 's' });
     expect(ids(store.all(['select', 'hover']))).toEqual(['h', 's']);
+  });
+
+  describe('rebuild()', () => {
+    // A build that counts its runs and adds one popup per run
+    let builds: number;
+    const build = (owner: 'focus' | 'select', id = 'p') => () => {
+      builds++;
+      store.add(owner, { id, text: `build ${builds}` });
+    };
+
+    beforeEach(() => {
+      builds = 0;
+    });
+
+    it('builds the first time', () => {
+      expect(store.rebuild('focus', ['k'], build('focus'))).toBe(true);
+      expect(builds).toBe(1);
+      expect(ids(store.get('focus'))).toEqual(['p']);
+    });
+
+    it('keeps last build\'s popups, without building, when the key is the same', () => {
+      store.rebuild('focus', ['k', 1, 2], build('focus'));
+      const kept = store.get('focus')[0];
+      expect(store.rebuild('focus', ['k', 1, 2], build('focus'))).toBe(false);
+      expect(builds).toBe(1);
+      // The very same popup object, not a new one
+      expect(store.get('focus')[0]).toBe(kept);
+    });
+
+    it('builds again, replacing last build\'s popups, when any key item changes', () => {
+      store.rebuild('focus', ['k', 1, 2], build('focus', 'old'));
+      // A point moved
+      store.rebuild('focus', ['k', 1, 3], build('focus', 'new'));
+      expect(builds).toBe(2);
+      expect(ids(store.get('focus'))).toEqual(['new']);
+    });
+
+    it('builds again when the key gets longer or shorter', () => {
+      // A point visited, then one more: [a] then [a, b] isn't the same key
+      store.rebuild('focus', ['a'], build('focus'));
+      store.rebuild('focus', ['a', 'b'], build('focus'));
+      store.rebuild('focus', ['a'], build('focus'));
+      expect(builds).toBe(3);
+    });
+
+    it('compares objects in the key by identity', () => {
+      // The config is immutable, so a changed setting is a new object, even
+      // with the same contents
+      store.rebuild('focus', [{ setting: 1 }], build('focus'));
+      store.rebuild('focus', [{ setting: 1 }], build('focus'));
+      expect(builds).toBe(2);
+    });
+
+    it('builds again after its group is cleared', () => {
+      store.rebuild('focus', ['k'], build('focus'));
+      store.clear('focus');
+      store.rebuild('focus', ['k'], build('focus'));
+      expect(builds).toBe(2);
+      expect(ids(store.get('focus'))).toEqual(['p']);
+    });
+
+    it('builds again after everything is cleared', () => {
+      store.rebuild('focus', ['k'], build('focus'));
+      store.clear();
+      store.rebuild('focus', ['k'], build('focus'));
+      expect(builds).toBe(2);
+    });
+
+    it('builds again after set() replaces its group by hand', () => {
+      store.rebuild('focus', ['k'], build('focus'));
+      store.set('focus', [{ id: 'by hand' }]);
+      store.rebuild('focus', ['k'], build('focus'));
+      expect(builds).toBe(2);
+    });
+
+    it('keeps each owner\'s key apart, and leaves other groups alone', () => {
+      store.add('hover', { id: 'h' });
+      store.rebuild('focus', ['k'], build('focus', 'f'));
+      store.rebuild('select', ['k'], build('select', 's'));
+      // Clearing one group makes only that one build again
+      store.clear('select');
+      store.rebuild('focus', ['k'], build('focus', 'f'));
+      store.rebuild('select', ['k'], build('select', 's'));
+      expect(builds).toBe(3);
+      expect(ids(store.all())).toEqual(['h', 'f', 's']);
+    });
   });
 
   it('hands out copies, so changing one doesn\'t change the store', () => {

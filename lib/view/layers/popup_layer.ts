@@ -6,6 +6,8 @@ import { Popup } from "../popup";
 import { trendTranslation } from "../../common";
 import { PlanePlotView, PlaneDatapointView } from "./data/chart_type/plane_plot_view";
 import { PlotLayer } from "./layer";
+// For the type of _pointsKey()'s parameter
+import { type DatapointView } from "../data/datapoint";
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../popup_activation';
 
@@ -52,56 +54,94 @@ export class PopupLayer extends PlotLayer {
     addPopups() {
         this.addGroup('datapoint-popups', true);
         this.group('datapoint-popups')!.clearChildren();
+        const paraState = this.paraview.paraState;
+        // Each step below writes only its own owner's group in the popup
+        // store (and in the crosshair store), so no step can remove another
+        // step's popups, or the pointer's. Which code owns which group, and
+        // why each group has only one writer: popup_store.ts.
+
         // Popups on focus? (one shared check: popup_activation.ts)
-        if (this.paraview.paraState.config.chart.isShowPopups && popupsOn(this.paraview.paraState.config, 'onFocus')) {
-            this.paraview.paraState.clearPopups();
-            this.paraview.paraState.userLineBreaks.splice(0, this.paraview.paraState.userLineBreaks.length)
+        if (paraState.config.chart.isShowPopups && popupsOn(paraState.config, 'onFocus')) {
+            // This emptied the user's line breaks on every render before,
+            // and still does. (Odd for a popup step; a question for Sam, so
+            // left as it was.)
+            paraState.userLineBreaks.splice(0, paraState.userLineBreaks.length)
             const cursor = this.paraview.documentView!.chartLayers!.dataLayer.chartInfo.navMap!.cursor!;
             const datapoints = cursor.datapoints;
             const datapointViews = datapoints.map(datapoint =>
                 this._parent.dataLayer.datapointView(datapoint.seriesKey, datapoint.datapointIndex)!) as PlaneDatapointView[];
-            let popups: Popup[] = []
-            if (cursor.type === 'chord') {
-                popups.push(...this.addChordPopups(datapointViews));
-            }
-            else if (cursor.type === 'sequence') {
-                popups.push(...this.addSequencePopups(datapointViews));
-            }
-            else if (cursor.type === 'series') {
-                popups.push(...this.addSeriesPopups(datapointViews));
-            }
-            else {
-                for (let dp of this.paraview.paraState.visitedDatapoints) {
-                    const { seriesKey, index } = datapointIdToCursor(dp);
-                    const datapointView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
-                    // With the crosshair on, a datapoint reached by keyboard
-                    // gets a crosshair locked to it (whatever its target,
-                    // since there's no pointer to follow) instead of a popup
-                    if (datapointViews[0].chart instanceof PlanePlotView && this.paraview.paraState.config.crosshair.isShown) {
-                        datapointViews[0].chart.makeCrosshairsLocked([datapointView as PlaneDatapointView], true, false)
-                    }
-                    else {
-                        datapointView.addDatapointPopup()
+            const visitedViews = [...paraState.visitedDatapoints].map(dp => {
+                const { seriesKey, index } = datapointIdToCursor(dp);
+                return this._parent.dataLayer.datapointView(seriesKey, index)!;
+            });
+            // Built again only when something they show has changed (the
+            // cursor, the visited points or where they are, a setting), not
+            // on every render: chord popups are slow to build. See
+            // PopupStore.rebuild() and _layoutKey() below.
+            const key = [
+                ...this._layoutKey(),
+                cursor.type,
+                ...this._pointsKey(datapointViews),
+                // Where the cursor's points end and the visited ones begin,
+                // so the same points split differently aren't the same key
+                datapointViews.length,
+                ...this._pointsKey(visitedViews),
+            ];
+            paraState.popupStore.rebuild('focus', key, () => {
+                // The keyboard's crosshair is built with its popups, so it's
+                // cleared with them (and only it: the pointer's stays)
+                paraState.crosshairStore.clear('focus');
+                let popups: Popup[] = []
+                if (cursor.type === 'chord') {
+                    popups.push(...this.addChordPopups(datapointViews));
+                }
+                else if (cursor.type === 'sequence') {
+                    popups.push(...this.addSequencePopups(datapointViews));
+                }
+                else if (cursor.type === 'series') {
+                    popups.push(...this.addSeriesPopups(datapointViews));
+                }
+                else {
+                    for (const datapointView of visitedViews) {
+                        // With the crosshair on, a datapoint reached by
+                        // keyboard gets a crosshair locked to it (whatever
+                        // its target, since there's no pointer to follow)
+                        // instead of a popup
+                        if (datapointViews[0].chart instanceof PlanePlotView && paraState.config.crosshair.isShown) {
+                            datapointViews[0].chart.makeCrosshairsLocked([datapointView as PlaneDatapointView], 'focus', false)
+                        }
+                        else {
+                            // A single point's popup is the keyboard's too
+                            // (it went in the hover list before, so hovering
+                            // could remove it)
+                            datapointView.addDatapointPopup({ owner: 'focus' })
+                        }
                     }
                 }
-            }
-
-            for (let popup of popups) {
-                // 'focus' is the group the old focusPopups array became
-                this.paraview.paraState.popupStore.add('focus', popup);
-            }
+                for (let popup of popups) {
+                    paraState.popupStore.add('focus', popup);
+                }
+            });
         }
         // Popups on selection? (one shared check: popup_activation.ts)
-        else if (this.paraview.paraState.config.chart.isShowPopups && popupsOn(this.paraview.paraState.config, 'onSelect')) {
-            // Start the selection popups afresh each render (the group the
-            // old selectPopups array became)
-            this.paraview.paraState.popupStore.clear('select');
-            for (let dp of this.paraview.paraState.selectedDatapoints) {
+        else if (paraState.config.chart.isShowPopups && popupsOn(paraState.config, 'onSelect')) {
+            const selectedViews = [...paraState.selectedDatapoints].map(dp => {
                 const { seriesKey, index } = datapointIdToCursor(dp);
-                const datapointView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
-                datapointView.addDatapointPopup({ select: true });
-            }
+                return this.paraview.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
+            });
+            // Selection popups stay up while the selection does, so they're
+            // built again only when the selection (or where it is, or a
+            // setting) changes, not on every render
+            const key = [...this._layoutKey(), ...this._pointsKey(selectedViews)];
+            paraState.popupStore.rebuild('select', key, () => {
+                for (const datapointView of selectedViews) {
+                    datapointView.addDatapointPopup({ owner: 'select' });
+                }
+            });
         }
+        // Annotations' popups: rebuilt on every render (they're quick to
+        // build), replacing last render's, so they can't stack
+        paraState.popupStore.clear('annotation');
         if (this.paraview.paraState.model?.allDatapointAnnotations) {
             const annots = structuredClone(this.paraview.paraState.model?.allDatapointAnnotations.filter(a =>
                 this.paraview.paraState._selectedAnnotations.includes(a.id)));
@@ -122,20 +162,35 @@ export class PopupLayer extends PlotLayer {
                 const dpView = this.paraview.documentView?.chartLayers.dataLayer.datapointViews.filter(d =>
                     d.seriesKey == seriesKey && d.index == annot.datapointIndex)[0]!
                 if (!dpView) {
-                    break;
+                    // Skip an annotation whose datapoint isn't drawn, and go
+                    // on to the next. (This was `break`, which stopped at
+                    // the first such annotation, so none after it got a
+                    // popup.)
+                    continue;
                 }
-                dpView.addDatapointPopup({ focus: true })
+                dpView.addDatapointPopup({ owner: 'annotation' })
             }
         }
-        if (this.paraview.paraState.crosshairedDatapoints.size > 0) {
-            const crosshairedPoints = Array.from(this.paraview.paraState.crosshairedDatapoints).map(s => this.paraview.paraState.getDatapoint(s));
-            const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
-            planeChart.makeCrosshairsLocked(crosshairedPoints.map(datapoint => planeChart.datapointView(datapoint.seriesKey, datapoint.datapointIndex)! as PlaneDatapointView), true, undefined, false);
+        // Sequence annotations' popups, one per sequence annotation. Moved
+        // here from AnnotationLayer.addSequences(), which draws their
+        // overlays: overlays come from the annotation layer, popups from
+        // this one, and the 'annotation' group then has only this writer.
+        for (const sequence of paraState.model?.allSequenceAnnotations ?? []) {
+            const seriesKey = paraState.model!.seriesKeys[sequence.seriesIndex];
+            // Its first and last datapoints, as AnnotationLayer finds them
+            const ends = [sequence.startIndex, sequence.endIndex - 1].map(index =>
+                this._parent.dataLayer.datapointView(seriesKey, index)!) as PlaneDatapointView[];
+            for (const popup of this.addSequencePopups(ends)) {
+                paraState.popupStore.add('annotation', popup);
+            }
         }
         // Each crosshair holds its lines and labels; draw them all
         let crosshairElements = this.paraview.paraState.crosshairStore.all().map(ch => ch.popups).flat()
         // Crosshairs first, then every popup group, in the store's fixed
-        // order (hover, focus, select): the order the arrays were drawn in
+        // order (POPUP_OWNERS in popup_store.ts: later groups on top). A
+        // popup kept from last render (by rebuild()) was taken off the
+        // group by clearChildren() above, which leaves it with no parent,
+        // so it's appended again here like a new one.
         for (const popup of [...crosshairElements,
         ...this.paraview.paraState.popupStore.all(),
         ]) {
@@ -150,6 +205,32 @@ export class PopupLayer extends PlotLayer {
                 }
             }
         }
+    }
+
+    /**
+     * What every kept popup depends on, whatever its points: for a rebuild()
+     * key. The config is immutable (each setting change makes a new
+     * object), so it stands for every setting at once; dark mode isn't in
+     * the config; the data layer is made anew when the chart is laid out
+     * again, which makes new datapoint views.
+     */
+    protected _layoutKey(): unknown[] {
+        return [
+            this.paraview.paraState.config,
+            this.paraview.paraState.darkMode,
+            this._parent.dataLayer,
+        ];
+    }
+
+    /**
+     * Each point's id and where it is, for a rebuild() key: a point that
+     * moves (animation, resizing, zooming) needs its popup built again in
+     * its new place.
+     */
+    protected _pointsKey(views: (DatapointView | undefined)[]): unknown[] {
+        // `?.`: a point with no view gives undefined, which is still a fine
+        // key item
+        return views.flatMap(view => [view?.id, view?.x, view?.y]);
     }
 
     addChordPopups(datapointViews: PlaneDatapointView[]): Popup[] {
@@ -167,7 +248,8 @@ export class PopupLayer extends PlotLayer {
             // chord mode, its cousins) gets a locked crosshair, which draws
             // the popup itself
             if (this.paraview.paraState.config.crosshair.isShown) {
-                planeChart.makeCrosshairsLocked([datapointViews[0] as PlaneDatapointView], true, true)
+                // The keyboard's crosshair and chord popup
+                planeChart.makeCrosshairsLocked([datapointViews[0] as PlaneDatapointView], 'focus', true)
                 this.paraview.documentView?.chartLayers.backgroundAnnotationLayer.render()!;
                 return [];
             }

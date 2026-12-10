@@ -93,7 +93,10 @@ export class LinePlotView extends PointPlotView {
         if (nearestPoint.cousins.length > 0) {
           nearestPoint = nearestPoint.withCousins.sort((a, b) => Math.abs(a.y - coords.y) - Math.abs(b.y - coords.y))[0]
         }
-        this.paraview.paraState.clearPopups()
+        // Replace the hover popup with the nearest point's. This cleared
+        // every popup before (keyboard, selection and annotation popups
+        // too, until the next render rebuilt them); only hover's are its own.
+        this.paraview.paraState.popupStore.clear('hover')
         nearestPoint.addDatapointPopup()
       }
     }

@@ -343,7 +343,7 @@ export class HorizTickLabelTier extends TickLabelTier {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    // The 'hover' group is what the old popups array became
+    // A tooltip is a hover popup (owners: popup_store.ts)
     this.paraview.paraState.popupStore.add('hover', popup)
   }
 }
@@ -478,7 +478,7 @@ export class VertTickLabelTier extends TickLabelTier {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    // The 'hover' group is what the old popups array became
+    // A tooltip is a hover popup (owners: popup_store.ts)
     this.paraview.paraState.popupStore.add('hover', popup)
   }
 }

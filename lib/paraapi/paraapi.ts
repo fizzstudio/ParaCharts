@@ -1230,8 +1230,13 @@ export class ParaAPIPointGroup {
       this._apiSeriesGroup.api.paraChart.paraState.clearDatapointHighlight(
         datapoint.seriesKey, datapoint.datapointIndex);
       const id = this._apiSeriesGroup.api.paraChart.paraView.documentView!.chartLayers.dataLayer.datapointView(datapoint.seriesKey, datapoint.datapointIndex)?.id ?? '';
-      this._apiSeriesGroup.api.paraChart.paraState.removePopup(id);
-      this._apiSeriesGroup.api.paraChart.paraState.removeCrosshair(id);
+      // A highlight is a temporary annotation, so its popup is an
+      // annotation popup: remove it now, rather than at the next render.
+      // (This removed by id from the hover list, where it never was. A
+      // highlight makes no crosshair, so the crosshair removal that was
+      // here is gone; crosshairs added with addCrosshair() are removed by
+      // removeCrosshair().)
+      this._apiSeriesGroup.api.paraChart.paraState.removePopup(id, 'annotation');
     }
     );
   }
@@ -1315,7 +1320,10 @@ export class ParaAPISequenceGroup {
     this._apiSeriesGroup.keys.forEach(key => {
       this._boundaryPairs.forEach(pair => {
         this._apiSeriesGroup.api.paraChart.paraState.clearSequenceHighlight(key, pair[0], pair[1]);
-        this._apiSeriesGroup.api.paraChart.paraState.removePopup(makeSequenceId(key, pair[0], pair[1]))
+        // A sequence highlight is a temporary sequence annotation, so its
+        // popup is in the annotation group (it was looked for among hover
+        // popups)
+        this._apiSeriesGroup.api.paraChart.paraState.removePopup(makeSequenceId(key, pair[0], pair[1]), 'annotation')
       });
     });
   }

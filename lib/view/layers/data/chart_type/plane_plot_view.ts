@@ -22,6 +22,8 @@ import { type DataLayerContext } from '../../../view_context';
 import { Popup } from '../../../popup';
 import { PathShape } from '../../../shape';
 import { horizAdjust, Vec2, vertAdjust } from '../../../../common';
+// Who a popup or crosshair belongs to (popup_store.ts)
+import { type PopupOwner } from '../../../../state/popup_store';
 import { ConfigSetting } from '../../../../config/config_types';
 import { SeriesView } from '../../../data/series';
 import { type PlaneChartInfo } from '../../../../chart_types/plane_chart';
@@ -130,8 +132,12 @@ export abstract class PlanePlotView extends DataLayer {
             const isChord = config.crosshair.target === 'allDatapoints'
               && (type == 'line') && (this.paraview.paraState.model!.series.length > 1);
             this.removeDatapointPopup(nearestPoint);
+            // The pointer's crosshair replaces the pointer's last one, and
+            // only that: a crosshair locked by keyboard or placed by the
+            // API belongs to another owner and stays
+            this.paraview.paraState.crosshairStore.clear('hover');
             // The datapoint (or chord) popup only when popups are on
-            this.makeCrosshairsLocked([nearestPoint], false, isChord, showPopups);
+            this.makeCrosshairsLocked([nearestPoint], 'hover', isChord, showPopups);
           }
           else {
             this.makeCrosshairsAtPointer(nearestPoint);
@@ -155,20 +161,27 @@ export abstract class PlanePlotView extends DataLayer {
     };
   }
 
-  makeCrosshairsLocked(datapointViews: PlaneDatapointView[], focus?: boolean, chord?: boolean, popup: boolean = true) {
+  /**
+   * Add a crosshair locked to each of these datapoints, and (unless `popup`
+   * is false) each one's popup, or chord popup. Both go in `owner`'s group:
+   * 'hover' for the pointer, 'focus' for the keyboard, 'highlight' for
+   * crosshairs placed by the API.
+   *
+   * Adds only: the caller clears its own group first if these replace
+   * earlier ones. (This used to remove every crosshair first, whoever's, so
+   * the keyboard's crosshair removed the pointer's and the other way round.)
+   */
+  // `owner` replaces a `focus` flag, which could only say keyboard or not
+  makeCrosshairsLocked(datapointViews: PlaneDatapointView[], owner: PopupOwner, chord?: boolean, popup: boolean = true) {
     const chartInfo = this.chartInfo as PlaneChartInfo;
     const type = this.paraview.paraState.type;
-    // Remove every crosshair before drawing these, as emptying the old
-    // crossHairs array did (the next commit gives crosshairs owners, so
-    // this can remove only its own)
-    this.paraview.paraState.crosshairStore.clear();
     for (let nearestPoint of datapointViews) {
       if (popup) {
         if (chord) {
-          this.addChordPopup(nearestPoint, focus);
+          this.addChordPopup(nearestPoint, owner);
         }
         else {
-          nearestPoint.addDatapointPopup({ focus: focus });
+          nearestPoint.addDatapointPopup({ owner });
         }
       }
       let horizLines: PathShape[] = [];
@@ -318,8 +331,9 @@ export abstract class PlanePlotView extends DataLayer {
       // Each crosshair under its own point's id. It was datapointViews[0].id
       // for every point in this loop; harmless in an array, but the store
       // keeps one item per id, so locked crosshairs on several points would
-      // have replaced each other, leaving only the last.
-      this.paraview.paraState.crosshairStore.add('hover', { id: nearestPoint.id, popups: [vertLine, ...horizLines, ...vertLabels, ...horizLabels] });
+      // have replaced each other, leaving only the last. It goes in its
+      // owner's group.
+      this.paraview.paraState.crosshairStore.add(owner, { id: nearestPoint.id, popups: [vertLine, ...horizLines, ...vertLabels, ...horizLabels] });
     }
     this.paraview.requestUpdate();
   }
@@ -375,9 +389,9 @@ export abstract class PlanePlotView extends DataLayer {
     }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
     vertAdjust(vertLabel);
     horizAdjust(horizLabel);
-    // The crosshair that follows the pointer replaces every crosshair, as
-    // emptying the old crossHairs array did
-    this.paraview.paraState.crosshairStore.clear();
+    // The crosshair that follows the pointer replaces the pointer's last
+    // crosshair, and only that (it replaced every crosshair before)
+    this.paraview.paraState.crosshairStore.clear('hover');
     for (let line of [vertLine, horizLine]) {
       this._styleCrosshairLine(line);
     }
@@ -385,7 +399,12 @@ export abstract class PlanePlotView extends DataLayer {
   }
 
 
-  makeCrosshairsAtPixelsCoords(x: number, y: number, id: string) {
+  /**
+   * Add a crosshair at a place in the plot (an intersection, a data-space
+   * point given by the API) to `owner`'s group. Adds only; the owner clears
+   * its group when it rebuilds it.
+   */
+  makeCrosshairsAtPixelsCoords(x: number, y: number, id: string, owner: PopupOwner) {
     const chartInfo = this.chartInfo as PlaneChartInfo;
     const isBar = this.paraview.paraState.type == 'bar' ? true : false;
     if (isBar) {
@@ -443,11 +462,11 @@ export abstract class PlanePlotView extends DataLayer {
     // Under the id the caller gives (each intersection has its own). It was
     // the literal string `id` for every call; the store keeps one item per
     // id, so every intersection's crosshair but the last would have been
-    // replaced.
-    this.paraview.paraState.crosshairStore.add('hover', { id, popups:[vertLabel, horizLabel, vertLine, horizLine].filter((item): item is PathShape | Popup => item !== undefined) });
+    // replaced. It goes in its owner's group.
+    this.paraview.paraState.crosshairStore.add(owner, { id, popups: [vertLabel, horizLabel, vertLine, horizLine].filter((item): item is PathShape | Popup => item !== undefined) });
   }
 
-  addChordPopup(datapoint: PlaneDatapointView, focus?: boolean) {
+  addChordPopup(datapoint: PlaneDatapointView, owner: PopupOwner) {
     let datapointViews = datapoint.withCousins;
     let text = '';
     for (let dpView of datapointViews) {
@@ -472,8 +491,8 @@ export abstract class PlanePlotView extends DataLayer {
         ,
         stroke: "hsl(0, 0%, 0%)"
       });
-    // The flag chooses the group, as it chose the array before
-    this.paraview.paraState.popupStore.add(focus ? 'focus' : 'hover', popup);
+    // Into its owner's group (a `focus` flag chose the list before)
+    this.paraview.paraState.popupStore.add(owner, popup);
   }
 
   protected _newSeriesView(seriesKey: string) {

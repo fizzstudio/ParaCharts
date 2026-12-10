@@ -24,22 +24,38 @@
  * Who a popup belongs to. Each part of the chart that shows popups owns one
  * group, and only changes its own.
  *
- * For now the groups match the arrays they replace: 'hover' holds what
- * ParaState.popups held (hover popups, but also tooltips, a single point
- * reached by keyboard, and sequence annotations), 'focus' what focusPopups
- * held (chord, sequence and series popups, and annotation popups), 'select'
- * what selectPopups held. The next commit moves each of those to its real
- * owner and adds the owners still missing.
+ * The rule that keeps this working: **a group that's rebuilt on render has
+ * exactly one place that writes it.** If two places rebuilt the same group,
+ * each would clear the other's popups. 'hover' is the exception: it's
+ * written on pointer events by many places, and each removes only its own
+ * popup, by id.
+ *
+ * - 'hover': what the pointer is over: a datapoint's popup, the crosshair's
+ *   chord popup, and tooltips (axis title, tick labels, the Control Panel
+ *   toggle), which behave just like hover popups. Cleared when the pointer
+ *   leaves the chart.
+ * - 'focus': the point(s) reached by keyboard (PopupLayer, 'onFocus').
+ *   Not cleared when the pointer leaves the chart.
+ * - 'select': selected points (PopupLayer, 'onSelect').
+ * - 'annotation': annotations' popups, datapoint and sequence (PopupLayer).
+ * - 'highlight': crosshairs placed by highlights and the API
+ *   (HighlightsLayer). Only the crosshair store uses it.
+ *
+ * Which code writes each group, and how each of the chart's systems (the
+ * Tour Guide, scrollytelling, ParaActions) uses them, is in
+ * _ignore/ai/claude/popup-fixes-plan.md.
  */
-// A union of string literals: a PopupOwner can only be one of these three
+// A union of string literals: a PopupOwner can only be one of these
 // strings, and the compiler rejects a typo such as 'hovr'.
-export type PopupOwner = 'hover' | 'focus' | 'select';
+export type PopupOwner = 'hover' | 'focus' | 'select' | 'annotation' | 'highlight';
 
 /**
- * The order the groups are drawn in: later groups are drawn on top. The same
- * order as the arrays were drawn in before.
+ * The order the groups are drawn in: later groups are drawn on top. Hover,
+ * focus and annotation popups come in the order they were drawn in before
+ * the store (annotation popups were in the focus list); selection last.
  */
-export const POPUP_OWNERS: readonly PopupOwner[] = ['hover', 'focus', 'select'];
+export const POPUP_OWNERS: readonly PopupOwner[] =
+  ['hover', 'focus', 'annotation', 'highlight', 'select'];
 
 /**
  * Popups by owner, then by id.
@@ -62,6 +78,10 @@ export class PopupStore<T extends { id: string }> {
   // methods below. `readonly` means the field can't be pointed at a
   // different Map (the Map's contents can still change).
   private readonly _groups = new Map<PopupOwner, Map<string, T>>();
+  // For each group built with rebuild(), what it was last built from (see
+  // rebuild()). `readonly unknown[]`: a list of values of any type, which
+  // this class only compares and never changes.
+  private readonly _keys = new Map<PopupOwner, readonly unknown[]>();
 
   /**
    * An owner's popups, in the order they were added.
@@ -99,6 +119,8 @@ export class PopupStore<T extends { id: string }> {
    * be left behind.
    */
   set(owner: PopupOwner, items: T[]) {
+    // clear() also forgets any rebuild() key: a group replaced by hand is no
+    // longer what that key describes
     this.clear(owner);
     for (const item of items) {
       this.add(owner, item);
@@ -113,15 +135,53 @@ export class PopupStore<T extends { id: string }> {
     this._groups.get(owner)?.delete(id);
   }
 
-  /** Remove an owner's popups, or everyone's when no owner is given. */
+  /**
+   * Remove an owner's popups, or everyone's when no owner is given. A
+   * cleared group also forgets what it was built from, so its next
+   * rebuild() builds it again.
+   */
   // `owner?:` makes the parameter optional; inside, it's undefined when left
   // out.
   clear(owner?: PopupOwner) {
     if (owner) {
       this._groups.get(owner)?.clear();
+      this._keys.delete(owner);
     } else {
       this._groups.clear();
+      this._keys.clear();
     }
+  }
+
+  /**
+   * Build an owner's popups again, but only if what they're built from has
+   * changed since the last build. Returns whether it built.
+   *
+   * Why: some popups are meant to stay up across renders (selection
+   * popups, the keyboard's chord popup), and building them is slow, but the
+   * popup layer runs on every render. So the caller lists everything the
+   * popups depend on as `key` (the visited points and where they are, the
+   * settings, and so on). If every item is the same (`===`) as last time,
+   * the popups from last time are kept as they are; otherwise the group is
+   * cleared and `build()` adds the new ones.
+   *
+   * `build()` should only add to this owner's group. Anything else that
+   * changes the group (add(), remove()) isn't seen by the key, so a group
+   * kept by rebuild() should be changed only through it, or cleared.
+   */
+  // `build: () => void` is the type of a function that takes nothing and
+  // returns nothing; the caller passes the code to run, usually as an arrow
+  // function: store.rebuild('focus', key, () => { ... }).
+  rebuild(owner: PopupOwner, key: readonly unknown[], build: () => void): boolean {
+    const last = this._keys.get(owner);
+    if (last && last.length === key.length && last.every((item, i) => item === key[i])) {
+      return false;
+    }
+    this.clear(owner);
+    build();
+    // After build(), so a build() that clears its own group doesn't forget
+    // the key it's being built for
+    this._keys.set(owner, key);
+    return true;
   }
 
   /**

@@ -421,7 +421,7 @@ export class ParaControlPanel extends ParaComponent {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    // The 'hover' group is what the old popups array became. A second
+    // A tooltip is a hover popup (owners: popup_store.ts). A second
     // hover before this popup is removed replaces it rather than stacking
     // a copy.
     paraview.paraState.popupStore.add('hover', popup)

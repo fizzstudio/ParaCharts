@@ -339,8 +339,8 @@ describe('ParaState', () => {
       state = new ParaState(new GlobalState({}), {});
     });
 
-    // ParaState's popups are in its popup store; its 'hover' group is what
-    // the old `popups` array became (popup_store.test.ts tests the store)
+    // ParaState's popups are in its popup store, by owner
+    // (popup_store.test.ts tests the store itself)
     it('should remove popup by id', () => {
       state.popupStore.add('hover', { id: 'popup1', text: 'Test 1' } as any);
       state.popupStore.add('hover', { id: 'popup2', text: 'Test 2' } as any);
@@ -356,6 +356,29 @@ describe('ParaState', () => {
 
       state.removePopup('missing');
       expect(state.popupStore.get('hover')).toHaveLength(1);
+    });
+
+    it('should remove a popup from the owner given, and only there', () => {
+      // A datapoint's annotation popup and its hover popup share its id
+      state.popupStore.add('hover', { id: 'dp1' } as any);
+      state.popupStore.add('annotation', { id: 'dp1' } as any);
+
+      state.removePopup('dp1', 'annotation');
+      expect(state.popupStore.has('annotation', 'dp1')).toBe(false);
+      expect(state.popupStore.has('hover', 'dp1')).toBe(true);
+    });
+
+    it('should clear only hover popups and the hover crosshair when the pointer leaves', () => {
+      state.popupStore.add('hover', { id: 'hovered' } as any);
+      state.popupStore.add('focus', { id: 'visited' } as any);
+      state.popupStore.add('select', { id: 'selected' } as any);
+      state.popupStore.add('annotation', { id: 'annotated' } as any);
+      state.crosshairStore.add('hover', { id: 'pointer', popups: [] });
+      state.crosshairStore.add('focus', { id: 'keyboard', popups: [] });
+
+      state.clearHoverPopups();
+      expect(state.popupStore.all().map(p => p.id)).toEqual(['visited', 'annotated', 'selected']);
+      expect(state.crosshairStore.all().map(c => c.id)).toEqual(['keyboard']);
     });
 
     it('should clear all popups and crosshairs', () => {

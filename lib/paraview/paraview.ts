@@ -1599,7 +1599,11 @@ export class ParaView extends ParaComponent implements ViewContext {
           y="0"
           width="100%"
           height="100%"
-          @pointerleave=${(ev: PointerEvent) => { this.paraState.clearPopups() }}
+          @pointerleave=${(ev: PointerEvent) => {
+            // Only what the pointer was showing goes; keyboard, selection
+            // and annotation popups stay (this cleared every popup before)
+            this.paraState.clearHoverPopups()
+          }}
         >
         </rect>
         ${this._svgViews.keys().toArray().sort().map(id => {

@@ -53,8 +53,8 @@ import { KeymapManager } from './keymap_manager';
 import { Popup } from '../view/popup';
 import { type DatapointCursor } from '../view/layers/data/navigation';
 import { type PathShape } from '../view/shape';
-// The popup and crosshair stores (popup_store.ts)
-import { PopupStore } from './popup_store';
+// The popup and crosshair stores, and who owns a popup (popup_store.ts)
+import { PopupStore, type PopupOwner } from './popup_store';
 import { type GlobalState } from './global_state';
 import { type BaseChartInfo, chartInfoClasses, ComboChartInfo, LineChartInfo, PlaneChartInfo, ScatterChartInfo } from '../chart_types';
 import { firstDataset, type Manifest } from '../loader/common';
@@ -2261,24 +2261,41 @@ export class ParaState extends BaseState {
     this._userTrendLines = [];
   }
 
-  // These three keep their names and callers for now, and hand the work to
-  // the stores. The next commit has each caller work on its own group.
-
-  removePopup(id: string) {
-    // The 'hover' group is what the old `popups` array held. If the id isn't
-    // there, nothing is removed (the old splice(findIndex(...), 1) removed
-    // the last popup instead).
-    this.popupStore.remove('hover', id);
+  /**
+   * Remove one popup, and redraw. Most callers remove their own hover popup
+   * or tooltip on pointer leave, hence the default owner.
+   */
+  // `owner: PopupOwner = 'hover'`: a parameter with a default value, used
+  // when the caller leaves it out
+  removePopup(id: string, owner: PopupOwner = 'hover') {
+    this.popupStore.remove(owner, id);
     this.requestUpdate();
   }
 
-  removeCrosshair(id: string) {
-    // As removePopup(): a crosshair that isn't there is no longer a reason
-    // to remove a different one
-    this.crosshairStore.remove('hover', id);
+  /** Remove one crosshair, and redraw. */
+  removeCrosshair(id: string, owner: PopupOwner = 'hover') {
+    this.crosshairStore.remove(owner, id);
     this.requestUpdate();
   }
 
+  /**
+   * Remove what the pointer was showing (hover popups, tooltips, the hover
+   * crosshair), and redraw: for the pointer leaving the chart. Keyboard,
+   * selection and annotation popups stay, as Sam described: hover popups
+   * clear when the pointer leaves, keyboard focus popups don't.
+   */
+  clearHoverPopups() {
+    this.popupStore.clear('hover');
+    this.crosshairStore.clear('hover');
+    this.requestUpdate();
+  }
+
+  /**
+   * Remove every popup and crosshair, of every owner. For a fresh start
+   * (loading a chart, the Tour Guide starting or ending, a popup setting
+   * changing). The groups rebuilt on render come back on the next render
+   * if what they show (the visit, selection, annotations) is still there.
+   */
   clearPopups() {
     // Every group of both stores, as the four arrays were all emptied before
     this.popupStore.clear();

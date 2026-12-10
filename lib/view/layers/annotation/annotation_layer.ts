@@ -375,7 +375,9 @@ export class AnnotationLayer extends PlotLayer {
       sym.fill = 'empty';
       this.group('intersections')?.append(sym);
       const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
-      planeChart.makeCrosshairsAtPixelsCoords(x, y, `intersection-${intersection.intersectionIndex}`);
+      // In the crosshair store's 'annotation' group, which only this layer
+      // writes (cleared before addIntersections() is called)
+      planeChart.makeCrosshairsAtPixelsCoords(x, y, `intersection-${intersection.intersectionIndex}`, 'annotation');
       // if (this.type === 'foreground' && !this.paraview.paraState.popups.some(p => p.id == datapointView.id)) {
       //   datapointView.addDatapointPopup();
       // }
@@ -448,12 +450,9 @@ export class AnnotationLayer extends PlotLayer {
           opacity: 0.5,
           strokeWidth: 20
         }));
-        // Into the 'hover' group (what the old popups array became). This
-        // runs on every render; a sequence popup has the sequence's id, so
-        // each render's copy now replaces the last instead of stacking.
-        for (const popup of this.parent.popupLayer.addSequencePopups(datapointViews)) {
-          this.paraview.paraState.popupStore.add('hover', popup);
-        }
+        // (The sequence's popup is made by PopupLayer.addPopups() now, with
+        // the other annotations' popups: this layer draws overlays, that
+        // one popups.)
       }
       overlays.slice(-2).forEach(sym => {
         sym.scale = 3;
@@ -588,9 +587,12 @@ export class AnnotationLayer extends PlotLayer {
             break;
           }
           overlays.push((dpView.symbol ?? dpView.shapes[0]).clone());
-          // Is this datapoint's popup up? (the 'hover' group is what the old
-          // popups array became)
-          if (this.type === 'foreground' && !this.paraview.paraState.popupStore.has('hover', dpView.id)) {
+          // Is this datapoint's own popup up, from the pointer or the
+          // keyboard? (This looked in the old hover list, which also held a
+          // point reached by keyboard; that popup is in 'focus' now.)
+          if (this.type === 'foreground'
+            && !this.paraview.paraState.popupStore.has('hover', dpView.id)
+            && !this.paraview.paraState.popupStore.has('focus', dpView.id)) {
             overlays.forEach(view => this.group('datapoint-annotations')!.append(view));
           }
           if (['pastry', 'pie', 'donut'].includes(this.paraview.paraState.type)) {
@@ -693,6 +695,11 @@ export class AnnotationLayer extends PlotLayer {
           this.removeGroup('thresholds', true);
         }
       }
+      // Intersection annotations' crosshairs are rebuilt on every render:
+      // clear last render's first (outside the `if`, so they also go when
+      // the last intersection annotation does), then addIntersections()
+      // adds this render's
+      this.paraview.paraState.crosshairStore.clear('annotation');
       if (this.paraview.paraState.model?.allIntersectionAnnotations) {
         this.addGroup('intersections', true);
         this.group('intersections')!.clearChildren();
