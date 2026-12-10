@@ -38,7 +38,7 @@ import {
   FORMAT_CONTEXT_SETTINGS, FormatContext,
 } from './settings_types';
 import { ConfigGroup, ConfigSetting, SettingsInput, Config } from '../config/config_types';
-import { SettingsManager } from './settings_manager';
+import { SettingsManager, SETTING_ALIASES } from './settings_manager';
 import { SettingControlManager } from './settings_controls';
 import { chartTypeDefaults } from './settings_defaults';
 import { defaultConfig } from '../config/config_defaults';
@@ -478,7 +478,13 @@ export class ParaState extends BaseState {
     const extSettings = this._manifest.extensions.paracharts.settings;
     for (const patch of patches) {
       if (patch.op === 'replace') {
-        extSettings[patch.path.join('.')] = patch.value as string | number | boolean;
+        const path = patch.path.join('.');
+        extSettings[path] = patch.value as string | number | boolean;
+        // Drop a moved setting's old path, so the manifest doesn't keep a
+        // stale copy beside the new one
+        for (const [oldPath, newPath] of Object.entries(SETTING_ALIASES)) {
+          if (newPath === path) delete extSettings[oldPath];
+        }
       }
     }
   }

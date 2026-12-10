@@ -492,6 +492,9 @@ export type HorizCardinalDirection = 'east' | 'west';
 // @public (undocumented)
 export type HorizDirection = 'left' | 'right';
 
+// @public
+export type HostedVoiceStatus = 'off' | 'loading' | 'ready' | 'failed';
+
 // @public (undocumented)
 export function inferDefaultsFromCsvText(csvText: string, fileName?: string): CsvInferredDefaults;
 
@@ -712,8 +715,44 @@ export class ParaAPI {
     protected _standardActions: Actions;
     // (undocumented)
     protected _tourGuideActions: Actions;
+    readonly ui: ParaAPIUI;
     unhideAllSeries(): void;
     waitForManifest(): Promise<void>;
+}
+
+// @public
+export interface ParaAPIDownloadedVoicesOptions {
+    modelsUrl: string;
+    runtimeUrl: string;
+    tuning?: Record<string, {
+        pitch?: number;
+        rate?: number;
+    }>;
+}
+
+// @public
+export class ParaAPIUI {
+    constructor(paraChart: ParaChart);
+    readonly voices: ParaAPIVoices;
+}
+
+// @public
+export interface ParaAPIVoiceInfo {
+    isDownloaded: boolean;
+    lang: string;
+    // (undocumented)
+    name: string;
+    voiceURI: string;
+}
+
+// @public
+export class ParaAPIVoices {
+    constructor(_paraChart: ParaChart);
+    get downloadedStatus(): HostedVoiceStatus;
+    list(): ParaAPIVoiceInfo[];
+    offerDownloaded(options: ParaAPIDownloadedVoicesOptions): void;
+    // (undocumented)
+    protected _paraChart: ParaChart;
 }
 
 // Warning: (ae-forgotten-export) The symbol "ParaComponent" needs to be exported by the entry point index.d.ts
@@ -782,6 +821,7 @@ export class ParaChart extends ParaComponent {
     manifestType: SourceKind;
     // (undocumented)
     protected _noticeCounts: Map<string, number>;
+    protected _offerDownloadedVoicesFromConfig(): void;
     // (undocumented)
     protected _paraAPI: ParaAPI;
     // Warning: (ae-forgotten-export) The symbol "ParaState" needs to be exported by the entry point index.d.ts
@@ -903,6 +943,9 @@ export interface ScrollytellingConfig extends ConfigGroup {
     isScrollySoniEnabled: boolean;
     isScrollytellingEnabled: boolean;
 }
+
+// @public
+export const SETTING_ALIASES: Readonly<Record<string, string>>;
 
 // @public
 export type SettingsInput = {
@@ -1162,14 +1205,22 @@ export interface UiConfig extends ConfigGroup {
     isTourGuideEnabled: boolean;
     isTourGuidePaused: boolean;
     isTourGuideWordHighlightEnabled: boolean;
-    isVoicingEnabled: boolean;
     liveUpdateDelay: number;
     lowVisionDisableAnimations: boolean;
     lowVisionFontScale: number;
     lowVisionIsFullscreen: boolean;
     lowVisionIsVertGridlines: boolean;
     navRunTimeoutMs: number;
-    speechRate: number;
+    voicing: UiVoicingConfig;
+}
+
+// @public
+export interface UiVoicingConfig extends ConfigGroup {
+    downloadedModelsUrl: string;
+    downloadedRuntimeUrl: string;
+    isEnabled: boolean;
+    pitch: number;
+    rate: number;
 }
 
 // @public (undocumented)

@@ -46,6 +46,11 @@
                         "letter_spacing": "letter spacing",
                         "word_spacing": "word spacing",
                         "line_spacing": "line spacing",
+                        "reset": "reset to defaults"
+                    },
+                    "voices": "voices",
+                    "voices_dialog": {
+                        "title": "Voice Settings",
                         "reset": "reset to defaults",
                         "voice": "voice",
                         "voice_language": "language",
@@ -60,9 +65,13 @@
                         "voice_status_loading": "Loading voices…",
                         "voice_status_no_local": "No on-device voice is available, so self-voicing is silent. Choose an online voice to enable it; chart text will then be sent to an external service.",
                         "voice_status_unavailable": "The selected voice isn't available on this device; using the default voice instead.",
-                        "voice_status_remote": "This is an online voice: chart text will be sent to an external speech service."
+                        "voice_status_remote": "This is an online voice: chart text will be sent to an external speech service.",
+                        "voice_use_hosted": "use downloaded voices (they run on this device)",
+                        "voice_status_hosted_loading": "Downloading voices… System voices are used until they're ready.",
+                        "voice_status_hosted_failed": "The downloaded voices couldn't be loaded, so system voices are used."
                     },
                     "speech_rate": "speech rate",
+                    "speech_pitch": "speech pitch",
                     "announce_screen_reader": "announce to screen reader",
                     "soni_dialog": {
                         "play_series_riff": "play series riffs",

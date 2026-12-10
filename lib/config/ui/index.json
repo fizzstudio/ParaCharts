@@ -1,17 +1,6 @@
 {
     "description": "User interface and accessibility features.",
     "settings": {
-        "isVoicingEnabled": {
-            "label": "cpanel.tabs.audio.self_voicing",
-            "description": "Enable voice output for screen reader users",
-            "type": "boolean",
-            "default": false,
-            "control": "checkbox",
-            "advanced": false,
-            "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.voicing",
-            "keywords": ["audio", "selfvoicing"]
-        },
         "isTourGuideEnabled": {
             "label": "cpanel.tabs.audio.tour_guide",
             "description": "Enable visual highlighting when narrative elements are announced",
@@ -51,23 +40,6 @@
             "type": "boolean",
             "default": true,
             "control": "checkbox",
-            "advanced": false,
-            "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.voicing",
-            "keywords": ["audio", "selfvoicing"]
-        },
-        "speechRate": {
-            "label": "cpanel.tabs.audio.speech_rate",
-            "description": "Self-voicing speech rate. Range: 0.5 to 2",
-            "type": "number",
-            "default": 1,
-            "control": "slider",
-            "controlOptions": {
-                "min": 0.5,
-                "max": 2,
-                "step": 0.1,
-                "percent": true
-            },
             "advanced": false,
             "panel": "audio",
             "parentView": "controlPanel.tabs.audio.voicing",
