@@ -1734,6 +1734,7 @@ export class ParaState extends BaseState {
       && a.startIndex == startIndex
       && a.endIndex == endIndex)[0];
     this.model!.removeAnnotation(targetAnnot.id);
+    // Its popup goes now, as for a datapoint highlight above
     this._removeAnnotationPopups(targetAnnot.id);
   }
 

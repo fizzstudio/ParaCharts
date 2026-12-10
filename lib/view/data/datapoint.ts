@@ -548,6 +548,7 @@ export class DatapointView extends DataView {
         text: (text ?? datapointText) + (note ? `\n${note}` : ''),
         x: xInput ?? x,
         y: yInput ?? y,
+        // This datapoint's id, unless the caller gave one (options.id)
         id,
         colorIndex: color,
         points: [this],

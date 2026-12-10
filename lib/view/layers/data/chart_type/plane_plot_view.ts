@@ -319,6 +319,9 @@ export abstract class PlanePlotView extends DataLayer {
       }
       else {
         const isColumn = ['column', 'histogram'].includes(this.paraview.paraState.type);
+        // Every other chart: the point's x-value where the vertical line
+        // meets the plot's edge (from a column's middle), and its y-value
+        // where the horizontal line does
         xLabel = {
           text: String(nearestPoint.datapoint.facetBox("x")!.raw),
           x: isColumn ? nearestPoint.x + nearestPoint.width / 2 : nearestPoint.x,
