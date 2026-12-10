@@ -393,6 +393,48 @@ describe('ParaState', () => {
     });
   });
 
+  // The input in use, for popup.activation 'all' (popup_activation.ts)
+  describe('Active input', () => {
+    let state: ParaState;
+
+    beforeEach(() => {
+      state = new ParaState(new GlobalState({}), {});
+      state.popupStore.add('hover', { id: 'hovered' } as any);
+      state.crosshairStore.add('hover', { id: 'hover-crosshair', popups: [] });
+      state.popupStore.add('focus', { id: 'visited' } as any);
+    });
+
+    it('starts as the keyboard, since nothing is hovered', () => {
+      expect(state.activeInput).toBe('keyboard');
+    });
+
+    it('records the input used', () => {
+      state.setActiveInput('pointer');
+      expect(state.activeInput).toBe('pointer');
+      state.setActiveInput('keyboard');
+      expect(state.activeInput).toBe('keyboard');
+    });
+
+    it('under \'all\', removes what the pointer showed on switching to the keyboard', () => {
+      state.updateConfig(draft => {
+        draft.popup.activation = 'all';
+      });
+      state.setActiveInput('pointer');
+      state.setActiveInput('keyboard');
+      expect(state.popupStore.get('hover')).toEqual([]);
+      expect(state.crosshairStore.get('hover')).toEqual([]);
+      // The keyboard's own popups stay
+      expect(state.popupStore.has('focus', 'visited')).toBe(true);
+    });
+
+    it('with any one trigger, leaves the pointer\'s popups alone', () => {
+      state.setActiveInput('pointer');
+      state.setActiveInput('keyboard');
+      expect(state.popupStore.has('hover', 'hovered')).toBe(true);
+      expect(state.crosshairStore.has('hover', 'hover-crosshair')).toBe(true);
+    });
+  });
+
   // Persistent popups (persistent_popups.ts has the rules; this tests
   // ParaState keeping them)
   describe('Persistent popups', () => {

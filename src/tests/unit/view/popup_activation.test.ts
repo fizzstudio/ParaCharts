@@ -1,8 +1,10 @@
-// POPUP ACTIVATION: popupsOn(), the one check of popup.activation, and
-// pointerCrosshairOn() (lib/view/popup_activation.ts).
+// POPUP ACTIVATION: popupsOn(), the one check of popup.activation;
+// pointerCrosshairOn(); and, for 'all', focusPopupsShown() and
+// coveredBySelection() (lib/view/popup_activation.ts).
 import { describe, it, expect } from 'vitest';
-import { popupsOn, pointerCrosshairOn, type PopupTrigger } from '../../../../lib/view/popup_activation';
+import { popupsOn, pointerCrosshairOn, focusPopupsShown, coveredBySelection, type PopupTrigger } from '../../../../lib/view/popup_activation';
 
+// The single triggers; 'all' is tested on its own
 const TRIGGERS: PopupTrigger[] = ['onHover', 'onFocus', 'onSelect'];
 // Only popup.activation is read, so a small object stands in for the config
 const config = (activation: PopupTrigger) => ({ popup: { activation } });
@@ -14,6 +16,12 @@ describe('popupsOn', () => {
       for (const asked of TRIGGERS) {
         expect(popupsOn(config(set), asked)).toBe(set === asked);
       }
+    }
+  });
+
+  it('is true for every trigger under \'all\'', () => {
+    for (const asked of TRIGGERS) {
+      expect(popupsOn(config('all'), asked)).toBe(true);
     }
   });
 });
@@ -39,10 +47,65 @@ describe('pointerCrosshairOn', () => {
     expect(pointerCrosshairOn(settings('onSelect', true, true))).toBe(true);
   });
 
+  it('is true under \'all\', where the pointer\'s crosshair replaces the keyboard\'s', () => {
+    expect(pointerCrosshairOn(settings('all', true, true))).toBe(true);
+  });
+
   it('is true with popups off, whatever the popup mode', () => {
     // The crosshair is then a tool of its own, not part of any popups
     for (const activation of TRIGGERS) {
       expect(pointerCrosshairOn(settings(activation, false, true))).toBe(true);
     }
+  });
+});
+
+describe('focusPopupsShown', () => {
+  const settings = (activation: PopupTrigger, isShowPopups = true) =>
+    ({ popup: { activation }, chart: { isShowPopups } });
+
+  it('is true under \'onFocus\' whichever input is in use', () => {
+    expect(focusPopupsShown(settings('onFocus'), 'keyboard')).toBe(true);
+    expect(focusPopupsShown(settings('onFocus'), 'pointer')).toBe(true);
+  });
+
+  it('under \'all\', is true only while the keyboard is in use: the last input wins', () => {
+    expect(focusPopupsShown(settings('all'), 'keyboard')).toBe(true);
+    expect(focusPopupsShown(settings('all'), 'pointer')).toBe(false);
+  });
+
+  it('is false when focus isn\'t a trigger, or popups are off', () => {
+    expect(focusPopupsShown(settings('onHover'), 'keyboard')).toBe(false);
+    expect(focusPopupsShown(settings('onSelect'), 'keyboard')).toBe(false);
+    expect(focusPopupsShown(settings('all', false), 'keyboard')).toBe(false);
+    expect(focusPopupsShown(settings('onFocus', false), 'keyboard')).toBe(false);
+  });
+});
+
+describe('coveredBySelection', () => {
+  const settings = (activation: PopupTrigger, isShowPopups = true) =>
+    ({ popup: { activation }, chart: { isShowPopups } });
+
+  it('leaves out hover and keyboard popups on a selected point under \'all\'', () => {
+    expect(coveredBySelection(settings('all'), 'hover', true)).toBe(true);
+    expect(coveredBySelection(settings('all'), 'focus', true)).toBe(true);
+  });
+
+  it('keeps them on a point that isn\'t selected', () => {
+    expect(coveredBySelection(settings('all'), 'hover', false)).toBe(false);
+    expect(coveredBySelection(settings('all'), 'focus', false)).toBe(false);
+  });
+
+  it('never leaves out selection, annotation, or persistent popups', () => {
+    for (const owner of ['select', 'annotation', 'persistent']) {
+      expect(coveredBySelection(settings('all'), owner, true)).toBe(false);
+    }
+  });
+
+  it('leaves out nothing when there are no selection popups', () => {
+    // Hover or focus alone: a selected point has no selection popup
+    expect(coveredBySelection(settings('onHover'), 'hover', true)).toBe(false);
+    expect(coveredBySelection(settings('onFocus'), 'focus', true)).toBe(false);
+    // Popups off
+    expect(coveredBySelection(settings('all', false), 'hover', true)).toBe(false);
   });
 });

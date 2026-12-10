@@ -13,7 +13,7 @@ import { SeriesView } from './series';
 import { DataView } from './data';
 import { ref } from 'lit/directives/ref.js';
 // The one check of popup.activation (see popup_activation.ts)
-import { popupsOn } from '../popup_activation';
+import { popupsOn, coveredBySelection } from '../popup_activation';
 // Who a popup belongs to (popup_store.ts)
 import { type PopupOwner } from '../../state/popup_store';
 // What a popup shows, so it can be made persistent
@@ -438,6 +438,12 @@ export class DatapointView extends DataView {
     // one out, so the same content isn't drawn twice in one place. A
     // popup with different content still shows.
     if (owner !== 'persistent' && this.paraview.paraState.isShownPersistent(source)) {
+      return;
+    }
+    // Likewise a hover or keyboard popup on a selected point whose
+    // selection popup shows (only possible under 'all')
+    if (coveredBySelection(this.paraview.paraState.config, owner,
+      this.paraview.paraState.isSelected(this.seriesKey, this.index))) {
       return;
     }
     let datapointText = `${this.index + 1}/${this.series.datapoints.length}: ${this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar')}`;

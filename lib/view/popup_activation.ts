@@ -1,5 +1,6 @@
 // POPUP ACTIVATION: whether popups appear on a given kind of input (hover,
-// focus or selection), from the popup.activation setting.
+// focus, or selection), from the popup.activation setting; and, for 'all',
+// which input's popups show when the user switches between them.
 //
 // Why a helper for a one-line comparison: the setting was compared to a
 // single value in 13 places across the chart (hover in each chart type,
@@ -18,9 +19,20 @@ import type { PopupConfig } from '../config/config_types';
 export type PopupTrigger = PopupConfig['activation'];
 
 /**
- * Whether popups appear on `trigger`: today, when popup.activation is that
- * trigger. Doesn't check chart.isShowPopups (popups on at all); the callers
- * check that themselves, as they did before.
+ * Which input the user is using now: the pointer (it moved over the chart
+ * since the last key press) or the keyboard (a key was pressed since, or
+ * the pointer left the chart). ParaState keeps it (activeInput). Under
+ * 'all', it decides whose popup shows, the pointer's or the keyboard's:
+ * the last input wins, so there's one popup that follows the user, not
+ * two.
+ */
+export type ActiveInput = 'pointer' | 'keyboard';
+
+/**
+ * Whether popups appear on `trigger`: when popup.activation is that trigger,
+ * or 'all' (hover, focus, and selection together). Doesn't check
+ * chart.isShowPopups (popups on at all); the callers check that themselves,
+ * as they did before.
  *
  * `config` only needs `popup.activation`, so a test can pass
  * `{ popup: { activation: 'onHover' } }` instead of a whole config.
@@ -29,7 +41,9 @@ export function popupsOn(
   config: { readonly popup: Pick<PopupConfig, 'activation'> },
   trigger: PopupTrigger,
 ): boolean {
-  return config.popup.activation === trigger;
+  // 'all' turns on every trigger; that's the one line the 13 callers
+  // would otherwise each have needed
+  return config.popup.activation === trigger || config.popup.activation === 'all';
 }
 
 /**
@@ -55,6 +69,46 @@ export function pointerCrosshairOn(
     readonly crosshair: { readonly isShown: boolean };
   },
 ): boolean {
+  // `=== 'onFocus'`, not popupsOn(): under 'all' the pointer does get its
+  // crosshair, and the keyboard's goes while the pointer is in use
+  // (focusPopupsShown())
   return config.crosshair.isShown
-    && !(config.chart.isShowPopups && popupsOn(config, 'onFocus'));
+    && !(config.chart.isShowPopups && config.popup.activation === 'onFocus');
+}
+
+/**
+ * Whether the keyboard's popups (and its crosshair) show: popups are on,
+ * focus is one of their triggers, and, under 'all', the keyboard is the
+ * input in use. So under 'all', moving the pointer over the chart hides
+ * the keyboard's popup in favor of the pointer's, and a key press, or the
+ * pointer leaving the chart, brings it back.
+ */
+export function focusPopupsShown(
+  config: {
+    readonly popup: Pick<PopupConfig, 'activation'>;
+    readonly chart: { readonly isShowPopups: boolean };
+  },
+  activeInput: ActiveInput,
+): boolean {
+  return config.chart.isShowPopups && popupsOn(config, 'onFocus')
+    && (config.popup.activation !== 'all' || activeInput === 'keyboard');
+}
+
+/**
+ * Whether a datapoint's hover or keyboard popup is left out because the
+ * point is selected and its selection popup shows: the same popup twice in
+ * one place. Only possible under 'all', the one value with selection popups
+ * and hover or focus popups at once. Other owners (annotation, persistent)
+ * aren't left out: their popups aren't the selection popup's copies.
+ */
+export function coveredBySelection(
+  config: {
+    readonly popup: Pick<PopupConfig, 'activation'>;
+    readonly chart: { readonly isShowPopups: boolean };
+  },
+  owner: string,
+  isSelected: boolean,
+): boolean {
+  return (owner === 'hover' || owner === 'focus') && isSelected
+    && config.chart.isShowPopups && popupsOn(config, 'onSelect');
 }

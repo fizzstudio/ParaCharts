@@ -108,12 +108,12 @@
         "activation": {
             "label": "cpanel.tabs.chart.popup_dialog.activation",
             "description": "When popup appears",
-            "type": "'onHover' | 'onFocus' | 'onSelect'",
+            "type": "'onHover' | 'onFocus' | 'onSelect' | 'all'",
             "default": "onHover",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["hover", "focus", "selection"],
-                "values": ["onHover", "onFocus", "onSelect"]
+                "options": ["hover", "focus", "selection", "hover, focus, and selection"],
+                "values": ["onHover", "onFocus", "onSelect", "all"]
             },
             "parentView": "controlPanel.tabs.chart.dialog.popups"
         },

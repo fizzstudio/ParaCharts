@@ -34,9 +34,10 @@
  *   chord popup, and tooltips (axis title, tick labels, the Control Panel
  *   toggle), which behave just like hover popups. Cleared when the pointer
  *   leaves the chart.
- * - 'focus': the point(s) reached by keyboard (PopupLayer, 'onFocus').
- *   Not cleared when the pointer leaves the chart.
- * - 'select': selected points (PopupLayer, 'onSelect').
+ * - 'focus': the point(s) reached by keyboard (PopupLayer, 'onFocus' or
+ *   'all'). Not cleared when the pointer leaves the chart. Under 'all',
+ *   hidden while the pointer is in use (the last input wins).
+ * - 'select': selected points (PopupLayer, 'onSelect' or 'all').
  * - 'annotation': annotations' popups, datapoint and sequence (PopupLayer).
  * - 'highlight': crosshairs placed by highlights and the API
  *   (HighlightsLayer). Only the crosshair store uses it.

@@ -721,7 +721,7 @@ export interface PopupConfig extends ConfigGroup {
   /** Visual style of popup */
   shape: 'box' | 'boxWithArrow';
   /** When popup appears */
-  activation: 'onHover' | 'onFocus' | 'onSelect';
+  activation: 'onHover' | 'onFocus' | 'onSelect' | 'all';
   /** Corner radius for rounded popups */
   borderRadius: number;
   /** How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color). Ignored in low-vision mode */

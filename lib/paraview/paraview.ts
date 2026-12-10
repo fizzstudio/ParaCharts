@@ -1603,6 +1603,9 @@ export class ParaView extends ParaComponent implements ViewContext {
             // Only what the pointer was showing goes; keyboard, selection
             // and annotation popups stay (this cleared every popup before)
             this.paraState.clearHoverPopups()
+            // With the pointer gone, the keyboard is the input in use, so
+            // under 'all' the keyboard's popup comes back
+            this.paraState.setActiveInput('keyboard');
           }}
         >
         </rect>

@@ -110,6 +110,8 @@ export class PointerEventManager {
     target.releasePointerCapture(event.pointerId);
 
     this._coords = this._localCoords(event);
+    // The pointer is the input in use now (for popup.activation 'all')
+    this._paraView.paraState.setActiveInput('pointer');
     if (this._paraView.documentView) {
       this._paraView.paraState.pointerCoords.x = this._coords.x - this._paraView.documentView!.padding.left - this._paraView.documentView!.chartLayers.x
       this._paraView.paraState.pointerCoords.y = this._coords.y - this._paraView.documentView!.padding.top - this._paraView.documentView!.chartLayers.y

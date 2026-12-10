@@ -53,6 +53,8 @@ import { KeymapManager } from './keymap_manager';
 import { Popup } from '../view/popup';
 import { type DatapointCursor } from '../view/layers/data/navigation';
 import { type PathShape } from '../view/shape';
+// Which input is in use, for 'all' (popup_activation.ts)
+import { type ActiveInput } from '../view/popup_activation';
 // The popup and crosshair stores, and who owns a popup (popup_store.ts)
 import { PopupStore, type PopupOwner } from './popup_store';
 // Persistent popups: what's kept, and when each shows (persistent_popups.ts)
@@ -227,6 +229,10 @@ export class ParaState extends BaseState {
   @property() frontSeries = '';
   @property() frontDatapoints: Datapoint[] = [];
   @property() pointerCoords: Point = { x: 0, y: 0 }
+  // The input in use now, pointer or keyboard (popup_activation.ts,
+  // ActiveInput). @property(), so a change redraws: under 'all' it decides
+  // whose popup shows. The keyboard to start with, since nothing's hovered.
+  @property() protected _activeInput: ActiveInput = 'keyboard';
   @property() isTitleHighlighted = false;
   @property() isHorizontalAxisHighlighted = false;
   @property() isVerticalAxisHighlighted = false;
@@ -2314,6 +2320,31 @@ export class ParaState extends BaseState {
    * selection and annotation popups stay, as Sam described: hover popups
    * clear when the pointer leaves, keyboard focus popups don't.
    */
+  /** The input in use now: the pointer or the keyboard. */
+  get activeInput(): ActiveInput {
+    return this._activeInput;
+  }
+
+  /**
+   * Record which input the user just used: the pointer moving over the
+   * chart, or a key press (or the pointer leaving the chart, after which
+   * the keyboard is what's left). Under 'all', switching to the keyboard
+   * also removes what the pointer was showing, since the last input wins;
+   * switching to the pointer needs nothing here, because PopupLayer then
+   * leaves out the keyboard's popups (focusPopupsShown()).
+   */
+  setActiveInput(input: ActiveInput) {
+    // Only on a change: this runs on every pointer move and key press,
+    // and setting a @property() to its own value would still redraw
+    if (input === this._activeInput) {
+      return;
+    }
+    this._activeInput = input;
+    if (input === 'keyboard' && this.config.popup.activation === 'all') {
+      this.clearHoverPopups();
+    }
+  }
+
   clearHoverPopups() {
     this.popupStore.clear('hover');
     this.crosshairStore.clear('hover');

@@ -9,7 +9,7 @@ import { PlotLayer } from "./layer";
 // For the type of _pointsKey()'s parameter
 import { type DatapointView } from "../data/datapoint";
 // The one check of popup.activation (see popup_activation.ts)
-import { popupsOn } from '../popup_activation';
+import { popupsOn, focusPopupsShown } from '../popup_activation';
 // Who owns a popup, and what a persistent popup is
 import { type PopupOwner } from '../../state/popup_store';
 import { type PersistentPopup, type PopupSource, annotationPopupId } from '../../state/persistent_popups';
@@ -63,12 +63,16 @@ export class PopupLayer extends PlotLayer {
         // step's popups, or the pointer's. Which code owns which group, and
         // why each group has only one writer: popup_store.ts.
 
-        // Popups on focus? (one shared check: popup_activation.ts)
-        if (paraState.config.chart.isShowPopups && popupsOn(paraState.config, 'onFocus')) {
+        // The keyboard's popups? Popups on, focus one of their triggers,
+        // and, under 'all', the keyboard the input in use (the last input
+        // wins: popup_activation.ts)
+        if (focusPopupsShown(paraState.config, paraState.activeInput)) {
             // This emptied the user's line breaks on every render before,
-            // and still does. (Odd for a popup step; a question for Sam, so
-            // left as it was.)
-            paraState.userLineBreaks.splice(0, paraState.userLineBreaks.length)
+            // and still does, under 'onFocus' only, as before. (Odd for a
+            // popup step; a question for Sam, so not spread to 'all'.)
+            if (paraState.config.popup.activation === 'onFocus') {
+                paraState.userLineBreaks.splice(0, paraState.userLineBreaks.length)
+            }
             const cursor = this.paraview.documentView!.chartLayers!.dataLayer.chartInfo.navMap!.cursor!;
             const datapoints = cursor.datapoints;
             const datapointViews = datapoints.map(datapoint =>
@@ -89,6 +93,10 @@ export class PopupLayer extends PlotLayer {
                 // so the same points split differently aren't the same key
                 datapointViews.length,
                 ...this._pointsKey(visitedViews),
+                // Under 'all', a selected point's keyboard popup is left out
+                // (its selection popup shows), so selecting or deselecting
+                // a visited point builds them again
+                [...paraState.selectedDatapoints].join(' '),
             ];
             paraState.popupStore.rebuild('focus', key, () => {
                 // The keyboard's crosshair is built with its popups, so it's
@@ -126,8 +134,18 @@ export class PopupLayer extends PlotLayer {
                 }
             });
         }
+        else {
+            // Not showing (the pointer is in use under 'all', or focus isn't
+            // a trigger): none of the keyboard's popups or its crosshair.
+            // Clearing also forgets the rebuild key, so they're built
+            // afresh when they show again.
+            paraState.popupStore.clear('focus');
+            paraState.crosshairStore.clear('focus');
+        }
         // Popups on selection? (one shared check: popup_activation.ts)
-        else if (paraState.config.chart.isShowPopups && popupsOn(paraState.config, 'onSelect')) {
+        // Its own `if`, not `else if` after the keyboard's step: under
+        // 'all', both run. With any one trigger, only one of them can.
+        if (paraState.config.chart.isShowPopups && popupsOn(paraState.config, 'onSelect')) {
             const selectedViews = [...paraState.selectedDatapoints].map(dp => {
                 const { seriesKey, index } = datapointIdToCursor(dp);
                 return this.paraview.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
