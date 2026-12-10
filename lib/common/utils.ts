@@ -285,6 +285,29 @@ export function horizAdjust(label: Popup) {
   label.grid.y -= (label.grid.height / 2);
   label.box.y -= (label.grid.height / 2);
 };
+// The opposite sides' forms of the two above, for crosshair labels above
+// and right of the plot (crosshair.labelSide). Each mirrors its partner, so
+// a label sits the same 11px from the plot's edge on either side.
+/**
+ * Move a crosshair label made at the plot's bottom edge (as vertAdjust()
+ * expects) to above the plot's top edge. Made at the bottom, not at the
+ * top, so the popup's own keep-in-bounds check, which runs when it's made,
+ * doesn't push it back down into the plot.
+ */
+export function aboveAdjust(label: Popup, plotHeight: number) {
+  label.grid.y -= plotHeight + 11;
+  label.box.y -= plotHeight + 11;
+};
+/**
+ * Move a crosshair label made at the plot's left edge (as horizAdjust()
+ * expects) to right of the plot's right edge.
+ */
+export function rightAdjust(label: Popup, plotWidth: number) {
+  label.grid.x += plotWidth + (label.grid.width / 2) + 11;
+  label.box.x += plotWidth + (label.grid.width / 2) + 11;
+  label.grid.y -= (label.grid.height / 2);
+  label.box.y -= (label.grid.height / 2);
+};
 
 export const trendTranslation = {
   /** A single rising sequence */

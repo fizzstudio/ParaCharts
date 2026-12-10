@@ -21,7 +21,9 @@ import {
 import { type DataLayerContext } from '../../../view_context';
 import { Popup } from '../../../popup';
 import { PathShape } from '../../../shape';
-import { horizAdjust, Vec2, vertAdjust } from '../../../../common';
+import { horizAdjust, Vec2, vertAdjust, aboveAdjust, rightAdjust } from '../../../../common';
+// Which edges a crosshair's value labels go on (crosshair.labelSide)
+import { crosshairLabelSides } from '../../../crosshair_label_sides';
 // Who a popup or crosshair belongs to (popup_store.ts)
 import { type PopupOwner } from '../../../../state/popup_store';
 import { ConfigSetting } from '../../../../config/config_types';
@@ -164,6 +166,60 @@ export abstract class PlanePlotView extends DataLayer {
   }
 
   /**
+   * A crosshair's value labels, on the edges crosshair.labelSide picks
+   * (crosshair_label_sides.ts): `xLabel` where the vertical line meets the
+   * bottom and/or top edge, and each of `yLabels` where its horizontal line
+   * meets the left and/or right edge. Leave either out for no such label.
+   *
+   * One place to make them: the three crosshair builders below made each
+   * label by hand, nine near-identical copies, all at the bottom and left.
+   */
+  protected _crosshairLabels(
+    xLabel: { text: string; x: number } | undefined,
+    yLabels: { text: string; y: number }[],
+  ): Popup[] {
+    const config = this.paraview.paraState.config;
+    const sides = crosshairLabelSides(config.crosshair.labelSide,
+      config.axis.horiz.position, config.axis.vert.position);
+    // One label, as each copy made it: black text in a white box. `inbounds`:
+    // whether the popup keeps itself inside the plot when it's made, which
+    // the x-value labels did (left and right) and the y-value labels didn't
+    const label = (text: string, x: number, y: number, inbounds: boolean) =>
+      new Popup(this.paraview, {
+        text, x, y, margin: 0, inbounds, fill: 'black',
+      }, { shape: 'box', fill: 'hsl(0, 0%, 100%)' });
+    const labels: Popup[] = [];
+    if (xLabel) {
+      // Each is made at the bottom edge, then moved below it or above the top
+      if (sides.bottom) {
+        const below = label(xLabel.text, xLabel.x, this.height, true);
+        vertAdjust(below);
+        labels.push(below);
+      }
+      if (sides.top) {
+        const above = label(xLabel.text, xLabel.x, this.height, true);
+        aboveAdjust(above, this.height);
+        labels.push(above);
+      }
+    }
+    for (const yLabel of yLabels) {
+      // Each is made at the left edge, then moved left of it or right of
+      // the right edge
+      if (sides.left) {
+        const left = label(yLabel.text, 0, yLabel.y, false);
+        horizAdjust(left);
+        labels.push(left);
+      }
+      if (sides.right) {
+        const right = label(yLabel.text, 0, yLabel.y, false);
+        rightAdjust(right, this.width);
+        labels.push(right);
+      }
+    }
+    return labels;
+  }
+
+  /**
    * Add a crosshair locked to each of these datapoints, and (unless `popup`
    * is false) each one's popup, or chord popup. Both go in `owner`'s group:
    * 'hover' for the pointer, 'focus' for the keyboard, 'highlight' for
@@ -187,8 +243,10 @@ export abstract class PlanePlotView extends DataLayer {
         }
       }
       let horizLines: PathShape[] = [];
-      const vertLabels: Popup[] = [];
-      const horizLabels: Popup[] = [];
+      // What the labels say and where: the vertical line's x-value, and
+      // each horizontal line's y-value (made by _crosshairLabels() below)
+      let xLabel: { text: string; x: number } | undefined;
+      const yLabels: { text: string; y: number }[] = [];
       let vertLine = new PathShape(this.paraview, {
         points: [new Vec2(nearestPoint.x, 0),
         new Vec2(nearestPoint.x, this.height),],
@@ -227,23 +285,9 @@ export abstract class PlanePlotView extends DataLayer {
           stroke: "black"
         });
         horizLines = [horizLine];
-        const vertLabel = new Popup(this.paraview, {
-          text: String(nearestPoint.datapoint.facetBox("y")!.raw),
-          x: valueX,
-          y: this.height,
-          margin: 0,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        const horizLabel = new Popup(this.paraview, {
-          text: String(nearestPoint.datapoint.facetBox("x")!.raw),
-          x: 0,
-          y: nearestPoint.centerY,
-          margin: 0,
-          inbounds: false,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        vertLabels.push(vertLabel);
-        horizLabels.push(horizLabel);
+        // Horizontal bars: the value runs across, the category down
+        xLabel = { text: String(nearestPoint.datapoint.facetBox("y")!.raw), x: valueX };
+        yLabels.push({ text: String(nearestPoint.datapoint.facetBox("x")!.raw), y: nearestPoint.centerY });
       }
       else if (type == 'waterfall') {
         let sum = 0
@@ -263,55 +307,27 @@ export abstract class PlanePlotView extends DataLayer {
           stroke: "black"
         });
         horizLines.push(horiz);
-        const vertLabel = new Popup(this.paraview, {
+        // The running total, with this bar's own change in brackets
+        xLabel = {
           text: String(chartInfo.facetTickLabelValues("x")[nearestPoint.index]),
           x: nearestPoint.x + nearestPoint.width / 2,
-          y: this.height,
-          margin: 0,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        const horizLabel = new Popup(this.paraview, {
+        };
+        yLabels.push({
           text: `${sum.toFixed(1)} (${String(nearestPoint.datapoint.facetBox("y")!.raw)})`,
-          x: 0,
           y: semanticHeight,
-          margin: 0,
-          inbounds: false,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        vertLabels.push(vertLabel);
-        horizLabels.push(horizLabel);
+        });
       }
       else {
         const isColumn = ['column', 'histogram'].includes(this.paraview.paraState.type);
-        const vertLabelText = String(nearestPoint.datapoint.facetBox("x")!.raw);
-        const horizLabelText = String(nearestPoint.datapoint.facetBox("y")!.raw);
-        const vertLabel = new Popup(this.paraview, {
-          text: vertLabelText,
+        xLabel = {
+          text: String(nearestPoint.datapoint.facetBox("x")!.raw),
           x: isColumn ? nearestPoint.x + nearestPoint.width / 2 : nearestPoint.x,
-          y: this.height,
-          margin: 0,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        const horizLabel = new Popup(this.paraview, {
-          text: horizLabelText,
-          x: 0,
-          y: nearestPoint.y,
-          margin: 0,
-          inbounds: false,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        vertLabels.push(vertLabel);
-        horizLabels.push(horizLabel);
+        };
+        yLabels.push({ text: String(nearestPoint.datapoint.facetBox("y")!.raw), y: nearestPoint.y });
         if (chord) {
           for (let cousin of nearestPoint.cousins) {
-            const horizLabelCousin = new Popup(this.paraview, {
-              text: String(cousin.datapoint.facetBox("y")!.raw),
-              x: 0,
-              y: cousin.y,
-              margin: 0,
-              inbounds: false,
-              fill: "black"
-            }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
+            // Each other series at this x-value gets its own line and label
+            yLabels.push({ text: String(cousin.datapoint.facetBox("y")!.raw), y: cousin.y });
             let horizCousin = new PathShape(this.paraview, {
               points: [
                 new Vec2(0, cousin.y),
@@ -321,12 +337,12 @@ export abstract class PlanePlotView extends DataLayer {
               stroke: "black"
             });
             horizLines.push(horizCousin);
-            horizLabels.push(horizLabelCousin);
           }
         }
       }
-      vertLabels.forEach(l => vertAdjust(l));
-      horizLabels.forEach(l => horizAdjust(l));
+      // The labels, on the sides crosshair.labelSide picks (each label
+      // was moved below the plot or left of it here before, always)
+      const labels = this._crosshairLabels(xLabel, yLabels);
       for (let line of [vertLine, ...horizLines]) {
         this._styleCrosshairLine(line);
       }
@@ -335,7 +351,7 @@ export abstract class PlanePlotView extends DataLayer {
       // keeps one item per id, so locked crosshairs on several points would
       // have replaced each other, leaving only the last. It goes in its
       // owner's group.
-      this.paraview.paraState.crosshairStore.add(owner, { id: nearestPoint.id, popups: [vertLine, ...horizLines, ...vertLabels, ...horizLabels] });
+      this.paraview.paraState.crosshairStore.add(owner, { id: nearestPoint.id, popups: [vertLine, ...horizLines, ...labels] });
     }
     this.paraview.requestUpdate();
   }
@@ -374,30 +390,17 @@ export abstract class PlanePlotView extends DataLayer {
       horizText = String(nearestPoint.datapoint.facetBox("x")!.raw);
     }
 
-    const vertLabel = new Popup(this.paraview, {
-      text: isBar ? vertProportion.toFixed(2) : horizText,
-      x,
-      y: this.height,
-      margin: 0,
-      fill: "black"
-    }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-    const horizLabel = new Popup(this.paraview, {
-      text: isBar ? String(nearestPoint.datapoint.facetBox("x")!.raw) : vertProportion.toFixed(2),
-      x: 0,
-      y,
-      margin: 0,
-      inbounds: false,
-      fill: "black"
-    }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-    vertAdjust(vertLabel);
-    horizAdjust(horizLabel);
+    // The labels, on the sides crosshair.labelSide picks
+    const labels = this._crosshairLabels(
+      { text: isBar ? vertProportion.toFixed(2) : horizText, x },
+      [{ text: isBar ? String(nearestPoint.datapoint.facetBox("x")!.raw) : vertProportion.toFixed(2), y }]);
     // The crosshair that follows the pointer replaces the pointer's last
     // crosshair, and only that (it replaced every crosshair before)
     this.paraview.paraState.crosshairStore.clear('hover');
     for (let line of [vertLine, horizLine]) {
       this._styleCrosshairLine(line);
     }
-    this.paraview.paraState.crosshairStore.add('hover', { id: `crosshair-${nearestPoint.id}`, popups: [vertLabel, horizLabel, vertLine, horizLine] });
+    this.paraview.paraState.crosshairStore.add('hover', { id: `crosshair-${nearestPoint.id}`, popups: [...labels, vertLine, horizLine] });
   }
 
 
@@ -431,18 +434,15 @@ export abstract class PlanePlotView extends DataLayer {
     for (let line of [vertLine, horizLine]) {
       this._styleCrosshairLine(line);
     }
-    let vertLabel;
-    let horizLabel;
+    // Each label only if its axis has a numeric range to read it from
+    let xLabel: { text: string; x: number } | undefined;
+    const yLabels: { text: string; y: number }[] = [];
     if (chartInfo.xRangeInfo) {
       let horizText = ((x / this.width) * (chartInfo.xRangeInfo.interval.end - chartInfo.xRangeInfo.interval.start) + chartInfo.xRangeInfo.interval.start).toFixed(2);
-      vertLabel = new Popup(this.paraview, {
-        text: horizText,
-        x: x,
-        y: isBar ? this.width : this.height,
-        margin: 0,
-        fill: "black"
-      }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-      vertAdjust(vertLabel);
+      // At the plot's bottom edge, like every other x-value label. (It was
+      // made at `this.width` on horizontal bar charts, which is the bottom
+      // edge only when the plot is square.)
+      xLabel = { text: horizText, x };
     }
     if (chartInfo.yRangeInfo) {
       const vertProportion = isBar
@@ -451,21 +451,15 @@ export abstract class PlanePlotView extends DataLayer {
         : ((this.height - y) / this.height)
           * (chartInfo.yRangeInfo.interval.end - chartInfo.yRangeInfo.interval.start)
           + chartInfo.yRangeInfo.interval.start;
-      horizLabel = new Popup(this.paraview, {
-        text: vertProportion.toFixed(2),
-        x: 0,
-        y: y,
-        margin: 0,
-        inbounds: false,
-        fill: "black"
-      }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-      horizAdjust(horizLabel);
+      yLabels.push({ text: vertProportion.toFixed(2), y });
     }
+    // The labels, on the sides crosshair.labelSide picks
+    const labels = this._crosshairLabels(xLabel, yLabels);
     // Under the id the caller gives (each intersection has its own). It was
     // the literal string `id` for every call; the store keeps one item per
     // id, so every intersection's crosshair but the last would have been
     // replaced. It goes in its owner's group.
-    this.paraview.paraState.crosshairStore.add(owner, { id, popups: [vertLabel, horizLabel, vertLine, horizLine].filter((item): item is PathShape | Popup => item !== undefined) });
+    this.paraview.paraState.crosshairStore.add(owner, { id, popups: [...labels, vertLine, horizLine] });
   }
 
   addChordPopup(datapoint: PlaneDatapointView, owner: PopupOwner) {

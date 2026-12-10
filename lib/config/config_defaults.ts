@@ -207,6 +207,7 @@ export const defaultConfig: Config = {
     crosshair: {
       isShown: false,
       target: "allDatapoints",
+      labelSide: "axis",
       lineStyle: "solid",
       width: 1.5,
       color: "#ff0000",

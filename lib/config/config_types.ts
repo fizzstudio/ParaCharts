@@ -616,6 +616,8 @@ export interface CrosshairConfig extends ConfigGroup {
   isShown: boolean;
   /** What the crosshair marks: 'allDatapoints' snaps it to the datapoint nearest the pointer and, on multi-series line charts, also marks every other series at that x-value; 'closestDatapoint' marks only the nearest datapoint; 'pointer' follows the pointer itself. On other charts, 'allDatapoints' works like 'closestDatapoint' for now. Replaces popup.isCrosshairFollowPointer (true is 'pointer') */
   target: 'allDatapoints' | 'closestDatapoint' | 'pointer';
+  /** Where the crosshair's axis value labels go: 'axis' puts each next to its axis (following axis.horiz.position and axis.vert.position), 'opposite' on the other side of the plot, 'both' on both sides */
+  labelSide: 'axis' | 'opposite' | 'both';
   /** Crosshair line style */
   lineStyle: 'dashed' | 'solid';
   /** Crosshair line thickness in pixels */

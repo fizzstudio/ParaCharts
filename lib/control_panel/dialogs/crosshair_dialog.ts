@@ -1,6 +1,7 @@
 // CROSSHAIR SETTINGS: the dialog opened by the gear beside "Show crosshair"
-// on the Chart tab: whether the crosshair shows, what it marks, and its line
-// style, thickness and color (the crosshair.* settings). The crosshair shows
+// on the Chart tab: whether the crosshair shows, what it marks, which sides
+// its value labels go on, and its line style, thickness, and color (the
+// crosshair.* settings). The crosshair shows
 // even when popups are off, then with only its axis value labels.
 
 import { SettingControlContainer } from '../setting_control_container';
@@ -16,7 +17,7 @@ import { ref, createRef } from 'lit/directives/ref.js';
 const CROSSHAIR_VIEW = 'controlPanel.tabs.chart.dialog.crosshair';
 
 /**
- * The Crosshair Settings dialog: generated controls for the five crosshair.*
+ * The Crosshair Settings dialog: generated controls for the six crosshair.*
  * settings, with Reset to defaults. Two instances exist, one on the Chart
  * tab and one inside Dyslexia Settings, each opened by its own gear; both
  * edit the same settings.
@@ -45,6 +46,8 @@ export class CrosshairSettingsDialog extends SettingControlContainer {
     // harmless.
     this._paraState.settingControls.insert('crosshair.isShown');
     this._paraState.settingControls.insert('crosshair.target');
+    // Which sides the value labels go on: axis, opposite, or both
+    this._paraState.settingControls.insert('crosshair.labelSide');
     this._paraState.settingControls.insert('crosshair.lineStyle');
     this._paraState.settingControls.insert('crosshair.width');
     this._paraState.settingControls.insert('crosshair.color');
