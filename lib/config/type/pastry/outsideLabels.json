@@ -2,7 +2,7 @@
     "description": "Shared outside-label settings for radial charts.",
     "settings": {
         "vertGap": {
-            "label": "Label vertical gap",
+            "label": "cpanel.tabs.chart.pastry_outside_label_vert_gap",
             "description": "Vertical gap between labels",
             "type": "number",
             "default": 10,
@@ -14,7 +14,7 @@
             "panel": "chart"
         },
         "arcGap": {
-            "label": "Arc and label gap",
+            "label": "cpanel.tabs.chart.pastry_outside_label_arc_gap",
             "description": "Gap between arc and label",
             "type": "number",
             "default": 10,
@@ -26,7 +26,7 @@
             "panel": "chart"
         },
         "horizShift": {
-            "label": "Label horizontal shift",
+            "label": "cpanel.tabs.chart.pastry_outside_label_horiz_shift",
             "description": "Horizontal shift for label positioning",
             "type": "number",
             "default": 15,
@@ -38,7 +38,7 @@
             "panel": "chart"
         },
         "horizPadding": {
-            "label": "Label horizontal padding",
+            "label": "cpanel.tabs.chart.pastry_outside_label_horiz_padding",
             "description": "Horizontal padding around labels",
             "type": "number",
             "default": 10,
@@ -50,7 +50,7 @@
             "panel": "chart"
         },
         "leaderStyle": {
-            "label": "Label leader line style",
+            "label": "cpanel.tabs.chart.pastry_outside_label_leader_style",
             "description": "Style of leader line to label",
             "type": "'direct' | 'underline'",
             "default": "direct",
@@ -59,7 +59,7 @@
             "panel": "chart"
         },
         "format": {
-            "label": "Label format",
+            "label": "cpanel.tabs.chart.pastry_outside_label_format",
             "description": "Label value format",
             "type": "string",
             "default": "raw",
@@ -68,7 +68,7 @@
             "panel": "chart"
         },
         "underlineGap": {
-            "label": "Underline leader gap",
+            "label": "cpanel.tabs.chart.pastry_outside_label_underline_gap",
             "description": "Gap for underline leader style",
             "type": "number",
             "default": 2,

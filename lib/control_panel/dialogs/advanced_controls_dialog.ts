@@ -11,6 +11,9 @@ import '../../ui';
 import { html, css } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { UserPreferenceManager } from '../../state/preference_manager';
+// The chart's settings as a file, for debugging, compared against the defaults
+import { chartSettingsFile } from '../../state/chart_settings_export';
+import { defaultConfig } from '../../config/config_defaults';
 // The type for the ref; the bare import registers the element
 import { type ImportPreferencesDialog } from './import_preferences_dialog';
 import './import_preferences_dialog';
@@ -40,6 +43,8 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
   // Shown in a role="status" paragraph, so screen readers announce it; empty
   // hides the paragraph
   @state() protected _preferenceStatus = '';
+  // The same, for the chart settings export
+  @state() protected _chartSettingsStatus = '';
 
   static styles = [dialogLayoutStyles, panelButtonStyles, css`
     fizz-dialog {
@@ -59,7 +64,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     }
     /* Laid out like the colors group */
     /* A bordered column of hint, buttons and status, capped in width */
-    #preferences {
+    #preferences, #chart-settings {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -69,10 +74,12 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       max-width: 28rem;
     }
     #preferences legend::first-letter,
-    #preferences button::first-letter {
+    #preferences button::first-letter,
+    #chart-settings legend::first-letter,
+    #chart-settings button::first-letter {
       text-transform: capitalize;
     }
-    #preferences .hint {
+    #preferences .hint, #chart-settings .hint {
       margin: 0;
       font-size: 0.9em;
     }
@@ -143,6 +150,16 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
           </div>
           <p role="status" class="preference-status">${this._preferenceStatus}</p>
         </fieldset>
+        <!-- Save the chart's current settings to a file, for debugging: a
+             snapshot to send with a problem report, not for importing -->
+        <fieldset id="chart-settings">
+          <legend>${l10n.localize('cpanel.tabs.controls.advanced_dialog.chart_settings')}</legend>
+          <p class="hint">${l10n.localize('cpanel.tabs.controls.advanced_dialog.chart_settings_hint')}</p>
+          <button @click=${() => this._exportChartSettings()}>
+            ${l10n.localize('cpanel.tabs.controls.advanced_dialog.export_chart_settings')}
+          </button>
+          <p role="status" class="preference-status">${this._chartSettingsStatus}</p>
+        </fieldset>
       </fizz-dialog>
       <!-- Outside fizz-dialog: it's a dialog of its own, opened over this
            one by _importPreferences() -->
@@ -155,17 +172,34 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
 
   // Download the saved preferences as paracharts-preferences.json
   protected _exportPreferences() {
-    const file = UserPreferenceManager.exportPreferences();
-    // Download through a temporary object URL and an unattached link. The
-    // URL is revoked right after click(), which starts the download first.
-    const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
+    this._downloadJson(UserPreferenceManager.exportPreferences(), 'paracharts-preferences.json');
+    this._preferenceStatus = this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.exported');
+  }
+
+  // Download the chart's current settings as paracharts-chart-settings.json:
+  // its type and title, the settings that differ from ParaCharts' defaults,
+  // and every setting (chart_settings_export.ts)
+  protected _exportChartSettings() {
+    const file = chartSettingsFile(this._paraState.config, defaultConfig, {
+      type: this._paraState.type,
+      title: this._paraState.title ?? '',
+    });
+    this._downloadJson(file, 'paracharts-chart-settings.json');
+    this._chartSettingsStatus = this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.chart_settings_exported');
+  }
+
+  // Download `data` as a JSON file named `name`, through a temporary object
+  // URL and an unattached link. The URL is revoked right after click(),
+  // which starts the download first. (Shared by both exports; it was inside
+  // _exportPreferences().)
+  protected _downloadJson(data: unknown, name: string) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'paracharts-preferences.json';
+    link.download = name;
     link.click();
     URL.revokeObjectURL(url);
-    this._preferenceStatus = this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.exported');
   }
 
   // Import the chosen file's preferences. A file that isn't valid JSON or

@@ -418,6 +418,27 @@ describe('UserPreferenceManager preferences import', () => {
     expect(SAVED_SETTING_PATHS).not.toContain('ui.isLowVisionModeEnabled');
   });
 
+  it('saves none of a chart type\'s own options but line width: they\'re the chart\'s design, not a preference', () => {
+    // A pie's ring thickness chosen on one chart mustn't follow the user to
+    // every pie
+    expect(SAVED_SETTING_PATHS.filter(path => path.startsWith('type.'))).toEqual(['type.line.lineWidth']);
+  });
+
+  it('saves line width and datapoint symbols, which are about seeing the chart', () => {
+    expect(SAVED_SETTING_PATHS).toContain('type.line.lineWidth');
+    // In Chart Type Settings, though not a type.* setting
+    expect(SAVED_SETTING_PATHS).toContain('chart.isDrawSymbols');
+  });
+
+  it('ignores a chart type\'s option in a saved or imported file, as one saved before this change would have', () => {
+    const result = manager.importPreferences({
+      display: { settings: { 'type.pie.annularThickness': 0.1 } },
+    });
+    // Not recognized as a preference, so not applied
+    expect(result.applied).toBe(0);
+    expect(result.skipped).toBe(1);
+  });
+
   it('applies recognized preferences, by name and by setting path', () => {
     const result = manager.importPreferences({
       display: {
