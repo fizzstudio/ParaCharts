@@ -55,6 +55,11 @@ import { type DatapointCursor } from '../view/layers/data/navigation';
 import { type PathShape } from '../view/shape';
 // The popup and crosshair stores, and who owns a popup (popup_store.ts)
 import { PopupStore, type PopupOwner } from './popup_store';
+// Persistent popups: what's kept, and when each shows (persistent_popups.ts)
+import {
+  type PersistentPopup, type PopupConditions, type PopupSource,
+  conditionsHold, popupContext, sameContent, samePersistentPopup,
+} from './persistent_popups';
 import { type GlobalState } from './global_state';
 import { type BaseChartInfo, chartInfoClasses, ComboChartInfo, LineChartInfo, PlaneChartInfo, ScatterChartInfo } from '../chart_types';
 import { firstDataset, type Manifest } from '../loader/common';
@@ -192,6 +197,14 @@ export class ParaState extends BaseState {
   // redraws stay with the callers that ask for them, as before.
   readonly popupStore = new PopupStore<Popup>();
   readonly crosshairStore = new PopupStore<Crosshair>();
+  // Persistent popups, as descriptions, by id (persistent_popups.ts says
+  // why descriptions, not Popups). PopupLayer builds the popups from them.
+  // A new Map each time one is added or removed, never one changed in
+  // place: PopupLayer rebuilds when this object changes, so a change made
+  // in place would go unnoticed.
+  protected _persistentPopups: ReadonlyMap<string, PersistentPopup> = new Map();
+  // For persist(): the number in the next made-up id
+  protected _nextPersistentId = 1;
 
   /**
    * The chart's preference manager (set by ParaView), so the Control Panel
@@ -742,6 +755,10 @@ export class ParaState extends BaseState {
     inputSettings?: SettingsInput,
   ) {
 
+    // A new chart: its persistent popups' datapoints may not exist in it.
+    // (The Tour Guide starting or ending doesn't clear them: it's the same
+    // chart.)
+    this._persistentPopups = new Map();
     this._originalManifest = structuredClone(manifest);
     this._manifest = manifest;
     this.checkManifestFacets(manifest);
@@ -2295,6 +2312,8 @@ export class ParaState extends BaseState {
    * (loading a chart, the Tour Guide starting or ending, a popup setting
    * changing). The groups rebuilt on render come back on the next render
    * if what they show (the visit, selection, annotations) is still there.
+   * So do persistent popups: this clears the ones built, not the
+   * descriptions they're built from (clearPersistentPopups() does that).
    */
   clearPopups() {
     // Every group of both stores, as the four arrays were all emptied before
@@ -2304,6 +2323,124 @@ export class ParaState extends BaseState {
 
   clearCrosshairs() {
     this._crosshairedDatapoints = new Set();
+  }
+
+  // Persistent popups. When and how users or authors make them (API, keys,
+  // ParaActions) isn't decided yet; these are what those will call.
+
+  /**
+   * An object that's new whenever a persistent popup is added or removed,
+   * and the same otherwise: for PopupLayer's rebuild() keys, which compare
+   * by identity. (It's the Map itself, which is replaced on every change.)
+   */
+  get persistentPopupsVersion(): object {
+    return this._persistentPopups;
+  }
+
+  /** Every persistent popup, shown or not, in the order they were added. */
+  get persistentPopups(): PersistentPopup[] {
+    return [...this._persistentPopups.values()];
+  }
+
+  /**
+   * The persistent popups that show now: those whose conditions hold,
+   * whether popups are on or not (persistent_popups.ts says why). One that
+   * doesn't show isn't removed; it shows again when its conditions hold
+   * again.
+   */
+  get shownPersistentPopups(): PersistentPopup[] {
+    const context = popupContext(this.config);
+    return this.persistentPopups.filter(popup => conditionsHold(popup.when, context));
+  }
+
+  /**
+   * Whether a persistent popup with this content shows now. Building a
+   * hover, focus, selection, or annotation popup with the same content on
+   * the same point is skipped when it does (DatapointView.addDatapointPopup()).
+   */
+  isShownPersistent(source: PopupSource): boolean {
+    return this.shownPersistentPopups.some(popup => sameContent(popup, source));
+  }
+
+  /**
+   * Add a persistent popup, and redraw. One with the same id is replaced;
+   * so is one with the same content (target and text), since two would be
+   * the same popup drawn twice in one place.
+   */
+  addPersistentPopup(popup: PersistentPopup) {
+    // A copy, so the caller changing its object later can't change ours.
+    // (`...` copies the fields; `when` is copied too, a level down.)
+    const added: PersistentPopup = { ...popup, when: popup.when && { ...popup.when } };
+    const popups = new Map(this._persistentPopups);
+    for (const [id, existing] of popups) {
+      if (id === added.id || sameContent(existing, added)) {
+        popups.delete(id);
+      }
+    }
+    popups.set(added.id, added);
+    this._persistentPopups = popups;
+    this.requestUpdate();
+  }
+
+  /** Remove a persistent popup by id, and redraw. Nothing, if it isn't there. */
+  removePersistentPopup(id: string) {
+    if (this._persistentPopups.has(id)) {
+      const popups = new Map(this._persistentPopups);
+      popups.delete(id);
+      this._persistentPopups = popups;
+      this.requestUpdate();
+    }
+  }
+
+  /**
+   * Make the persistent popups whose ids start with `prefix` exactly
+   * `popups`, for code that works out its persistent popups from other
+   * state on every render (selected annotations: PopupLayer). Each id in
+   * `popups` must start with `prefix`.
+   *
+   * Changes nothing when they're already the same, so the rebuild keys
+   * stay the same and nothing is built again. Doesn't redraw: it's called
+   * while drawing, and the same drawing then builds what changed.
+   */
+  syncPersistentPopups(prefix: string, popups: readonly PersistentPopup[]) {
+    const current = this.persistentPopups.filter(popup => popup.id.startsWith(prefix));
+    if (current.length === popups.length
+      && current.every((popup, i) => samePersistentPopup(popup, popups[i]))) {
+      return;
+    }
+    // Everyone else's, then these; each of these replaces one of the
+    // others with the same content, as addPersistentPopup() does
+    const others = this.persistentPopups.filter(popup =>
+      !popup.id.startsWith(prefix) && !popups.some(added => sameContent(popup, added)));
+    this._persistentPopups = new Map([...others, ...popups].map(popup =>
+      [popup.id, { ...popup, when: popup.when && { ...popup.when } }]));
+  }
+
+  /** Remove every persistent popup, and redraw. */
+  clearPersistentPopups() {
+    this._persistentPopups = new Map();
+    this.requestUpdate();
+  }
+
+  /**
+   * Make a popup that's showing persistent: it stays up, while `when`
+   * holds, after its owner would have removed it. Returns the persistent
+   * popup's id, for removing it later, or null when there's no such popup
+   * or it can't be made persistent (only datapoint and sequence popups
+   * can: they're the ones that say what they show, in `source`).
+   *
+   * The popup leaves its owner's group, since the persistent one replaces
+   * it; the owner won't build it again while the persistent one shows.
+   */
+  persist(owner: PopupOwner, id: string, when?: PopupConditions): string | null {
+    const popup = this.popupStore.get(owner).find(p => p.id === id);
+    if (!popup?.source) {
+      return null;
+    }
+    const persistentId = `persistent-${this._nextPersistentId++}`;
+    this.addPersistentPopup({ ...popup.source, id: persistentId, when });
+    this.popupStore.remove(owner, id);
+    return persistentId;
   }
 
   async shortDescription(): Promise<HighlightedSummary> {

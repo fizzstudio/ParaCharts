@@ -1,6 +1,6 @@
 import { DatapointAnnotation, formatBox } from "@fizz/chartsignal-internal";
 import { type ViewContext } from '../view_context';
-import { datapointIdToCursor, makeSequenceId } from "../../state";
+import { datapointIdToCursor, makeDatapointId, makeSequenceId } from "../../state";
 import { Container, View } from "../base_view";
 import { Popup } from "../popup";
 import { trendTranslation } from "../../common";
@@ -10,6 +10,9 @@ import { PlotLayer } from "./layer";
 import { type DatapointView } from "../data/datapoint";
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../popup_activation';
+// Who owns a popup, and what a persistent popup is
+import { type PopupOwner } from '../../state/popup_store';
+import { type PersistentPopup, type PopupSource } from '../../state/persistent_popups';
 
 export type AnnotationType = 'foreground' | 'background';
 
@@ -139,12 +142,51 @@ export class PopupLayer extends PlotLayer {
                 }
             });
         }
-        // Annotations' popups: rebuilt on every render (they're quick to
-        // build), replacing last render's, so they can't stack
+        // Selected annotations' popups are persistent popups: they stay up
+        // whatever the pointer or keyboard does, and are built again only
+        // when something about them changes. The selection is changed in
+        // several places (the Annotations tab, ParaState, AnnotationLayer)
+        // by changing _selectedAnnotations directly, so rather than each of
+        // them adding and removing persistent popups, they're matched to
+        // the selection here, once per render. Their ids start with
+        // 'annotation:', which keeps them apart from other persistent
+        // popups. They show the datapoint's value or the sequence's trend,
+        // as the annotation popups did before; showing the annotation's own
+        // text is for later.
+        const model = paraState.model;
+        const selectedPopups: PersistentPopup[] = [];
+        for (const annot of model?.allDatapointAnnotations ?? []) {
+            if (paraState._selectedAnnotations.includes(annot.id)) {
+                selectedPopups.push({
+                    id: `annotation:${annot.id}`,
+                    target: {
+                        kind: 'datapoint',
+                        datapointId: makeDatapointId(model!.seriesKeys[annot.seriesIndex], annot.datapointIndex),
+                    },
+                });
+            }
+        }
+        for (const sequence of model?.allSequenceAnnotations ?? []) {
+            if (paraState._selectedAnnotations.includes(sequence.id)) {
+                selectedPopups.push({
+                    id: `annotation:${sequence.id}`,
+                    target: {
+                        kind: 'sequence', seriesKey: model!.seriesKeys[sequence.seriesIndex],
+                        start: sequence.startIndex, end: sequence.endIndex,
+                    },
+                });
+            }
+        }
+        paraState.syncPersistentPopups('annotation:', selectedPopups);
+
+        // The other annotations' popups: rebuilt on every render (they're
+        // quick to build), replacing last render's, so they can't stack
         paraState.popupStore.clear('annotation');
         if (this.paraview.paraState.model?.allDatapointAnnotations) {
-            const annots = structuredClone(this.paraview.paraState.model?.allDatapointAnnotations.filter(a =>
-                this.paraview.paraState._selectedAnnotations.includes(a.id)));
+            // Only the unselected annotations on visited points now: the
+            // selected ones are persistent popups (above). (This started
+            // with a copy of the selected ones before.)
+            const annots: DatapointAnnotation[] = [];
             for (let dp of this.paraview.paraState.visitedDatapoints) {
                 let cursor = datapointIdToCursor(dp)
                 let dpView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(cursor.seriesKey, cursor.index)
@@ -175,6 +217,8 @@ export class PopupLayer extends PlotLayer {
         // here from AnnotationLayer.addSequences(), which draws their
         // overlays: overlays come from the annotation layer, popups from
         // this one, and the 'annotation' group then has only this writer.
+        // A selected one's is a persistent popup (above), so
+        // addSequencePopups() leaves it out here.
         for (const sequence of paraState.model?.allSequenceAnnotations ?? []) {
             const seriesKey = paraState.model!.seriesKeys[sequence.seriesIndex];
             // Its first and last datapoints, as AnnotationLayer finds them
@@ -184,6 +228,45 @@ export class PopupLayer extends PlotLayer {
                 paraState.popupStore.add('annotation', popup);
             }
         }
+        // Persistent popups, built from the descriptions ParaState keeps
+        // (persistent_popups.ts), and built again only when those, the
+        // layout, or where their points are change. Not shown while their
+        // conditions don't hold; shownPersistentPopups leaves those out,
+        // and they come back when they hold again.
+        const persistent = paraState.shownPersistentPopups;
+        // Each one's datapoint views: its datapoint, or its sequence's
+        // first and last (as for sequence annotations above)
+        const persistentViews = persistent.map(popup => {
+            const target = popup.target;
+            if (target.kind === 'datapoint') {
+                const { seriesKey, index } = datapointIdToCursor(target.datapointId);
+                return [this._parent.dataLayer.datapointView(seriesKey, index)];
+            }
+            return [target.start, target.end - 1].map(index =>
+                this._parent.dataLayer.datapointView(target.seriesKey, index));
+        });
+        paraState.popupStore.rebuild('persistent',
+            [...this._layoutKey(), ...this._pointsKey(persistentViews.flat())],
+            () => {
+                persistent.forEach((popup, i) => {
+                    const views = persistentViews[i];
+                    // A point that isn't drawn (a hidden series, say): skip
+                    // it, keeping the description for when it's drawn again
+                    if (views.some(view => !view)) {
+                        return;
+                    }
+                    if (popup.target.kind === 'datapoint') {
+                        views[0]!.addDatapointPopup({ owner: 'persistent', id: popup.id, text: popup.text });
+                    }
+                    else {
+                        const built = this.addSequencePopups(views as PlaneDatapointView[],
+                            { owner: 'persistent', id: popup.id, text: popup.text });
+                        for (const sequencePopup of built) {
+                            paraState.popupStore.add('persistent', sequencePopup);
+                        }
+                    }
+                });
+            });
         // Each crosshair holds its lines and labels; draw them all
         let crosshairElements = this.paraview.paraState.crosshairStore.all().map(ch => ch.popups).flat()
         // Crosshairs first, then every popup group, in the store's fixed
@@ -219,6 +302,11 @@ export class PopupLayer extends PlotLayer {
             this.paraview.paraState.config,
             this.paraview.paraState.darkMode,
             this._parent.dataLayer,
+            // Kept popups leave out what a persistent popup already shows,
+            // so they're built again when the persistent popups change: to
+            // leave out a new one's content, or bring back a removed one's.
+            // (A new object on every change; see ParaState.)
+            this.paraview.paraState.persistentPopupsVersion,
         ];
     }
 
@@ -280,7 +368,17 @@ export class PopupLayer extends PlotLayer {
         }
     }
 
-    addSequencePopups(datapointViews: PlaneDatapointView[]): Popup[] {
+    /**
+     * A sequence's popup: its trend, change, range, and number of records,
+     * or `options.text` instead. `options.id` replaces the sequence's own id
+     * (persistent popups have their own). Returns no popup when a
+     * persistent popup with the same content shows, unless this one is the
+     * persistent one (`options.owner`), so the same thing isn't drawn twice.
+     */
+    addSequencePopups(
+        datapointViews: PlaneDatapointView[],
+        options: { text?: string; id?: string; owner?: PopupOwner } = {},
+    ): Popup[] {
         const firstDPView = datapointViews[0];
         const lastDPView = datapointViews[datapointViews.length - 1];
         let x = (lastDPView.x + firstDPView.x) / 2;
@@ -294,26 +392,51 @@ export class PopupLayer extends PlotLayer {
             const leftDPView = datapointViews[(datapointViews.length - 1) / 2];
             y = leftDPView.y;
         }
+        // What this popup shows, for persistent popups: the sequence, and
+        // its text only if the caller gave one
+        const source: PopupSource = {
+            target: {
+                kind: 'sequence', seriesKey: firstDPView.seriesKey,
+                start: firstDPView.index, end: lastDPView.index + 1,
+            },
+            text: options.text,
+        };
+        if (options.owner !== 'persistent' && this.paraview.paraState.isShownPersistent(source)) {
+            return [];
+        }
         const seriesAnalysis = this.paraview.paraState.seriesAnalyses[firstDPView.seriesKey]!;
         const index = seriesAnalysis.sequences.findIndex(s => s.start === firstDPView.index && s.end - 1 === lastDPView.index);
+        // Not one of the series' sequences (a persistent popup's sequence,
+        // say, given by start and end), so there's no trend to describe
+        // unless the caller gave the text. (Before, the lines below would
+        // have read sequences[-1], which is undefined, and thrown.)
+        if (index === -1 && options.text === undefined) {
+            return [];
+        }
         const labels = this.paraview.paraState.model!.series[0].datapoints.map(
             (p) => formatBox(p.facetBox('x')!, this.paraview.paraState.getFormatType('horizTick'))
         );
         const points = this.paraview.paraState.model!.series.find(s => s.key === datapointViews[0].seriesKey)!.datapoints;
         let text = '';
-        text = text.concat(`${trendTranslation[seriesAnalysis.sequences[index].slopeInfo.classes[0]]} trend`)
-        const changeVal = parseFloat((points[seriesAnalysis.sequences[index].end - 1].facetValueAsNumber("y")!
-            - points[seriesAnalysis.sequences[index].start].facetValueAsNumber("y")!).toFixed(4));
-        text = text.concat(`\n${changeVal > 0 ? '+' : ''}${changeVal}`);
-        text = text.concat(`\n${labels[seriesAnalysis.sequences[index].start]}-${labels[seriesAnalysis.sequences[index].end - 1]}`);
-        text = text.concat(`\n${seriesAnalysis.sequences[index].end - seriesAnalysis.sequences[index].start} records`);
+        // The usual text, built only when the caller didn't give one
+        if (options.text === undefined) {
+            text = text.concat(`${trendTranslation[seriesAnalysis.sequences[index].slopeInfo.classes[0]]} trend`)
+            const changeVal = parseFloat((points[seriesAnalysis.sequences[index].end - 1].facetValueAsNumber("y")!
+                - points[seriesAnalysis.sequences[index].start].facetValueAsNumber("y")!).toFixed(4));
+            text = text.concat(`\n${changeVal > 0 ? '+' : ''}${changeVal}`);
+            text = text.concat(`\n${labels[seriesAnalysis.sequences[index].start]}-${labels[seriesAnalysis.sequences[index].end - 1]}`);
+            text = text.concat(`\n${seriesAnalysis.sequences[index].end - seriesAnalysis.sequences[index].start} records`);
+        }
+        else {
+            text = options.text;
+        }
 
         const popup = new Popup(this.paraview,
             {
                 text: text,
                 x: x,
                 y: y,
-                id: makeSequenceId(firstDPView.seriesKey, firstDPView.index, lastDPView.index + 1),
+                id: options.id ?? makeSequenceId(firstDPView.seriesKey, firstDPView.index, lastDPView.index + 1),
                 colorIndex: firstDPView.colorIndex,
                 margin: 60,
                 type: "sequence",
@@ -321,6 +444,8 @@ export class PopupLayer extends PlotLayer {
             },
             {});
         popup.classInfo = { 'popup': true };
+        // So it can be made persistent (ParaState.persist())
+        popup.source = source;
         return [popup];
     }
 

@@ -16,6 +16,8 @@ import { ref } from 'lit/directives/ref.js';
 import { popupsOn } from '../popup_activation';
 // Who a popup belongs to (popup_store.ts)
 import { type PopupOwner } from '../../state/popup_store';
+// What a popup shows, so it can be made persistent
+import { type PopupSource } from '../../state/persistent_popups';
 
 export const SELECTION_MARKER_SIZE = 40;
 
@@ -34,6 +36,11 @@ export interface DatapointPopupOptions {
    * be set at once.)
    */
   owner?: PopupOwner;
+  /**
+   * The popup's id, if not this datapoint's. Persistent popups need their
+   * own: a datapoint can have several, each with different text.
+   */
+  id?: string;
 }
 
 /**
@@ -413,7 +420,20 @@ export class DatapointView extends DataView {
 
   addDatapointPopup(options: DatapointPopupOptions = {}) {
     // `owner = 'hover'` gives `owner` a default when options leaves it out
-    const { text, xInput, yInput, owner = 'hover' } = options;
+    const { text, xInput, yInput, owner = 'hover', id = this.id } = options;
+    // What this popup shows, for persistent popups: this datapoint, and
+    // its text only if the caller gave one (left out, it's the value
+    // summary below, worked out again whenever it's built)
+    const source: PopupSource = {
+      target: { kind: 'datapoint', datapointId: makeDatapointId(this.seriesKey, this.index) },
+      text,
+    };
+    // A persistent popup already showing the same thing here: leave this
+    // one out, so the same content isn't drawn twice in one place. A
+    // popup with different content still shows.
+    if (owner !== 'persistent' && this.paraview.paraState.isShownPersistent(source)) {
+      return;
+    }
     let datapointText = `${this.index + 1}/${this.series.datapoints.length}: ${this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar')}`;
     if (this.paraview.paraState.model!.multi) {
       datapointText = `${this.series.label} ${datapointText}`;
@@ -515,7 +535,7 @@ export class DatapointView extends DataView {
         text: text ?? datapointText,
         x: xInput ?? x,
         y: yInput ?? y,
-        id: this.id,
+        id,
         colorIndex: color,
         points: [this],
         rotationExempt: true,
@@ -526,10 +546,16 @@ export class DatapointView extends DataView {
         shape: shape as ShapeTypes,
         fill: fill
       });
+    // So it can be made persistent (ParaState.persist())
+    popup.source = source;
     // Into its owner's group. A popup already there with this datapoint's
     // id is replaced, so a popup added again can't stack a copy.
     this.paraview.paraState.popupStore.add(owner, popup);
-    this._popup = popup;
+    // _popup is the hover popup that movePopupAction() moves with the
+    // pointer; a persistent popup stays put, so it isn't recorded there
+    if (owner !== 'persistent') {
+      this._popup = popup;
+    }
   }
 
   shouldAddHoverPopup(): boolean {

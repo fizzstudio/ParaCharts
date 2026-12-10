@@ -40,6 +40,10 @@
  * - 'annotation': annotations' popups, datapoint and sequence (PopupLayer).
  * - 'highlight': crosshairs placed by highlights and the API
  *   (HighlightsLayer). Only the crosshair store uses it.
+ * - 'persistent': persistent popups, built by PopupLayer from the
+ *   descriptions ParaState keeps (persistent_popups.ts). The group holds
+ *   only what's built; the descriptions are what last, so clearing this
+ *   group (clearPopups() does) just means they're built again next render.
  *
  * Which code writes each group, and how each of the chart's systems (the
  * Tour Guide, scrollytelling, ParaActions) uses them, is in
@@ -47,15 +51,18 @@
  */
 // A union of string literals: a PopupOwner can only be one of these
 // strings, and the compiler rejects a typo such as 'hovr'.
-export type PopupOwner = 'hover' | 'focus' | 'select' | 'annotation' | 'highlight';
+export type PopupOwner = 'hover' | 'focus' | 'select' | 'annotation' | 'highlight' | 'persistent';
 
 /**
- * The order the groups are drawn in: later groups are drawn on top. Hover,
- * focus and annotation popups come in the order they were drawn in before
- * the store (annotation popups were in the focus list); selection last.
+ * The order the groups are drawn in: later groups are drawn on top.
+ * Persistent popups first, at the bottom, since they stay up the longest:
+ * whatever the user is doing now (hovering, moving the keyboard) is drawn
+ * over them. Then hover, focus and annotation popups, in the order they
+ * were drawn in before the store (annotation popups were in the focus
+ * list); selection last.
  */
 export const POPUP_OWNERS: readonly PopupOwner[] =
-  ['hover', 'focus', 'annotation', 'highlight', 'select'];
+  ['persistent', 'hover', 'focus', 'annotation', 'highlight', 'select'];
 
 /**
  * Popups by owner, then by id.

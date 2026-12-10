@@ -102,6 +102,13 @@ describe('PopupStore', () => {
     expect(ids(store.all())).toEqual(['f', 'a', 's']);
   });
 
+  it('draws persistent popups first, under everything else', () => {
+    // Whatever the user is doing now is drawn over what's kept up
+    store.add('hover', { id: 'h' });
+    store.add('persistent', { id: 'p' });
+    expect(ids(store.all())).toEqual(['p', 'h']);
+  });
+
   it('all() can be limited to some owners, still in drawing order', () => {
     store.add('hover', { id: 'h' });
     store.add('focus', { id: 'f' });

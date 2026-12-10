@@ -17,6 +17,7 @@ import { DataSymbol} from "./symbol";
 import { type LegendItem } from "./legend";
 import { type DatapointView } from "./data/datapoint";
 import { type WaterfallBarView } from "./layers";
+import { type PopupSource } from "../state/persistent_popups";
 
 export interface PopupLabelOptions extends LabelOptions {
     colorIndex?: number;
@@ -56,6 +57,15 @@ export class Popup extends View {
     protected arrowPosition: "up" | "bottom" | "left" | "right" = "bottom";
     protected _wrapWidth: number = this.paraview.paraState.config.popup.maxWidth;
     protected pointerControlled = false;
+    /**
+     * What this popup shows (its datapoint or sequence, and its text if not
+     * the usual one), set by the code that builds it, so it can be made
+     * persistent (ParaState.persist()) and built again later. Left
+     * undefined on popups that can't be (tick labels, tooltips, chords).
+     */
+    // A public field, not a constructor option: the constructor's options
+    // are also handed to the popup's Label, which has no use for it
+    source?: PopupSource;
 
     get grid() {
         return this._grid;
