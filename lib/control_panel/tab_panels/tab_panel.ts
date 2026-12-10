@@ -1,5 +1,6 @@
 
 import { SettingControlContainer } from '../setting_control_container';
+import { panelButtonStyles } from '../button_styles';
 import { type ParaControlPanel } from '..';
 
 import { css } from 'lit';
@@ -19,12 +20,17 @@ export abstract class ControlPanelTabPanel extends SettingControlContainer {
   }
 
   static styles = [
+    // The shared button style comes first, so each tab's own styles, added
+    // after these, can override it
+    panelButtonStyles,
     css`
       .tab-content {
         display: flex;
         flex-direction: row;
         gap: 1rem;
-        align-items: center;
+        /* Columns start at the top. Tabs that stretch their columns to equal
+           height (Audio, Chart, Controls) override this. */
+        align-items: flex-start;
         justify-content: space-between;
         padding: 0.2rem;
       }

@@ -1,6 +1,10 @@
 //import { styles } from '../../styles';
 import { ControlPanelTabPanel } from './tab_panel';
-import { SoniSettingsDialog, CaptionsDialog, VoicesDialog } from '../dialogs';
+// The Captions, Voice Settings, Advanced Caption Settings and Tour Guide
+// Options dialogs are hosted by the Control Panel (control_panel.ts,
+// renderAudioDialogs), so they stay on screen whatever tab is shown
+import { SoniSettingsDialog } from '../dialogs';
+import { settingWithGear, gearStyles } from '../../ui';
 import '../dialogs';
 
 import {
@@ -9,32 +13,57 @@ import {
 import { customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
+/**
+ * The Audio tab, in three columns: self-voicing (gear: Voice Settings);
+ * Tour Guide (gear: Tour Guide Options) and Captions (gear: Caption
+ * Settings); and sonification (gear: Sonification Settings). Only the
+ * Sonification Settings dialog is rendered here; the Control Panel hosts
+ * the others.
+ */
 @customElement('para-audio-panel')
 export class AudioPanel extends ControlPanelTabPanel {
 
   protected _soniDialogRef = createRef<SoniSettingsDialog>();
-  // CAPTIONS DIALOG
-  protected _captionsDialogRef = createRef<CaptionsDialog>();
-  protected _voicesDialogRef = createRef<VoicesDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
+    gearStyles,
     css`
+      /* Columns of equal height, controls stacked from the top and left,
+         labels and buttons kept on one line (white-space inherits into the
+         controls' shadow DOM) */
       #voicing,
       #sonification,
       #narrative,
       .control-column {
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
+        justify-content: flex-start;
         align-items: flex-start;
-        align-items: center;
         gap: 0.5em;
+        white-space: nowrap;
       }
       button::first-letter {
         text-transform: capitalize;
       }
-
+      .tab-content {
+        padding: 0.75em;
+        gap: 0.75rem;
+        align-items: stretch;
+      }
+      /* A faint line between the sections, drawn from the text color so it
+         suits light and dark themes and high-contrast colors */
+      .tab-content > section + section {
+        border-inline-start: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+        padding-inline-start: 0.75rem;
+      }
+      /* A shorter speech rate track, so the self-voicing column is narrower
+         and the gears fit without wrapping. fizz-slider sizes its track from
+         --width, which inherits into its shadow DOM. Only this tab's slider;
+         Voice Settings is unchanged. */
+      #voicing para-slider-setting-control {
+        --width: 7rem;
+      }
     `
   ];
 
@@ -45,45 +74,53 @@ export class AudioPanel extends ControlPanelTabPanel {
     this._paraState.settingControls.insert('ui.isAnnouncementEnabled');
     this._paraState.settingControls.insert('sonification.isSonificationEnabled');
     this._paraState.settingControls.insert('ui.isTourGuideEnabled');
-    this._paraState.settingControls.insert('ui.isTourGuidePaused');
-    // CAPTIONS DIALOG: the per-word highlight checkbox that was inserted here
-    // moved into the Captions dialog (CaptionsDialog.connectedCallback)
+    // The Captions checkbox shows or hides the caption; the same control is
+    // in Advanced Caption Settings, which inserts it too
+    this._paraState.settingControls.insert('controlPanel.isCaptionVisible');
+    // The "Play/pause tour guide" control is hidden for now, by not inserting
+    // it. The setting and its keyboard action still work. To restore:
+    // this._paraState.settingControls.insert('ui.isTourGuidePaused');
   }
 
   render() {
+    const l10n = this._globalState.l10n;
     return html`
       <div class="tab-content">
         <section id="voicing">
-          <!-- The Voices button comes right after the Self-voicing toggle, so
-               the view's controls are rendered around it: the toggle, the
-               button, then the speech rate (without its number, to save
-               space; the Voices dialog shows it) and the rest of the view -->
-          ${this._paraState.settingControls.info('ui.voicing.isEnabled')?.render()}
-          <button
-            @click=${() => this._voicesDialogRef.value?.show()}
-          >
-            ${this._globalState.l10n.localize('cpanel.tabs.audio.voices')}
-          </button>
+          <!-- Self-voicing with a gear for Voice Settings, then the speech
+               rate (without its number, to save space; the Voice Settings
+               dialog shows it), then the rest of the view -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('ui.voicing.isEnabled')?.render(),
+            l10n.localize('cpanel.gear.voices'),
+            () => this.controlPanel.showVoicesDialog())}
           ${this._paraState.settingControls.info('ui.voicing.rate')?.render({ showValue: false })}
           ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.voicing',
             ['ui.voicing.isEnabled', 'ui.voicing.rate'])}
         </section>
         <section id="narrative">
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.narrative')}
-          <!-- CAPTIONS DIALOG: replaces the "highlight each word" checkbox -->
-          <button
-            @click=${() => this._captionsDialogRef.value?.show()}
-          >
-            ${this._globalState.l10n.localize('cpanel.tabs.audio.captions')}
-          </button>
+          ${settingWithGear(
+            this._paraState.settingControls.info('ui.isTourGuideEnabled')?.render(),
+            l10n.localize('cpanel.gear.tour_guide'),
+            () => this.controlPanel.showGuideOptionsDialog())}
+          ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.narrative',
+            ['ui.isTourGuideEnabled'])}
+          <!-- The caption's show/hide checkbox, labeled "Captions" here
+               ("Caption visible" in Advanced Caption Settings), with a gear
+               for Caption Settings -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('controlPanel.isCaptionVisible')
+              ?.render({ labelKey: 'cpanel.tabs.audio.captions' }),
+            l10n.localize('cpanel.gear.captions'),
+            () => this.controlPanel.showCaptionsDialog())}
         </section>
         <section id="sonification">
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.sonification')}
-          <button
-            @click=${() => this._soniDialogRef.value?.show()}
-          >
-            ${this._globalState.l10n.localize('cpanel.tabs.audio.sonification_controls')}
-          </button>
+          ${settingWithGear(
+            this._paraState.settingControls.info('sonification.isSonificationEnabled')?.render(),
+            l10n.localize('cpanel.gear.sonification'),
+            () => this._soniDialogRef.value?.show())}
+          ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.sonification',
+            ['sonification.isSonificationEnabled'])}
         </section>
       </div>
       <para-soni-settings-dialog
@@ -91,20 +128,6 @@ export class AudioPanel extends ControlPanelTabPanel {
         id="sonification-settings-dialog"
         .globalState=${this._globalState}
       ></para-soni-settings-dialog>
-      <!-- CAPTIONS DIALOG -->
-      <para-captions-dialog
-        ${ref(this._captionsDialogRef)}
-        id="captions-dialog"
-        .globalState=${this._globalState}
-      ></para-captions-dialog>
-      <!-- VOICE SELECTION: .parachart gives the dialog the chart's Voicing,
-           for the voice preview and the speech language -->
-      <para-voices-dialog
-        ${ref(this._voicesDialogRef)}
-        id="voices-dialog"
-        .globalState=${this._globalState}
-        .parachart=${this.controlPanel.paraChart}
-      ></para-voices-dialog>
     `;
   }
 

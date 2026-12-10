@@ -2,6 +2,8 @@
 import { ControlPanelTabPanel } from './tab_panel';
 import { AdvancedControlSettingsDialog } from '../dialogs';
 import { AnimationDialog } from '../dialogs';
+import { LanguageDialog } from '../dialogs';
+import { settingWithGear, gearStyles } from '../../ui';
 import { actionMap } from '../../state/action_map';
 
 import {
@@ -11,16 +13,43 @@ import { customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 
+/**
+ * The Controls tab, in three columns: Fullscreen, and Animation with a gear;
+ * Custom language with a gear (a placeholder); and the Keyboard controls,
+ * Help and Control Panel Settings buttons. The Fullscreen checkbox turns
+ * fullscreen on and off through ParaView.settingDidChange().
+ */
 @customElement('para-controls-panel')
 export class ControlsPanel extends ControlPanelTabPanel {
   protected _advancedControlDialogRef = createRef<AdvancedControlSettingsDialog>();
   protected _animationDialogRef = createRef<AnimationDialog>();
+  protected _languageDialogRef = createRef<LanguageDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
+    gearStyles,
     css`
       #controls-tab button::first-letter {
         text-transform: capitalize;
+      }
+      /* As on the Audio and Chart tabs: left- and top-aligned columns of
+         equal height, unwrapped, with a faint border between them */
+      #controls-tab {
+        padding: 0.75em;
+        gap: 0.75rem;
+        align-items: stretch;
+      }
+      #controls-tab > section {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: flex-start;
+        gap: 0.5em;
+        white-space: nowrap;
+      }
+      #controls-tab > section + section {
+        border-inline-start: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+        padding-inline-start: 0.75rem;
       }
     `
   ];
@@ -29,6 +58,8 @@ export class ControlsPanel extends ControlPanelTabPanel {
     super.connectedCallback();
     this._paraState.settingControls.insert('ui.isFullscreenEnabled');
     this._paraState.settingControls.insert('animation.isAnimationEnabled');
+    // Custom language: a placeholder for now, with no effect yet
+    this._paraState.settingControls.insert('ui.isCustomLanguageEnabled');
   }
 
   protected _getHelp() {
@@ -90,44 +121,32 @@ export class ControlsPanel extends ControlPanelTabPanel {
 
   render() {
     return html`
+      <!-- Three columns, like the Audio and Chart tabs: checkboxes for
+           Fullscreen and Animation; Custom language; the button-only items -->
       <div id="controls-tab" class="tab-content">
-        <div>
+        <section id="settings">
+          ${this._paraState.settingControls.info('ui.isFullscreenEnabled')?.render()}
+          ${settingWithGear(
+            this._paraState.settingControls.info('animation.isAnimationEnabled')?.render(),
+            this._globalState.l10n.localize('cpanel.gear.animation'),
+            () => this._animationDialogRef.value?.show())}
+          ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.animation',
+            ['animation.isAnimationEnabled'])}
+        </section>
+
+        <section id="reading">
+          ${settingWithGear(
+            this._paraState.settingControls.info('ui.isCustomLanguageEnabled')?.render(),
+            this._globalState.l10n.localize('cpanel.gear.language'),
+            () => this._languageDialogRef.value?.show())}
+        </section>
+
+        <section id="buttons">
           <button
             @click=${() => this.controlPanel.dialog.show('Key Bindings', this._getKeyTable())}
           >
             ${this._globalState.l10n.localize('cpanel.tabs.controls.keyboard_controls')}
           </button>
-          <button
-            @click=${() => this._paraState.updateConfig(draft => {
-              draft.ui.isFullscreenEnabled = true;
-            })}
-          >
-            ${this._globalState.l10n.localize('cpanel.tabs.controls.fullscreen')}
-          </button>
-        </div>
-
-        <div>
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.controls')}
-        </div>
-
-        <section id="animation">
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.animation')}
-          <button
-            @click=${() => {
-              this._animationDialogRef.value?.show()
-            }}
-          >
-            ${this._globalState.l10n.localize('cpanel.tabs.controls.animation_settings')}
-          </button>
-          <para-animation-dialog
-            ${ref(this._animationDialogRef)}
-            id="animation-settings-dialog"
-            .globalState=${this._globalState}
-          >
-          </para-animation-dialog>
-        </section>
-
-        <section id="advanced">
           <button
             @click=${() => this.showHelpDialog()}
           >
@@ -140,6 +159,12 @@ export class ControlsPanel extends ControlPanelTabPanel {
           </button>
         </section>
       </div>
+      <para-animation-dialog
+        ${ref(this._animationDialogRef)}
+        id="animation-settings-dialog"
+        .globalState=${this._globalState}
+      >
+      </para-animation-dialog>
       <div id="file-save-placeholder" style="display: none;">
       </div>
       <para-advanced-control-settings-dialog
@@ -147,6 +172,11 @@ export class ControlsPanel extends ControlPanelTabPanel {
         id="advanced-control-settings-dialog"
         .globalState=${this._globalState}
       ></para-advanced-control-settings-dialog>
+      <para-language-dialog
+        ${ref(this._languageDialogRef)}
+        id="language-dialog"
+        .globalState=${this._globalState}
+      ></para-language-dialog>
     `;
   }
 

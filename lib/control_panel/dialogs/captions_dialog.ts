@@ -1,8 +1,11 @@
-// CAPTIONS DIALOG: new file. Caption typography and Tour Guide highlight
-// options, opened from the Audio tab's narrative section.
+// CAPTIONS DIALOG: caption format, highlighting and typography, opened by
+// the gear beside the Audio tab's Captions checkbox. Hosted by the Control
+// Panel (control_panel.ts), so it stays up whatever tab is shown. Its
+// Preview caption, Voices and Advanced buttons ask the Control Panel, by
+// event, to preview the caption or open the other dialogs.
 
 import { SettingControlContainer } from '../setting_control_container';
-import { dialogLayoutStyles, resetButton } from '../../ui';
+import { dialogLayoutStyles, DIALOG_SLIDER_OPTIONS, resetButton } from '../../ui';
 import { defaultConfig } from '../../config/config_defaults';
 
 import * as ui from '../../ui';
@@ -32,6 +35,17 @@ export class CaptionsDialog extends SettingControlContainer {
     fizz-dialog {
       --item-gap: 1rem;
     }
+    /* Preview caption, Voices and Advanced in a row */
+    .other-dialogs {
+      display: flex;
+      gap: 0.5rem;
+    }
+    /* A faint full-width line, drawn from the text color like the Audio
+       tab's column borders */
+    fizz-dialog > .separator {
+      align-self: stretch;
+      border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+    }
     label.color-label {
       display: flex;
       align-items: center;
@@ -43,7 +57,8 @@ export class CaptionsDialog extends SettingControlContainer {
     .label-text {
       display: inline-block;
     }
-    .label-text::first-letter {
+    .label-text::first-letter,
+    button::first-letter {
       text-transform: capitalize;
     }
   `];
@@ -52,7 +67,9 @@ export class CaptionsDialog extends SettingControlContainer {
     super.connectedCallback();
     // Font and spacing controls are generated from the config JSON
     // (controlPanel/caption.json, ui/index.json); colors are rendered by hand below
-    // because there is no color control type.
+    // because there is no color control type. The caption format (full or
+    // concise) comes first in the dialog (see render()).
+    this._paraState.settingControls.insert('description.captionFormat');
     this._paraState.settingControls.insert('ui.isTourGuideWordHighlightEnabled');
     this._paraState.settingControls.insert('controlPanel.caption.fontFamily');
     this._paraState.settingControls.insert('controlPanel.caption.fontSize');
@@ -69,11 +86,34 @@ export class CaptionsDialog extends SettingControlContainer {
         heading=${l10n.localize('cpanel.tabs.audio.captions_dialog.title')}
         .buttons=${[resetButton(l10n.localize('cpanel.tabs.audio.captions_dialog.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
       >
+        <!-- The caption format first, rendered by key and left out of the
+             generated controls below -->
+        ${this._paraState.settingControls.info('description.captionFormat')?.render()}
         ${this._renderColor('phraseHighlightColor', '--caption-phrase-highlight-color',
           l10n.localize('cpanel.tabs.audio.captions_dialog.phrase_highlight_color'))}
         ${this._renderColor('wordHighlightColor', '--caption-word-highlight-color',
           l10n.localize('cpanel.tabs.audio.captions_dialog.word_highlight_color'))}
-        ${this._paraState.settingControls.getContent(CAPTIONS_VIEW)}
+        <!-- "Highlight each word" above a faint line, then the font options,
+             with sliders showing their label above the track -->
+        ${this._paraState.settingControls.info('ui.isTourGuideWordHighlightEnabled')?.render()}
+        <div class="separator"></div>
+        ${this._paraState.settingControls.getContent(CAPTIONS_VIEW,
+          ['description.captionFormat', 'ui.isTourGuideWordHighlightEnabled'],
+          { slider: DIALOG_SLIDER_OPTIONS })}
+        <div class="other-dialogs">
+          <!-- Closes the Control Panel, leaving the chart, its caption and
+               this dialog, so changes can be seen (see
+               ParaControlPanel.previewCaption) -->
+          <button @click=${() => this.dispatchEvent(new CustomEvent('preview-caption'))}>
+            ${l10n.localize('cpanel.tabs.audio.captions_dialog.preview')}
+          </button>
+          <button @click=${() => this._openOther('open-voices')}>
+            ${l10n.localize('cpanel.tabs.audio.voices')}
+          </button>
+          <button @click=${() => this._openOther('open-advanced-captions')}>
+            ${l10n.localize('cpanel.tabs.audio.captions_dialog.advanced')}
+          </button>
+        </div>
       </fizz-dialog>
     `;
   }
@@ -122,6 +162,15 @@ export class CaptionsDialog extends SettingControlContainer {
       draft.controlPanel.caption.phraseHighlightColor = defaults.phraseHighlightColor;
       draft.controlPanel.caption.wordHighlightColor = defaults.wordHighlightColor;
     });
+  }
+
+  // One dialog at a time: close this one, then ask the Control Panel (which
+  // hosts both) to open the other. fizz-dialog has no public close(), so this
+  // presses its own OK button (tag 'cancel'), exactly as a user would.
+  // `eventName` is 'open-voices' or 'open-advanced-captions'.
+  protected _openOther(eventName: string) {
+    this._dialogRef.value?.button('cancel')?.click();
+    this.dispatchEvent(new CustomEvent(eventName));
   }
 
   /**

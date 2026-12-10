@@ -12,6 +12,9 @@ import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 /**
+ * The Control Panel Settings dialog (the tab label style), opened by the
+ * Controls tab's "Control Panel" button. The class and tag keep their
+ * "advanced controls" names.
  * @public
  */
 @customElement('para-advanced-control-settings-dialog')
@@ -28,34 +31,22 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     fizz-dialog {
       --item-gap: 1rem;
     }
-    #advanced {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
   `];
 
   connectedCallback() {
     super.connectedCallback();
     this._paraState.settingControls.insert('controlPanel.tabLabelStyle');
-    this._paraState.settingControls.insert('controlPanel.isCaptionVisible');
-    this._paraState.settingControls.insert('controlPanel.isExplorationBarVisible');
-    this._paraState.settingControls.insert('controlPanel.caption.isCaptionExternalWhenControlPanelClosed');
-    this._paraState.settingControls.insert('controlPanel.caption.isExplorationBarBeside');
+    // The caption and exploration bar settings are in Advanced Caption
+    // Settings (advanced_captions_dialog.ts), opened from the Captions dialog
   }
 
   render() {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Advanced Settings"
+        heading=${this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.title')}
         .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), {tag: 'close', text: this.btnText}]}
       >
-        <div id="advanced"
-          class="advanced-views"
-        >
-          ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.settings')}
-        </div>
         <div>
           ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.tabLabels')}
         </div>
@@ -64,7 +55,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
   }
 
   protected _resetToDefaults() {
-    resetViews(this._paraState, ['controlPanel.tabs.controls.dialog.settings', 'controlPanel.tabs.controls.dialog.tabLabels']);
+    resetViews(this._paraState, ['controlPanel.tabs.controls.dialog.tabLabels']);
   }
 
   /**

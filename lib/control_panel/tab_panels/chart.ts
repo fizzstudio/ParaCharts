@@ -2,78 +2,53 @@ import { ControlPanelTabPanel } from './tab_panel';
 
 import {
   html, css,
-  TemplateResult,
 } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { FontSettingsDialog } from '../dialogs/font_dialog';
-import { TactileSettingsDialog, SparkBrailleSettingsDialog } from '../dialogs';
+// The SparkBraille settings are on the Data tab, beside its checkbox, and
+// the Marker settings on the Annotations tab
+import { TactileSettingsDialog } from '../dialogs';
+import { settingWithGear, gearStyles } from '../../ui';
 import { PopupSettingsDialog } from '../../view/popup';
 import { LegendSettingsDialog } from '../dialogs/legend_dialog';
-import { MarkerSettingsDialog } from '../dialogs/marker_dialog';
 
 
+/**
+ * The Chart tab, in three columns: size and y range; this chart type's own
+ * options and popups (gear: Popup Settings); and the chart-wide dialogs:
+ * Tactile mode and Custom font with gears, and a Legend settings button.
+ */
 @customElement('para-chart-panel')
 export class ChartPanel extends ControlPanelTabPanel {
   protected _fontDialogRef = createRef<FontSettingsDialog>();
   protected _tactileDialogRef = createRef<TactileSettingsDialog>();
   protected _popupDialogRef = createRef<PopupSettingsDialog>();
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
-  protected _markerDialogRef = createRef<MarkerSettingsDialog>();
-  protected _sparkBrailleDialogRef = createRef<SparkBrailleSettingsDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
+    gearStyles,
     css`
-      #columns {
-        display: grid;
-        /*grid-template-columns: 9rem minmax(0, 20rem) 9.5rem 8rem;*/
-        grid-template-rows: 2.5rem 2.5rem;
-        padding: 0.25rem;
-        column-gap: 0.5rem;
-        row-gap: 0.5rem;
-        align-items: center;
-        justify-items: center;
+      /* Three columns like the Audio tab's (size; this chart's own options
+         with popups; the settings dialogs), left- and top-aligned, as tall
+         as the tallest, with a faint border between them */
+      .tab-content {
+        padding: 0.75em;
+        gap: 0.75rem;
+        align-items: stretch;
       }
-      #width {
-        grid-row: 1;
-        grid-column: 1;
-        justify-self: end;
-      }
-      #height {
-        grid-row: 2;
-        grid-column: 1;
-        justify-self: end;
-      }
-      #min-y {
-        grid-row: 1;
-        grid-column: 2;
-        justify-self: end;
-      }
-      #max-y {
-        grid-row: 2;
-        grid-column: 2;
-        justify-self: end;
-      }
-      #chart-content {
-        grid-column: 3;
-        justify-self: center;
-      }
-      #popup-content {
-        grid-row: 1;
-        grid-column: 4;
-        justify-self: center;
-      }
-      #popups {
-        grid-row: 2;
-        grid-column: 4;
-        justify-self: center;
-      }
-      #panel {
+      .tab-content > section {
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
-        align-items: center;
+        justify-content: flex-start;
+        align-items: flex-start;
+        gap: 0.5em;
+        white-space: nowrap;
+      }
+      .tab-content > section + section {
+        border-inline-start: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+        padding-inline-start: 0.75rem;
       }
       button::first-letter {
         text-transform: capitalize;
@@ -81,104 +56,63 @@ export class ChartPanel extends ControlPanelTabPanel {
     `
   ];
 
-  get markerDialogRef() {
-    return this._markerDialogRef;
-  }
-
   connectedCallback() {
     super.connectedCallback();
-    this._paraState.settingControls.insert('description.captionFormat');
+    // Tactile mode is also in the Tactile dialog, which inserts it too
+    this._paraState.settingControls.insert('chart.isTactileEnabled');
+    // Custom font: a placeholder for now, with no effect yet
+    this._paraState.settingControls.insert('chart.isCustomFontEnabled');
   }
 
   render() {
     const chartContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.chart`);
     const popupsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.popups`);
-    const fontsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.fonts`);
-    const legendContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.legend`);
+    const l10n = this._globalState.l10n;
     return html`
-      <section id="panel">
-        <div id="columns">
-          <div id="width">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.width`)}
-          </div>
-          <div id="height">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.height`)}
-          </div>
-          <div id="min-y">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.minY`)}
-          </div>
-          <div id="max-y">
-            ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.maxY`)}
-          </div>
-          ${chartContent.map(columnContent => html`
-            <div id="chart-content">
-              ${columnContent}
-            </div>
-          `)}
-          <div>
-            <button
-              @click=${() => this._fontDialogRef.value?.show()}
-            >
-              ${this._globalState.l10n.localize('cpanel.tabs.chart.font_settings')}
-            </button>
-          </div>
-          <div>
-            <button
-              @click=${() => this._tactileDialogRef.value?.show()}
-            >
-              ${this._globalState.l10n.localize('cpanel.tabs.chart.tactile_settings')}
-            </button>
-          </div>
-          <div>
-            <button
-              @click=${() => this._legendDialogRef.value?.show()}
-            >
-              Legend settings
-            </button>
-          </div>
-          <div>
-            <button
-              @click=${() => this._markerDialogRef.value?.show()}
-            >
-              Marker settings
-            </button>
-          </div>
-          <div>
-            <button
-              @click=${() => this._sparkBrailleDialogRef.value?.show()}
-            >
-              ${this._globalState.l10n.localize('cpanel.tabs.chart.sparkbraille_settings')}
-            </button>
-          </div>
-          ${popupsContent.map(columnContent => html`
-            <div id="popup-content">
-              ${columnContent}
-            </div>
-          `)}
-
-          <section id="popups">
-            <button
-              @click=${() => {
-                  this._popupDialogRef.value?.show()
-                }}
-            >
-              ${this._globalState.l10n.localize('cpanel.tabs.chart.popup_settings')}
-            </button>
-            <para-popup-settings-dialog
-              ${ref(this._popupDialogRef)}
-              id="popup-settings-dialog"
-              .globalState=${this._globalState}
-            >
-            </para-popup-settings-dialog>
-          </section>
-        </div>
-        <div>
-          ${fontsContent}
-        </div>
-        <div>
-          ${legendContent}
-        </div>
-      </section>
+      <div class="tab-content">
+        <section id="size">
+          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.width`)}
+          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.height`)}
+          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.minY`)}
+          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.maxY`)}
+        </section>
+        <!-- This chart's own options (they vary by chart type), then popups -->
+        <section id="chart-options">
+          ${chartContent}
+          <!-- Show popups with a gear for Popup Settings. Some chart types
+               don't offer popups; then only the gear shows. -->
+          ${settingWithGear(
+            popupsContent,
+            l10n.localize('cpanel.gear.popups'),
+            () => this._popupDialogRef.value?.show())}
+        </section>
+        <!-- Tactile mode and Custom font with gears for their dialogs; the
+             legend has no on/off here, so it stays a button -->
+        <section id="dialogs">
+          ${settingWithGear(
+            // "Tactile mode" here; the Tactile dialog keeps "Enable tactile mode"
+            this._paraState.settingControls.info('chart.isTactileEnabled')
+              ?.render({ labelKey: 'cpanel.tabs.chart.tactile_mode' }),
+            l10n.localize('cpanel.gear.tactile'),
+            () => this._tactileDialogRef.value?.show())}
+          <!-- The Custom font checkbox is a placeholder for now: the Fonts
+               dialog's settings apply whether it's on or off -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('chart.isCustomFontEnabled')?.render(),
+            l10n.localize('cpanel.gear.font'),
+            () => this._fontDialogRef.value?.show())}
+          <button
+            @click=${() => this._legendDialogRef.value?.show()}
+          >
+            ${l10n.localize('cpanel.tabs.chart.legend_settings')}
+          </button>
+        </section>
+      </div>
+      <para-popup-settings-dialog
+        ${ref(this._popupDialogRef)}
+        id="popup-settings-dialog"
+        .globalState=${this._globalState}
+      ></para-popup-settings-dialog>
       <para-font-settings-dialog
         ${ref(this._fontDialogRef)}
         id="font-settings-dialog"
@@ -194,16 +128,6 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="legend-settings-dialog"
         .globalState=${this._globalState}
       ></para-legend-settings-dialog>
-      <para-marker-settings-dialog
-        ${ref(this._markerDialogRef)}
-        id="marker-settings-dialog"
-        .globalState=${this._globalState}
-      ></para-marker-settings-dialog>
-      <para-sparkbraille-settings-dialog
-        ${ref(this._sparkBrailleDialogRef)}
-        id="sparkbraille-settings-dialog"
-        .globalState=${this._globalState}
-      ></para-sparkbraille-settings-dialog>
     `;
   }
 

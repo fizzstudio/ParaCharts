@@ -1,3 +1,4 @@
+import { panelButtonStyles } from './button_styles';
 import { html, css, TemplateResult, PropertyValues } from 'lit';
 import { property, customElement, state } from 'lit/decorators.js';
 import { type Unsubscribe } from '@lit-app/state';
@@ -38,6 +39,8 @@ export class ParaCaptionBox extends ParaComponent {
   protected _wordRange: Range | null = null;
 
   static styles = [
+    // The History button matches the Control Panel's buttons
+    panelButtonStyles,
     css`
       figcaption.external {
         border: var(--caption-border);
@@ -59,6 +62,10 @@ export class ParaCaptionBox extends ParaComponent {
         letter-spacing: var(--caption-letter-spacing);
         word-spacing: var(--caption-word-spacing);
         line-height: var(--caption-line-height);
+      }
+      /* Capitalize the localized History label, as the panel's buttons do */
+      #exploration-bar button::first-letter {
+        text-transform: capitalize;
       }
       #caption.solo {
         grid-column: 1 / 3
@@ -346,7 +353,7 @@ export class ParaCaptionBox extends ParaComponent {
                     this.parachart.showAriaLiveHistory();
                   }}
                 >
-                  History
+                  ${this._globalState.l10n.localize('cpanel.tabs.description.history')}
                 </button>`
               : ''
             }

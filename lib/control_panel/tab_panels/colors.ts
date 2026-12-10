@@ -1,5 +1,6 @@
 import { ControlPanelTabPanel } from './tab_panel';
 import { ColorPrefsDialog, LowVisionModeDialog } from '../dialogs';
+import { settingWithGear, gearStyles } from '../../ui';
 import '../dialogs';
 import { type CardDescriptor } from '../../components/settings/card_selector';
 
@@ -32,6 +33,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
 
   static styles = [
     ...ControlPanelTabPanel.styles,
+    gearStyles,
     css`
       #setting-colorcontrastlevel {
         --width: 6rem;
@@ -172,11 +174,15 @@ export class ColorsPanel extends ControlPanelTabPanel {
             </button>
           </div>
 
+          <!-- Low-vision mode with a gear for its settings. Color
+               preferences has no on/off, so it stays a button. -->
           <div class="section">
-            ${this._paraState.settingControls.getContent('controlPanel.tabs.color.lowVision')}
-            <button @click=${() => this._lowVisionDialogRef.value?.show()}>
-              Customize low vision mode
-            </button>
+            ${settingWithGear(
+              this._paraState.settingControls.info('ui.isLowVisionModeEnabled')?.render(),
+              this._globalState.l10n.localize('cpanel.gear.low_vision'),
+              () => this._lowVisionDialogRef.value?.show())}
+            ${this._paraState.settingControls.getContent('controlPanel.tabs.color.lowVision',
+              ['ui.isLowVisionModeEnabled'])}
           </div>
         </div>
         <div>
