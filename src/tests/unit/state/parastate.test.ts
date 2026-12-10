@@ -361,4 +361,38 @@ describe('ParaState', () => {
     });
   });
 
+  describe('Page size', () => {
+    let globalState: GlobalState;
+
+    beforeEach(() => {
+      globalState = new GlobalState({});
+    });
+
+    it('is chart.pageSize outside tactile mode (auto by default)', () => {
+      const state = new ParaState(globalState, {});
+      expect(state.pageSize).toBe('auto');
+      const a4 = new ParaState(globalState, { 'chart.pageSize': 'a4_portrait' });
+      expect(a4.pageSize).toBe('a4_portrait');
+    });
+
+    it('is chart.tactilePageSize in tactile mode (letter landscape by default)', () => {
+      const state = new ParaState(globalState, { 'chart.isTactileEnabled': true });
+      expect(state.pageSize).toBe('letter_landscape');
+      const tractor = new ParaState(globalState, {
+        'chart.isTactileEnabled': true,
+        'chart.tactilePageSize': 'tractor_us_standard',
+        'chart.pageSize': 'a4_portrait',
+      });
+      expect(tractor.pageSize).toBe('tractor_us_standard');
+    });
+
+    it('follows tactile mode being switched on and off', () => {
+      const state = new ParaState(globalState, { 'chart.pageSize': 'a4_landscape' });
+      state.updateConfig(draft => { draft.chart.isTactileEnabled = true; });
+      expect(state.pageSize).toBe('letter_landscape');
+      state.updateConfig(draft => { draft.chart.isTactileEnabled = false; });
+      expect(state.pageSize).toBe('a4_landscape');
+    });
+  });
+
 });

@@ -35,7 +35,9 @@ export class TactileSettingsDialog extends SettingControlContainer {
     this._paraState.settingControls.insert('chart.isTactileEnabled');
     this._paraState.settingControls.insert('chart.tactileBrailleGrade');
     this._paraState.settingControls.insert('chart.tactileLabelMode');
-    this._paraState.settingControls.insert('chart.pageSize');
+    // Tactile mode's own page size; chart.pageSize applies only outside
+    // tactile mode, and isn't in this dialog
+    this._paraState.settingControls.insert('chart.tactilePageSize');
     this._paraState.settingControls.insert('chart.pageMarginLeft');
     this._paraState.settingControls.insert('chart.pageMarginRight');
     this._paraState.settingControls.insert('chart.pageMarginTop');

@@ -170,6 +170,15 @@ export class ParaState extends BaseState {
   @property() focusPopups: Popup[] = [];
   @property() selectPopups: Popup[] = [];
   @property() crossHairs: Array<{ id: string, popups: Array<PathShape | Popup> }> = [];
+
+  /**
+   * The page size in effect: chart.tactilePageSize in tactile mode,
+   * chart.pageSize otherwise.
+   */
+  get pageSize() {
+    const chart = this.config.chart;
+    return chart.isTactileEnabled ? chart.tactilePageSize : chart.pageSize;
+  }
   @property() sparkBrailleInfo: SparkBrailleInfo | null = null;
   @property() clusterAnalyses: clusterObject[] | null = null;
   @property() frontSeries = '';
@@ -529,6 +538,14 @@ export class ParaState extends BaseState {
     if (!instanceID) {
       const [newConfig, patches, inversePatches] = produceWithPatches(this.config, updater);
       this.config = newConfig;
+      // Instance-merged groups (e.g. legend-0's legend settings) are cached in
+      // SettingsManager, and that cache was cleared only when an instance's
+      // own overrides changed. A chart-wide change (e.g. legend.isDrawLegend
+      // from the Chart tab's Show legend) could then be read back stale and
+      // ignored, so clear it on any chart-wide change that has patches.
+      if (patches.length) {
+        SettingsManager.clearMergedCache();
+      }
       const filtered = patches.filter(p => synchronizedSettings.includes(p.path.join('.')));
       const counterpart = this._globalState.paraStates[1 - this.index];
       if (counterpart) {

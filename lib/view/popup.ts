@@ -2,8 +2,9 @@ import { html, css, svg } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Logger, getLogger } from '@fizz/logger';
-import { Dialog } from '../ui';
+import { Dialog, dialogLayoutStyles, resetButton } from '../ui';
 import '../ui';
+import { resetViews } from '../control_panel/dialogs/dialog_reset';
 import { Vec2 } from "../common/vector";
 import { type ViewContext } from './view_context';
 import { View } from "./base_view";
@@ -460,7 +461,7 @@ export class PopupSettingsDialog extends ParaComponent {
      */
     @property() btnText = 'OK';
 
-    static styles = css`
+    static styles = [dialogLayoutStyles, css`
     fizz-dialog {
         --item-gap: 1rem;
     }
@@ -469,7 +470,60 @@ export class PopupSettingsDialog extends ParaComponent {
       flex-direction: column;
       gap: 1rem;
     }
-  `;
+    /* Two top-aligned columns, look and behavior, then size and spacing,
+       with a faint border between them, as in the Low Vision dialog */
+    .columns {
+      display: flex;
+      align-items: flex-start;
+      gap: 1.5rem;
+    }
+    .columns > section {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .columns > section + section {
+      border-inline-start: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+      padding-inline-start: 1.5rem;
+      align-self: stretch;
+    }
+    /* The paddings as a cross: top above, left and right beside a box
+       standing for the popup, bottom below */
+    fieldset.padding {
+      border: none;
+      padding: 0;
+      margin: 0;
+    }
+    fieldset.padding legend {
+      padding: 0;
+      margin-bottom: 0.5rem;
+    }
+    fieldset.padding legend::first-letter {
+      text-transform: capitalize;
+    }
+    .pad-cross {
+      display: grid;
+      grid-template-areas:
+        ".    top    ."
+        "left box    right"
+        ".    bottom .";
+      align-items: center;
+      justify-items: center;
+      gap: 0.5rem;
+    }
+    .pad-top { grid-area: top; }
+    .pad-left { grid-area: left; }
+    .pad-right { grid-area: right; }
+    .pad-bottom { grid-area: bottom; }
+    .pad-box {
+      grid-area: box;
+      padding: 0.75rem 1rem;
+      border: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
+      border-radius: 0.25rem;
+      font-size: 0.85em;
+      opacity: 0.7;
+    }
+  `];
 
     connectedCallback() {
         super.connectedCallback();
@@ -484,15 +538,7 @@ export class PopupSettingsDialog extends ParaComponent {
         this._paraState.settingControls.insert('popup.margin');
         this._paraState.settingControls.insert('popup.borderRadius');
         this._paraState.settingControls.insert('popup.backgroundColor');
-
-        document.addEventListener('paranotice', (e: CustomEvent<any>) => {
-            if (e.detail.value?.key == 'manifestSet') {
-                if (['bar', 'column', 'line', 'waterfall', 'scatter', 'histogram', 'heatmap'].includes(this._paraState.type)) {
-                    this._paraState.settingControls.insert('popup.isShowCrosshair');
-                    this._paraState.settingControls.insert('popup.isCrosshairFollowPointer');
-                }
-            }
-        });
+        // The crosshair settings are in Crosshair Settings (crosshair_dialog.ts)
     }
 
     render() {
@@ -500,11 +546,63 @@ export class PopupSettingsDialog extends ParaComponent {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading="Popup Settings"
-        .buttons=${[{ tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
       >
-        ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.dialog.popups')}
+        <div class="columns">
+          <section>
+            ${this._renderSettings(['popup.shape', 'popup.activation', 'popup.opacity',
+              'popup.backgroundColor', 'popup.borderRadius'])}
+          </section>
+          <section>
+            ${this._renderSettings(['popup.maxWidth', 'popup.margin'])}
+            ${this._renderPadding()}
+          </section>
+        </div>
       </fizz-dialog>
     `;
+    }
+
+    // The controls for these settings, in order
+    protected _renderSettings(keys: string[]) {
+      return keys.map(key => this._paraState.settingControls.info(key)?.render());
+    }
+
+    // The four paddings laid out around a box standing for the popup (top
+    // above, left and right beside, bottom below), in a "Padding" group, so
+    // each needs only a one-word label. The one-word label sits above its
+    // input; screen readers announce the full name ("top padding", the
+    // setting's own label) from aria-label.
+    protected _renderPadding() {
+      const l10n = this._globalState.l10n;
+      // One padding control: `key` is its setting, `labelKey` the one-word
+      // visible label, `nameKey` the full accessible name, and `area` its
+      // place in the .pad-cross grid
+      const pad = (key: string, labelKey: string, nameKey: string, area: string) => html`
+        <div class="pad-${area}">
+          ${this._paraState.settingControls.info(key)?.render({
+            labelKey: `cpanel.tabs.chart.popup_dialog.${labelKey}`,
+            stacked: true,
+            ariaLabel: l10n.localize(`cpanel.tabs.chart.popup_dialog.${nameKey}`),
+          })}
+        </div>`;
+      return html`
+        <fieldset class="padding">
+          <legend>${l10n.localize('cpanel.tabs.chart.popup_dialog.padding')}</legend>
+          <div class="pad-cross">
+            ${pad('popup.upPadding', 'pad_top', 'up_padding', 'top')}
+            ${pad('popup.leftPadding', 'pad_left', 'left_padding', 'left')}
+            <div class="pad-box" aria-hidden="true">${l10n.localize('cpanel.tabs.chart.popup_dialog.pad_popup')}</div>
+            ${pad('popup.rightPadding', 'pad_right', 'right_padding', 'right')}
+            ${pad('popup.downPadding', 'pad_bottom', 'down_padding', 'bottom')}
+          </div>
+        </fieldset>
+      `;
+    }
+
+    // Every popup setting in the dialog back to its default. They all share
+    // one parent view, whichever column they're drawn in.
+    protected _resetToDefaults() {
+      resetViews(this._paraState, ['controlPanel.tabs.chart.dialog.popups']);
     }
 
     /**

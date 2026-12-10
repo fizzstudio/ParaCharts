@@ -126,6 +126,8 @@ export interface Config extends ConfigGroup {
   color: ColorConfig;
   /** Control panel visibility, layout, and available features. */
   controlPanel: ControlpanelConfig;
+  /** Crosshair settings: the lines (and their axis value labels) that follow the pointer over plane charts (bar, column, line, scatter, waterfall, histogram, heat map). Replaces popup.isShowCrosshair and popup.isCrosshairFollowPointer. */
+  crosshair: CrosshairConfig;
   /** Generated chart description settings. */
   description: DescriptionConfig;
   /** Grid line display settings. */
@@ -390,8 +392,10 @@ export interface ChartConfig extends ConfigGroup {
   tactileBrailleGrade: 1|2;
   /** Include Latin text along with Braille */
   tactileLabelMode: 'Braille'|'Latin'|'Both'|'None';
-  /** Document page size */
+  /** Page size outside tactile mode; 'auto' uses the chart's width and height. Tactile mode uses tactilePageSize instead */
   pageSize: 'auto'|'letter_portrait'|'letter_landscape'|'tractor_us_standard'|'tractor_us_rotated'|'tractor_de_standard'|'tractor_de_rotated'|'a4_portrait'|'a4_landscape'|'tabloid_portrait'|'tabloid_landscape'|'monarch_portrait'|'monarch_landscape';
+  /** Page size in tactile mode (pageSize applies otherwise) */
+  tactilePageSize: 'auto'|'letter_portrait'|'letter_landscape'|'tractor_us_standard'|'tractor_us_rotated'|'tractor_de_standard'|'tractor_de_rotated'|'a4_portrait'|'a4_landscape'|'tabloid_portrait'|'tabloid_landscape'|'monarch_portrait'|'monarch_landscape';
   /** Page left margin in inches */
   pageMarginLeft: number;
   /** Page right margin in inches */
@@ -602,6 +606,22 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   wordHighlightColor: string;
 }
 /**
+ * Crosshair settings: the lines (and their axis value labels) that follow the pointer over plane charts (bar, column, line, scatter, waterfall, histogram, heat map). Replaces popup.isShowCrosshair and popup.isCrosshairFollowPointer.
+ * @public
+ */
+export interface CrosshairConfig extends ConfigGroup {
+  /** Show a crosshair over plane charts while hovering. It shows even when popups are off, then with only its axis value labels. Replaces popup.isShowCrosshair */
+  isShown: boolean;
+  /** What the crosshair marks: 'allDatapoints' snaps it to the datapoint nearest the pointer and, on multi-series line charts, also marks every other series at that x-value; 'closestDatapoint' marks only the nearest datapoint; 'pointer' follows the pointer itself. On other charts, 'allDatapoints' works like 'closestDatapoint' for now. Replaces popup.isCrosshairFollowPointer (true is 'pointer') */
+  target: 'allDatapoints' | 'closestDatapoint' | 'pointer';
+  /** Crosshair line style */
+  lineStyle: 'dashed' | 'solid';
+  /** Crosshair line thickness in pixels */
+  width: number;
+  /** Crosshair line color */
+  color: string;
+}
+/**
  * Generated chart description settings.
  * @public
  */
@@ -628,7 +648,7 @@ export interface GridConfig extends ConfigGroup {
  * @public
  */
 export interface LegendConfig extends ConfigGroup {
-  /** Draw chart legend */
+  /** Draw chart legend. The master switch: when off, no legend is drawn, whatever isAlwaysDrawLegend says */
   isDrawLegend: boolean;
   /** Draw legend */
   isAlwaysDrawLegend: boolean;
@@ -702,12 +722,8 @@ export interface PopupConfig extends ConfigGroup {
   activation: 'onHover' | 'onFocus' | 'onSelect';
   /** Corner radius for rounded popups */
   borderRadius: number;
-  /** Background color scheme */
+  /** How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color). Ignored in low-vision mode */
   backgroundColor: 'dark' | 'light';
-  /** Show crosshair */
-  isShowCrosshair: boolean;
-  /** Make crosshair follow pointer */
-  isCrosshairFollowPointer: boolean;
 }
 /**
  * Narrative scrolling features.
@@ -1202,6 +1218,8 @@ export interface UiDyslexiaConfig extends ConfigGroup {
   wordSpacing: number;
   /** Dyslexia mode: caption line spacing (unitless line height). Default 1.5, WCAG 2.2 text spacing (1.4.12) */
   lineHeight: number;
+  /** Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Settings */
+  isCrosshairShown: boolean;
 }
 /**
  * Self-voicing: speaking the chart aloud, and the voices it can use.

@@ -113,6 +113,10 @@ export class ParaHeadless {
     }
     if (options.pageSize !== undefined) {
       settings['chart.pageSize'] = options.pageSize;
+      // Tactile mode reads its own page size
+      if (options.isTactileEnabled) {
+        settings['chart.tactilePageSize'] = options.pageSize;
+      }
     }
     if (options.tactileBrailleGrade !== undefined) {
       settings['chart.tactileBrailleGrade'] = options.tactileBrailleGrade;

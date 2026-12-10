@@ -4,11 +4,16 @@
 // size, and letter, word and line spacing, the same controls as Caption
 // Settings. The values are the ui.dyslexia.* settings, saved on the device
 // by ColorPrefManager, like the low-vision defaults. Their defaults follow
-// WCAG 2.2's text spacing criterion (1.4.12).
+// WCAG 2.2's text spacing criterion (1.4.12). Its Show crosshair option
+// shows the crosshair while the mode is on, with a gear for Crosshair
+// Settings.
 
 import { SettingControlContainer } from '../setting_control_container';
-import { dialogLayoutStyles, DIALOG_SLIDER_OPTIONS, resetButton } from '../../ui';
+import {
+  dialogLayoutStyles, DIALOG_SLIDER_OPTIONS, resetButton, settingWithGear, gearStyles,
+} from '../../ui';
 import { resetViews } from './dialog_reset';
+import { CrosshairSettingsDialog } from './crosshair_dialog';
 
 import * as ui from '../../ui';
 
@@ -28,13 +33,14 @@ const DYSLEXIA_VIEW = 'controlPanel.tabs.controls.dyslexia.dialog';
 export class DyslexiaDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
+  protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
 
   /**
    * Close button text.
    */
   @property() btnText = 'OK';
 
-  static styles = [dialogLayoutStyles, css`
+  static styles = [dialogLayoutStyles, gearStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
@@ -55,6 +61,7 @@ export class DyslexiaDialog extends SettingControlContainer {
     this._paraState.settingControls.insert('ui.dyslexia.letterSpacing');
     this._paraState.settingControls.insert('ui.dyslexia.wordSpacing');
     this._paraState.settingControls.insert('ui.dyslexia.lineHeight');
+    this._paraState.settingControls.insert('ui.dyslexia.isCrosshairShown');
   }
 
   render() {
@@ -71,9 +78,22 @@ export class DyslexiaDialog extends SettingControlContainer {
         <p>${l10n.localize('cpanel.tabs.controls.dyslexia_dialog.intro')}</p>
         <!-- Sliders show their label above the track, as in Caption
              Settings (DIALOG_SLIDER_OPTIONS) -->
-        ${this._paraState.settingControls.getContent(DYSLEXIA_VIEW, [],
+        ${this._paraState.settingControls.getContent(DYSLEXIA_VIEW, ['ui.dyslexia.isCrosshairShown'],
           { slider: DIALOG_SLIDER_OPTIONS })}
+        <!-- Last, with a gear for the crosshair's own options -->
+        ${settingWithGear(
+          this._paraState.settingControls.info('ui.dyslexia.isCrosshairShown')?.render(),
+          l10n.localize('cpanel.gear.crosshair'),
+          () => this._crosshairDialogRef.value?.show())}
       </fizz-dialog>
+      <!-- Crosshair Settings, opened by the Show crosshair gear above. It
+           sits outside fizz-dialog, so it isn't laid out as this dialog's
+           content; both are modal <dialog>s, so it opens on top of this
+           one. -->
+      <para-crosshair-settings-dialog
+        ${ref(this._crosshairDialogRef)}
+        .globalState=${this._globalState}
+      ></para-crosshair-settings-dialog>
     `;
   }
 

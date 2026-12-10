@@ -1,0 +1,60 @@
+{
+    "description": "Crosshair settings: the lines (and their axis value labels) that follow the pointer over plane charts (bar, column, line, scatter, waterfall, histogram, heat map). Replaces popup.isShowCrosshair and popup.isCrosshairFollowPointer.",
+    "family": "crosshair",
+    "settings": {
+        "isShown": {
+            "label": "cpanel.tabs.chart.crosshair_dialog.show",
+            "description": "Show a crosshair over plane charts while hovering. It shows even when popups are off, then with only its axis value labels. Replaces popup.isShowCrosshair",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "parentView": "controlPanel.tabs.chart.dialog.crosshair"
+        },
+        "target": {
+            "label": "cpanel.tabs.chart.crosshair_dialog.target",
+            "description": "What the crosshair marks: 'allDatapoints' snaps it to the datapoint nearest the pointer and, on multi-series line charts, also marks every other series at that x-value; 'closestDatapoint' marks only the nearest datapoint; 'pointer' follows the pointer itself. On other charts, 'allDatapoints' works like 'closestDatapoint' for now. Replaces popup.isCrosshairFollowPointer (true is 'pointer')",
+            "type": "'allDatapoints' | 'closestDatapoint' | 'pointer'",
+            "default": "allDatapoints",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": ["all datapoints", "closest datapoint", "pointer"],
+                "values": ["allDatapoints", "closestDatapoint", "pointer"]
+            },
+            "parentView": "controlPanel.tabs.chart.dialog.crosshair"
+        },
+        "lineStyle": {
+            "label": "cpanel.tabs.chart.crosshair_dialog.line_style",
+            "description": "Crosshair line style",
+            "type": "'dashed' | 'solid'",
+            "default": "solid",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": ["dashed", "solid"],
+                "values": ["dashed", "solid"]
+            },
+            "parentView": "controlPanel.tabs.chart.dialog.crosshair"
+        },
+        "width": {
+            "label": "cpanel.tabs.chart.crosshair_dialog.width",
+            "description": "Crosshair line thickness in pixels",
+            "type": "number",
+            "default": 1.5,
+            "control": "textfield",
+            "controlOptions": {
+                "inputType": "number",
+                "min": 0.5,
+                "max": 10,
+                "step": 0.5
+            },
+            "parentView": "controlPanel.tabs.chart.dialog.crosshair"
+        },
+        "color": {
+            "label": "cpanel.tabs.chart.crosshair_dialog.color",
+            "description": "Crosshair line color",
+            "type": "string",
+            "default": "#ff0000",
+            "control": "colorPicker",
+            "parentView": "controlPanel.tabs.chart.dialog.crosshair"
+        }
+    }
+}

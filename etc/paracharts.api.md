@@ -204,6 +204,7 @@ export interface ChartConfig extends ConfigGroup {
     hasDirectLabels: boolean;
     hasLegendWithDirectLabels: boolean;
     height: number;
+    isCustomFontEnabled: boolean;
     isDrawSymbols: boolean;
     isShowPopups: boolean;
     isShowVisitedDatapointsOnly: boolean;
@@ -226,6 +227,7 @@ export interface ChartConfig extends ConfigGroup {
     symbolStrokeWidth: number;
     tactileBrailleGrade: 1 | 2;
     tactileLabelMode: 'Braille' | 'Latin' | 'Both' | 'None';
+    tactilePageSize: 'auto' | 'letter_portrait' | 'letter_landscape' | 'tractor_us_standard' | 'tractor_us_rotated' | 'tractor_de_standard' | 'tractor_de_rotated' | 'a4_portrait' | 'a4_landscape' | 'tabloid_portrait' | 'tabloid_landscape' | 'monarch_portrait' | 'monarch_landscape';
     title: ChartTitleConfig;
     type: ChartType;
     width: number;
@@ -296,6 +298,7 @@ export interface Config extends ConfigGroup {
     chart: ChartConfig;
     color: ColorConfig;
     controlPanel: ControlpanelConfig;
+    crosshair: CrosshairConfig;
     description: DescriptionConfig;
     grid: GridConfig;
     legend: LegendConfig;
@@ -395,6 +398,18 @@ export interface ControlpanelConfig extends ConfigGroup {
     isSparkBrailleControlVisible: boolean;
     isSparkBrailleVisible: boolean;
     tabLabelStyle: TabLabelStyle;
+    themeColor: string;
+    themeColorLight: string;
+    themeContrastColor: string;
+}
+
+// @public
+export interface CrosshairConfig extends ConfigGroup {
+    color: string;
+    isShown: boolean;
+    lineStyle: 'dashed' | 'solid';
+    target: 'allDatapoints' | 'closestDatapoint' | 'pointer';
+    width: number;
 }
 
 // @public (undocumented)
@@ -926,8 +941,6 @@ export interface PopupConfig extends ConfigGroup {
     backgroundColor: 'dark' | 'light';
     borderRadius: number;
     downPadding: number;
-    isCrosshairFollowPointer: boolean;
-    isShowCrosshair: boolean;
     leftPadding: number;
     margin: number;
     maxWidth: number;
@@ -1197,8 +1210,13 @@ export interface TypeWaterfallConfig extends TypePlaneConfig {
 
 // @public
 export interface UiConfig extends ConfigGroup {
+    dyslexia: UiDyslexiaConfig;
     focusRingGap: number;
+    focusRingHaloColor: string;
+    focusRingInnerColor: string;
     isAnnouncementEnabled: boolean;
+    isCustomLanguageEnabled: boolean;
+    isDyslexiaModeEnabled: boolean;
     isFocusRingEnabled: boolean;
     isFullscreenEnabled: boolean;
     isLowVisionModeEnabled: boolean;
@@ -1212,6 +1230,17 @@ export interface UiConfig extends ConfigGroup {
     lowVisionIsVertGridlines: boolean;
     navRunTimeoutMs: number;
     voicing: UiVoicingConfig;
+}
+
+// @public
+export interface UiDyslexiaConfig extends ConfigGroup {
+    applyTo: 'captions' | 'chart' | 'both';
+    fontFamily: string;
+    fontSize: number;
+    isCrosshairShown: boolean;
+    letterSpacing: number;
+    lineHeight: number;
+    wordSpacing: number;
 }
 
 // @public
