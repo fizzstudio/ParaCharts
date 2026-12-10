@@ -31,3 +31,30 @@ export function popupsOn(
 ): boolean {
   return config.popup.activation === trigger;
 }
+
+/**
+ * Whether the pointer gets a crosshair of its own when the crosshair is on.
+ *
+ * Not when popups are on and follow the keyboard (popup.activation is
+ * 'onFocus'): the keyboard's crosshair is the one that counts, and a second
+ * one following the mouse would leave two on the chart. Until the popup
+ * owners came in, the focus step erased every crosshair on each redraw, the
+ * mouse's included, so the mouse's never stayed; this keeps that result on
+ * purpose instead of by accident.
+ *
+ * With popups off, the crosshair is a tool of its own, not part of the
+ * keyboard's popups, so the mouse gets one whatever popup.activation says.
+ *
+ * `config` only needs these three settings, so a test can pass a small
+ * object instead of a whole config.
+ */
+export function pointerCrosshairOn(
+  config: {
+    readonly popup: Pick<PopupConfig, 'activation'>;
+    readonly chart: { readonly isShowPopups: boolean };
+    readonly crosshair: { readonly isShown: boolean };
+  },
+): boolean {
+  return config.crosshair.isShown
+    && !(config.chart.isShowPopups && popupsOn(config, 'onFocus'));
+}
