@@ -12,6 +12,7 @@ import { type PastryPlotView, type RadialDatapointParams } from '../layers';
 import { SeriesView } from './series';
 import { DataView } from './data';
 import { ref } from 'lit/directives/ref.js';
+import { CardinalDirection } from '../../config/config_types';
 
 export const SELECTION_MARKER_SIZE = 40;
 
@@ -26,6 +27,7 @@ export interface DatapointPopupOptions {
   yInput?: number;
   focus?: boolean;
   select?: boolean;
+  arrowPosition?: CardinalDirection;
 }
 
 /**
@@ -508,6 +510,7 @@ export class DatapointView extends DataView {
         colorIndex: color,
         points: [this],
         angle: 0,
+        arrowPosition: options.arrowPosition,
         pointerControlled
       },
       {

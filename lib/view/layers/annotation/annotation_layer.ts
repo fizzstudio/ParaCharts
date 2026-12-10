@@ -58,7 +58,7 @@ export class AnnotationLayer extends PlotLayer {
           this.paraview.paraState.arrows.push(new ArrowShape(this.paraview, {
             points, stroke: 'black',
             fill: "none",
-            opacity: .75,
+            opacity: .50,
             strokeWidth: 3,
             doubleArrowed: true,
             endCap: true
@@ -425,7 +425,8 @@ export class AnnotationLayer extends PlotLayer {
     const path = new PathShape(this.paraview, {
       points: vecs,
       fill: fillColor?.value,
-      opacity: .15,
+      pattern: 'northeast_arrows',
+      opacity: .3,
       strokeWidth: 5
     });
     return path

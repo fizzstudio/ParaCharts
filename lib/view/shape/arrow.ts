@@ -18,7 +18,7 @@ export class ArrowShape extends PathShape {
 
 
     defaultArrowheadLength = 15;
-    defaultPointGap = 20;
+    defaultPointGap = 25;
 
     arrowPath(point1: Vec2, point2: Vec2): string {
         const angle = this.angle(point1, point2);
