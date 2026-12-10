@@ -92,6 +92,36 @@ export class LowVisionModeDialog extends SettingControlContainer {
       color: #666;
       margin: 0 0 0.5rem;
     }
+    /* The two focus ring pickers side by side */
+    .color-row {
+      display: flex;
+      gap: 1rem;
+    }
+    /* Each picker beside its one-word label, the whole label clickable */
+    label.color-label {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+    }
+    /* Two top-aligned columns, colors (theme, contrast, palette) and then
+       focus ring, size and layout, with a faint border between them, as on
+       the Control Panel tabs. The hint above stays full width. */
+    .columns {
+      display: flex;
+      align-items: flex-start;
+      gap: 1.5rem;
+    }
+    .columns > section {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .columns > section + section {
+      border-inline-start: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+      padding-inline-start: 1.5rem;
+      align-self: stretch;
+    }
   `];
 
   render() {
@@ -106,6 +136,8 @@ export class LowVisionModeDialog extends SettingControlContainer {
     const vertGridlines   = uic.lowVisionIsVertGridlines   as boolean;
     const disableAnim     = uic.lowVisionDisableAnimations as boolean;
     const fullscreen      = uic.lowVisionIsFullscreen      as boolean;
+    const haloColor       = uic.focusRingHaloColor;
+    const innerColor      = uic.focusRingInnerColor;
 
     return html`
       <fizz-dialog
@@ -115,6 +147,10 @@ export class LowVisionModeDialog extends SettingControlContainer {
       >
         <p class="hint">These are defaults applied when low-vision mode is enabled. Your explicit preferences always take priority.</p>
 
+        <!-- Two columns: theme, contrast and color palette; then focus
+             ring, font size, and layout and behavior -->
+        <div class="columns">
+        <section>
         <fieldset>
           <legend>Theme</legend>
           <div class="radio-row">
@@ -165,6 +201,32 @@ export class LowVisionModeDialog extends SettingControlContainer {
             Use high-contrast (low-vision) color palette
           </label>
         </fieldset>
+        </section>
+
+        <section>
+        <!-- The focus ring's halo and inner line colors
+             (ui.focusRingHaloColor, ui.focusRingInnerColor) -->
+        <!-- KNOWN ISSUE: these colors apply all the time, not only in
+             low-vision mode, though the hint at the top of the dialog
+             calls everything here low-vision defaults. The labels are
+             English only, like the rest of this dialog. -->
+        <fieldset>
+          <legend>Focus ring</legend>
+          <div class="color-row">
+            <label class="color-label">
+              <input type="color"
+                .value=${haloColor}
+                @input=${(e: Event) => this._setFocusRingColor('focusRingHaloColor', (e.target as HTMLInputElement).value)}>
+              Halo
+            </label>
+            <label class="color-label">
+              <input type="color"
+                .value=${innerColor}
+                @input=${(e: Event) => this._setFocusRingColor('focusRingInnerColor', (e.target as HTMLInputElement).value)}>
+              Line
+            </label>
+          </div>
+        </fieldset>
 
         <fieldset>
           <legend>Font size</legend>
@@ -197,6 +259,8 @@ export class LowVisionModeDialog extends SettingControlContainer {
             Enter fullscreen
           </label>
         </fieldset>
+        </section>
+        </div>
       </fizz-dialog>
     `;
   }
@@ -221,6 +285,13 @@ export class LowVisionModeDialog extends SettingControlContainer {
     this._paraState.updateConfig(draft => { draft.ui.lowVisionFontScale = scale; });
   }
 
+  // The focus ring pickers set the setting directly. FocusRing reads both
+  // colors each time it's built, and ColorPrefManager saves them while
+  // they differ from the defaults.
+  private _setFocusRingColor(key: 'focusRingHaloColor' | 'focusRingInnerColor', color: string) {
+    this._paraState.updateConfig(draft => { draft.ui[key] = color; });
+  }
+
   private _setVertGridlines(enabled: boolean) {
     this._paraState.updateConfig(draft => { draft.ui.lowVisionIsVertGridlines = enabled; });
   }
@@ -240,6 +311,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
       'color.lowVisionContrastLevel', 'color.lowVisionColorPalette',
       'ui.lowVisionFontScale', 'ui.lowVisionIsVertGridlines',
       'ui.lowVisionDisableAnimations', 'ui.lowVisionIsFullscreen',
+      'ui.focusRingHaloColor', 'ui.focusRingInnerColor',
     ]);
     this.requestUpdate();
   }

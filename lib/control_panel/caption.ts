@@ -1,4 +1,4 @@
-import { panelButtonStyles } from './button_styles';
+import { panelButtonStyles } from '../ui';
 import { html, css, TemplateResult, PropertyValues } from 'lit';
 import { property, customElement, state } from 'lit/decorators.js';
 import { type Unsubscribe } from '@lit-app/state';

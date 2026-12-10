@@ -1,6 +1,6 @@
 
 import { SettingControlContainer } from '../setting_control_container';
-import { panelButtonStyles } from '../button_styles';
+import { panelButtonStyles } from '../../ui';
 import { type ParaControlPanel } from '..';
 
 import { css } from 'lit';

@@ -15,3 +15,4 @@ export * from './captions_dialog';
 export * from './voices_dialog';
 export * from './advanced_captions_dialog';
 export * from './options_shell_dialogs';
+export * from './dyslexia_dialog';
