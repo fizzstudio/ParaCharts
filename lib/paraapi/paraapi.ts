@@ -15,6 +15,10 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { type DatapointManifest, type Manifest, PlaneModel, type Datapoint } from '@fizz/chartsignal-internal';
+import {
+  UserPreferenceManager, type PreferencesFile, type PreferencesImportResult,
+  type PreferencesImportPreview, type PreferencesImportOptions,
+} from '../state/preference_manager';
 import { ORIENTATION_SENTENCES, PASTRY_ORIENTATION_SENTENCES, type BaseChartInfo } from '../chart_types';
 import { type ParaChart } from '../parachart/parachart';
 import { HotkeyEvent, makeSequenceId, SettingsManager } from '../state';
@@ -530,6 +534,44 @@ export class ParaAPI {
     const manifest = this.paraChart.paraState.jimerator?.manifest;
     if (!manifest) return undefined;
     return { jim: manifest.jim };
+  }
+
+  /**
+   * The user's saved preferences (display, modes, Control Panel settings and
+   * voice choices), as an object that can be saved as JSON and imported
+   * elsewhere.
+   */
+  exportPreferences(): PreferencesFile {
+    // Static: the saved preferences are per device, not per chart
+    return UserPreferenceManager.exportPreferences();
+  }
+
+  /**
+   * Replace the user's saved preferences with an exported file's contents
+   * and apply them. Every preference it recognizes is applied; unknown
+   * ones, or ones with the wrong kind of value, are skipped and counted.
+   * `ok` is false, and nothing changes, if nothing in the file was
+   * recognized. With `options.only` (keys from previewImport()), only
+   * those changes are applied, and every other saved preference keeps its
+   * current value.
+   */
+  importPreferences(file: unknown, options?: PreferencesImportOptions): PreferencesImportResult {
+    // Importing applies to this chart, so it needs the chart's manager,
+    // which exists once ParaView has connected; before that, nothing is
+    // imported
+    return this._paraChart.paraState.preferences?.importPreferences(file, options)
+      ?? { ok: false, applied: 0, skipped: 0 };
+  }
+
+  /**
+   * What importing a file would do, without doing it: every saved
+   * preference it would change (current and imported values), so a page
+   * can ask the user to confirm, or let them choose which to take.
+   */
+  previewImport(file: unknown): PreferencesImportPreview {
+    // As in importPreferences(): no manager yet, no preview
+    return this._paraChart.paraState.preferences?.previewImport(file)
+      ?? { ok: false, applied: 0, skipped: 0, changes: [] };
   }
 
   /** Download the chart in SVG format. */

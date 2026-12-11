@@ -27,7 +27,7 @@ import { type ParaChart } from '../parachart/parachart';
 import { ParaComponent, type AriaLive } from '../components';
 import { type HotkeyEvent } from '../state';
 import { AvailableActions } from '../state/action_map';
-import { ColorPrefManager } from '../state/preference_manager';
+import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
 import { applyDyslexiaMode } from '../state/dyslexia_mode';
@@ -96,7 +96,9 @@ export class ParaView extends ParaComponent implements ViewContext {
   protected _storeChangeUnsub!: Unsubscribe;
 
   protected _modeSaved = new Map<string, any>();
-  protected _colorPrefManager!: ColorPrefManager;
+  // Saves the user's preferences on the device and restores them; created
+  // in connectedCallback(), and shared through paraState.preferences
+  protected _preferenceManager!: UserPreferenceManager;
   protected _jimReadyPromise: Promise<void>;
   protected _jimReadyResolver!: (() => void);
   protected _jimReadyRejector!: (() => void);
@@ -587,8 +589,10 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   connectedCallback() {
     super.connectedCallback();
-    this._colorPrefManager = new ColorPrefManager(this._paraState);
-    this._colorPrefManager.init();
+    this._preferenceManager = new UserPreferenceManager(this._paraState);
+    this._preferenceManager.init();
+    // For the Control Panel and the API (exporting and importing preferences)
+    this._paraState.preferences = this._preferenceManager;
     // create a default view box so the SVG element can have a size
     // while any data is loading
     this._controller ??= new ParaViewController(this._paraState);
@@ -597,7 +601,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       await this._paraState.chartInfo?.storeDidChange(key, value);
       if (key === 'clusterAnalyses') {
         // Scatter points are recolored by cluster
-        this._colorPrefManager?.refreshContrastWarnings();
+        this._preferenceManager?.refreshContrastWarnings();
       }
     });
     this.computeViewBox();
@@ -610,7 +614,7 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this._colorPrefManager?.destroy();
+    this._preferenceManager?.destroy();
     this._storeChangeUnsub();
     this._paraState.keymapManager.removeEventListener('hotkeyPress', this._hotkeyListener);
   }
@@ -629,7 +633,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       this._paraState.comboChartInfo?.setParaView(this);
       await this.createDocumentView();
       // The chart's data colors are only known once the data and chart type are known
-      this._colorPrefManager?.refreshContrastWarnings();
+      this._preferenceManager?.refreshContrastWarnings();
       if (this.paraChart.headless) {
         await this.addJIMSeriesSummaries();
       }
@@ -779,8 +783,8 @@ export class ParaView extends ParaComponent implements ViewContext {
   // exist yet (a mode switched on by the page's config before the chart
   // finished setting up).
   protected _withoutSaving(change: () => void) {
-    if (this._colorPrefManager) {
-      this._colorPrefManager.withoutSaving(change);
+    if (this._preferenceManager) {
+      this._preferenceManager.withoutSaving(change);
     } else {
       change();
     }
@@ -862,28 +866,28 @@ export class ParaView extends ParaComponent implements ViewContext {
       if (themeDefault !== 'system') {
         this._modeSaved.set('color.themeMode', cc.themeMode);
         this._modeSaved.set('color.themeSource', cc.themeSource);
-        this._colorPrefManager.setModeDefault('themeMode', themeDefault, true);
+        this._preferenceManager.setModeDefault('themeMode', themeDefault, true);
       }
       const contrastDefault = cc.lowVisionContrastDefault as 'system' | 'lower' | 'normal' | 'higher' | 'custom';
       if (contrastDefault !== 'system') {
         this._modeSaved.set('color.contrastMode', cc.contrastMode);
         this._modeSaved.set('color.contrastLevel', cc.contrastLevel);
         this._modeSaved.set('color.contrastSource', cc.contrastSource);
-        this._colorPrefManager.setContrastModeDefault(contrastDefault, cc.lowVisionContrastLevel as number, true);
+        this._preferenceManager.setContrastModeDefault(contrastDefault, cc.lowVisionContrastLevel as number, true);
       }
     } else {
       if (this._modeSaved.has('color.themeMode')) {
-        this._colorPrefManager.restoreTheme(
+        this._preferenceManager.restoreTheme(
           this._modeSaved.get('color.themeMode') as 'auto' | 'light' | 'dark',
           this._modeSaved.get('color.themeSource') as any,
         );
         this._modeSaved.delete('color.themeMode');
         this._modeSaved.delete('color.themeSource');
       } else {
-        this._colorPrefManager.clearModeDefault('themeMode');
+        this._preferenceManager.clearModeDefault('themeMode');
       }
       if (this._modeSaved.has('color.contrastMode')) {
-        this._colorPrefManager.restoreContrast(
+        this._preferenceManager.restoreContrast(
           this._modeSaved.get('color.contrastMode') as any,
           this._modeSaved.get('color.contrastLevel') as number,
           this._modeSaved.get('color.contrastSource') as any,
@@ -892,60 +896,71 @@ export class ParaView extends ParaComponent implements ViewContext {
         this._modeSaved.delete('color.contrastLevel');
         this._modeSaved.delete('color.contrastSource');
       } else {
-        this._colorPrefManager.clearContrastModeDefault();
+        this._preferenceManager.clearContrastModeDefault();
       }
     }
 
     // --- Config (updateConfig path: palette, font scale, gridlines, fullscreen) ---
-    this._paraState.updateConfig(draft => {
-      if (newValue) {
-        if (ui.lowVisionDisableAnimations) {
-          this._modeSaved.set('animation.isAnimationEnabled', draft.animation.isAnimationEnabled);
-          this._documentView!.chartLayers.dataLayer.stopAnimation();
-          draft.animation.isAnimationEnabled = false;
+    // The mode's changes aren't saved as the user's preferences
+    // Palette, gridlines and the rest are saved settings, so without
+    // this, turning the mode on would save its values as the user's own,
+    // and they'd come back after a reload with the mode off.
+    this._withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        if (newValue) {
+          if (ui.lowVisionDisableAnimations) {
+            this._modeSaved.set('animation.isAnimationEnabled', draft.animation.isAnimationEnabled);
+            this._documentView!.chartLayers.dataLayer.stopAnimation();
+            draft.animation.isAnimationEnabled = false;
+          }
+          if (ui.lowVisionIsFullscreen) {
+            this._modeSaved.set('ui.isFullscreenEnabled', draft.ui.isFullscreenEnabled);
+            draft.ui.isFullscreenEnabled = true;
+          }
+          if (cc.lowVisionColorPalette) {
+            this._modeSaved.set('color.colorPalette', draft.color.colorPalette);
+            draft.color.colorPalette = 'low-vision';
+          }
+          if (ui.lowVisionFontScale !== 1) {
+            this._modeSaved.set('chart.fontScale', draft.chart.fontScale);
+            draft.chart.fontScale = ui.lowVisionFontScale as number;
+          }
+          if (ui.lowVisionIsVertGridlines) {
+            this._modeSaved.set('grid.isDrawVertLines', draft.grid.isDrawVertLines);
+            draft.grid.isDrawVertLines = true;
+          }
+        } else {
+          if (this._modeSaved.has('animation.isAnimationEnabled')) {
+            draft.animation.isAnimationEnabled = this._modeSaved.get('animation.isAnimationEnabled');
+            this._modeSaved.delete('animation.isAnimationEnabled');
+          }
+          if (this._modeSaved.has('ui.isFullscreenEnabled')) {
+            draft.ui.isFullscreenEnabled = this._modeSaved.get('ui.isFullscreenEnabled');
+            this._modeSaved.delete('ui.isFullscreenEnabled');
+          }
+          if (this._modeSaved.has('color.colorPalette')) {
+            draft.color.colorPalette = this._modeSaved.get('color.colorPalette');
+            this._modeSaved.delete('color.colorPalette');
+          }
+          if (this._modeSaved.has('chart.fontScale')) {
+            draft.chart.fontScale = this._modeSaved.get('chart.fontScale');
+            this._modeSaved.delete('chart.fontScale');
+          }
+          if (this._modeSaved.has('grid.isDrawVertLines')) {
+            draft.grid.isDrawVertLines = this._modeSaved.get('grid.isDrawVertLines');
+            this._modeSaved.delete('grid.isDrawVertLines');
+          }
         }
-        if (ui.lowVisionIsFullscreen) {
-          this._modeSaved.set('ui.isFullscreenEnabled', draft.ui.isFullscreenEnabled);
-          draft.ui.isFullscreenEnabled = true;
-        }
-        if (cc.lowVisionColorPalette) {
-          this._modeSaved.set('color.colorPalette', draft.color.colorPalette);
-          draft.color.colorPalette = 'low-vision';
-        }
-        if (ui.lowVisionFontScale !== 1) {
-          this._modeSaved.set('chart.fontScale', draft.chart.fontScale);
-          draft.chart.fontScale = ui.lowVisionFontScale as number;
-        }
-        if (ui.lowVisionIsVertGridlines) {
-          this._modeSaved.set('grid.isDrawVertLines', draft.grid.isDrawVertLines);
-          draft.grid.isDrawVertLines = true;
-        }
-      } else {
-        if (this._modeSaved.has('animation.isAnimationEnabled')) {
-          draft.animation.isAnimationEnabled = this._modeSaved.get('animation.isAnimationEnabled');
-          this._modeSaved.delete('animation.isAnimationEnabled');
-        }
-        if (this._modeSaved.has('ui.isFullscreenEnabled')) {
-          draft.ui.isFullscreenEnabled = this._modeSaved.get('ui.isFullscreenEnabled');
-          this._modeSaved.delete('ui.isFullscreenEnabled');
-        }
-        if (this._modeSaved.has('color.colorPalette')) {
-          draft.color.colorPalette = this._modeSaved.get('color.colorPalette');
-          this._modeSaved.delete('color.colorPalette');
-        }
-        if (this._modeSaved.has('chart.fontScale')) {
-          draft.chart.fontScale = this._modeSaved.get('chart.fontScale');
-          this._modeSaved.delete('chart.fontScale');
-        }
-        if (this._modeSaved.has('grid.isDrawVertLines')) {
-          draft.grid.isDrawVertLines = this._modeSaved.get('grid.isDrawVertLines');
-          this._modeSaved.delete('grid.isDrawVertLines');
-        }
-      }
+      });
     });
   }
 
   protected _handleVoicing() {
+    // A saved preference restored before the chart has rendered (its
+    // aria-live region doesn't exist yet) is the starting state, not a
+    // change, so it isn't announced. Self-voicing still works once the chart
+    // renders.
+    if (!this._ariaLiveRegionRef.value) return;
     if (this._paraState.config.ui.voicing.isEnabled) {
       if (this._paraState.config.ui.isTourGuideEnabled) {
         this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
@@ -999,22 +1014,30 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   enableTourGuide(noSelfVoicing: boolean) {
     this._tourGuideNoSelfVoicing = noSelfVoicing;
-    this._paraState.updateConfig(draft => {
-      draft.ui.isTourGuideEnabled = true;
-      if (!noSelfVoicing) {
-        this._tourGuideSelfVoicingState = draft.ui.voicing.isEnabled;
-        draft.ui.voicing.isEnabled = true;
-      }
+    // Tour Guide switching self-voicing on isn't saved as the user's preference
+    this._withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        draft.ui.isTourGuideEnabled = true;
+        if (!noSelfVoicing) {
+          this._tourGuideSelfVoicingState = draft.ui.voicing.isEnabled;
+          draft.ui.voicing.isEnabled = true;
+        }
+      });
     });
   }
 
   disableTourGuide() {
-    this._paraState.updateConfig(draft => {
-      if (!this._tourGuideNoSelfVoicing) {
-        draft.ui.voicing.isEnabled = this._tourGuideSelfVoicingState;
-      }
-      this._tourGuideNoSelfVoicing = true;
+    // Nor is switching it back
+    this._withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        if (!this._tourGuideNoSelfVoicing) {
+          draft.ui.voicing.isEnabled = this._tourGuideSelfVoicingState;
+        }
+        this._tourGuideNoSelfVoicing = true;
+      });
     });
+    // Outside withoutSaving(): ui.isTourGuideEnabled is never saved anyway
+    // (NOT_SAVED in preference_manager.ts)
     this._paraState.updateConfig(draft => {
       draft.ui.isTourGuideEnabled = false;
     });
@@ -1407,7 +1430,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       style["--axis-line-color"] = `hsl(0, 0%, ${50 - contrast}%)`;
       style["--label-color"] = `hsl(0, 0%, ${50 - contrast}%)`;
     }
-    // backgroundColor is always set by ColorPrefManager._resolve() to the
+    // backgroundColor is always set by UserPreferenceManager._resolve() to the
     // theme-appropriate default (white / computed dark) unless the user has
     // explicitly chosen a custom color, in which case their choice wins.
     style["--background-color"] = this._paraState.config.color.backgroundColor || '#ffffff';
@@ -1440,7 +1463,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   protected _rootClasses() {
-    const sys = this._colorPrefManager?.getSystemState();
+    const sys = this._preferenceManager?.getSystemState();
     return {
       canvas: true,
       darkmode: this._paraState.config.color.isDarkModeEnabled,
@@ -1448,7 +1471,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       // @media (inverted-colors: inverted) blocks in static styles. The @media blocks
       // handle standard browser support. These classes exist as the fallback hook for
       // -para- prefixed custom media queries (e.g. (-para-forced-colors: active)) that
-      // browsers won't detect natively — _colorPrefManager detects those via JS and
+      // browsers won't detect natively — _preferenceManager detects those via JS and
       // surfaces them here so static styles can target .forced-colors and
       // .inverted-colors as selectors alongside the standard @media blocks.
       // When -para- query detection is implemented, add matching CSS rules for

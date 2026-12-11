@@ -286,7 +286,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
   }
 
   // The focus ring pickers set the setting directly. FocusRing reads both
-  // colors each time it's built, and ColorPrefManager saves them while
+  // colors each time it's built, and UserPreferenceManager saves them while
   // they differ from the defaults.
   private _setFocusRingColor(key: 'focusRingHaloColor' | 'focusRingInnerColor', color: string) {
     this._paraState.updateConfig(draft => { draft.ui[key] = color; });

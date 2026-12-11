@@ -171,7 +171,7 @@
             "advanced": true
         },
         "backgroundColor": {
-            "description": "Resolved active background color (oklch string, set by ColorPrefManager)",
+            "description": "Resolved active background color (oklch string, set by UserPreferenceManager)",
             "type": "string",
             "default": "",
             "advanced": true

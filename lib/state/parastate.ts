@@ -15,6 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { property } from '@lit-app/state';
+import { type UserPreferenceManager } from './preference_manager';
 import papa from 'papaparse';
 import { produceWithPatches, enablePatches, applyPatches, type Patch } from 'immer';
 enablePatches();
@@ -172,6 +173,14 @@ export class ParaState extends BaseState {
   @property() crossHairs: Array<{ id: string, popups: Array<PathShape | Popup> }> = [];
 
   /**
+   * The chart's preference manager (set by ParaView), so the Control Panel
+   * and the API can export and import the user's saved preferences
+   */
+  // Null until ParaView's connectedCallback() creates the manager; callers
+  // check for it. Not a reactive @property: nothing renders from it.
+  preferences: UserPreferenceManager | null = null;
+
+  /**
    * The page size in effect: chart.tactilePageSize in tactile mode,
    * chart.pageSize otherwise.
    */
@@ -257,7 +266,7 @@ export class ParaState extends BaseState {
   _legends: Legend[] = [];
   public idList: Record<string, boolean> = {};
 
-  /** Runtime contrast warnings from the last ColorPrefManager resolution. Empty when all colors pass. */
+  /** Runtime contrast warnings from the last UserPreferenceManager resolution. Empty when all colors pass. */
   @property() colorContrastWarnings: ContrastWarning[] = [];
 
   constructor(

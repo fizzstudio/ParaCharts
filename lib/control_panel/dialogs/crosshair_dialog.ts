@@ -67,7 +67,7 @@ export class CrosshairSettingsDialog extends SettingControlContainer {
   }
 
   // Every setting in the dialog back to its default, which also turns the
-  // crosshair off. ColorPrefManager then forgets the saved values.
+  // crosshair off. UserPreferenceManager then forgets the saved values.
   protected _resetToDefaults() {
     resetViews(this._paraState, [CROSSHAIR_VIEW]);
   }

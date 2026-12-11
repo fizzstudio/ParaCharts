@@ -64,8 +64,9 @@ export const gearStyles = css`
     background: none;
     border: 1px solid transparent;
     border-radius: 0.25em;
-    /* --para-gear-color is set on the chart (parachart.ts): the theme color,
-       or its light variant in dark mode. The fallback is for a panel used
+    /* --para-gear-color is set on the chart (parachart.ts): the theme
+       color. (Its dark-mode variant is disabled until the Control Panel has
+       a dark mode; see parachart.ts.) The fallback is for a panel used
        outside a chart. */
     color: var(--para-gear-color, var(--fizz-theme-color, navy));
     cursor: pointer;

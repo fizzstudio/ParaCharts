@@ -661,6 +661,7 @@ export class ParaAPI {
     downloadPNG(): void;
     downloadSVG(): void;
     enableTourGuideActions(): void;
+    exportPreferences(): PreferencesFile;
     getAllConfigSettings(): SettingsInput;
     getAltText(): Promise<string | undefined>;
     getConfigGroupMetadata(path: string): ConfigGroupMetadata | undefined;
@@ -697,6 +698,7 @@ export class ParaAPI {
     highlightTitle(): void;
     highlightVerticalAxis(): void;
     highlightWestLegend(): void;
+    importPreferences(file: unknown, options?: PreferencesImportOptions): PreferencesImportResult;
     // (undocumented)
     protected _liveUpdateRecordCount: number;
     // (undocumented)
@@ -705,6 +707,7 @@ export class ParaAPI {
     get paraChart(): ParaChart;
     // (undocumented)
     protected _paraChart: ParaChart;
+    previewImport(file: unknown): PreferencesImportPreview;
     // (undocumented)
     refresh(): void;
     registerBrailleTranslationProvider(provider: BrailleTranslationProvider): Promise<void>;
@@ -948,6 +951,43 @@ export interface PopupConfig extends ConfigGroup {
     rightPadding: number;
     shape: 'box' | 'boxWithArrow';
     upPadding: number;
+}
+
+// @public
+export interface PreferenceChange {
+    defaultValue?: unknown;
+    from: unknown;
+    key: string;
+    label: string;
+    path?: string;
+    to: unknown;
+}
+
+// @public
+export interface PreferencesFile {
+    display: object;
+    exported: string;
+    format: 'paracharts-preferences';
+    version: number;
+    voices: object;
+}
+
+// @public
+export interface PreferencesImportOptions {
+    only?: readonly string[];
+}
+
+// @public
+export interface PreferencesImportPreview extends PreferencesImportResult {
+    // (undocumented)
+    changes: PreferenceChange[];
+}
+
+// @public
+export interface PreferencesImportResult {
+    applied: number;
+    ok: boolean;
+    skipped: number;
 }
 
 // @public

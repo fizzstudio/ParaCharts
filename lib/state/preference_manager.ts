@@ -3,6 +3,7 @@ import { type ParaState } from './parastate';
 import { ConfigSetting, type ColorPrefSource, type ConfigGroup } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
 import { SettingsManager } from './settings_manager';
+import { configMetadata } from '../config/config_metadata';
 import { hexToOklch, formatOklch } from '../common/color_space';
 import {
   cssColorToHex, checkContrast,
@@ -47,13 +48,213 @@ export class PreferenceManager<T extends object> {
 }
 
 // ---------------------------------------------------------------------------
-// ColorPrefManager — color-specific preference logic
+// UserPreferenceManager — the user's saved preferences
 // ---------------------------------------------------------------------------
 
-const COLOR_PREFS_KEY = 'paracharts:colorPreferences:v1';
+// This manager's own localStorage store: the display, mode and Control Panel
+// preferences (StoredUserPreferences). The color queries demo
+// (src/demo/color_queries/demo.js) reads the same key, so keep them in step.
+const USER_PREFS_KEY = 'paracharts:preferences:v1';
+// The voice choices' store (VoicePrefManager in components/aria_live/voices.ts)
+// Export and import read and write it directly, so the key must match the
+// one there (it isn't exported from voices.ts).
+const VOICE_PREFS_KEY = 'paracharts:voicePreferences:v1';
+
+// The exported preferences file
+// Written on export only. Import doesn't check either, so a hand-made or
+// bare file is still accepted (see importPreferences()).
+const PREFERENCES_FORMAT: PreferencesFile['format'] = 'paracharts-preferences';
+const PREFERENCES_VERSION = 1;
+
+/**
+ * An exported preferences file. Versioned so later versions can add
+ * sections (language preferences and keyboard shortcuts are planned).
+ * @public
+ */
+export interface PreferencesFile {
+  /** Always 'paracharts-preferences' */
+  format: 'paracharts-preferences';
+  /** The file format's version, currently 1 */
+  version: number;
+  /** When it was exported (ISO 8601) */
+  exported: string;
+  /** Display, mode and Control Panel preferences */
+  display: object;
+  /** Voice choices */
+  voices: object;
+}
+
+/**
+ * What an import did. `applied` counts the preferences recognized and kept;
+ * `skipped` those that weren't recognized (unknown names, perhaps from
+ * another version) or had the wrong kind of value.
+ * @public
+ */
+export interface PreferencesImportResult {
+  /** True if anything was recognized and applied */
+  ok: boolean;
+  /** Preferences recognized and applied */
+  applied: number;
+  /** Entries skipped: unknown names or the wrong kind of value */
+  skipped: number;
+}
+
+/**
+ * One preference an import would change: its current saved value and the
+ * imported one (`undefined` means the default).
+ * @public
+ */
+export interface PreferenceChange {
+  /** Identifies the change, for importPreferences()' `only` option */
+  key: string;
+  /** What it is, for people (localized where a label exists) */
+  label: string;
+  /** The setting path it corresponds to, if any */
+  path?: string;
+  /** The current saved value; undefined when it's at its default */
+  from: unknown;
+  /** The imported value; undefined when it goes back to its default */
+  to: unknown;
+  /** The setting's default value, when known */
+  defaultValue?: unknown;
+}
+
+/**
+ * What an import would do: the result it would report, and every
+ * preference it would change.
+ * @public
+ */
+export interface PreferencesImportPreview extends PreferencesImportResult {
+  changes: PreferenceChange[];
+}
+
+/**
+ * Options for importPreferences().
+ * @public
+ */
+export interface PreferencesImportOptions {
+  /**
+   * Apply only these changes (keys from previewImport()); every other
+   * saved preference keeps its current value. Default: replace everything
+   * with the file's.
+   */
+  only?: readonly string[];
+}
+
+// A JSON object, as opposed to null, an array or a primitive. Import files
+// are untrusted, so every section and nested map is checked with this
+// before its entries are read.
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+// The stored display fields UserPreferenceManager handles by name, with the kind
+// of value each takes (the PATH_PREFS and panel color fields are checked
+// against their settings' defaults instead)
+const DISPLAY_FIELD_TYPES: Record<string, 'string' | 'number' | 'boolean'> = {
+  theme: 'string', contrast: 'string', contrastLevel: 'number',
+  forcedColors: 'string', invertedColors: 'string',
+  backgroundColorLight: 'string', backgroundColorDark: 'string',
+  lowVisionThemeDefault: 'string', lowVisionContrastDefault: 'string',
+  lowVisionContrastLevel: 'number', lowVisionColorPalette: 'boolean',
+  lowVisionFontScale: 'number', lowVisionIsVertGridlines: 'boolean',
+  lowVisionDisableAnimations: 'boolean', lowVisionIsFullscreen: 'boolean',
+};
+
+// The setting path each stored display field corresponds to, for labels
+// It's also the list of named fields the import's reset puts back to their
+// defaults (reapplySavedPreferences()), so a field stored by name must be
+// listed here as well as in DISPLAY_FIELD_TYPES.
+/** @internal Exported for the import tests */
+export const DISPLAY_FIELD_PATHS: Record<string, string> = {
+  theme: 'color.themeMode', contrast: 'color.contrastMode', contrastLevel: 'color.contrastLevel',
+  forcedColors: 'color.forcedColorsMode', invertedColors: 'color.invertedColorsMode',
+  backgroundColorLight: 'color.backgroundColorLight', backgroundColorDark: 'color.backgroundColorDark',
+  lowVisionThemeDefault: 'color.lowVisionThemeDefault', lowVisionContrastDefault: 'color.lowVisionContrastDefault',
+  lowVisionContrastLevel: 'color.lowVisionContrastLevel', lowVisionColorPalette: 'color.lowVisionColorPalette',
+  lowVisionFontScale: 'ui.lowVisionFontScale', lowVisionIsVertGridlines: 'ui.lowVisionIsVertGridlines',
+  lowVisionDisableAnimations: 'ui.lowVisionDisableAnimations', lowVisionIsFullscreen: 'ui.lowVisionIsFullscreen',
+};
+
+// The voice store's fields, and the strings that name them
+// The four map fields hold one entry per language ({ 'en-US': … }); each
+// entry counts as its own preference. System and downloaded voices share
+// the same two labels, since the dialog calls both "voice" and "voice
+// language".
+const VOICE_MAP_FIELDS = ['voiceURIByLang', 'localeByLang', 'hostedVoiceURIByLang', 'hostedLocaleByLang'];
+const VOICE_FIELD_LABELS: Record<string, string> = {
+  voiceURIByLang: 'cpanel.tabs.audio.voices_dialog.voice',
+  localeByLang: 'cpanel.tabs.audio.voices_dialog.voice_language',
+  hostedVoiceURIByLang: 'cpanel.tabs.audio.voices_dialog.voice',
+  hostedLocaleByLang: 'cpanel.tabs.audio.voices_dialog.voice_language',
+  useHostedVoices: 'cpanel.tabs.audio.voices_dialog.voice_use_hosted',
+};
+
+/** The stores flattened to one entry per preference, keyed as in PreferenceChange */
+// Keys are 'settings.<setting path>' for prefs.settings, 'display.<field>'
+// for the other display fields, 'voices.<field>.<lang>' for the voice maps
+// and 'voices.<field>' otherwise. One flat map per side lets previewImport()
+// compare the current and imported stores entry by entry, and lets
+// importPreferences() take just the chosen keys (setFlatPref() undoes it).
+function flattenPrefs(display: Record<string, unknown>, voices: Record<string, unknown>): Map<string, unknown> {
+  const out = new Map<string, unknown>();
+  for (const [field, value] of Object.entries(display)) {
+    if (field === 'settings' && isPlainObject(value)) {
+      for (const [path, v] of Object.entries(value)) out.set(`settings.${path}`, v);
+    } else {
+      out.set(`display.${field}`, value);
+    }
+  }
+  for (const [field, value] of Object.entries(voices)) {
+    if (VOICE_MAP_FIELDS.includes(field) && isPlainObject(value)) {
+      for (const [lang, v] of Object.entries(value)) out.set(`voices.${field}.${lang}`, v);
+    } else {
+      out.set(`voices.${field}`, value);
+    }
+  }
+  return out;
+}
+
+/** Set (or, for undefined, remove) one flattened entry in the stores */
+// The reverse of flattenPrefs(), for one key. Removing an entry is how a
+// chosen change goes back to its default. The settings and voice maps are
+// copied before they're changed, so a map shared with another store object
+// is never edited in place.
+function setFlatPref(display: Record<string, unknown>, voices: Record<string, unknown>, key: string, value: unknown) {
+  // Only the first segment is the section; setting paths keep their dots
+  const [section, ...rest] = key.split('.');
+  const put = (obj: Record<string, unknown>, k: string) => {
+    if (value === undefined) delete obj[k]; else obj[k] = value;
+  };
+  if (section === 'settings') {
+    const settings = isPlainObject(display.settings) ? { ...display.settings } : {};
+    put(settings, rest.join('.'));
+    display.settings = settings;
+  } else if (section === 'display') {
+    put(display, rest.join('.'));
+  } else if (section === 'voices' && rest.length > 1 && VOICE_MAP_FIELDS.includes(rest[0])) {
+    // 'voices.<map field>.<lang>': one language's entry in a voice map
+    const map = isPlainObject(voices[rest[0]]) ? { ...(voices[rest[0]] as object) } as Record<string, unknown> : {};
+    put(map, rest.slice(1).join('.'));
+    voices[rest[0]] = map;
+  } else if (section === 'voices') {
+    put(voices, rest.join('.'));
+  }
+}
+
+/** The default value of a setting path, or undefined if there's no such setting */
+// SettingsManager.get() throws for an unknown path (or a group), which an
+// import file can name; undefined lets callers count it as skipped. The
+// callers compare `typeof` against this default to check a value's kind.
+function settingDefault(path: string): ConfigSetting | undefined {
+  try {
+    return SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
+  } catch {
+    return undefined;
+  }
+}
 
 /** Shape of what is persisted to localStorage. */
-interface StoredColorPrefs {
+interface StoredUserPreferences {
   theme?: 'auto' | 'light' | 'dark';
   contrast?: ContrastMode;
   /** Stored only when contrast === 'custom'. */
@@ -97,6 +298,9 @@ interface StoredColorPrefs {
   // while changed from the default
   focusRingHaloColor?: string;
   focusRingInnerColor?: string;
+  // Every other Control Panel setting the user has changed from its
+  // default, by setting path (see SAVED_SETTING_PATHS)
+  settings?: Record<string, ConfigSetting>;
   // The Crosshair Settings dialog's choices, saved only while changed from
   // the default
   crosshairIsShown?: boolean;
@@ -143,10 +347,84 @@ const MODE_PREFS = {
 
 // All of the above. The spread keeps their order, which is the order they're
 // applied on load, so MODE_PREFS must stay last.
-const PATH_PREFS = { ...DYSLEXIA_PREFS, ...FOCUS_RING_PREFS, ...CROSSHAIR_PREFS, ...MODE_PREFS };
+/** @internal Exported for the import tests */
+export const PATH_PREFS = { ...DYSLEXIA_PREFS, ...FOCUS_RING_PREFS, ...CROSSHAIR_PREFS, ...MODE_PREFS };
+
+// Settings with a Control Panel control that are NOT saved as the user's
+// preference:
+// - ones that belong to a particular chart's design or data (its size and
+//   y-range, which data columns it plots, histogram bins), which would
+//   otherwise follow the user to every chart;
+// - per-legend settings (stored per legend instance);
+// - momentary states (fullscreen, Tour Guide running or paused);
+// - the low-vision and tactile mode switches themselves (their settings are
+//   saved, but the modes aren't turned on by a saved preference; Dyslexia
+//   mode is, see MODE_PREFS);
+// - ones UserPreferenceManager already saves or derives in its own way (theme,
+//   contrast, dark mode, the panel colors and the PATH_PREFS above).
+const NOT_SAVED: RegExp[] = [
+  // The chart's size
+  /^chart\.(width|height)$/,
+  // Its y-range, under any chart type (type.line.minYValue, …)
+  /\.(min|max)YValue$/,
+  // Which data columns it plots (xFacet, yFacet, labelFacet, groupingFacet,
+  // bubbleFacet)
+  /Facet$/,
+  /^type\.histogram\.bins$/,
+  /^legend\./,
+  /^ui\.(isFullscreenEnabled|isTourGuideEnabled|isTourGuidePaused)$/,
+  /^ui\.isLowVisionModeEnabled$/,
+  /^chart\.isTactileEnabled$/,
+  // Saved as the stored theme, contrast and contrastLevel fields instead;
+  // isDarkModeEnabled is resolved from the theme, never chosen
+  /^color\.(themeMode|contrastMode|contrastLevel|isDarkModeEnabled)$/,
+  // Saved as the panelThemeColor… fields (PANEL_COLOR_PREFS)
+  /^controlPanel\.(themeColor|themeColorLight|themeContrastColor)$/,
+];
+
+/**
+ * Every setting the Control Panel offers (it has a `control` in its
+ * metadata) that's saved as a user preference, by setting path. Includes
+ * self-voicing and sonification on/off, color vision and the color palette
+ * (Dyslexia mode is in MODE_PREFS; low-vision and tactile mode are
+ * deliberately not saved). Built from the metadata, so a setting added to
+ * the Control Panel later is saved too. Only paths that exist in the config:
+ * some metadata groups are chart-family templates (type.pastry, type.plane)
+ * whose settings exist under each chart type that uses them (type.pie,
+ * type.donut, …), so those are expanded to the real paths.
+ */
+export const SAVED_SETTING_PATHS: readonly string[] = (() => {
+  // Every real setting path in the default config. Runs once, at module load.
+  const existing = Object.keys(SettingsManager.getAllSettings(defaultConfig as unknown as ConfigGroup));
+  const paths = new Set<string>();
+  for (const [group, meta] of Object.entries(configMetadata)) {
+    for (const [name, setting] of Object.entries(meta?.settings ?? {})) {
+      // No control: not something the user can change in the panel
+      if (!(setting as { control?: string }).control) continue;
+      const path = group ? `${group}.${name}` : name;
+      if (existing.includes(path)) {
+        paths.add(path);
+      } else if (path.startsWith('type.')) {
+        // A template path (type.pastry.<rest>): add <rest> under every chart
+        // type that has it (type.pie.<rest>, type.donut.<rest>, …). This
+        // matches by the path's tail only, so it relies on chart types not
+        // reusing a template's setting names for something else.
+        const rest = path.split('.').slice(2).join('.');
+        for (const real of existing) {
+          if (/^type\.[^.]+\./.test(real) && real.split('.').slice(2).join('.') === rest) {
+            paths.add(real);
+          }
+        }
+      }
+    }
+  }
+  // Leave out the PATH_PREFS (saved under their own fields) and NOT_SAVED
+  return [...paths].filter(path => !(path in PATH_PREFS) && !NOT_SAVED.some(re => re.test(path)));
+})();
 
 // Control Panel theme color setting key -> stored field
-const PANEL_COLOR_PREFS = {
+/** @internal Exported for the import tests */
+export const PANEL_COLOR_PREFS = {
   themeColor: 'panelThemeColor',
   themeColorLight: 'panelThemeColorLight',
   themeContrastColor: 'panelThemeContrastColor',
@@ -172,7 +450,11 @@ const CONTRAST_VALUES: Record<'lower' | 'normal' | 'higher', number> = {
 };
 
 /**
- * Manages color accessibility preferences for a single chart instance.
+ * Manages the user's saved preferences for a single chart instance: the
+ * color accessibility preferences (described below), and every other
+ * Control Panel preference the user changes (display and reading modes,
+ * dialog settings, SAVED_SETTING_PATHS), which it saves on the device,
+ * restores on load, and exports and imports.
  *
  * Responsibilities:
  *  - Own the five matchMedia listeners (color-scheme, contrast×2, forced-colors,
@@ -194,20 +476,20 @@ const CONTRAST_VALUES: Record<'lower' | 'normal' | 'higher', number> = {
  *    background color; when false, _resolve() computes and stores the
  *    theme-appropriate default so the color picker always shows a real color.
  */
-export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
+export class UserPreferenceManager extends PreferenceManager<StoredUserPreferences> {
   private readonly _paraState: ParaState;
   private readonly _mql = new Map<string, MediaQueryList>();
   private readonly _mqlHandlers = new Map<string, (e: MediaQueryListEvent) => void>();
   private readonly _settingObservers: Array<{ path: string; fn: (o: ConfigSetting, n: ConfigSetting) => void }> = [];
   private _unregisterConfigReset?: () => void;
-  private readonly _log: Logger = getLogger('ColorPrefManager');
+  private readonly _log: Logger = getLogger('UserPreferenceManager');
 
   /** True while the manager itself is updating config — suppresses localStorage writes in observers. */
   private _programmaticUpdate = false;
 
 
   constructor(paraState: ParaState) {
-    super(COLOR_PREFS_KEY);
+    super(USER_PREFS_KEY);
     this._paraState = paraState;
   }
 
@@ -248,12 +530,315 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
    * previous values when it turns off.
    */
   withoutSaving(change: () => void): void {
+    // Restores the previous guard state rather than switching it off, since
+    // a mode can turn on (and call this) while saved preferences are being
+    // applied
+    const previous = this._programmaticUpdate;
     this._programmaticUpdate = true;
     try {
       change();
     } finally {
-      this._programmaticUpdate = false;
+      this._programmaticUpdate = previous;
     }
+  }
+
+  /**
+   * Everything saved for this user on this device, as one versioned object:
+   * the display preferences (this manager's store, including
+   * prefs.settings) and the voice choices (the voice preferences store).
+   * Future versions are expected to add language preferences and keyboard
+   * shortcuts.
+   */
+  // Static, and read straight from localStorage, because both stores are
+  // per device, not per chart: any chart on the page exports the same file.
+  // The stores are exported as saved, without checking; import checks them.
+  static exportPreferences(): PreferencesFile {
+    return {
+      format: PREFERENCES_FORMAT,
+      version: PREFERENCES_VERSION,
+      exported: new Date().toISOString(),
+      display: new PreferenceManager<StoredUserPreferences>(USER_PREFS_KEY).load(),
+      voices: new PreferenceManager<object>(VOICE_PREFS_KEY).load(),
+    };
+  }
+
+  /**
+   * Replace everything saved with the recognized contents of an exported
+   * file, then reapply. Tolerant: any JSON object is accepted (format and
+   * version aren't required), every preference that's recognized and has
+   * the right kind of value is kept, and the rest are skipped and counted.
+   * Settings that were renamed are found under their new names
+   * (SettingsManager.canonicalPath). A file without display or voices
+   * sections is read as a bare display store. Changes nothing if nothing in
+   * it was recognized.
+   */
+  importPreferences(file: unknown, options: PreferencesImportOptions = {}): PreferencesImportResult {
+    // Not an object at all: nothing to count
+    const parsed = this._parseImport(file);
+    if (!parsed) return { ok: false, applied: 0, skipped: 0 };
+    const { display, voices, applied, skipped } = parsed;
+    // Nothing recognized: refuse, rather than replace everything with nothing
+    if (!applied) return { ok: false, applied, skipped };
+    // Without `only`, the file's recognized contents become the new stores
+    let newDisplay = display;
+    let newVoices = voices;
+    if (options.only) {
+      // An empty choice is a cancel, not "replace with nothing"
+      if (!options.only.length) return { ok: false, applied: 0, skipped };
+      // Start from what's saved now, and take only the chosen changes
+      // A chosen key the file doesn't have (imported.get() is undefined)
+      // removes that entry: the preview listed it as going back to its
+      // default. The copies keep this.load()'s object from being edited.
+      const current = this._savedStores();
+      newDisplay = structuredClone(current.display);
+      newVoices = structuredClone(current.voices);
+      const imported = flattenPrefs(display, voices);
+      for (const key of options.only) {
+        setFlatPref(newDisplay, newVoices, key, imported.get(key));
+      }
+    }
+    // Write both stores directly (not through save(), which merges), then
+    // apply them as a reload would. Storage can throw (private browsing,
+    // quota).
+    // KNOWN ISSUE: if the second write throws, the display store is already
+    // replaced but nothing is reapplied and the result says ok: false, so
+    // the saved and live preferences disagree until a reload. Rare in
+    // practice.
+    try {
+      localStorage.setItem(USER_PREFS_KEY, JSON.stringify(newDisplay));
+      localStorage.setItem(VOICE_PREFS_KEY, JSON.stringify(newVoices));
+    } catch {
+      return { ok: false, applied: 0, skipped };
+    }
+    this.reapplySavedPreferences();
+    // With `only`, `applied` is the number of changes chosen
+    return { ok: true, applied: options.only ? options.only.length : applied, skipped };
+  }
+
+  /**
+   * What importing this file would do, without doing it: the result it
+   * would report, and every saved preference it would change, compared
+   * with what's saved now. Since an import replaces, preferences the file
+   * doesn't mention but that are saved now are listed as going back to
+   * their defaults.
+   */
+  previewImport(file: unknown): PreferencesImportPreview {
+    const parsed = this._parseImport(file);
+    if (!parsed) return { ok: false, applied: 0, skipped: 0, changes: [] };
+    const { display, voices, applied, skipped } = parsed;
+    if (!applied) return { ok: false, applied, skipped, changes: [] };
+    // The current stores go through the same checks as the file, so both
+    // sides use canonical setting paths and drop entries that no longer
+    // count (a setting no longer saved, say)
+    const current = this._savedStores();
+    const before = flattenPrefs(
+      this._sanitizeDisplay(current.display).prefs, this._sanitizeVoices(current.voices).prefs);
+    const after = flattenPrefs(display, voices);
+    const changes: PreferenceChange[] = [];
+    // Every key on either side: only before means back to its default, only
+    // after means new, both means changed (or the same, and not listed)
+    for (const key of new Set([...before.keys(), ...after.keys()])) {
+      const from = before.get(key);
+      const to = after.get(key);
+      // Values are primitives; stringify also treats undefined === undefined
+      if (JSON.stringify(from) === JSON.stringify(to)) continue;
+      changes.push(this._describeChange(key, from, to));
+    }
+    // Sorted by label, the order the Import Preferences dialog lists them
+    changes.sort((a, b) => a.label.localeCompare(b.label));
+    return { ok: true, applied, skipped, changes };
+  }
+
+  // The recognized contents of an import file, or null if it isn't an object
+  private _parseImport(file: unknown) {
+    if (!isPlainObject(file)) return null;
+    // An exported file has display and voices sections. Without either, the
+    // whole object is read as a display store (the localStorage value pasted
+    // into a file, for instance), and there are no voice choices.
+    const hasSections = 'display' in file || 'voices' in file;
+    const display = this._sanitizeDisplay(hasSections ? file.display : file);
+    const voices = this._sanitizeVoices(hasSections ? file.voices : undefined);
+    return {
+      display: display.prefs, voices: voices.prefs,
+      applied: display.applied + voices.applied, skipped: display.skipped + voices.skipped,
+    };
+  }
+
+  // What's saved now, in both stores
+  private _savedStores() {
+    return {
+      display: this.load() as Record<string, unknown>,
+      voices: new PreferenceManager<Record<string, unknown>>(VOICE_PREFS_KEY).load(),
+    };
+  }
+
+  // A change's label, setting path and default, for people
+  // The key's section decides where the label comes from: a setting's
+  // metadata for settings and display fields with a setting path, the
+  // voices dialog's strings for voice choices (with the language in
+  // parentheses for a per-language entry), or the raw field name otherwise.
+  private _describeChange(key: string, from: unknown, to: unknown): PreferenceChange {
+    const [section, ...rest] = key.split('.');
+    // Stored field -> setting path, for the fields saved by path; the same
+    // map as in _sanitizeDisplay()
+    const pathToField = new Map<string, string>([
+      ...Object.entries(PATH_PREFS).map(([path, field]) => [field, path] as [string, string]),
+      ...Object.entries(PANEL_COLOR_PREFS).map(([k, field]) => [field, `controlPanel.${k}`] as [string, string]),
+    ]);
+    let path: string | undefined;
+    let label: string;
+    if (section === 'settings') {
+      path = rest.join('.');
+      label = this._settingLabel(path);
+    } else if (section === 'display') {
+      path = DISPLAY_FIELD_PATHS[rest[0]] ?? pathToField.get(rest[0]);
+      label = path ? this._settingLabel(path) : rest[0];
+    } else {
+      const field = rest[0];
+      const name = this._localize(VOICE_FIELD_LABELS[field] ?? field);
+      label = rest.length > 1 ? `${name} (${rest.slice(1).join('.')})` : name;
+    }
+    const defaultValue = path ? settingDefault(path) : undefined;
+    return { key, label, path, from, to, defaultValue };
+  }
+
+  // A setting's label from its metadata, or its path if it has none
+  private _settingLabel(path: string): string {
+    // The metadata group is the path without its last segment. A chart
+    // type's setting that comes from a template (type.pie.x, defined in
+    // type.pastry) isn't in its own type's group, so its path is shown.
+    const segs = path.split('.');
+    const meta = configMetadata[segs.slice(0, -1).join('.') as keyof typeof configMetadata];
+    const labelKey = (meta?.settings as Record<string, { label?: string }> | undefined)?.[segs.at(-1)!]?.label;
+    return labelKey ? this._localize(labelKey) : path;
+  }
+
+  // A localized string, or the key itself if there's no such string (some
+  // setting labels are plain text rather than string keys)
+  private _localize(key: string): string {
+    try {
+      const text = this._paraState.globalState.l10n.localize(key);
+      return typeof text === 'string' ? text : key;
+    } catch {
+      return key;
+    }
+  }
+
+  // Keep the display preferences that are recognized and of the right kind
+  // Three kinds of entry, each checked its own way: prefs.settings, by
+  // setting path (only SAVED_SETTING_PATHS, under their current names);
+  // fields saved by path (PATH_PREFS, panel colors), against their
+  // setting's default; and the fields handled by name, against
+  // DISPLAY_FIELD_TYPES. "Right kind" means the same typeof; values within
+  // that kind (an unknown palette name, say) aren't checked here.
+  // Every entry counts once: applied if kept, skipped if not.
+  private _sanitizeDisplay(input: unknown) {
+    const prefs: Record<string, unknown> = {};
+    let applied = 0, skipped = 0;
+    if (!isPlainObject(input)) return { prefs, applied, skipped };
+    const fieldToPath = new Map<string, string>([
+      ...Object.entries(PATH_PREFS).map(([path, field]) => [field, path] as [string, string]),
+      ...Object.entries(PANEL_COLOR_PREFS).map(([key, field]) => [field, `controlPanel.${key}`] as [string, string]),
+    ]);
+    for (const [field, value] of Object.entries(input)) {
+      if (field === 'settings' && isPlainObject(value)) {
+        const settings: Record<string, ConfigSetting> = {};
+        for (const [rawPath, v] of Object.entries(value)) {
+          const path = SettingsManager.canonicalPath(rawPath);
+          const fallback = settingDefault(path);
+          if (SAVED_SETTING_PATHS.includes(path) && fallback !== undefined && typeof v === typeof fallback) {
+            settings[path] = v as ConfigSetting;
+            applied++;
+          } else {
+            skipped++;
+          }
+        }
+        prefs.settings = settings;
+      } else if (fieldToPath.has(field)) {
+        const fallback = settingDefault(fieldToPath.get(field)!);
+        if (fallback !== undefined && typeof value === typeof fallback) {
+          prefs[field] = value;
+          applied++;
+        } else {
+          skipped++;
+        }
+      } else if (DISPLAY_FIELD_TYPES[field] && typeof value === DISPLAY_FIELD_TYPES[field]) {
+        prefs[field] = value;
+        applied++;
+      } else {
+        skipped++;
+      }
+    }
+    return { prefs, applied, skipped };
+  }
+
+  // Keep the voice choices that are recognized and of the right kind
+  // Each language's entry in a voice map counts on its own, so one bad
+  // entry doesn't drop the others.
+  private _sanitizeVoices(input: unknown) {
+    const prefs: Record<string, unknown> = {};
+    let applied = 0, skipped = 0;
+    if (!isPlainObject(input)) return { prefs, applied, skipped };
+    for (const [field, value] of Object.entries(input)) {
+      if (VOICE_MAP_FIELDS.includes(field) && isPlainObject(value)) {
+        const map: Record<string, string> = {};
+        for (const [lang, v] of Object.entries(value)) {
+          if (typeof v === 'string') {
+            map[lang] = v;
+            applied++;
+          } else {
+            skipped++;
+          }
+        }
+        prefs[field] = map;
+      } else if (field === 'useHostedVoices' && typeof value === 'boolean') {
+        prefs[field] = value;
+        applied++;
+      } else {
+        skipped++;
+      }
+    }
+    return { prefs, applied, skipped };
+  }
+
+  /**
+   * Put every saved setting back to its default, then apply what's saved
+   * now. Used after an import, so settings the file doesn't mention go back
+   * to their defaults (import replaces). This includes every field stored by
+   * name (theme, contrast, forced and inverted colors, the background
+   * colors, the low-vision defaults), and where the theme and contrast came
+   * from, so the result matches a reload.
+   */
+  // KNOWN ISSUE (needs a browser check): low-vision mode keeps the values it
+  // replaced (ParaView._modeSaved) and puts them back when it turns off. An
+  // import while the mode is on resets and reapplies underneath it, so
+  // turning the mode off afterward can put back the values from before the
+  // import (in the live config only; what's saved is right after a reload).
+  // Similar to Dyslexia mode discarding changes made while it's on.
+  reapplySavedPreferences(): void {
+    // Every path any saved preference can set, plus the theme and contrast
+    // sources (which say whether the user chose them); a Set, since some
+    // lists overlap
+    const paths = [...new Set([
+      ...SAVED_SETTING_PATHS,
+      ...Object.keys(PATH_PREFS),
+      ...Object.keys(PANEL_COLOR_PREFS).map(key => `controlPanel.${key}`),
+      ...Object.values(DISPLAY_FIELD_PATHS),
+      'color.themeSource', 'color.contrastSource',
+    ])];
+    // One update, without saving: the defaults are a reset, not the user's
+    // choice, and saving them would erase what was just imported
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        for (const path of paths) {
+          SettingsManager.set(path,
+            SettingsManager.get(path, defaultConfig as unknown as ConfigGroup),
+            draft as unknown as ConfigGroup);
+        }
+      });
+    });
+    // The same code that applies the saved preferences on load
+    this._loadAndApply();
   }
 
   /**
@@ -263,14 +848,18 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
    */
   setModeDefault(field: 'themeMode', value: 'dark' | 'light', force = false): void {
     if (!force && this._paraState.config.color.themeSource === 'user') return;
-    this._programmaticUpdate = true;
-    this._paraState.updateConfig(draft => {
-      if (field === 'themeMode') {
-        draft.color.themeMode = value;
-        draft.color.themeSource = 'modeDefault';
-      }
+    // A mode's default isn't the user's choice, so it isn't saved. This and
+    // the five methods below use withoutSaving(), not a guard set and
+    // cleared by hand, so that called during an import's reset (or another
+    // withoutSaving()) they leave the guard on for the rest of that update.
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        if (field === 'themeMode') {
+          draft.color.themeMode = value;
+          draft.color.themeSource = 'modeDefault';
+        }
+      });
     });
-    this._programmaticUpdate = false;
     this._resolve();
   }
 
@@ -281,25 +870,27 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
   clearModeDefault(field: 'themeMode'): void {
     if (this._paraState.config.color.themeSource === 'user') return;
     if (this._paraState.config.color.themeSource !== 'modeDefault') return;
-    this._programmaticUpdate = true;
-    this._paraState.updateConfig(draft => {
-      if (field === 'themeMode') {
-        draft.color.themeMode = 'auto';
-        draft.color.themeSource = 'default';
-      }
+    // Without saving, as in setModeDefault()
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        if (field === 'themeMode') {
+          draft.color.themeMode = 'auto';
+          draft.color.themeSource = 'default';
+        }
+      });
     });
-    this._programmaticUpdate = false;
     this._resolve();
   }
 
   /** Restore theme to a previously-saved mode+source pair (used by low-vision mode on disable). */
   restoreTheme(mode: ThemeMode, source: ColorPrefSource): void {
-    this._programmaticUpdate = true;
-    this._paraState.updateConfig(draft => {
-      draft.color.themeMode   = mode;
-      draft.color.themeSource = source;
+    // Without saving, as in setModeDefault()
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        draft.color.themeMode   = mode;
+        draft.color.themeSource = source;
+      });
     });
-    this._programmaticUpdate = false;
     this._resolve();
   }
 
@@ -310,15 +901,16 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
    */
   setContrastModeDefault(mode: ContrastMode, level?: number, force = false): void {
     if (!force && this._paraState.config.color.contrastSource === 'user') return;
-    this._programmaticUpdate = true;
-    this._paraState.updateConfig(draft => {
-      draft.color.contrastMode = mode;
-      draft.color.contrastSource = 'modeDefault' as ColorPrefSource;
-      if (mode === 'custom' && level !== undefined) {
-        draft.color.contrastLevel = level;
-      }
+    // Without saving, as in setModeDefault()
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        draft.color.contrastMode = mode;
+        draft.color.contrastSource = 'modeDefault' as ColorPrefSource;
+        if (mode === 'custom' && level !== undefined) {
+          draft.color.contrastLevel = level;
+        }
+      });
     });
-    this._programmaticUpdate = false;
     this._resolve();
   }
 
@@ -329,24 +921,26 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
   clearContrastModeDefault(): void {
     if (this._paraState.config.color.contrastSource === 'user') return;
     if (this._paraState.config.color.contrastSource !== 'modeDefault') return;
-    this._programmaticUpdate = true;
-    this._paraState.updateConfig(draft => {
-      draft.color.contrastMode = 'system';
-      draft.color.contrastSource = 'default' as ColorPrefSource;
+    // Without saving, as in setModeDefault()
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        draft.color.contrastMode = 'system';
+        draft.color.contrastSource = 'default' as ColorPrefSource;
+      });
     });
-    this._programmaticUpdate = false;
     this._resolve();
   }
 
   /** Restore contrast to a previously-saved mode+source pair (used by low-vision mode on disable). */
   restoreContrast(mode: ContrastMode, level: number, source: ColorPrefSource): void {
-    this._programmaticUpdate = true;
-    this._paraState.updateConfig(draft => {
-      draft.color.contrastMode   = mode;
-      draft.color.contrastLevel  = level;
-      draft.color.contrastSource = source;
+    // Without saving, as in setModeDefault()
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        draft.color.contrastMode   = mode;
+        draft.color.contrastLevel  = level;
+        draft.color.contrastSource = source;
+      });
     });
-    this._programmaticUpdate = false;
     this._resolve();
   }
 
@@ -413,11 +1007,12 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
       }
       // User-initiated change (control panel or API) — persist and mark source.
       this.save({ theme: newVal as ThemeMode });
-      this._programmaticUpdate = true;
-      this._paraState.updateConfig(draft => {
-        draft.color.themeSource = (newVal === 'auto' ? 'system' : 'user') as ColorPrefSource;
+      // Recording where the theme came from is bookkeeping, not a choice
+      this.withoutSaving(() => {
+        this._paraState.updateConfig(draft => {
+          draft.color.themeSource = (newVal === 'auto' ? 'system' : 'user') as ColorPrefSource;
+        });
       });
-      this._programmaticUpdate = false;
       this._resolve();
     };
 
@@ -426,13 +1021,30 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
         this._resolve();
         return;
       }
-      this.save({ contrast: newVal as ContrastMode });
-      this._programmaticUpdate = true;
-      this._paraState.updateConfig(draft => {
-        draft.color.contrastSource = (newVal === 'system' ? 'system' : 'user') as ColorPrefSource;
+      // Custom contrast keeps the slider's level, so save the level in
+      // effect when it's chosen (the slider saves later changes)
+      this.save(newVal === 'custom'
+        ? { contrast: 'custom', contrastLevel: this._paraState.config.color.contrastLevel }
+        : { contrast: newVal as ContrastMode });
+      // NOTE: choosing another mode afterward leaves the saved contrastLevel
+      // in place (save() merges). It's harmless, since the level is applied
+      // only with custom contrast, but the import preview can list it.
+      // Recording where the contrast came from is bookkeeping, not a choice
+      this.withoutSaving(() => {
+        this._paraState.updateConfig(draft => {
+          draft.color.contrastSource = (newVal === 'system' ? 'system' : 'user') as ColorPrefSource;
+        });
       });
-      this._programmaticUpdate = false;
       this._resolve();
+    };
+
+    // The custom contrast slider. Other contrast modes set the level
+    // themselves (in _resolve(), without saving).
+    const contrastLevelFn = (_old: ConfigSetting, newVal: ConfigSetting) => {
+      // _resolve() writes contrastLevel on every resolution, under the guard
+      if (this._programmaticUpdate) return;
+      if (this._paraState.config.color.contrastMode !== 'custom') return;
+      this.save({ contrastLevel: newVal as number });
     };
 
     const bgLightFn = (_old: ConfigSetting, newVal: ConfigSetting) => {
@@ -512,7 +1124,29 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
       const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
         if (this._programmaticUpdate) return;
         const fallback = SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
-        this.save({ [field]: newVal === fallback ? undefined : newVal } as Partial<StoredColorPrefs>);
+        this.save({ [field]: newVal === fallback ? undefined : newVal } as Partial<StoredUserPreferences>);
+      };
+      this._paraState.observeSetting(path, fn);
+      this._settingObservers.push({ path, fn });
+    }
+
+    // Every other Control Panel setting, saved in prefs.settings when the
+    // user changes it, forgotten at its default
+    for (const path of SAVED_SETTING_PATHS) {
+      const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
+        if (this._programmaticUpdate) return;
+        const fallback = SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
+        // save() merges only top-level fields, so the whole settings map is
+        // rebuilt from what's stored and written back with this one change
+        const settings = { ...(this.load().settings ?? {}) };
+        // At its default it's removed, so a later change to the default
+        // reaches users who never chose otherwise
+        if (newVal === fallback) {
+          delete settings[path];
+        } else {
+          settings[path] = newVal;
+        }
+        this.save({ settings });
       };
       this._paraState.observeSetting(path, fn);
       this._settingObservers.push({ path, fn });
@@ -520,6 +1154,7 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
 
     this._paraState.observeSetting('color.themeMode',                themeFn);
     this._paraState.observeSetting('color.contrastMode',             contrastFn);
+    this._paraState.observeSetting('color.contrastLevel',            contrastLevelFn);
     this._paraState.observeSetting('color.backgroundColorLight',     bgLightFn);
     this._paraState.observeSetting('color.backgroundColorDark',      bgDarkFn);
     this._paraState.observeSetting('color.lowVisionThemeDefault',    lvThemeFn);
@@ -533,6 +1168,7 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
     this._settingObservers.push(
       { path: 'color.themeMode',                fn: themeFn },
       { path: 'color.contrastMode',             fn: contrastFn },
+      { path: 'color.contrastLevel',            fn: contrastLevelFn },
       { path: 'color.backgroundColorLight',     fn: bgLightFn },
       { path: 'color.backgroundColorDark',      fn: bgDarkFn },
       { path: 'color.lowVisionThemeDefault',    fn: lvThemeFn },
@@ -570,8 +1206,10 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
         if (prefs.contrast !== undefined) {
           draft.color.contrastMode   = prefs.contrast;
           draft.color.contrastSource = (prefs.contrast === 'system' ? 'system' : 'user') as ColorPrefSource;
-          if (prefs.contrast === 'custom' && prefs.contrastLevel !== undefined) {
-            draft.color.contrastLevel = prefs.contrastLevel;
+          // Custom contrast without a saved level (saved before levels
+          // were) gets the default level, not whatever was in effect
+          if (prefs.contrast === 'custom') {
+            draft.color.contrastLevel = prefs.contrastLevel ?? defaultConfig.color.contrastLevel;
           }
         }
         if (prefs.forcedColors !== undefined)         draft.color.forcedColorsMode         = prefs.forcedColors;
@@ -602,7 +1240,14 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
       this.withoutSaving(() => {
         this._paraState.updateConfig(draft => {
           for (const [path, field] of savedByPath) {
-            SettingsManager.set(path, prefs[field]!, draft as unknown as ConfigGroup);
+            // Skip a value that can't be set
+            // SettingsManager.set() throws when the setting's group no longer
+            // exists; warn and go on, rather than stop applying the rest
+            try {
+              SettingsManager.set(path, prefs[field]!, draft as unknown as ConfigGroup);
+            } catch (error) {
+              this._log.warn(`skipped saved preference '${path}'`, error);
+            }
           }
         });
       });
@@ -614,6 +1259,36 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
         this._paraState.updateConfig(draft => {
           for (const [setting, field] of savedPanelColors) {
             draft.controlPanel[setting as keyof typeof PANEL_COLOR_PREFS] = prefs[field]!;
+          }
+        });
+      });
+    }
+
+    // The other saved Control Panel settings, applied with observers on (so
+    // mode switches turn their modes on), and only for settings that still
+    // exist and are still saved (renamed settings are found under their new
+    // names)
+    // "Observers on" means other code's setting observers still run (so
+    // self-voicing or Dyslexia mode reacts as it would to a click); only
+    // this manager's saving is off, since these values are already saved.
+    // Each stored path is mapped to its current name, then kept only if it's
+    // still saved and its value is of the default's kind, the same check
+    // as an import's (_sanitizeDisplay()).
+    const savedSettings = Object.entries(prefs.settings ?? {})
+      .map(([path, value]) => [SettingsManager.canonicalPath(path), value] as const)
+      .filter(([path, value]) => SAVED_SETTING_PATHS.includes(path)
+        && typeof value === typeof settingDefault(path));
+    if (savedSettings.length) {
+      this.withoutSaving(() => {
+        // One update for all of them
+        this._paraState.updateConfig(draft => {
+          for (const [path, value] of savedSettings) {
+            // As above: skip a value that can't be set, with a warning
+            try {
+              SettingsManager.set(path, value, draft as unknown as ConfigGroup);
+            } catch (error) {
+              this._log.warn(`skipped saved preference '${path}'`, error);
+            }
           }
         });
       });
@@ -636,9 +1311,11 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
     // paraview._rootClasses(); we only set isDarkModeEnabled = false here so
     // the paraview does not additionally apply its own dark-mode colour overrides.
     if (sys.forcedColorsActive && color.forcedColorsMode === 'system') {
-      this._programmaticUpdate = true;
-      this._paraState.updateConfig(draft => { draft.color.isDarkModeEnabled = false; });
-      this._programmaticUpdate = false;
+      // Resolved state, never saved. withoutSaving() keeps the guard on if
+      // _resolve() runs inside an import's reset.
+      this.withoutSaving(() => {
+        this._paraState.updateConfig(draft => { draft.color.isDarkModeEnabled = false; });
+      });
       this._paraState.updateContrastWarnings([]);
       return;
     }
@@ -669,18 +1346,21 @@ export class ColorPrefManager extends PreferenceManager<StoredColorPrefs> {
         break;
     }
 
-    this._programmaticUpdate = true;
-    this._paraState.updateConfig(draft => {
-      draft.color.isDarkModeEnabled = resolvedDark!;
-      draft.color.contrastLevel     = resolvedLevel!;
-      // Pick the user-chosen color for the active mode, falling back to the
-      // theme-appropriate computed default. Reading from config lets the API
-      // and manifest set these directly, with user prefs loaded on top.
-      draft.color.backgroundColor = resolvedDark!
-        ? (color.backgroundColorDark  || this._computeBackgroundOklch(true,  resolvedLevel!))
-        : (color.backgroundColorLight || 'oklch(1 0 0)');
+    // Resolved values, never saved. withoutSaving() restores the guard's
+    // previous state. Switching it off here, mid-import, would let later
+    // settings in the same import save their defaults over imported values.
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        draft.color.isDarkModeEnabled = resolvedDark!;
+        draft.color.contrastLevel     = resolvedLevel!;
+        // Pick the user-chosen color for the active mode, falling back to the
+        // theme-appropriate computed default. Reading from config lets the API
+        // and manifest set these directly, with user prefs loaded on top.
+        draft.color.backgroundColor = resolvedDark!
+          ? (color.backgroundColorDark  || this._computeBackgroundOklch(true,  resolvedLevel!))
+          : (color.backgroundColorLight || 'oklch(1 0 0)');
+      });
     });
-    this._programmaticUpdate = false;
 
     this._paraState.updateContrastWarnings(this._checkContrast());
   }
