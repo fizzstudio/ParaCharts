@@ -154,6 +154,10 @@ export class DataTable extends ParaComponent {
       th, td {
         padding: 0.25rem;
       }
+      tbody th {
+        font-weight: normal;
+        text-align: start;
+      }
       thead {
         position: sticky;
         top: 0;
@@ -201,14 +205,15 @@ export class DataTable extends ParaComponent {
           <tbody>
             ${this._grid?.map((row, i) => html`
               <tr>
-                <td>
+                <th scope="row">
                   ${row[0].x}
-                </td>
+                </th>
                 ${row.map((cell, j) => {
                   const isVisited = this._paraState.isVisited(cell.datapoint.seriesKey, i);
                   const isSelected = this._paraState.isSelected(cell.datapoint.seriesKey, i);
                   return html`
                     <td
+                      role="gridcell"
                       ${ref(this._gridEls[i][j])}
                       tabindex=${isVisited ? 0 : -1}
                       aria-selected=${isSelected ? 'true' : nothing}

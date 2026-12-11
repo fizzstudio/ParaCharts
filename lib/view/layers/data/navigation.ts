@@ -232,10 +232,12 @@ export class NavMap {
   node<T extends NavNodeType>(
     type: T,
     options: Readonly<NavNodeOptionsType<T>>) {
-    for (const layer of this._layers.values().toArray().flat()) {
-      const node = layer.get(type, options);
-      if (node) {
-        return node;
+    for (const layers of this._layers.values()) {
+      for (const layer of layers) {
+        const node = layer.get(type, options);
+        if (node) {
+          return node;
+        }
       }
     }
     return undefined;

@@ -151,11 +151,11 @@ export class PastryChartInfo extends BaseChartInfo {
       if (selectedDatapoints.size) {
         // if there are selected datapoints, compare the current datapoint against each of those
         // const selectedDatapointViews = selectedDatapoints.map((cursor) => cursor.datapointView);
-        const selectedDatapointViews = selectedDatapoints.values().map((id) => {
+        const selectedDatapointViews = Array.from(selectedDatapoints, (id) => {
           const cursor = datapointIdToCursor(id);
           // XXX also yuck
           return this._paraView.documentView!.chartLayers.dataLayer.datapointView(cursor.seriesKey, cursor.index)!;
-        }).toArray();
+        });
         const selectionMsgArray = describeSelections(
           datapointView,
           selectedDatapointViews

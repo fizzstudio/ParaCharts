@@ -450,32 +450,32 @@ export abstract class BaseChartInfo {
 
     const newTotalSelected = this._paraState.selectedDatapoints.size;
     const oldTotalSelected = this._paraState.prevSelectedDatapoints.size;
-    const justSelected = this._paraState.selectedDatapoints.difference(
-      this._paraState.prevSelectedDatapoints);
-    const justDeselected = this._paraState.prevSelectedDatapoints.difference(
-      this._paraState.selectedDatapoints);
+    const selected = this._paraState.selectedDatapoints;
+    const prevSelected = this._paraState.prevSelectedDatapoints;
+    const justSelected = new Set(Array.from(selected).filter(id => !prevSelected.has(id)));
+    const justDeselected = new Set(Array.from(prevSelected).filter(id => !selected.has(id)));
 
     const s = newTotalSelected === 1 ? '' : 's';
     const newTotSel = `${newTotalSelected} point${s} selected.`;
 
     if (oldTotalSelected === 0) {
       // None were selected; selected 1
-      return `Selected ${this.seriesAndVal(justSelected.values().toArray()[0])}`;
+      return `Selected ${this.seriesAndVal(justSelected.values().next().value!)}`;
     } else if (oldTotalSelected === 1 && !newTotalSelected) {
       // 1 was selected; it has been deselected
-      return `Deselected ${this.seriesAndVal(justDeselected.values().toArray()[0])}. No points selected.`;
+      return `Deselected ${this.seriesAndVal(justDeselected.values().next().value!)}. No points selected.`;
     } else if (!isExtend && justSelected.size && oldTotalSelected) {
       // Selected 1 new, deselected others
-      return `Selected ${this.seriesAndVal(justSelected.values().toArray()[0])}. 1 point selected.`;
+      return `Selected ${this.seriesAndVal(justSelected.values().next().value!)}. 1 point selected.`;
     } else if (!isExtend && newTotalSelected && oldTotalSelected) {
       // Kept 1 selected, deselected others
-      return `Deselected ${this.seriesAndVal(justDeselected.values().toArray()[0])}. 1 point selected.`;
+      return `Deselected ${this.seriesAndVal(justDeselected.values().next().value!)}. 1 point selected.`;
     } else if (isExtend && justDeselected.size) {
       // Deselected 1
-      return `Deselected ${this.seriesAndVal(justDeselected.values().toArray()[0])}. ${newTotSel}`;
+      return `Deselected ${this.seriesAndVal(justDeselected.values().next().value!)}. ${newTotSel}`;
     } else if (isExtend && justSelected.size) {
       // Selected 1
-      return `Selected ${this.seriesAndVal(justSelected.values().toArray()[0])}. ${newTotSel}`;
+      return `Selected ${this.seriesAndVal(justSelected.values().next().value!)}. ${newTotSel}`;
     } else {
       return 'ERROR';
     }
@@ -486,10 +486,13 @@ export abstract class BaseChartInfo {
     // command was issued (i.e., we know nothing about chord mode here)
     const newTotalSelected = this._paraState.selectedDatapoints.size;
     const oldTotalSelected = this._paraState.prevSelectedDatapoints.size;
-    const justSelected = this._paraState.selectedDatapoints.values().filter(id => {
+    const justSelected: string[] = [];
+    for (const id of this._paraState.selectedDatapoints) {
       const cursor = datapointIdToCursor(id);
-      return !this._paraState.wasSelected(cursor.seriesKey, cursor.index);
-    }).toArray();
+      if (!this._paraState.wasSelected(cursor.seriesKey, cursor.index)) {
+        justSelected.push(id);
+      }
+    }
 
     let s = newTotalSelected === 1 ? '' : 's';
     const newTotSelText = `${newTotalSelected} point${s} selected.`;
