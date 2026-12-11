@@ -46,6 +46,17 @@
                     "dark_mode": "dark mode",
                     "contrast": "contrast",
                     "low_vision": "low-vision mode",
+                    "highlights": "highlights",
+                    "highlight_dialog": {
+                        "title": "Highlight Options",
+                        "visited": "visited point",
+                        "visited_style": "visited point style",
+                        "style_color": "color and size",
+                        "style_halo": "halo",
+                        "contrast_low": "May be hard to see",
+                        "visited_color": "highlight color",
+                        "halo_opacity": "halo opacity"
+                    },
                     "color_palette": "color palette",
                     "cvd_colors": "chart colors for CVD (color blindness)",
                     "color_dialog": {
@@ -420,6 +431,8 @@
                         "symbol_radius": "symbol size (radius)",
                         "symbol_fill": "symbol fill",                        "symbol_stroke_width": "symbol outline width",
                         "leader_line_width": "label line width",
+                        "visited_style": "visited point style",
+                        "halo_opacity": "halo opacity",
                         "muted_palette": "muted colors",
                         "axis_lines": "axis lines",
                         "tick_length": "tick length",

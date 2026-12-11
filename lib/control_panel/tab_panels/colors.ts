@@ -1,5 +1,7 @@
 import { ControlPanelTabPanel } from './tab_panel';
 import { ColorPrefsDialog, LowVisionModeDialog, CustomPaletteDialog } from '../dialogs';
+// Highlight Options, opened by the Highlights button under Low vision mode
+import { HighlightDialog } from '../dialogs';
 import { paletteCards, hasBrandPalette, brandName, type PaletteCardText } from '../palette_cards';
 import { settingWithGear, gearStyles } from '../../ui';
 import '../dialogs';
@@ -23,6 +25,8 @@ export class ColorsPanel extends ControlPanelTabPanel {
   protected _state!: StateController;
   protected _colorPrefsDialogRef = createRef<ColorPrefsDialog>();
   protected _lowVisionDialogRef = createRef<LowVisionModeDialog>();
+  // Highlight Options, opened by the Highlights button
+  protected _highlightDialogRef = createRef<HighlightDialog>();
   protected _customPaletteDialogRef = createRef<CustomPaletteDialog>();
   // The palette cards, so focus can go back to them after a palette is
   // deleted (_onPaletteEdit)
@@ -38,6 +42,12 @@ export class ColorsPanel extends ControlPanelTabPanel {
 
       para-card-selector {
         margin-top: 0.6rem;
+      }
+
+      /* Button text from the strings starts lowercase ("highlights"), as on
+         the Chart and Controls tabs */
+      button::first-letter {
+        text-transform: capitalize;
       }
 
       .control-column {
@@ -179,6 +189,14 @@ export class ColorsPanel extends ControlPanelTabPanel {
             ${this._paraState.settingControls.getContent('controlPanel.tabs.color.lowVision',
               ['ui.isLowVisionModeEnabled'])}
           </div>
+
+          <!-- How chart highlights look (Highlight Options): a button, like
+               Color preferences, since there's nothing to turn on or off -->
+          <div class="section">
+            <button @click=${() => this._highlightDialogRef.value?.show()}>
+              ${this._globalState.l10n.localize('cpanel.tabs.colors.highlights')}
+            </button>
+          </div>
         </div>
         <div>
           ${this.controlPanel.config.isCVDControlVisible
@@ -215,6 +233,12 @@ export class ColorsPanel extends ControlPanelTabPanel {
         ${ref(this._lowVisionDialogRef)}
         .globalState=${this._globalState}
       ></para-low-vision-dialog>
+
+      <!-- Highlight Options (highlight_dialog.ts) -->
+      <para-highlight-dialog
+        ${ref(this._highlightDialogRef)}
+        .globalState=${this._globalState}
+      ></para-highlight-dialog>
 
       <para-custom-palette-dialog
         ${ref(this._customPaletteDialogRef)}

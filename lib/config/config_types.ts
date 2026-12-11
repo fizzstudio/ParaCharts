@@ -132,6 +132,8 @@ export interface Config extends ConfigGroup {
   description: DescriptionConfig;
   /** Grid line display settings. */
   grid: GridConfig;
+  /** How chart highlights look. For now, the visited state: the data point (or chord) the reader is on. */
+  highlight: HighlightConfig;
   /** Legend visibility, positioning, and styling. */
   legend: LegendConfig;
   /** Marker/threshold styling. */
@@ -658,6 +660,18 @@ export interface GridConfig extends ConfigGroup {
   isDrawVertAxisOppositeLine: boolean;
   /** When the zero gridline is drawn darker and thicker than the others: 'inside', only when zero falls inside the plot (on an axis, the axis line marks it); 'always'; or 'never', so all gridlines look alike */
   zeroLineEmphasis: 'inside' | 'always' | 'never';
+}
+/**
+ * How chart highlights look. For now, the visited state: the data point (or chord) the reader is on.
+ * @public
+ */
+export interface HighlightConfig extends ConfigGroup {
+  /** How the visited data point is marked: 'color', in the visit color (highlight.visitedColor), the symbol larger and the line segment wider; or 'halo', a ring around the point in its series color (highlight.haloOpacity), the point keeping its own color and size. The halo is drawn on line, step and scatter charts; other chart types keep the color change. Minimal mode chooses the halo */
+  visitedStyle: 'color' | 'halo';
+  /** The visit color, for the visited point with the 'color' style: by default the palettes' own red. Empty uses the palette's visit color */
+  visitedColor: string;
+  /** Opacity of the visited point's halo (0 to 1); 0.5 matches the ring around a point Tour Guide highlights */
+  haloOpacity: number;
 }
 /**
  * Legend visibility, positioning, and styling.
@@ -1264,6 +1278,10 @@ export interface UiMinimalConfig extends ConfigGroup {
   lineWidth: number;
   /** Minimal mode: data symbol size, as the radius in pixels of a circle of the same area (sets chart.symbolScale) */
   symbolRadius: number;
+  /** Minimal mode: how the visited point is marked (highlight.visitedStyle): 'halo', a ring in its series color */
+  visitedStyle: 'color' | 'halo';
+  /** Minimal mode: opacity of the visited point's halo (highlight.haloOpacity). 0.85 is the lowest at which every Om color's halo still has 3:1 contrast with a white background (olive is the limit; Aum on the dark background needs 0.65) */
+  haloOpacity: number;
   /** Minimal mode: how data symbols are filled (chart.symbolFill) */
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
   /** Minimal mode: data symbol outline width, in pixels (chart.symbolStrokeWidth) */

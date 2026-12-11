@@ -81,7 +81,9 @@ export class MinimalDialog extends SettingControlContainer {
     super.connectedCallback();
     // Inserted in the order shown within each group
     for (const key of [
-      'lineWidth', 'symbolRadius', 'symbolFill', 'symbolStrokeWidth', 'leaderLineWidth', 'isMutedPalette',
+      // The visited point's halo and its opacity, with the lines and
+      // symbols (Highlight Options' settings, as the mode sets them)
+      'lineWidth', 'symbolRadius', 'symbolFill', 'symbolStrokeWidth', 'leaderLineWidth', 'visitedStyle', 'haloOpacity', 'isMutedPalette',
       'isDrawAxisLines', 'tickLength', 'tickGap',
       'horizGridlineWidth', 'vertGridlineWidth',
       'fontFamily', 'fontScale', 'fontWeight', 'padding', 'titleGap', 'axisTitleGap', 'isPlainTabs',

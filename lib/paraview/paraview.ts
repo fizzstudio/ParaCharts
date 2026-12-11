@@ -413,7 +413,10 @@ export class ParaView extends ParaComponent implements ViewContext {
         stroke: var(--color-palette-series-2);
         fill: var(--color-palette-series-2);
       }
-      .datapoint.visited:not(.highlighted) {
+      /* The visited point's color change; not with the halo style
+         (.visited-halo, highlight.visitedStyle), where it keeps its color
+         and size and gets a ring instead (DatapointView) */
+      .datapoint.visited:not(.highlighted):not(.visited-halo) {
         stroke: var(--visited-color, hsl(0, 100%, 50%)) !important;
         fill: var(--visited-color, hsl(0, 100%, 50%));
         stroke-width: var(--visited-stroke-width);
@@ -766,6 +769,18 @@ export class ParaView extends ParaComponent implements ViewContext {
             this._applyDyslexiaMode(true);
           }
         }
+        // Highlight Options (highlight.*): the visited style changes the
+        // data points' classes, symbols and halos, so redraw the chart. Only
+        // once the chart exists: at load, a saved Minimal mode turns on
+        // (setting these) before there's a chart to draw, which then draws
+        // with them anyway. (Redrawing then failed in DocumentView, with no
+        // chart info yet.)
+        // Not while Minimal mode is applying them (_minimalApplying): it
+        // redraws the chart itself right after, so this would draw it twice.
+        if (path.startsWith('highlight.') && !this._minimalApplying
+          && this._documentView && this._paraState.chartInfo) {
+          this.createDocumentView();
+        }
         // Likewise, a change to Minimal mode's settings while it's on
         // re-applies it, and so does dark mode turning on or off, which
         // swaps its muted palette for the dark set and back
@@ -813,6 +828,10 @@ export class ParaView extends ParaComponent implements ViewContext {
   // minimal_mode.ts). The chart's font and size, which Dyslexia mode also
   // sets, are handed between the two.
   protected _minimalSaved = new Map<string, ModeSavedValue>();
+  // True while _applyMinimalMode() changes the config, so settingDidChange()
+  // leaves the redraw to it (one redraw, not one per setting group). The
+  // settings observers run synchronously, inside that update.
+  protected _minimalApplying = false;
 
   // The saved values of the mode, low vision or Minimal, that Dyslexia mode
   // hands the chart's font and size to and from: whichever is holding any
@@ -827,11 +846,18 @@ export class ParaView extends ParaComponent implements ViewContext {
     // Kept to tell, after applying, whether the mode changed them (see below)
     const captionFormat = this._paraState.config.description.captionFormat;
     const fontFamily = this._paraState.config.chart.fontFamily;
-    this._withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        applyMinimalMode(draft as unknown as ConfigGroup, this._minimalSaved, on, this._dyslexiaSaved);
+    // One redraw: the highlight.* changes below leave it to this method
+    this._minimalApplying = true;
+    try {
+      this._withoutSaving(() => {
+        this._paraState.updateConfig(draft => {
+          applyMinimalMode(draft as unknown as ConfigGroup, this._minimalSaved, on, this._dyslexiaSaved);
+        });
       });
-    });
+    } finally {
+      // Even if applying throws, later changes redraw as usual
+      this._minimalApplying = false;
+    }
     this._redrawWithFont(fontFamily);
     // The caption is made again only when its format setting's own control
     // changes it (refresh: 'description'), so a change made by the mode

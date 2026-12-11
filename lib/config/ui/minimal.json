@@ -39,6 +39,51 @@
                 "symbol"
             ]
         },
+        "visitedStyle": {
+            "description": "Minimal mode: how the visited point is marked (highlight.visitedStyle): 'halo', a ring in its series color",
+            "type": "'color' | 'halo'",
+            "default": "halo",
+            "label": "cpanel.tabs.chart.minimal_dialog.visited_style",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "halo": {
+                        "label": "Halo",
+                        "title": "A ring around the visited point, in its series color"
+                    },
+                    "color": {
+                        "label": "Color and size",
+                        "title": "The visited point in the highlight color, larger"
+                    }
+                },
+                "layout": "vert"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "highlight"
+            ]
+        },
+        "haloOpacity": {
+            "description": "Minimal mode: opacity of the visited point's halo (highlight.haloOpacity). 0.85 is the lowest at which every Om color's halo still has 3:1 contrast with a white background (olive is the limit; Aum on the dark background needs 0.65)",
+            "type": "number",
+            "default": 0.85,
+            "label": "cpanel.tabs.chart.minimal_dialog.halo_opacity",
+            "control": "slider",
+            "controlOptions": {
+                "min": 0.1,
+                "max": 1,
+                "step": 0.05,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "highlight"
+            ]
+        },
         "symbolFill": {
             "description": "Minimal mode: how data symbols are filled (chart.symbolFill)",
             "type": "'series' | 'solid' | 'outline' | 'empty'",

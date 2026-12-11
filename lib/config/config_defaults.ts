@@ -227,6 +227,11 @@ export const defaultConfig: Config = {
       isDrawVertAxisOppositeLine: true,
       zeroLineEmphasis: "inside",
     },
+    highlight: {
+      visitedStyle: "color",
+      visitedColor: "#ff0000",
+      haloOpacity: 0.5,
+    },
     legend: {
       boxStyle: {
         outline: "none",
@@ -499,6 +504,8 @@ export const defaultConfig: Config = {
       minimal: {
         lineWidth: 2,
         symbolRadius: 3,
+        visitedStyle: "halo",
+        haloOpacity: 0.85,
         symbolFill: "solid",
         symbolStrokeWidth: 1,
         leaderLineWidth: 1,

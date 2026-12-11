@@ -37,6 +37,10 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     ['chart.symbolStrokeWidth', own('symbolStrokeWidth')],
     // Thinner lines from direct labels to their series
     ['type.line.leaderLineWidth', own('leaderLineWidth')],
+    // The visited point marked with a halo in its series color, not a
+    // larger red point (Highlight Options; visited_style.ts)
+    ['highlight.visitedStyle', own('visitedStyle')],
+    ['highlight.haloOpacity', own('haloOpacity')],
     ['axis.horiz.line.isDrawAxisLine', isDrawAxisLines],
     ['axis.vert.line.isDrawAxisLine', isDrawAxisLines],
     ['axis.horiz.ticks.offsetGap', own('tickGap')],

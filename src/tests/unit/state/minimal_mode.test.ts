@@ -45,6 +45,10 @@ describe('Minimal mode', () => {
     expect(get(config, 'chart.title.margin')).toBe(40);
     expect(get(config, 'axis.horiz.title.gap')).toBe(20);
     expect(get(config, 'axis.vert.title.gap')).toBe(20);
+    // The visited point marked with a halo, at the lowest opacity that
+    // keeps every Om color's halo at 3:1 (halo_contrast.test.ts)
+    expect(get(config, 'highlight.visitedStyle')).toBe('halo');
+    expect(get(config, 'highlight.haloOpacity')).toBe(0.85);
     // Popups as small text close to the point, on a faint backing
     expect(get(config, 'chart.isShowPopups')).toBe(true);
     expect(get(config, 'popup.activation')).toBe('onHover');

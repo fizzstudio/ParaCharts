@@ -16,6 +16,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { svg, TemplateResult } from 'lit';
 import { type ParaState } from '../state';
+// The visit color: the palette's, or Highlight Options' choice
+import { visitColorValue } from '../view/visited_style';
 
 /** The user's own palettes' keys start with this (see UserPreferenceManager) */
 export const USER_PALETTE_PREFIX = 'user-';
@@ -1085,7 +1087,11 @@ export class Colors {
     if (!c) {
       throw new Error(`no color named '${color}'`);
     }
-    return c.value;
+    // The visit color can be chosen in Highlight Options
+    // (highlight.visitedColor), over the palette's own
+    return color === 'visit'
+      ? visitColorValue(this._paraState.config.highlight.visitedColor, c.value)
+      : c.value;
   }
 
   colorValueAt(index: number) {
@@ -1093,8 +1099,8 @@ export class Colors {
       ? this._colorMap.map(i => this.palette.colors[i])
       : this.palette.colors;
     if (index === -1) {
-      // visit
-      return colors.at(-1)!.value;
+      // visit: the palette's own, or the one chosen in Highlight Options
+      return visitColorValue(this._paraState.config.highlight.visitedColor, colors.at(-1)!.value);
     }
     // Never use 'visit' for any series/datapoint color
     return colors[index % (colors.length - 1)].value;
