@@ -52,6 +52,7 @@ export class PopupLayer extends PlotLayer {
         this.group('datapoint-popups')!.clearChildren();
         if (this.paraview.paraState.config.chart.isShowPopups && this.paraview.paraState.config.popup.activation === "onFocus") {
             this.paraview.paraState.clearPopups();
+            this.paraview.paraState.userLineBreaks.splice(0, this.paraview.paraState.userLineBreaks.length)
             const cursor = this.paraview.documentView!.chartLayers!.dataLayer.chartInfo.navMap!.cursor!;
             const datapoints = cursor.datapoints;
             const datapointViews = datapoints.map(datapoint =>
@@ -116,13 +117,7 @@ export class PopupLayer extends PlotLayer {
                 if (!dpView) {
                     break;
                 }
-                if (annot.datapointIndex == this.paraview.paraState.model!.series[annot.seriesIndex].length - 1){
-                    dpView.addDatapointPopup({ focus: true, arrowPosition: 'east' });
-                }
-                else{
-                    dpView.addDatapointPopup({ focus: true });
-                }
-                
+                dpView.addDatapointPopup({ focus: true })
             }
         }
         if (this.paraview.paraState.crosshairedDatapoints.size > 0) {

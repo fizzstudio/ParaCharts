@@ -394,7 +394,6 @@ export interface ControlpanelConfig extends ConfigGroup {
     isDataTabVisible: boolean;
     isExplorationBarVisible: boolean;
     isMDRAnnotationsVisible: boolean;
-    isShowAllAnnotations: boolean;
     isSparkBrailleCompact: boolean;
     isSparkBrailleControlVisible: boolean;
     isSparkBrailleVisible: boolean;
@@ -629,8 +628,6 @@ export class ParaAPI {
     }>): Promise<void>;
     // (undocumented)
     addTrendLine(): void;
-    // (undocumented)
-    arrowBetweenPoints(seriesKey1: string, seriesKey2: string, datapointIndex1: number, datapointIndex2: number): void;
     // Warning: (ae-forgotten-export) The symbol "BaseChartInfo" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)

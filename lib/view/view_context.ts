@@ -38,7 +38,6 @@ export interface ViewContext {
   createDocumentView(): void;
   computeViewBox(): void;
   addDef(key: string, template: SVGTemplateResult): void;
-  registerPattern(name: string): string | undefined;
   translateBraille(text: string, grade: BrailleGrade): string;
   registerView(view: View): void;
   unregisterView(view: View): void;

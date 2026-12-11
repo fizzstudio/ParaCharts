@@ -60,7 +60,6 @@ import { ClusterShellView } from '../view/layers';
 import { computeLabels } from '../common/axisinfo';
 import { Legend } from '../view/legend';
 import { Threshold } from '../view/layers/annotation/threshold';
-import { ArrowShape } from '../view/shape/arrow';
 
 export type DataState = 'initial' | 'pending' | 'complete' | 'error';
 
@@ -107,6 +106,12 @@ export interface HighlightAxisOptions {
   tierIndex: number;
   labelIndex: number;
   orientation: "horiz" | "vert";
+}
+export interface ThresholdData {
+  align: number;
+  label: string;
+  orientation: 'vert' | 'horiz';
+  polarity?: 'below-is-better' | 'above-is-better';
 }
 
 const synchronizedSettings = [
@@ -231,8 +236,8 @@ export class ParaState extends BaseState {
   @property() protected _userTrendLines: TrendLine[] = [];
   @property() protected _clusterShellViews: ClusterShellView[] = [];
 
+  @property() protected _thresholdData: ThresholdData[] = [];
   @property() protected _thresholds: Threshold[] = [];
-  @property() protected _arrows: ArrowShape[] = [];
   @property() _selectedAnnotations: string[] = [];
   protected _data: AllSeriesData | null = null;
   protected _dataState: DataState = 'initial';
@@ -382,8 +387,8 @@ export class ParaState extends BaseState {
     return this._thresholds;
   }
 
-  get arrows() {
-    return this._arrows;
+  get thresholdData() {
+    return this._thresholdData;
   }
 
   async setCaption(summary?: HighlightedSummary): Promise<void> {
@@ -738,7 +743,7 @@ export class ParaState extends BaseState {
 
     this._seriesAnalyses = {};
 
-    this._title = dataset.title ?? '';
+    this._title = dataset.title;
     this._facets = facetsFromDataset(dataset);
 
     if (hasInlineData(this._manifest)) {
@@ -747,7 +752,7 @@ export class ParaState extends BaseState {
       } else {
         this._model = planeModelFromInlineData(manifest);
         if (datasets.length > 1) {
-          this._comboModel = planeModelFromInlineData(manifest, true);
+          this._comboModel = planeModelFromInlineData(manifest, true, 1);
         }
       }
       this.createChartInfo();
@@ -769,7 +774,8 @@ export class ParaState extends BaseState {
             // XXX should be datasets[1] data
             data,
             manifest,
-            true
+            true,
+            1
           );
         }
       }
@@ -1407,10 +1413,6 @@ export class ParaState extends BaseState {
     this._thresholds = [];
   }
 
-   clearArrows() {
-    this._arrows = [];
-  }
-
   announce(
     msg: string | string[] | HighlightedSummary,
     clearAriaLive = false,
@@ -1536,10 +1538,10 @@ export class ParaState extends BaseState {
     this._hiddenDatapoints = set;
   }
 
-  highlightDatapoint(seriesKey: string, index: number, creator: 'User' | 'ParaCharts' = 'ParaCharts') {
+  highlightDatapoint(seriesKey: string, index: number) {
     const highlightText = this.chartInfo ? this.chartInfo.summarizer.getDatapointSummary(this.model!.series.filter(s =>
       s.key == seriesKey)[0].datapoints[index], 'statusBar') : '';
-    this.annotatePoint(highlightText, seriesKey, index, 0, true, creator);
+    this.annotatePoint(seriesKey, index, highlightText, true);
   }
 
   clearDatapointHighlight(seriesKey: string, index: number) {
@@ -1635,12 +1637,7 @@ export class ParaState extends BaseState {
     return this._highlightedSequences;
   }
 
-  highlightSequence(
-    seriesKey: string,
-    startIndex: number,
-    endIndex: number,
-    creator: 'User' | 'ParaCharts' = 'ParaCharts'
-  ) {
+  highlightSequence(seriesKey: string, startIndex: number, endIndex: number) {
     const seriesAnalysis = this.seriesAnalyses[seriesKey]!;
     const index = seriesAnalysis.sequences.findIndex(s => s.start === startIndex && s.end === endIndex);
     const labels = this.model!.series[0].datapoints.map(
@@ -1654,7 +1651,7 @@ export class ParaState extends BaseState {
     text = text.concat(`\n${changeVal > 0 ? '+' : ''}${changeVal}`);
     text = text.concat(`\n${labels[seriesAnalysis.sequences[index].start]}-${labels[seriesAnalysis.sequences[index].end - 1]}`);
     text = text.concat(`\n${seriesAnalysis.sequences[index].end - seriesAnalysis.sequences[index].start} records`);
-    this.annotateSequence(seriesKey, startIndex, endIndex, text, true, creator);
+    this.annotateSequence(seriesKey, startIndex, endIndex, text, true);
   }
 
   clearSequenceHighlight(seriesKey: string, startIndex: number, endIndex: number) {
@@ -1673,14 +1670,7 @@ export class ParaState extends BaseState {
     return this._highlightedIntersections;
   }
 
-  highlightIntersection(
-    series1Key: string,
-    series2Key: string,
-    intersectionIndex = 0,
-    crosshair: boolean,
-    betweenSeriesHighlight: boolean,
-    creator: 'User' | 'ParaCharts' = 'ParaCharts'
-  ) {
+  highlightIntersection(series1Key: string, series2Key: string, intersectionIndex = 0) {
     const series = this.model!.series;
     const targetSeries1 = this.model!.atKey(series1Key)!;
     const targetSeries2 = this.model!.atKey(series2Key)!;
@@ -1700,11 +1690,8 @@ export class ParaState extends BaseState {
       intersectionIndex: intersectionIndex,
       intersection: targetIntersection,
       text: text,
-      crosshair: crosshair,
-      highlightAfter: betweenSeriesHighlight,
       id: `intersection-${this.model!.nextAnnotID()}`,
-      temporary: true,
-      creator
+      temporary: true
     }
     this.model?.addAnnotation(annot);
     this.refreshParaView();
@@ -1766,13 +1753,12 @@ export class ParaState extends BaseState {
     this._clusterShellViews.splice(0, this._clusterShellViews.length);
   }
 
-  highlightTitle(creator: 'User' | 'ParaCharts' = 'ParaCharts') {
+  highlightTitle() {
     const annot = {
       type: "title-annotation",
       text: this.title,
       temporary: true,
-      id: `title-${this.model!.nextAnnotID()}`,
-      creator
+      id: `title-${this.model!.nextAnnotID()}`
     };
     this.model!.addAnnotation(annot);
     this.refreshParaView();
@@ -1783,15 +1769,14 @@ export class ParaState extends BaseState {
     this.refreshParaView();
   }
 
-  highlightAxis(axis: "x" | "y", creator: 'User' | 'ParaCharts' = 'ParaCharts') {
+  highlightAxis(axis: "x" | "y") {
     const annot: AxisAnnotation = {
       type: 'axis-annotation',
       axis: axis,
       text: 'test',
       temporary: true,
       kind: 'highlight',
-      id: `vert-axis-${this.model!.nextAnnotID()}`,
-      creator
+      id: `vert-axis-${this.model!.nextAnnotID()}`
     };
     this.model!.addAnnotation(annot);
     this.refreshParaView();
@@ -1903,14 +1888,7 @@ export class ParaState extends BaseState {
       : SettingsManager.get(FORMAT_CONTEXT_SETTINGS[context], this.config) as FormatType;
   }
 
-  annotatePoint(
-    text: string,
-    seriesKey: string,
-    datapointIndex: number,
-    datasetIndex = 0,
-    isTemporary = false,
-    creator: 'User' | 'ParaCharts' = 'User'
-  ) {
+  annotatePoint(seriesKey: string, datapointIndex: number, text: string, isTemporary = false) {
     if (this.model?.annotations.find((annot: DatapointAnnotation) =>
       this.model!.seriesKeys[annot.seriesIndex] === seriesKey && annot.datapointIndex === datapointIndex && annot.text === text)) {
       return;
@@ -1920,27 +1898,18 @@ export class ParaState extends BaseState {
       this._model!.atKeyAndIndex(seriesKey, datapointIndex) as PlaneDatapoint, 'raw');
     const id = `${seriesKey}-${recordLabel}-${this.model?.nextAnnotID()}`
     const annot = {
-      text,
       type: 'datapoint-annotation',
       seriesIndex,
       datapointIndex,
-      datasetIndex,
+      text,
       id: id,
-      temporary: isTemporary,
-      creator
+      temporary: isTemporary
     }
     this._selectedAnnotations.push(id);
     this.model!.addAnnotation(annot);
   }
 
-  annotateSequence(
-    seriesKey: string,
-    startIndex: number,
-    endIndex: number,
-    text: string,
-    isTemporary = false,
-    creator: 'User' | 'ParaCharts' = 'User'
-  ) {
+  annotateSequence(seriesKey: string, startIndex: number, endIndex: number, text: string, isTemporary = false) {
     if (this.model?.allSequenceAnnotations.find((annot: SequenceAnnotation) =>
       this.model!.seriesKeys[annot.seriesIndex] === seriesKey && annot.startIndex === startIndex
       && annot.endIndex == endIndex && annot.text === text)) {
@@ -1955,30 +1924,12 @@ export class ParaState extends BaseState {
       endIndex,
       text,
       id: id,
-      temporary: isTemporary,
-      creator
+      temporary: isTemporary
     };
     this._selectedAnnotations.push(id);
     this.model!.addAnnotation(annot);
   }
 
-  addArrowAnnotation(startX: number, startY: number, endX: number, endY: number, text: string, isTemporary: boolean = false, creator: 'User' | 'ParaCharts' = 'User') {
-    const id = `arrow-${startX},${startY}-${endX},${endY}-${this.model?.nextAnnotID()}`
-    const annot = {
-      type: 'arrow-annotation',
-      startX,
-      startY,
-      endX,
-      endY,
-      text: text,
-      id: id,
-      temporary: isTemporary,
-      creator
-    };
-    this._selectedAnnotations.push(id);
-    this.model!.addAnnotation(annot);
-
-  }
   async showMDRAnnotations() {
     if (this.type === 'line') {
       if (this.config.controlPanel.isMDRAnnotationsVisible) {
@@ -2022,8 +1973,7 @@ export class ParaState extends BaseState {
         const annot = {
           type: 'trend',
           id: `trend-analysis-annotation`,
-          text: message,
-          creator: "ParaCharts"
+          text: message
         };
         this.model?.addAnnotation(annot);
       } else {
@@ -2191,8 +2141,7 @@ export class ParaState extends BaseState {
         seriesIndex,
         index,
         id: `line-break-${index}`,
-        text: `${series.label}, ${series.rawData[index].x}: Added line break`,
-        creator: "User"
+        text: `${series.label}, ${series.rawData[index].x}: Added line break`
       };
       this.model?.addAnnotation(annot);
       this.postNotice('addLineBreak', { seriesKey, index });

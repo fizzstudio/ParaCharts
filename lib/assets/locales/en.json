@@ -284,8 +284,7 @@
                     "marker_settings": "marker settings",
                     "add_line_breaks": "add line breaks",
                     "remove_line_breaks": "remove added line breaks",
-                    "show_annotations": "show trend annotations",
-                    "show_all_annotations": "show all annotations"
+                    "show_annotations": "show trend annotations"
                 }
             }
         }

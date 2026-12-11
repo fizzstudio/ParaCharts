@@ -568,8 +568,6 @@ export interface ControlpanelConfig extends ConfigGroup {
   isAnnotationsTabVisible: boolean;
   /** Show MDR annotations */
   isMDRAnnotationsVisible: boolean;
-  /** Show all annotations */
-  isShowAllAnnotations: boolean;
   /** Show analysis tab */
   isAnalysisTabVisible: boolean;
   /** Show spark braille control */

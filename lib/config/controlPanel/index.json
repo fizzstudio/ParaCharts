@@ -120,14 +120,6 @@
             "type": "boolean",
             "default": false
         },
-        "isShowAllAnnotations": {
-            "label": "cpanel.tabs.annotations.show_all_annotations",
-            "description": "Show all annotations",
-            "type": "boolean",
-            "default": false,
-            "control": "checkbox",
-            "parentView": "controlPanel.tabs.annotations"
-        },
         "isAnalysisTabVisible": {
             "description": "Show analysis tab",
             "type": "boolean",

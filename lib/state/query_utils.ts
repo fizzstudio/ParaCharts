@@ -41,7 +41,7 @@ export function describeSelections(
         const diff = result.diff.toString();
         msgArray.push(capitalize(templum.replace(
           '${diff:string?} ${comparatorMsg:string} ${seriesLabel:string} ${datapointXY:string}',
-          { diff, comparatorMsg, seriesLabel: view.series.label, datapointXY: formatXYDatapoint(view.datapoint, 'raw') }
+          { diff, comparatorMsg, seriesLabel: view.series.getLabel(), datapointXY: formatXYDatapoint(view.datapoint, 'raw') }
         )));
       }
     };
@@ -127,7 +127,9 @@ export function /*for tests*/ describeAdjacentDatapointComparison(
     const selfValue = selfSeries[self.index].facetValueNumericized('y')!;
     const otherValue = otherSeries[other.index].facetValueNumericized('y')!;
     const result = direction === 'prev' ? compare(otherValue, selfValue) : compare(selfValue, otherValue);
+    console.log('p', direction, otherValue, selfValue)
     log.info(result);
+    console.log('r', result, result.relationship, direction)
     const comparator = comparisonMsgs[result.relationship][direction];
     if (result.diff === 0) {
         return templum.replace('${comparator:string} ${otherLabel:string}', { comparator, otherLabel });
@@ -236,6 +238,7 @@ export function compare(earlier: number, later: number): ComparisonResult {
     }
 
     const relationship = earlier > later ? 'shrinking' : 'growing';
+    console.log(earlier > later, earlier, later, relationship)
     const min = new Decimal(Math.min(earlier, later));
     const max = new Decimal(Math.max(earlier, later));
     const diff = max.sub(min).toNumber();

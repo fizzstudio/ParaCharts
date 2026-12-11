@@ -1,4 +1,4 @@
-import { type Manifest, type JIMManifest, type Dataset, DatasetManifest } from '@fizz/chartsignal-internal';
+import { type Manifest, type JIMManifest, type Dataset } from '@fizz/chartsignal-internal';
 
 export type { Manifest, JIMManifest };
 
@@ -56,7 +56,7 @@ export function isEnveloped(manifest: Manifest | JIMManifest): manifest is Manif
  * @param manifest - A Manifest or JIMManifest object containing dataset information
  * @returns Array of Dataset objects extracted from the manifest
  */
-export function getDatasets(manifest: Manifest | JIMManifest): DatasetManifest[] {
+export function getDatasets(manifest: Manifest | JIMManifest): Dataset[] {
   if (isEnveloped(manifest)) {
     return manifest.jim.datasets;
   }
@@ -71,6 +71,6 @@ export function getDatasets(manifest: Manifest | JIMManifest): DatasetManifest[]
  * @param manifest - A Manifest or JIMManifest object containing dataset information
  * @returns The first Dataset object from the manifest
  */
-export function firstDataset(manifest: Manifest | JIMManifest): DatasetManifest {
+export function firstDataset(manifest: Manifest | JIMManifest): Dataset {
   return getDatasets(manifest)[0];
 }

@@ -537,7 +537,6 @@ export class AnnotationPanel extends ControlPanelTabPanel {
           datapointIndex: index,
           text: annotationText,
           id: id,
-          creator: "User"
         });
       }
       this._paraState._selectedAnnotations.push(id);
@@ -624,7 +623,6 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   }
 
   render() {
-    const annotContent = this._paraState.settingControls.getContent(`controlPanel.tabs.annotations`);
     return html`
       <!-- Two columns: every button in the first; the annotation list in the
            second, taking the rest of the width and shown even when there are no

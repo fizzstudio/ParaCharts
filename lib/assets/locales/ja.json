@@ -132,7 +132,6 @@
                     "line_width": "線の厚さ",
                     "show_symbols": "記号を表示",
                     "show_popups": "ポップアップを表示",
-                    "show_all_annotations": "SHOW ALL ANNOTATIONS",
                     "popup_settings": "ポップアップ設定",
                     "font_settings": "フォント設定",
                     "font_dialog": {
