@@ -4,7 +4,6 @@ import { DataLayerContext, type ViewContext } from '../../view_context';
 import { RectShape, PathShape, Shape } from '../../shape';
 import { Vec2 } from '../../../common/vector';
 import { datapointIdToCursor } from '../../../state/parastate';
-import { Popup } from '../../popup';
 import { PlaneChartInfo } from '../../../chart_types';
 import { type ScatterPlotView } from '../data/chart_type/scatter_plot_view';
 import { TrendLineView } from '../data/chart_type/point_plot_view';
@@ -15,8 +14,9 @@ import { SettingsManager } from '../../../state';
 import { LinePlotView, LineSection, PlaneDatapointView, PlanePlotView } from '../data';
 import { Threshold } from './threshold';
 import { ParaChart } from '../../../parachart/parachart';
-import { DatapointAnnotation, PlaneModel, ThresholdAnnotation } from '@fizz/chartsignal-internal';
+import { ArrowAnnotation, DatapointAnnotation, PlaneModel, ThresholdAnnotation } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../../symbol';
+import { ArrowShape } from '../../shape/arrow';
 
 export type AnnotationType = 'foreground' | 'background';
 
@@ -32,6 +32,7 @@ export class AnnotationLayer extends PlotLayer {
         }
         const thresholdAnnotations = this.paraview.paraState.model!.allThresholdAnnotations;
         this.paraview.paraState.clearThresholds();
+        this.paraview.paraState.clearArrows();
         for (let i = 0; i < thresholdAnnotations.length; i++) {
           if (this.paraview.paraState.model!.annotations[i].type !== 'axis-annotation') {
             continue;
@@ -46,6 +47,24 @@ export class AnnotationLayer extends PlotLayer {
             this.paraview.paraState.updateConfig(draft => { draft.marker.isChangeThresholdHighlightColor = true; }, undefined, `threshold-${i + 1}`);
           }
         }
+
+        const arrowAnnotations = this.paraview.paraState.model!.allArrowAnnotations;
+        for (let i = 0; i < arrowAnnotations.length; i++) {
+          const arrow = arrowAnnotations[i] as ArrowAnnotation;
+          const dataLayer = this.paraview.documentView!.chartLayers.dataLayer!;
+          const width = dataLayer.width;
+          const height = dataLayer.height;
+          const points = [new Vec2(arrow.startX * width, (1- arrow.startY) * height), new Vec2(arrow.endX * width,(1 - arrow.endY) * height)]
+          this.paraview.paraState.arrows.push(new ArrowShape(this.paraview, {
+            points, stroke: 'black',
+            fill: "none",
+            opacity: .50,
+            strokeWidth: 3,
+            doubleArrowed: true,
+            endCap: true
+          }));
+        }
+
       }
     });
 
@@ -104,13 +123,14 @@ export class AnnotationLayer extends PlotLayer {
                   <rect x=${x} y=${y} width=${width} height=${height}></rect>
                 </clipPath>
               `);
+      const fillColor = this.paraview.paraState.colors.palettes[this.paraview.paraState.colors.indexOfPalette('semantic')].colors.find(c => c.name == 'negative');
       const rect = new RectShape(this.paraview, {
         x: x,
         y: y,
         width: width,
         height: height,
         opacity: .15,
-        fill: 'red'
+        fill: fillColor?.value
       })
       rect.options.click = (e) => {
         const paraview = this.paraview as DataLayerContext
@@ -373,33 +393,64 @@ export class AnnotationLayer extends PlotLayer {
       sym.opacity = 0.5;
       sym.colorIndex = 0;
       sym.fill = 'empty';
-      this.group('intersections')?.append(sym);
       const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
-      planeChart.makeCrosshairsAtPixelsCoords(x, y, `intersection-${intersection.intersectionIndex}`);
-      // if (this.type === 'foreground' && !this.paraview.paraState.popups.some(p => p.id == datapointView.id)) {
-      //   datapointView.addDatapointPopup();
-      // }
-      const chart = this.paraview.documentView!.chartLayers.dataLayer as LinePlotView;
-      const series1points = chart.chartLandingView.getSeriesView(series1.key)!.children.filter(dpView => dpView.x >= x);
-      const series2points = chart.chartLandingView.getSeriesView(series2.key)!.children.filter(dpView => dpView.x >= x);
-      const vecs = [];
-      vecs.push(new Vec2(x, y));
-      for (let point of series1points) {
-        vecs.push(new Vec2(point.x, point.y));
+      // Only intersections marked for a crosshair get one, and their circle.
+      // In the crosshair store's 'annotation' group, which only this layer
+      // writes (cleared before addIntersections() is called)
+      if (intersection.crosshair) {
+        planeChart.makeCrosshairsAtPixelsCoords(x, y, `intersection-${intersection.intersectionIndex}`, 'annotation');
+        this.group('intersections')?.append(sym);
       }
-      for (let point of series2points.sort((a, b) => b.x - a.x)) {
-        vecs.push(new Vec2(point.x, point.y));
+      if (intersection.highlightAfter) {
+        const betweenSeriesHighlight = this.highlightBetweenSeries(series1.key, series2.key, x, y);
+        this.group('intersections')!.append(betweenSeriesHighlight);
       }
-      vecs.push(new Vec2(x, y));
-      const path = new PathShape(this.paraview, {
-        points: vecs,
-        fill: "red",
-        opacity: .15,
-        strokeWidth: 5
-      });
-      this.group('intersections')!.append(path);
+
     }
     return;
+  }
+
+  highlightBetweenSeries(series1Key: string, series2Key: string, x: number, y: number): PathShape {
+    const chart = this.paraview.documentView!.chartLayers.dataLayer as LinePlotView;
+    const series1points = chart.chartLandingView.getSeriesView(series1Key)!.children.filter(dpView => dpView.x >= x);
+    const series2points = chart.chartLandingView.getSeriesView(series2Key)!.children.filter(dpView => dpView.x >= x);
+    const vecs = [];
+    vecs.push(new Vec2(x, y));
+    for (let point of series1points) {
+      vecs.push(new Vec2(point.x, point.y));
+    }
+    for (let point of series2points.sort((a, b) => b.x - a.x)) {
+      vecs.push(new Vec2(point.x, point.y));
+    }
+    vecs.push(new Vec2(x, y));
+    const fillColor = this.paraview.paraState.colors.palettes[this.paraview.paraState.colors.indexOfPalette('semantic')].colors.find(c => c.name == 'positive');
+
+    const path = new PathShape(this.paraview, {
+      points: vecs,
+      fill: fillColor?.value,
+      pattern: 'northeast_arrows',
+      opacity: .3,
+      strokeWidth: 5
+    });
+    return path
+  }
+
+  arrowBetweenSeries(series1Key: string, series2Key: string, index: number): PathShape {
+    const chart = this.paraview.documentView!.chartLayers.dataLayer as LinePlotView;
+    const series1points = chart.chartLandingView.getSeriesView(series1Key)!.children;
+    const series2points = chart.chartLandingView.getSeriesView(series2Key)!.children;
+    const vecs = [];
+    vecs.push(new Vec2(series1points[index]!.x, series1points[index]!.y));
+    vecs.push(new Vec2(series2points[index]!.x, series2points[index]!.y));
+    const path = new ArrowShape(this.paraview, {
+      points: vecs,
+      stroke: 'black',
+      fill: "none",
+      opacity: .75,
+      strokeWidth: 3,
+      doubleArrowed: true
+    });
+    return path
   }
 
   addSequences() {
@@ -448,7 +499,9 @@ export class AnnotationLayer extends PlotLayer {
           opacity: 0.5,
           strokeWidth: 20
         }));
-        this.paraview.paraState.popups.push(...this.parent.popupLayer.addSequencePopups(datapointViews));
+        // (The sequence's popup is made by PopupLayer.addPopups() now, with
+        // the other annotations' popups: this layer draws overlays, that
+        // one popups.)
       }
       overlays.slice(-2).forEach(sym => {
         sym.scale = 3;
@@ -583,7 +636,12 @@ export class AnnotationLayer extends PlotLayer {
             break;
           }
           overlays.push((dpView.symbol ?? dpView.shapes[0]).clone());
-          if (this.type === 'foreground' && !this.paraview.paraState.popups.some(p => p.id == dpView.id)) {
+          // Is this datapoint's own popup up, from the pointer or the
+          // keyboard? (This looked in the old hover list, which also held a
+          // point reached by keyboard; that popup is in 'focus' now.)
+          if (this.type === 'foreground'
+            && !this.paraview.paraState.popupStore.has('hover', dpView.id)
+            && !this.paraview.paraState.popupStore.has('focus', dpView.id)) {
             overlays.forEach(view => this.group('datapoint-annotations')!.append(view));
           }
           if (['pastry', 'pie', 'donut'].includes(this.paraview.paraState.type)) {
@@ -595,6 +653,19 @@ export class AnnotationLayer extends PlotLayer {
             overlays.at(-1)!.fill = "empty"
           }
           overlays.at(-1)!.opacity = 0.5;
+        }
+      }
+      else {
+        if (this._groups.has('datapoint-annotations')) {
+          this.removeGroup('datapoint-annotations', true);
+        }
+      }
+
+      if (this.paraview.paraState.arrows) {
+        this.addGroup('arrows', true);
+        this.group('arrows')!.clearChildren();
+        for( let arrow of this.paraview.paraState.arrows){
+          this.group('arrows')!.append(arrow)
         }
       }
       else {
@@ -686,6 +757,11 @@ export class AnnotationLayer extends PlotLayer {
           this.removeGroup('thresholds', true);
         }
       }
+      // Intersection annotations' crosshairs are rebuilt on every render:
+      // clear last render's first (outside the `if`, so they also go when
+      // the last intersection annotation does), then addIntersections()
+      // adds this render's
+      this.paraview.paraState.crosshairStore.clear('annotation');
       if (this.paraview.paraState.model?.allIntersectionAnnotations) {
         this.addGroup('intersections', true);
         this.group('intersections')!.clearChildren();

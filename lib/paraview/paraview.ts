@@ -421,6 +421,17 @@ export class ParaView extends ParaComponent implements ViewContext {
       .popup-text {
         pointer-events: none;
       }
+      /* A popup that is, or shows, an annotation (Popup.hasAnnotation):
+         a dashed outline, with rounded dashes, a little thicker than other
+         popups' (which set no width, so draw at SVG's default of 1) */
+      .has-annotation .popup-box {
+        stroke-dasharray: 4 4;
+        stroke-linecap: round;
+        stroke-width: 1.5;
+        /* A glow in the chart's theme color, all round, instead of other
+           popups' dark shadow below and to the right (.popup-box above) */
+        filter: drop-shadow(0 0 4px var(--fizz-theme-color, navy));
+      }
       .underlay-rect {
         pointer-events: none;
       }
@@ -1127,9 +1138,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     this.computeViewBox();
     // The style manager may get declaration values from chart objects
     this.paraChart.styleManager.update();
-    // Ensure defs container is present before adding defs
-    // register/remove pattern defs based on current palette
-    if (this._paraState.colors.palette?.isPattern) {
+    if (this._paraState.colors.palette.isPattern) {
       this._registerPatternDefs();
     } else {
       this._removePatternDefs();
@@ -1345,6 +1354,22 @@ export class ParaView extends ParaComponent implements ViewContext {
     return false;
   }
 
+  registerPattern(name: string): string | undefined {
+    const palette = this._paraState.colors.palettes.find(palette => palette.key === 'pattern');
+    const patternIndex = palette?.patterns?.findIndex(pattern => pattern.name === name) ?? -1;
+    if (!palette?.patterns || patternIndex < 0) return;
+
+    const key = `Pattern${patternIndex}`;
+    if (!this._registeredPatternKeys.includes(key)) {
+      if (this._defs[key]) {
+        throw new Error(`cannot register pattern '${name}': def '${key}' already exists`);
+      }
+      this.addDef(key, palette.patterns[patternIndex].value as SVGTemplateResult);
+      this._registeredPatternKeys.push(key);
+    }
+    return `url(#${key})`;
+  }
+
   /** Remove a previously-registered def and its DOM node (no-op if missing). */
   removeDef(key: string) {
     // Remove from the reactive defs map so lit stops rendering it.
@@ -1377,17 +1402,16 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   protected _registerPatternDefs() {
-    const palette = this._paraState.colors.palette;
-    if (!palette || !palette.isPattern || !palette.patterns) return;
+    const palette = this._paraState.colors.palettes.find(palette => palette.key === 'pattern');
+    if (!palette?.patterns) return;
     for (let i = 0; i < palette.patterns.length; i++) {
       const key = `Pattern${i}`;
-      if (!this._defs[key]) {
-        try {
-          this.addDef(key, palette.patterns[i].value as SVGTemplateResult);
-          this._registeredPatternKeys.push(key);
-        } catch {
-          // ignore if addDef failed (def already present)
+      if (!this._registeredPatternKeys.includes(key)) {
+        if (this._defs[key]) {
+          throw new Error(`cannot register pattern: def '${key}' already exists`);
         }
+        this.addDef(key, palette.patterns[i].value as SVGTemplateResult);
+        this._registeredPatternKeys.push(key);
       }
     }
   }
@@ -1599,7 +1623,14 @@ export class ParaView extends ParaComponent implements ViewContext {
           y="0"
           width="100%"
           height="100%"
-          @pointerleave=${(ev: PointerEvent) => { this.paraState.clearPopups() }}
+          @pointerleave=${(ev: PointerEvent) => {
+            // Only what the pointer was showing goes; keyboard, selection
+            // and annotation popups stay (this cleared every popup before)
+            this.paraState.clearHoverPopups()
+            // With the pointer gone, the keyboard is the input in use, so
+            // under 'all' the keyboard's popup comes back
+            this.paraState.setActiveInput('keyboard');
+          }}
         >
         </rect>
         ${this._svgViews.keys().toArray().sort().map(id => {

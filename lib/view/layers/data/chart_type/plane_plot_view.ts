@@ -21,13 +21,19 @@ import {
 import { type DataLayerContext } from '../../../view_context';
 import { Popup } from '../../../popup';
 import { PathShape } from '../../../shape';
-import { horizAdjust, Vec2, vertAdjust } from '../../../../common';
+import { Vec2, moveCrosshairLabel } from '../../../../common';
+// Which edges a crosshair's value labels go on (crosshair.labelSide)
+import { crosshairLabelSides, roomAroundPlot } from '../../../crosshair_label_sides';
+// Who a popup or crosshair belongs to (popup_store.ts)
+import { type PopupOwner } from '../../../../state/popup_store';
 import { ConfigSetting } from '../../../../config/config_types';
 import { SeriesView } from '../../../data/series';
 import { type PlaneChartInfo } from '../../../../chart_types/plane_chart';
 import { DatapointView } from '../../../data/datapoint';
 import { PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { type BaseChartInfo } from '../../../../chart_types/base_chart';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn, pointerCrosshairOn } from '../../../popup_activation';
 
 export type DatapointViewType<T extends PlaneDatapointView> =
   (new (...args: any[]) => T);
@@ -78,8 +84,11 @@ export abstract class PlanePlotView extends DataLayer {
     // Hover also runs when only the crosshair is on, so it can show without
     // popups (then with just its axis value labels)
     const config = this.paraview.paraState.config;
-    const showPopups = config.chart.isShowPopups && config.popup.activation === "onHover";
-    const showCrosshair = config.crosshair.isShown;
+    // Popups on hover? (one shared check: popup_activation.ts)
+    const showPopups = config.chart.isShowPopups && popupsOn(config, 'onHover');
+    // The pointer's crosshair: not in focus mode with popups on, where the
+    // keyboard's crosshair is the one shown (why: popup_activation.ts)
+    const showCrosshair = pointerCrosshairOn(config);
     if ((showPopups || showCrosshair)
       && !config.ui.isTourGuideEnabled
     ) {
@@ -127,8 +136,25 @@ export abstract class PlanePlotView extends DataLayer {
             const isChord = config.crosshair.target === 'allDatapoints'
               && (type == 'line') && (this.paraview.paraState.model!.series.length > 1);
             this.removeDatapointPopup(nearestPoint);
-            // The datapoint (or chord) popup only when popups are on
-            this.makeCrosshairsLocked([nearestPoint], false, isChord, showPopups);
+            // The pointer's crosshair replaces the pointer's last one, and
+            // only that: a crosshair locked by keyboard or placed by the
+            // API belongs to another owner and stays
+            this.paraview.paraState.crosshairStore.clear('hover');
+            // Likewise its popup replaces the pointer's last popup. Without
+            // this, moving over the plot between datapoints (above the bars,
+            // say) left one popup per datapoint passed: a datapoint removes
+            // its popup only when the pointer leaves its own shape, which it
+            // never entered. Line and candlestick charts clear the same way.
+            this.paraview.paraState.popupStore.clear('hover');
+            // The datapoint (or chord) popup only when popups are on. No
+            // note: the pointer's crosshair popup shows only the value, not
+            // the point's annotations, which the keyboard's crosshair popup
+            // does carry (PopupLayer.addPopups()). Decided with Doug: only
+            // navigation popups carry annotation text, for now. To change
+            // it, pass navigationPopupNote() for nearestPoint here, and
+            // leave out the point's separate annotation popups the way
+            // focusPopupCarriesAnnotations() does for the keyboard.
+            this.makeCrosshairsLocked([nearestPoint], 'hover', isChord, showPopups);
           }
           else {
             this.makeCrosshairsAtPointer(nearestPoint);
@@ -152,22 +178,120 @@ export abstract class PlanePlotView extends DataLayer {
     };
   }
 
-  makeCrosshairsLocked(datapointViews: PlaneDatapointView[], focus?: boolean, chord?: boolean, popup: boolean = true) {
+  /**
+   * The room between each edge of the plot and the SVG's edge
+   * (crosshair_label_sides.ts). The plot sits inside the document's
+   * padding, offset by the chart layers' position, as the pointer code
+   * reckons it (pointermanager.ts). The SVG's size is its viewBox, read
+   * from the element once it's drawn, before that the document's size
+   * with its padding.
+   */
+  protected _roomAroundPlot() {
+    const document = this.paraview.documentView!;
+    const layers = document.chartLayers;
+    const viewBox = this.paraview.root?.viewBox.baseVal;
+    const svg = viewBox && viewBox.width > 0
+      ? { width: viewBox.width, height: viewBox.height }
+      : {
+        width: document.padding.left + document.width + document.padding.right,
+        height: document.padding.top + document.height + document.padding.bottom,
+      };
+    return roomAroundPlot({
+      x: document.padding.left + layers.x,
+      y: document.padding.top + layers.y,
+      width: this.width,
+      height: this.height,
+    }, svg);
+  }
+
+  /**
+   * A crosshair's value labels, on the edges crosshair.labelSide picks
+   * (crosshair_label_sides.ts): `xLabel` where the vertical line meets the
+   * bottom and/or top edge, and each of `yLabels` where its horizontal line
+   * meets the left and/or right edge. Leave either out for no such label.
+   *
+   * One place to make them: the three crosshair builders below made each
+   * label by hand, nine near-identical copies, all at the bottom and left.
+   */
+  protected _crosshairLabels(
+    xLabel: { text: string; x: number } | undefined,
+    yLabels: { text: string; y: number }[],
+  ): Popup[] {
+    const config = this.paraview.paraState.config;
+    const sides = crosshairLabelSides(config.crosshair.labelSide,
+      config.axis.horiz.position, config.axis.vert.position);
+    // One label, as each copy made it: black text in a white box. `inbounds`:
+    // whether the popup keeps itself inside the plot when it's made, which
+    // the x-value labels did (left and right) and the y-value labels didn't
+    const label = (text: string, x: number, y: number, inbounds: boolean) =>
+      new Popup(this.paraview, {
+        text, x, y, margin: 0, inbounds, fill: 'black',
+      }, { shape: 'box', fill: 'hsl(0, 0%, 100%)' });
+    const room = this._roomAroundPlot();
+    const { upPadding, downPadding, leftPadding, rightPadding } = config.popup;
+    // A label for each edge asked for: outside the plot if it fits before
+    // the SVG's edge, else just inside the plot's edge. How far it reaches
+    // past the edge: the 11px gap, its text, and its box's padding.
+    const place = (popup: Popup, edge: 'top' | 'bottom' | 'left' | 'right') => {
+      const reach = 11 + (edge === 'top' ? popup.grid.height + upPadding
+        : edge === 'bottom' ? popup.grid.height + downPadding
+        : edge === 'left' ? popup.grid.width + leftPadding
+        : popup.grid.width + rightPadding);
+      moveCrosshairLabel(popup, edge, reach <= room[edge], this.width, this.height);
+      return popup;
+    };
+    const labels: Popup[] = [];
+    if (xLabel) {
+      // Each is made at the bottom edge, then moved to its edge
+      for (const edge of ['bottom', 'top'] as const) {
+        if (sides[edge]) {
+          labels.push(place(label(xLabel.text, xLabel.x, this.height, true), edge));
+        }
+      }
+    }
+    for (const yLabel of yLabels) {
+      // Each is made at the left edge, then moved to its edge
+      for (const edge of ['left', 'right'] as const) {
+        if (sides[edge]) {
+          labels.push(place(label(yLabel.text, 0, yLabel.y, false), edge));
+        }
+      }
+    }
+    return labels;
+  }
+
+  /**
+   * Add a crosshair locked to each of these datapoints, and (unless `popup`
+   * is false) each one's popup, or chord popup. Both go in `owner`'s group:
+   * 'hover' for the pointer, 'focus' for the keyboard, 'highlight' for
+   * crosshairs placed by the API.
+   *
+   * Adds only: the caller clears its own group first if these replace
+   * earlier ones. (This used to remove every crosshair first, whoever's, so
+   * the keyboard's crosshair removed the pointer's and the other way round.)
+   */
+  // `owner` replaces a `focus` flag, which could only say keyboard or not
+  // `note`: a line after each datapoint popup's value (an annotation's
+  // text). The keyboard's crosshair passes its point's unselected
+  // annotations' text (PopupLayer); the pointer's passes none (see
+  // pointerMove() above).
+  makeCrosshairsLocked(datapointViews: PlaneDatapointView[], owner: PopupOwner, chord?: boolean, popup: boolean = true, note?: string) {
     const chartInfo = this.chartInfo as PlaneChartInfo;
     const type = this.paraview.paraState.type;
-    this.paraview.paraState.crossHairs.splice(0, this.paraview.paraState.crossHairs.length);
     for (let nearestPoint of datapointViews) {
       if (popup) {
         if (chord) {
-          this.addChordPopup(nearestPoint, focus);
+          this.addChordPopup(nearestPoint, owner);
         }
         else {
-          nearestPoint.addDatapointPopup({ focus: focus });
+          nearestPoint.addDatapointPopup({ owner, note });
         }
       }
       let horizLines: PathShape[] = [];
-      const vertLabels: Popup[] = [];
-      const horizLabels: Popup[] = [];
+      // What the labels say and where: the vertical line's x-value, and
+      // each horizontal line's y-value (made by _crosshairLabels() below)
+      let xLabel: { text: string; x: number } | undefined;
+      const yLabels: { text: string; y: number }[] = [];
       let vertLine = new PathShape(this.paraview, {
         points: [new Vec2(nearestPoint.x, 0),
         new Vec2(nearestPoint.x, this.height),],
@@ -206,23 +330,9 @@ export abstract class PlanePlotView extends DataLayer {
           stroke: "black"
         });
         horizLines = [horizLine];
-        const vertLabel = new Popup(this.paraview, {
-          text: String(nearestPoint.datapoint.facetBox("y")!.raw),
-          x: valueX,
-          y: this.height,
-          margin: 0,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        const horizLabel = new Popup(this.paraview, {
-          text: String(nearestPoint.datapoint.facetBox("x")!.raw),
-          x: 0,
-          y: nearestPoint.centerY,
-          margin: 0,
-          inbounds: false,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        vertLabels.push(vertLabel);
-        horizLabels.push(horizLabel);
+        // Horizontal bars: the value runs across, the category down
+        xLabel = { text: String(nearestPoint.datapoint.facetBox("y")!.raw), x: valueX };
+        yLabels.push({ text: String(nearestPoint.datapoint.facetBox("x")!.raw), y: nearestPoint.centerY });
       }
       else if (type == 'waterfall') {
         let sum = 0
@@ -242,55 +352,30 @@ export abstract class PlanePlotView extends DataLayer {
           stroke: "black"
         });
         horizLines.push(horiz);
-        const vertLabel = new Popup(this.paraview, {
+        // The running total, with this bar's own change in brackets
+        xLabel = {
           text: String(chartInfo.facetTickLabelValues("x")[nearestPoint.index]),
           x: nearestPoint.x + nearestPoint.width / 2,
-          y: this.height,
-          margin: 0,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        const horizLabel = new Popup(this.paraview, {
+        };
+        yLabels.push({
           text: `${sum.toFixed(1)} (${String(nearestPoint.datapoint.facetBox("y")!.raw)})`,
-          x: 0,
           y: semanticHeight,
-          margin: 0,
-          inbounds: false,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        vertLabels.push(vertLabel);
-        horizLabels.push(horizLabel);
+        });
       }
       else {
         const isColumn = ['column', 'histogram'].includes(this.paraview.paraState.type);
-        const vertLabelText = String(nearestPoint.datapoint.facetBox("x")!.raw);
-        const horizLabelText = String(nearestPoint.datapoint.facetBox("y")!.raw);
-        const vertLabel = new Popup(this.paraview, {
-          text: vertLabelText,
+        // Every other chart: the point's x-value where the vertical line
+        // meets the plot's edge (from a column's middle), and its y-value
+        // where the horizontal line does
+        xLabel = {
+          text: String(nearestPoint.datapoint.facetBox("x")!.raw),
           x: isColumn ? nearestPoint.x + nearestPoint.width / 2 : nearestPoint.x,
-          y: this.height,
-          margin: 0,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        const horizLabel = new Popup(this.paraview, {
-          text: horizLabelText,
-          x: 0,
-          y: nearestPoint.y,
-          margin: 0,
-          inbounds: false,
-          fill: "black"
-        }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-        vertLabels.push(vertLabel);
-        horizLabels.push(horizLabel);
+        };
+        yLabels.push({ text: String(nearestPoint.datapoint.facetBox("y")!.raw), y: nearestPoint.y });
         if (chord) {
           for (let cousin of nearestPoint.cousins) {
-            const horizLabelCousin = new Popup(this.paraview, {
-              text: String(cousin.datapoint.facetBox("y")!.raw),
-              x: 0,
-              y: cousin.y,
-              margin: 0,
-              inbounds: false,
-              fill: "black"
-            }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
+            // Each other series at this x-value gets its own line and label
+            yLabels.push({ text: String(cousin.datapoint.facetBox("y")!.raw), y: cousin.y });
             let horizCousin = new PathShape(this.paraview, {
               points: [
                 new Vec2(0, cousin.y),
@@ -300,16 +385,21 @@ export abstract class PlanePlotView extends DataLayer {
               stroke: "black"
             });
             horizLines.push(horizCousin);
-            horizLabels.push(horizLabelCousin);
           }
         }
       }
-      vertLabels.forEach(l => vertAdjust(l));
-      horizLabels.forEach(l => horizAdjust(l));
+      // The labels, on the sides crosshair.labelSide picks (each label
+      // was moved below the plot or left of it here before, always)
+      const labels = this._crosshairLabels(xLabel, yLabels);
       for (let line of [vertLine, ...horizLines]) {
         this._styleCrosshairLine(line);
       }
-      this.paraview.paraState.crossHairs.push({ id: datapointViews[0].id, popups: [vertLine, ...horizLines, ...vertLabels, ...horizLabels] });
+      // Each crosshair under its own point's id. It was datapointViews[0].id
+      // for every point in this loop; harmless in an array, but the store
+      // keeps one item per id, so locked crosshairs on several points would
+      // have replaced each other, leaving only the last. It goes in its
+      // owner's group.
+      this.paraview.paraState.crosshairStore.add(owner, { id: nearestPoint.id, popups: [vertLine, ...horizLines, ...labels] });
     }
     this.paraview.requestUpdate();
   }
@@ -348,32 +438,26 @@ export abstract class PlanePlotView extends DataLayer {
       horizText = String(nearestPoint.datapoint.facetBox("x")!.raw);
     }
 
-    const vertLabel = new Popup(this.paraview, {
-      text: isBar ? vertProportion.toFixed(2) : horizText,
-      x,
-      y: this.height,
-      margin: 0,
-      fill: "black"
-    }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-    const horizLabel = new Popup(this.paraview, {
-      text: isBar ? String(nearestPoint.datapoint.facetBox("x")!.raw) : vertProportion.toFixed(2),
-      x: 0,
-      y,
-      margin: 0,
-      inbounds: false,
-      fill: "black"
-    }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-    vertAdjust(vertLabel);
-    horizAdjust(horizLabel);
-    this.paraview.paraState.crossHairs.splice(0, this.paraview.paraState.crossHairs.length);
+    // The labels, on the sides crosshair.labelSide picks
+    const labels = this._crosshairLabels(
+      { text: isBar ? vertProportion.toFixed(2) : horizText, x },
+      [{ text: isBar ? String(nearestPoint.datapoint.facetBox("x")!.raw) : vertProportion.toFixed(2), y }]);
+    // The crosshair that follows the pointer replaces the pointer's last
+    // crosshair, and only that (it replaced every crosshair before)
+    this.paraview.paraState.crosshairStore.clear('hover');
     for (let line of [vertLine, horizLine]) {
       this._styleCrosshairLine(line);
     }
-    this.paraview.paraState.crossHairs.push({ id: `crosshair-${nearestPoint.id}`, popups: [vertLabel, horizLabel, vertLine, horizLine] });
+    this.paraview.paraState.crosshairStore.add('hover', { id: `crosshair-${nearestPoint.id}`, popups: [...labels, vertLine, horizLine] });
   }
 
 
-  makeCrosshairsAtPixelsCoords(x: number, y: number, id: string) {
+  /**
+   * Add a crosshair at a place in the plot (an intersection, a data-space
+   * point given by the API) to `owner`'s group. Adds only; the owner clears
+   * its group when it rebuilds it.
+   */
+  makeCrosshairsAtPixelsCoords(x: number, y: number, id: string, owner: PopupOwner) {
     const chartInfo = this.chartInfo as PlaneChartInfo;
     const isBar = this.paraview.paraState.type == 'bar' ? true : false;
     if (isBar) {
@@ -398,18 +482,15 @@ export abstract class PlanePlotView extends DataLayer {
     for (let line of [vertLine, horizLine]) {
       this._styleCrosshairLine(line);
     }
-    let vertLabel;
-    let horizLabel;
+    // Each label only if its axis has a numeric range to read it from
+    let xLabel: { text: string; x: number } | undefined;
+    const yLabels: { text: string; y: number }[] = [];
     if (chartInfo.xRangeInfo) {
       let horizText = ((x / this.width) * (chartInfo.xRangeInfo.interval.end - chartInfo.xRangeInfo.interval.start) + chartInfo.xRangeInfo.interval.start).toFixed(2);
-      vertLabel = new Popup(this.paraview, {
-        text: horizText,
-        x: x,
-        y: isBar ? this.width : this.height,
-        margin: 0,
-        fill: "black"
-      }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-      vertAdjust(vertLabel);
+      // At the plot's bottom edge, like every other x-value label. (It was
+      // made at `this.width` on horizontal bar charts, which is the bottom
+      // edge only when the plot is square.)
+      xLabel = { text: horizText, x };
     }
     if (chartInfo.yRangeInfo) {
       const vertProportion = isBar
@@ -418,20 +499,18 @@ export abstract class PlanePlotView extends DataLayer {
         : ((this.height - y) / this.height)
           * (chartInfo.yRangeInfo.interval.end - chartInfo.yRangeInfo.interval.start)
           + chartInfo.yRangeInfo.interval.start;
-      horizLabel = new Popup(this.paraview, {
-        text: vertProportion.toFixed(2),
-        x: 0,
-        y: y,
-        margin: 0,
-        inbounds: false,
-        fill: "black"
-      }, { shape: "box", fill: "hsl(0, 0%, 100%)" });
-      horizAdjust(horizLabel);
+      yLabels.push({ text: vertProportion.toFixed(2), y });
     }
-    this.paraview.paraState.crossHairs.push({ id: `id`, popups: [vertLabel, horizLabel, vertLine, horizLine].filter((item): item is PathShape | Popup => item !== undefined) });
+    // The labels, on the sides crosshair.labelSide picks
+    const labels = this._crosshairLabels(xLabel, yLabels);
+    // Under the id the caller gives (each intersection has its own). It was
+    // the literal string `id` for every call; the store keeps one item per
+    // id, so every intersection's crosshair but the last would have been
+    // replaced. It goes in its owner's group.
+    this.paraview.paraState.crosshairStore.add(owner, { id, popups: [...labels, vertLine, horizLine] });
   }
 
-  addChordPopup(datapoint: PlaneDatapointView, focus?: boolean) {
+  addChordPopup(datapoint: PlaneDatapointView, owner: PopupOwner) {
     let datapointViews = datapoint.withCousins;
     let text = '';
     for (let dpView of datapointViews) {
@@ -456,7 +535,8 @@ export abstract class PlanePlotView extends DataLayer {
         ,
         stroke: "hsl(0, 0%, 0%)"
       });
-    focus ? this.paraview.paraState.focusPopups.push(popup) : this.paraview.paraState.popups.push(popup);
+    // Into its owner's group (a `focus` flag chose the list before)
+    this.paraview.paraState.popupStore.add(owner, popup);
   }
 
   protected _newSeriesView(seriesKey: string) {

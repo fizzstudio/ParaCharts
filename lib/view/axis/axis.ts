@@ -253,7 +253,12 @@ export abstract class Axis<T extends AxisOrientation> extends Container(View) {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    this.paraview.paraState.popups.push(popup)
+    // A tooltip is a hover popup. add() replaces a popup with the same id,
+    // so the removePopup() at the top no longer needs to remove anything;
+    // it stays because it also asks for the redraw that shows this popup
+    // (add() doesn't). It no longer removes someone else's popup when this
+    // one isn't there yet, as it did on the first hover.
+    this.paraview.paraState.popupStore.add('hover', popup)
     this._popup = popup;
   }
 

@@ -30,7 +30,9 @@ export class HighlightsLayer extends PlotLayer {
     const datapoint = this.paraview.paraState.getDatapoint(datapointId);
     let datapointView = this._parent.dataLayer.datapointView(datapoint.seriesKey, datapoint.datapointIndex)!;
     overlays.push((datapointView.symbol ?? datapointView.shapes[0]).clone());
-    if (this.type === 'foreground' && !this.paraview.paraState.popups.some(p => p.id == datapointView.id)) {
+    // (Nothing reaches this code any more: datapoint highlights are now
+    // annotations. Changed only so it compiles against the popup store.)
+    if (this.type === 'foreground' && !this.paraview.paraState.popupStore.has('hover', datapointView.id)) {
       datapointView.addDatapointPopup();
     }
     //overlays.forEach(sym => {
@@ -84,8 +86,11 @@ export class HighlightsLayer extends PlotLayer {
       underlayRects.push(rect);
       rect.classInfo = { 'underlay-rect': true };
     }
-    if (this.type === 'foreground' && !this.paraview.paraState.popups.some(p => p.id == sequenceId)) {
-      this.paraview.paraState.popups.push(...this.parent.popupLayer.addSequencePopups(datapointViews))
+    // (Unreachable too, as above; changed only so it compiles)
+    if (this.type === 'foreground' && !this.paraview.paraState.popupStore.has('hover', sequenceId)) {
+      for (const popup of this.parent.popupLayer.addSequencePopups(datapointViews)) {
+        this.paraview.paraState.popupStore.add('hover', popup);
+      }
     }
 
     overlays.slice(-2).forEach(sym => {
@@ -114,7 +119,9 @@ export class HighlightsLayer extends PlotLayer {
     sym.y = y
     overlays.push(sym);
     const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
-    planeChart.makeCrosshairsAtPixelsCoords(x, y, `intersection-${index}`);
+    // In the crosshair store's 'highlight' group, which only this layer
+    // writes (content() clears it first)
+    planeChart.makeCrosshairsAtPixelsCoords(x, y, `intersection-${index}`, 'highlight');
     // if (this.type === 'foreground' && !this.paraview.paraState.popups.some(p => p.id == datapointView.id)) {
     //   datapointView.addDatapointPopup();
     // }
@@ -162,7 +169,7 @@ export class HighlightsLayer extends PlotLayer {
         width: width,
         height: height,
         x: 0 - width,
-        y: tier._tickLabelY(options.labelIndex ?? 0)! - 2 * height / 3/* + this.paraview.paraState.config.popup.margin - tier.children[options.index ?? 0].height*/,
+        y: tier._tickLabelY(options.labelIndex ?? 0)! - 2 * height / 3,
         fill: 'blue',
         stroke: 'blue',
         opacity: .3
@@ -202,7 +209,8 @@ export class HighlightsLayer extends PlotLayer {
       }
       const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
       if (width !== undefined && height !== undefined) {
-        planeChart.makeCrosshairsAtPixelsCoords(width, height, `dataspace-${x}-${y}`);
+        // In the 'highlight' group, as the intersections' crosshairs
+        planeChart.makeCrosshairsAtPixelsCoords(width, height, `dataspace-${x}-${y}`, 'highlight');
       }
       else {
         this.log.error('Invalid coordinates given for crosshair');
@@ -214,13 +222,21 @@ export class HighlightsLayer extends PlotLayer {
     const underlayRects: RectShape[] = [];
     const overlays: (DataSymbol | Shape)[] = [];
     const overlayLines: PathShape[] = [];
+    // This layer's crosshairs (intersections, data-space points, API point
+    // crosshairs) are rebuilt below on every render, so start by clearing
+    // last render's. One clear of its own group replaces removing each of
+    // last render's crosshairs by id. (Both the background and foreground
+    // layers run this; the second clears and adds the same crosshairs
+    // again, so the result is the same.)
+    this.paraview.paraState.crosshairStore.clear('highlight');
     this.paraview.paraState.prevHighlightedElements.forEach(id => {
+      // Only the point and sequence highlights' hover popups, from code
+      // nothing reaches any more (see _processDatapoint())
       this.paraview.paraState.removePopup(id);
-      this.paraview.paraState.removeCrosshair(id);
     });
     this.paraview.paraState._prevHighlightedElements = new Set()
     this.paraview.paraState.highlightedDatapoints.forEach(datapointId => {
-      this._processDatapoint(datapointId, overlays);
+      //this._processDatapoint(datapointId, overlays);
       this.paraview.paraState.prevHighlightedElements.add(datapointId);
     });
     this.paraview.paraState.highlightedSequences.forEach(sequenceId => {
@@ -239,6 +255,16 @@ export class HighlightsLayer extends PlotLayer {
       this._processCrosshair(point.x, point.y)
       this.paraview.paraState.prevHighlightedElements.add(`dataspace-${point.x}-${point.y}`);
     });
+    // Crosshairs the API locked to datapoints (addCrosshair() on points),
+    // without popups. Moved here from PopupLayer.addPopups(): they're in
+    // the 'highlight' group with this layer's other crosshairs, and a group
+    // rebuilt on render needs a single writer, or one would clear the
+    // other's.
+    if (this.paraview.paraState.crosshairedDatapoints.size > 0) {
+      const crosshairedPoints = Array.from(this.paraview.paraState.crosshairedDatapoints).map(s => this.paraview.paraState.getDatapoint(s));
+      const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
+      planeChart.makeCrosshairsLocked(crosshairedPoints.map(datapoint => planeChart.datapointView(datapoint.seriesKey, datapoint.datapointIndex)! as PlaneDatapointView), 'highlight', undefined, false);
+    }
     this.paraview.paraState.highlightedClusters.forEach(index => {
       const chart = this.paraview.documentView?.chartLayers.dataLayer as ScatterPlotView
       if (!(chart instanceof ScatterPlotView)) {

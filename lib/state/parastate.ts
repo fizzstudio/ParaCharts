@@ -53,6 +53,15 @@ import { KeymapManager } from './keymap_manager';
 import { Popup } from '../view/popup';
 import { type DatapointCursor } from '../view/layers/data/navigation';
 import { type PathShape } from '../view/shape';
+// Which input is in use, for 'all' (popup_activation.ts)
+import { type ActiveInput } from '../view/popup_activation';
+// The popup and crosshair stores, and who owns a popup (popup_store.ts)
+import { PopupStore, type PopupOwner } from './popup_store';
+// Persistent popups: what's kept, and when each shows (persistent_popups.ts)
+import {
+  type PersistentPopup, type PopupConditions, type PopupSource,
+  conditionsHold, popupContext, sameContent, samePersistentPopup, annotationPopupId,
+} from './persistent_popups';
 import { type GlobalState } from './global_state';
 import { type BaseChartInfo, chartInfoClasses, ComboChartInfo, LineChartInfo, PlaneChartInfo, ScatterChartInfo } from '../chart_types';
 import { firstDataset, type Manifest } from '../loader/common';
@@ -61,6 +70,7 @@ import { computeLabels } from '../common/axisinfo';
 import { Legend } from '../view/legend';
 import { Threshold } from '../view/layers/annotation/threshold';
 import { resolveLanguages, browserLanguages, type ResolvedLanguages } from '../l10n/languages';
+import { ArrowShape } from '../view/shape/arrow';
 
 export type DataState = 'initial' | 'pending' | 'complete' | 'error';
 
@@ -107,12 +117,6 @@ export interface HighlightAxisOptions {
   tierIndex: number;
   labelIndex: number;
   orientation: "horiz" | "vert";
-}
-export interface ThresholdData {
-  align: number;
-  label: string;
-  orientation: 'vert' | 'horiz';
-  polarity?: 'below-is-better' | 'above-is-better';
 }
 
 const synchronizedSettings = [
@@ -163,15 +167,41 @@ export function makeSequenceId(seriesKey: string, index1: number, index2: number
   return `${seriesKey}${DATAPOINT_ID_SEP}${index1}-${index2}`;
 }
 
+/**
+ * One crosshair: its lines and its axis value labels, drawn together and
+ * removed together. The same shape as the old `crossHairs` array's items,
+ * now with a name so the crosshair store can say what it holds.
+ */
+export interface Crosshair {
+  id: string;
+  // The labels are ordinary Popups; the lines are PathShapes
+  popups: Array<PathShape | Popup>;
+}
+
 export class ParaState extends BaseState {
   readonly symbols = new DataSymbols();
 
   @property() darkMode = false;
   @property() announcement: Announcement = { text: '', html: '', highlights: [], startFrom: 0, target: 'all' };
-  @property() popups: Popup[] = [];
-  @property() focusPopups: Popup[] = [];
-  @property() selectPopups: Popup[] = [];
-  @property() crossHairs: Array<{ id: string, popups: Array<PathShape | Popup> }> = [];
+  // Every popup on the chart, by owner and id (popup_store.ts says why).
+  // These replace four arrays (popups, focusPopups, selectPopups,
+  // crossHairs) that any code could push onto or splice out of. There are
+  // deliberately no getters under the old names: `paraState.popups.push(p)`
+  // on a getter's copy would compile and silently do nothing, while with the
+  // names gone the compiler finds every old use.
+  // Not @property(): the arrays' push() and splice() never triggered a
+  // redraw anyway (Lit only notices a field being given a new value), so
+  // redraws stay with the callers that ask for them, as before.
+  readonly popupStore = new PopupStore<Popup>();
+  readonly crosshairStore = new PopupStore<Crosshair>();
+  // Persistent popups, as descriptions, by id (persistent_popups.ts says
+  // why descriptions, not Popups). PopupLayer builds the popups from them.
+  // A new Map each time one is added or removed, never one changed in
+  // place: PopupLayer rebuilds when this object changes, so a change made
+  // in place would go unnoticed.
+  protected _persistentPopups: ReadonlyMap<string, PersistentPopup> = new Map();
+  // For persist(): the number in the next made-up id
+  protected _nextPersistentId = 1;
 
   /**
    * The chart's preference manager (set by ParaView), so the Control Panel
@@ -194,6 +224,10 @@ export class ParaState extends BaseState {
   @property() frontSeries = '';
   @property() frontDatapoints: Datapoint[] = [];
   @property() pointerCoords: Point = { x: 0, y: 0 }
+  // The input in use now, pointer or keyboard (popup_activation.ts,
+  // ActiveInput). @property(), so a change redraws: under 'all' it decides
+  // whose popup shows. The keyboard to start with, since nothing's hovered.
+  @property() protected _activeInput: ActiveInput = 'keyboard';
   @property() isTitleHighlighted = false;
   @property() isHorizontalAxisHighlighted = false;
   @property() isVerticalAxisHighlighted = false;
@@ -237,8 +271,8 @@ export class ParaState extends BaseState {
   @property() protected _userTrendLines: TrendLine[] = [];
   @property() protected _clusterShellViews: ClusterShellView[] = [];
 
-  @property() protected _thresholdData: ThresholdData[] = [];
   @property() protected _thresholds: Threshold[] = [];
+  @property() protected _arrows: ArrowShape[] = [];
   @property() _selectedAnnotations: string[] = [];
   protected _data: AllSeriesData | null = null;
   protected _dataState: DataState = 'initial';
@@ -406,8 +440,8 @@ export class ParaState extends BaseState {
     }, browserLanguages());
   }
 
-  get thresholdData() {
-    return this._thresholdData;
+  get arrows() {
+    return this._arrows;
   }
 
   async setCaption(summary?: HighlightedSummary): Promise<void> {
@@ -722,6 +756,10 @@ export class ParaState extends BaseState {
     inputSettings?: SettingsInput,
   ) {
 
+    // A new chart: its persistent popups' datapoints may not exist in it.
+    // (The Tour Guide starting or ending doesn't clear them: it's the same
+    // chart.)
+    this._persistentPopups = new Map();
     this._originalManifest = structuredClone(manifest);
     this._manifest = manifest;
     this.checkManifestFacets(manifest);
@@ -762,7 +800,7 @@ export class ParaState extends BaseState {
 
     this._seriesAnalyses = {};
 
-    this._title = dataset.title;
+    this._title = dataset.title ?? '';
     this._facets = facetsFromDataset(dataset);
 
     if (hasInlineData(this._manifest)) {
@@ -771,7 +809,7 @@ export class ParaState extends BaseState {
       } else {
         this._model = planeModelFromInlineData(manifest);
         if (datasets.length > 1) {
-          this._comboModel = planeModelFromInlineData(manifest, true, 1);
+          this._comboModel = planeModelFromInlineData(manifest, true);
         }
       }
       this.createChartInfo();
@@ -793,8 +831,7 @@ export class ParaState extends BaseState {
             // XXX should be datasets[1] data
             data,
             manifest,
-            true,
-            1
+            true
           );
         }
       }
@@ -1432,6 +1469,10 @@ export class ParaState extends BaseState {
     this._thresholds = [];
   }
 
+   clearArrows() {
+    this._arrows = [];
+  }
+
   announce(
     msg: string | string[] | HighlightedSummary,
     clearAriaLive = false,
@@ -1557,10 +1598,10 @@ export class ParaState extends BaseState {
     this._hiddenDatapoints = set;
   }
 
-  highlightDatapoint(seriesKey: string, index: number) {
+  highlightDatapoint(seriesKey: string, index: number, creator: 'User' | 'ParaCharts' = 'ParaCharts') {
     const highlightText = this.chartInfo ? this.chartInfo.summarizer.getDatapointSummary(this.model!.series.filter(s =>
       s.key == seriesKey)[0].datapoints[index], 'statusBar') : '';
-    this.annotatePoint(seriesKey, index, highlightText, true);
+    this.annotatePoint(highlightText, seriesKey, index, 0, true, creator);
   }
 
   clearDatapointHighlight(seriesKey: string, index: number) {
@@ -1568,6 +1609,18 @@ export class ParaState extends BaseState {
     const targetAnnotation = this.model!.allDatapointAnnotations.filter(dp =>
       dp.seriesIndex == seriesIndex && dp.datapointIndex == index)[0];
     this.model?.removeAnnotation(targetAnnotation.id);
+    this._removeAnnotationPopups(targetAnnotation.id);
+  }
+
+  /**
+   * Remove an annotation's popup, whichever kind it is (persistent while
+   * it's selected, an annotation popup otherwise), and redraw. For a
+   * highlight, which is a temporary annotation, being cleared: its popup
+   * goes now, not at the next render.
+   */
+  protected _removeAnnotationPopups(annotationId: string) {
+    this.removePersistentPopup(annotationPopupId(annotationId));
+    this.removePopup(annotationPopupId(annotationId), 'annotation');
   }
 
   get crosshairedDatapoints() {
@@ -1656,7 +1709,12 @@ export class ParaState extends BaseState {
     return this._highlightedSequences;
   }
 
-  highlightSequence(seriesKey: string, startIndex: number, endIndex: number) {
+  highlightSequence(
+    seriesKey: string,
+    startIndex: number,
+    endIndex: number,
+    creator: 'User' | 'ParaCharts' = 'ParaCharts'
+  ) {
     const seriesAnalysis = this.seriesAnalyses[seriesKey]!;
     const index = seriesAnalysis.sequences.findIndex(s => s.start === startIndex && s.end === endIndex);
     const labels = this.model!.series[0].datapoints.map(
@@ -1670,7 +1728,7 @@ export class ParaState extends BaseState {
     text = text.concat(`\n${changeVal > 0 ? '+' : ''}${changeVal}`);
     text = text.concat(`\n${labels[seriesAnalysis.sequences[index].start]}-${labels[seriesAnalysis.sequences[index].end - 1]}`);
     text = text.concat(`\n${seriesAnalysis.sequences[index].end - seriesAnalysis.sequences[index].start} records`);
-    this.annotateSequence(seriesKey, startIndex, endIndex, text, true);
+    this.annotateSequence(seriesKey, startIndex, endIndex, text, true, creator);
   }
 
   clearSequenceHighlight(seriesKey: string, startIndex: number, endIndex: number) {
@@ -1679,6 +1737,8 @@ export class ParaState extends BaseState {
       && a.startIndex == startIndex
       && a.endIndex == endIndex)[0];
     this.model!.removeAnnotation(targetAnnot.id);
+    // Its popup goes now, as for a datapoint highlight above
+    this._removeAnnotationPopups(targetAnnot.id);
   }
 
   clearAllSequenceHighlights() {
@@ -1689,7 +1749,14 @@ export class ParaState extends BaseState {
     return this._highlightedIntersections;
   }
 
-  highlightIntersection(series1Key: string, series2Key: string, intersectionIndex = 0) {
+  highlightIntersection(
+    series1Key: string,
+    series2Key: string,
+    intersectionIndex = 0,
+    crosshair: boolean,
+    betweenSeriesHighlight: boolean,
+    creator: 'User' | 'ParaCharts' = 'ParaCharts'
+  ) {
     const series = this.model!.series;
     const targetSeries1 = this.model!.atKey(series1Key)!;
     const targetSeries2 = this.model!.atKey(series2Key)!;
@@ -1709,8 +1776,11 @@ export class ParaState extends BaseState {
       intersectionIndex: intersectionIndex,
       intersection: targetIntersection,
       text: text,
+      crosshair: crosshair,
+      highlightAfter: betweenSeriesHighlight,
       id: `intersection-${this.model!.nextAnnotID()}`,
-      temporary: true
+      temporary: true,
+      creator
     }
     this.model?.addAnnotation(annot);
     this.refreshParaView();
@@ -1772,12 +1842,13 @@ export class ParaState extends BaseState {
     this._clusterShellViews.splice(0, this._clusterShellViews.length);
   }
 
-  highlightTitle() {
+  highlightTitle(creator: 'User' | 'ParaCharts' = 'ParaCharts') {
     const annot = {
       type: "title-annotation",
       text: this.title,
       temporary: true,
-      id: `title-${this.model!.nextAnnotID()}`
+      id: `title-${this.model!.nextAnnotID()}`,
+      creator
     };
     this.model!.addAnnotation(annot);
     this.refreshParaView();
@@ -1788,14 +1859,15 @@ export class ParaState extends BaseState {
     this.refreshParaView();
   }
 
-  highlightAxis(axis: "x" | "y") {
+  highlightAxis(axis: "x" | "y", creator: 'User' | 'ParaCharts' = 'ParaCharts') {
     const annot: AxisAnnotation = {
       type: 'axis-annotation',
       axis: axis,
       text: 'test',
       temporary: true,
       kind: 'highlight',
-      id: `vert-axis-${this.model!.nextAnnotID()}`
+      id: `vert-axis-${this.model!.nextAnnotID()}`,
+      creator
     };
     this.model!.addAnnotation(annot);
     this.refreshParaView();
@@ -1907,7 +1979,14 @@ export class ParaState extends BaseState {
       : SettingsManager.get(FORMAT_CONTEXT_SETTINGS[context], this.config) as FormatType;
   }
 
-  annotatePoint(seriesKey: string, datapointIndex: number, text: string, isTemporary = false) {
+  annotatePoint(
+    text: string,
+    seriesKey: string,
+    datapointIndex: number,
+    datasetIndex = 0,
+    isTemporary = false,
+    creator: 'User' | 'ParaCharts' = 'User'
+  ) {
     if (this.model?.annotations.find((annot: DatapointAnnotation) =>
       this.model!.seriesKeys[annot.seriesIndex] === seriesKey && annot.datapointIndex === datapointIndex && annot.text === text)) {
       return;
@@ -1917,18 +1996,27 @@ export class ParaState extends BaseState {
       this._model!.atKeyAndIndex(seriesKey, datapointIndex) as PlaneDatapoint, 'raw');
     const id = `${seriesKey}-${recordLabel}-${this.model?.nextAnnotID()}`
     const annot = {
+      text,
       type: 'datapoint-annotation',
       seriesIndex,
       datapointIndex,
-      text,
+      datasetIndex,
       id: id,
-      temporary: isTemporary
+      temporary: isTemporary,
+      creator
     }
     this._selectedAnnotations.push(id);
     this.model!.addAnnotation(annot);
   }
 
-  annotateSequence(seriesKey: string, startIndex: number, endIndex: number, text: string, isTemporary = false) {
+  annotateSequence(
+    seriesKey: string,
+    startIndex: number,
+    endIndex: number,
+    text: string,
+    isTemporary = false,
+    creator: 'User' | 'ParaCharts' = 'User'
+  ) {
     if (this.model?.allSequenceAnnotations.find((annot: SequenceAnnotation) =>
       this.model!.seriesKeys[annot.seriesIndex] === seriesKey && annot.startIndex === startIndex
       && annot.endIndex == endIndex && annot.text === text)) {
@@ -1943,12 +2031,30 @@ export class ParaState extends BaseState {
       endIndex,
       text,
       id: id,
-      temporary: isTemporary
+      temporary: isTemporary,
+      creator
     };
     this._selectedAnnotations.push(id);
     this.model!.addAnnotation(annot);
   }
 
+  addArrowAnnotation(startX: number, startY: number, endX: number, endY: number, text: string, isTemporary: boolean = false, creator: 'User' | 'ParaCharts' = 'User') {
+    const id = `arrow-${startX},${startY}-${endX},${endY}-${this.model?.nextAnnotID()}`
+    const annot = {
+      type: 'arrow-annotation',
+      startX,
+      startY,
+      endX,
+      endY,
+      text: text,
+      id: id,
+      temporary: isTemporary,
+      creator
+    };
+    this._selectedAnnotations.push(id);
+    this.model!.addAnnotation(annot);
+
+  }
   async showMDRAnnotations() {
     if (this.type === 'line') {
       if (this.config.controlPanel.isMDRAnnotationsVisible) {
@@ -1993,7 +2099,8 @@ export class ParaState extends BaseState {
         const annot = {
           type: 'trend',
           id: `trend-analysis-annotation`,
-          text: message
+          text: message,
+          creator: "ParaCharts"
         };
         this.model?.addAnnotation(annot);
       } else {
@@ -2166,7 +2273,8 @@ export class ParaState extends BaseState {
         seriesIndex,
         index,
         id: `line-break-${index}`,
-        text: `${series.label}, ${series.rawData[index].x}: Added line break`
+        text: `${series.label}, ${series.rawData[index].x}: Added line break`,
+        creator: "User"
       };
       this.model?.addAnnotation(annot);
       this.postNotice('addLineBreak', { seriesKey, index });
@@ -2241,25 +2349,194 @@ export class ParaState extends BaseState {
     this._userTrendLines = [];
   }
 
-  removePopup(id: string) {
-    this.popups.splice(this.popups.findIndex(p => p.id === id), 1);
+  /**
+   * Remove one popup, and redraw. Most callers remove their own hover popup
+   * or tooltip on pointer leave, hence the default owner.
+   */
+  // `owner: PopupOwner = 'hover'`: a parameter with a default value, used
+  // when the caller leaves it out
+  removePopup(id: string, owner: PopupOwner = 'hover') {
+    this.popupStore.remove(owner, id);
     this.requestUpdate();
   }
 
-  removeCrosshair(id: string) {
-    this.crossHairs.splice(this.crossHairs.findIndex(p => p.id === id), 1);
+  /** Remove one crosshair, and redraw. */
+  removeCrosshair(id: string, owner: PopupOwner = 'hover') {
+    this.crosshairStore.remove(owner, id);
     this.requestUpdate();
   }
 
+  /**
+   * Remove what the pointer was showing (hover popups, tooltips, the hover
+   * crosshair), and redraw: for the pointer leaving the chart. Keyboard,
+   * selection and annotation popups stay, as Sam described: hover popups
+   * clear when the pointer leaves, keyboard focus popups don't.
+   */
+  /** The input in use now: the pointer or the keyboard. */
+  get activeInput(): ActiveInput {
+    return this._activeInput;
+  }
+
+  /**
+   * Record which input the user just used: the pointer moving over the
+   * chart, or a key press (or the pointer leaving the chart, after which
+   * the keyboard is what's left). Under 'all', switching to the keyboard
+   * also removes what the pointer was showing, since the last input wins;
+   * switching to the pointer needs nothing here, because PopupLayer then
+   * leaves out the keyboard's popups (focusPopupsShown()).
+   */
+  setActiveInput(input: ActiveInput) {
+    // Only on a change: this runs on every pointer move and key press,
+    // and setting a @property() to its own value would still redraw
+    if (input === this._activeInput) {
+      return;
+    }
+    this._activeInput = input;
+    if (input === 'keyboard' && this.config.popup.activation === 'all') {
+      this.clearHoverPopups();
+    }
+  }
+
+  clearHoverPopups() {
+    this.popupStore.clear('hover');
+    this.crosshairStore.clear('hover');
+    this.requestUpdate();
+  }
+
+  /**
+   * Remove every popup and crosshair, of every owner. For a fresh start
+   * (loading a chart, the Tour Guide starting or ending, a popup setting
+   * changing). The groups rebuilt on render come back on the next render
+   * if what they show (the visit, selection, annotations) is still there.
+   * So do persistent popups: this clears the ones built, not the
+   * descriptions they're built from (clearPersistentPopups() does that).
+   */
   clearPopups() {
-    this.popups.splice(0, this.popups.length);
-    this.focusPopups.splice(0, this.focusPopups.length);
-    this.selectPopups.splice(0, this.selectPopups.length);
-    this.crossHairs.splice(0, this.crossHairs.length);
+    // Every group of both stores, as the four arrays were all emptied before
+    this.popupStore.clear();
+    this.crosshairStore.clear();
   }
 
   clearCrosshairs() {
     this._crosshairedDatapoints = new Set();
+  }
+
+  // Persistent popups. When and how users or authors make them (API, keys,
+  // ParaActions) isn't decided yet; these are what those will call.
+
+  /**
+   * An object that's new whenever a persistent popup is added or removed,
+   * and the same otherwise: for PopupLayer's rebuild() keys, which compare
+   * by identity. (It's the Map itself, which is replaced on every change.)
+   */
+  get persistentPopupsVersion(): object {
+    return this._persistentPopups;
+  }
+
+  /** Every persistent popup, shown or not, in the order they were added. */
+  get persistentPopups(): PersistentPopup[] {
+    return [...this._persistentPopups.values()];
+  }
+
+  /**
+   * The persistent popups that show now: those whose conditions hold,
+   * whether popups are on or not (persistent_popups.ts says why). One that
+   * doesn't show isn't removed; it shows again when its conditions hold
+   * again.
+   */
+  get shownPersistentPopups(): PersistentPopup[] {
+    const context = popupContext(this.config);
+    return this.persistentPopups.filter(popup => conditionsHold(popup.when, context));
+  }
+
+  /**
+   * Whether a persistent popup with this content shows now. Building a
+   * hover, focus, selection, or annotation popup with the same content on
+   * the same point is skipped when it does (DatapointView.addDatapointPopup()).
+   */
+  isShownPersistent(source: PopupSource): boolean {
+    return this.shownPersistentPopups.some(popup => sameContent(popup, source));
+  }
+
+  /**
+   * Add a persistent popup, and redraw. One with the same id is replaced;
+   * so is one with the same content (target and text), since two would be
+   * the same popup drawn twice in one place.
+   */
+  addPersistentPopup(popup: PersistentPopup) {
+    // A copy, so the caller changing its object later can't change ours.
+    // (`...` copies the fields; `when` is copied too, a level down.)
+    const added: PersistentPopup = { ...popup, when: popup.when && { ...popup.when } };
+    const popups = new Map(this._persistentPopups);
+    for (const [id, existing] of popups) {
+      if (id === added.id || sameContent(existing, added)) {
+        popups.delete(id);
+      }
+    }
+    popups.set(added.id, added);
+    this._persistentPopups = popups;
+    this.requestUpdate();
+  }
+
+  /** Remove a persistent popup by id, and redraw. Nothing, if it isn't there. */
+  removePersistentPopup(id: string) {
+    if (this._persistentPopups.has(id)) {
+      const popups = new Map(this._persistentPopups);
+      popups.delete(id);
+      this._persistentPopups = popups;
+      this.requestUpdate();
+    }
+  }
+
+  /**
+   * Make the persistent popups whose ids start with `prefix` exactly
+   * `popups`, for code that works out its persistent popups from other
+   * state on every render (selected annotations: PopupLayer). Each id in
+   * `popups` must start with `prefix`.
+   *
+   * Changes nothing when they're already the same, so the rebuild keys
+   * stay the same and nothing is built again. Doesn't redraw: it's called
+   * while drawing, and the same drawing then builds what changed.
+   */
+  syncPersistentPopups(prefix: string, popups: readonly PersistentPopup[]) {
+    const current = this.persistentPopups.filter(popup => popup.id.startsWith(prefix));
+    if (current.length === popups.length
+      && current.every((popup, i) => samePersistentPopup(popup, popups[i]))) {
+      return;
+    }
+    // Everyone else's, then these; each of these replaces one of the
+    // others with the same content, as addPersistentPopup() does
+    const others = this.persistentPopups.filter(popup =>
+      !popup.id.startsWith(prefix) && !popups.some(added => sameContent(popup, added)));
+    this._persistentPopups = new Map([...others, ...popups].map(popup =>
+      [popup.id, { ...popup, when: popup.when && { ...popup.when } }]));
+  }
+
+  /** Remove every persistent popup, and redraw. */
+  clearPersistentPopups() {
+    this._persistentPopups = new Map();
+    this.requestUpdate();
+  }
+
+  /**
+   * Make a popup that's showing persistent: it stays up, while `when`
+   * holds, after its owner would have removed it. Returns the persistent
+   * popup's id, for removing it later, or null when there's no such popup
+   * or it can't be made persistent (only datapoint and sequence popups
+   * can: they're the ones that say what they show, in `source`).
+   *
+   * The popup leaves its owner's group, since the persistent one replaces
+   * it; the owner won't build it again while the persistent one shows.
+   */
+  persist(owner: PopupOwner, id: string, when?: PopupConditions): string | null {
+    const popup = this.popupStore.get(owner).find(p => p.id === id);
+    if (!popup?.source) {
+      return null;
+    }
+    const persistentId = `persistent-${this._nextPersistentId++}`;
+    this.addPersistentPopup({ ...popup.source, id: persistentId, when });
+    this.popupStore.remove(owner, id);
+    return persistentId;
   }
 
   async shortDescription(): Promise<HighlightedSummary> {

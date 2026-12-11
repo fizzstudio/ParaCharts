@@ -23,6 +23,8 @@ import { PointDatapointView, PointPlotView, type PointSeriesView } from './point
 import { Datapoint } from '@fizz/chartsignal-internal';
 import { SeriesView } from '../../../data';
 import { RectShape } from '../../../shape';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn } from '../../../popup_activation';
 
 /**
  * Class for drawing candlestick charts.
@@ -62,7 +64,8 @@ export class CandlestickPlotView extends PointPlotView {
   pointerMove(): void {
     const coords = this.paraview.paraState.pointerCoords;
     if (this.paraview.paraState.config.chart.isShowPopups
-      && this.paraview.paraState.config.popup.activation === "onHover"
+      // Popups on hover? (one shared check: popup_activation.ts)
+      && popupsOn(this.paraview.paraState.config, 'onHover')
       && !this.paraview.paraState.config.ui.isTourGuideEnabled
     ) {
       if (coords.x > 0 && coords.x < this.width && coords.y > 0 && coords.y < this.height) {
@@ -72,7 +75,10 @@ export class CandlestickPlotView extends PointPlotView {
         if (nearestPoint.cousins.length > 0) {
           nearestPoint = nearestPoint.withCousins.sort((a, b) => Math.abs(a.y - coords.y) - Math.abs(b.y - coords.y))[0]
         }
-        this.paraview.paraState.clearPopups()
+        // Replace the hover popup with the nearest point's. This cleared
+        // every popup before (keyboard, selection and annotation popups
+        // too, until the next render rebuilt them); only hover's are its own.
+        this.paraview.paraState.popupStore.clear('hover')
         nearestPoint.addDatapointPopup()
       }
     }

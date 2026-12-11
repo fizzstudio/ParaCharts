@@ -12,6 +12,14 @@ import { type PastryPlotView, type RadialDatapointParams } from '../layers';
 import { SeriesView } from './series';
 import { DataView } from './data';
 import { ref } from 'lit/directives/ref.js';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn, coveredBySelection } from '../popup_activation';
+// Who a popup belongs to (popup_store.ts)
+import { type PopupOwner } from '../../state/popup_store';
+// What a popup shows, so it can be made persistent
+import { type PopupSource } from '../../state/persistent_popups';
+// Which side of its point a popup opens toward (Popup's arrowPosition)
+import { CardinalDirection } from '../../config/config_types';
 
 export const SELECTION_MARKER_SIZE = 40;
 
@@ -24,8 +32,34 @@ export interface DatapointPopupOptions {
   text?: string;
   xInput?: number;
   yInput?: number;
-  focus?: boolean;
-  select?: boolean;
+  /**
+   * Whose popup this is: which group of the popup store it goes in. Hover,
+   * if left out. (Replaces two flags, `focus` and `select`, which could both
+   * be set at once.)
+   */
+  owner?: PopupOwner;
+  /**
+   * The popup's id, if not this datapoint's. Persistent popups need their
+   * own: a datapoint can have several, each with different text.
+   */
+  id?: string;
+  /**
+   * A line added after the popup's text: an annotation's text, so an
+   * annotation popup shows the value and then the annotation
+   */
+  note?: string;
+  /**
+   * Where the popup's arrow points: 'south' (the popup above its point, the
+   * default), 'north' (below), 'east' (to the left), or 'west' (to the
+   * right). Left out, Popup chooses, as before.
+   */
+  arrowPosition?: CardinalDirection;
+  /**
+   * The popup's text is an annotation's (a selected annotation's popup),
+   * so it gets the dashed outline. A popup with a `note` gets it anyway,
+   * since a note is an annotation's text.
+   */
+  hasAnnotation?: boolean;
 }
 
 /**
@@ -404,7 +438,28 @@ export class DatapointView extends DataView {
 
 
   addDatapointPopup(options: DatapointPopupOptions = {}) {
-    const { text, xInput, yInput, focus, select } = options;
+    // `owner = 'hover'` gives `owner` a default when options leaves it out
+    const { text, xInput, yInput, owner = 'hover', id = this.id, note } = options;
+    // What this popup shows, for persistent popups: this datapoint, and
+    // its text only if the caller gave one (left out, it's the value
+    // summary below, worked out again whenever it's built)
+    const source: PopupSource = {
+      target: { kind: 'datapoint', datapointId: makeDatapointId(this.seriesKey, this.index) },
+      text,
+      note,
+    };
+    // A persistent popup already showing the same thing here: leave this
+    // one out, so the same content isn't drawn twice in one place. A
+    // popup with different content still shows.
+    if (owner !== 'persistent' && this.paraview.paraState.isShownPersistent(source)) {
+      return;
+    }
+    // Likewise a hover or keyboard popup on a selected point whose
+    // selection popup shows (only possible under 'all')
+    if (coveredBySelection(this.paraview.paraState.config, owner,
+      this.paraview.paraState.isSelected(this.seriesKey, this.index))) {
+      return;
+    }
     let datapointText = `${this.index + 1}/${this.series.datapoints.length}: ${this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar')}`;
     if (this.paraview.paraState.model!.multi) {
       datapointText = `${this.series.label} ${datapointText}`;
@@ -469,7 +524,8 @@ export class DatapointView extends DataView {
       if (this.paraview.paraState.type === 'bar') {
         y = this.y + this.height / 2;
       }
-      if (this.paraview.paraState.config.popup.activation == "onHover") {
+      // Popups on hover? (one shared check: popup_activation.ts)
+      if (popupsOn(this.paraview.paraState.config, 'onHover')) {
         pointerControlled = true;
       }
     }
@@ -495,30 +551,42 @@ export class DatapointView extends DataView {
       const angle = 2 * Math.PI - ((params.accum * 2 * Math.PI) + (params.percentage * Math.PI) - (chart.config.orientationAngleOffset * 2 * Math.PI / 360))
       x = this.x + chart.radius * (1 - chart.config.annularThickness / 2) * Math.cos(angle)
       y = this.y - chart.radius * (1 - chart.config.annularThickness / 2) * Math.sin(angle)
-      if (this.paraview.paraState.config.popup.activation == "onHover") {
+      // Popups on hover? (one shared check: popup_activation.ts)
+      if (popupsOn(this.paraview.paraState.config, 'onHover')) {
         pointerControlled = true;
       }
     }
     const popup = new Popup(this.paraview,
       {
-        text: text ?? datapointText,
+        // The note (an annotation's text) on a line of its own after it
+        text: (text ?? datapointText) + (note ? `\n${note}` : ''),
         x: xInput ?? x,
         y: yInput ?? y,
-        id: this.id,
+        // This datapoint's id, unless the caller gave one (options.id)
+        id,
         colorIndex: color,
         points: [this],
-        rotationExempt: true,
         angle: 0,
+        arrowPosition: options.arrowPosition,
+        // Dashed outline: it is, or shows, an annotation. (`!!note` turns
+        // the note into a boolean: true for any non-empty text.)
+        hasAnnotation: options.hasAnnotation || !!note,
         pointerControlled
       },
       {
         shape: shape as ShapeTypes,
         fill: fill
       });
-    focus ? this.paraview.paraState.focusPopups.push(popup) :
-      select ? this.paraview.paraState.selectPopups.push(popup) :
-        this.paraview.paraState.popups.push(popup);
-    this._popup = popup;
+    // So it can be made persistent (ParaState.persist())
+    popup.source = source;
+    // Into its owner's group. A popup already there with this datapoint's
+    // id is replaced, so a popup added again can't stack a copy.
+    this.paraview.paraState.popupStore.add(owner, popup);
+    // _popup is the hover popup that movePopupAction() moves with the
+    // pointer; a persistent popup stays put, so it isn't recorded there
+    if (owner !== 'persistent') {
+      this._popup = popup;
+    }
   }
 
   shouldAddHoverPopup(): boolean {
@@ -529,13 +597,15 @@ export class DatapointView extends DataView {
     // follows the pointer leaves the popups to hover, as with no crosshair.
     if (['bar', 'column', 'scatter', 'waterfall', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
       return (this.paraview.paraState.config.chart.isShowPopups
-        && this.paraview.paraState.config.popup.activation == 'onHover'
+        // Popups on hover? (one shared check: popup_activation.ts)
+        && popupsOn(this.paraview.paraState.config, 'onHover')
         && (!this.paraview.paraState.config.crosshair.isShown
           || this.paraview.paraState.config.crosshair.target === 'pointer'));
     }
     else if (['pie', 'donut'].includes(this.paraview.paraState.type)) {
       return (this.paraview.paraState.config.chart.isShowPopups
-        && this.paraview.paraState.config.popup.activation == 'onHover');
+        // Popups on hover? (one shared check: popup_activation.ts)
+        && popupsOn(this.paraview.paraState.config, 'onHover'));
     }
     else {
       return false;

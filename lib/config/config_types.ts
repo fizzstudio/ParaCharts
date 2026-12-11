@@ -570,6 +570,8 @@ export interface ControlpanelConfig extends ConfigGroup {
   isAnnotationsTabVisible: boolean;
   /** Show MDR annotations */
   isMDRAnnotationsVisible: boolean;
+  /** Show all annotations */
+  isShowAllAnnotations: boolean;
   /** Show analysis tab */
   isAnalysisTabVisible: boolean;
   /** Show spark braille control */
@@ -616,6 +618,8 @@ export interface CrosshairConfig extends ConfigGroup {
   isShown: boolean;
   /** What the crosshair marks: 'allDatapoints' snaps it to the datapoint nearest the pointer and, on multi-series line charts, also marks every other series at that x-value; 'closestDatapoint' marks only the nearest datapoint; 'pointer' follows the pointer itself. On other charts, 'allDatapoints' works like 'closestDatapoint' for now. Replaces popup.isCrosshairFollowPointer (true is 'pointer') */
   target: 'allDatapoints' | 'closestDatapoint' | 'pointer';
+  /** Where the crosshair's axis value labels go: 'axis' puts each next to its axis (following axis.horiz.position and axis.vert.position), 'opposite' on the other side of the plot, 'both' on both sides */
+  labelSide: 'axis' | 'opposite' | 'both';
   /** Crosshair line style */
   lineStyle: 'dashed' | 'solid';
   /** Crosshair line thickness in pixels */
@@ -721,7 +725,7 @@ export interface PopupConfig extends ConfigGroup {
   /** Visual style of popup */
   shape: 'box' | 'boxWithArrow';
   /** When popup appears */
-  activation: 'onHover' | 'onFocus' | 'onSelect';
+  activation: 'onHover' | 'onFocus' | 'onSelect' | 'all';
   /** Corner radius for rounded popups */
   borderRadius: number;
   /** How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color). Ignored in low-vision mode */

@@ -26,6 +26,8 @@ import { Vec2 } from '../../common/vector';
 import { Popup } from '../popup';
 import { type AxisLabelTier } from '../../chart_types';
 import { type AxisHorizConfig, type AxisVertConfig } from '../../config/config_types';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn } from '../popup_activation';
 
 export interface TickLabelTierOptions {
   orientation: AxisOrientation;
@@ -144,7 +146,8 @@ export abstract class TickLabelTier extends Container(View) {
               this._options.content.intervals[i].end);
           }
           if (this.paraview.paraState.config.chart.isShowPopups
-            && this.paraview.paraState.config.popup.activation === "onHover"
+            // Popups on hover? (one shared check: popup_activation.ts)
+            && popupsOn(this.paraview.paraState.config, 'onHover')
             && !this.paraview.paraState.config.ui.isTourGuideEnabled) {
               this.addPopup(labelText[0] == "Q" ? tiers[i] : labelText, i);
           }
@@ -157,7 +160,8 @@ export abstract class TickLabelTier extends Container(View) {
               this._options.content.intervals[i].end);
           }
           if (this.paraview.paraState.config.chart.isShowPopups
-            && this.paraview.paraState.config.popup.activation === "onHover"
+            // Popups on hover? (one shared check: popup_activation.ts)
+            && popupsOn(this.paraview.paraState.config, 'onHover')
             && !this.paraview.paraState.config.ui.isTourGuideEnabled) {
               this.paraview.paraState.removePopup(`${this.id}-${i}`);
           }
@@ -339,7 +343,8 @@ export class HorizTickLabelTier extends TickLabelTier {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    this.paraview.paraState.popups.push(popup)
+    // A tooltip is a hover popup (owners: popup_store.ts)
+    this.paraview.paraState.popupStore.add('hover', popup)
   }
 }
 
@@ -459,7 +464,12 @@ export class VertTickLabelTier extends TickLabelTier {
         text: text ?? datapointText,
         x: this._tickLabelX(index ?? 0) + 15,
         y: this._tickLabelY(index ?? 0) + this.paraview.paraState.config.popup.margin - this.children[index ?? 0].height ,
-        id: this.id,
+        // The id the shared pointerLeave in TickLabelTier removes, as the
+        // horizontal tier already does. It was `this.id`, so the removal
+        // never found it; the popup only went away because the old
+        // removePopup() then removed the last popup instead, usually this
+        // one. Now that a missing id removes nothing, the ids must match.
+        id: `${this.id}-${index}`,
         type: "vertTick",
         fill: "hsl(0, 0%, 0%)",
         inbounds: false
@@ -468,6 +478,7 @@ export class VertTickLabelTier extends TickLabelTier {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    this.paraview.paraState.popups.push(popup)
+    // A tooltip is a hover popup (owners: popup_store.ts)
+    this.paraview.paraState.popupStore.add('hover', popup)
   }
 }

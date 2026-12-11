@@ -11,6 +11,7 @@ import { ref } from 'lit/directives/ref.js';
 
 export interface PathOptions extends ShapeOptions {
   points: Vec2[];
+  pattern?: string;
 }
 
 export class PathShape extends Shape {
@@ -25,6 +26,7 @@ export class PathShape extends Shape {
   protected get _options(): PathOptions {
     let options = super._options as PathOptions;
     options.points = this._points.map(p => p.clone());
+    options.pattern = this.options.pattern;
     return options;
   }
 
@@ -101,6 +103,13 @@ export class PathShape extends Shape {
   }
 
   render() {
+    if (this.options.pattern) {
+      const patternFill = this.paraview.registerPattern(this.options.pattern);
+      if (patternFill) {
+        this._styleInfo.fill = patternFill;
+      }
+    }
+
     return svg`
       <path
         ${this._ref ? ref(this._ref) : undefined}
