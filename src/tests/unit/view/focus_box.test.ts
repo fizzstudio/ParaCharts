@@ -1,8 +1,9 @@
 // FOCUS BOX (lib/view/layers/focus/focus_layer.ts): whether the focused data
-// point's focus box is drawn. Minimal mode hides the chart's own focus ring
-// while it is, so exactly one focus indicator shows.
+// point's focus box is drawn, and whether focus is inside the chart (where
+// Minimal mode hides its outline around the chart, the visited highlight
+// showing focus instead).
 import { describe, it, expect } from 'vitest';
-import { isFocusBoxShown } from '../../../../lib/view/layers/focus/focus_layer';
+import { isFocusBoxShown, isFocusInsideChart } from '../../../../lib/view/layers/focus/focus_layer';
 import type { ParaState } from '../../../../lib/state/parastate';
 
 // A stand-in with only what isFocusBoxShown() reads
@@ -25,5 +26,18 @@ describe('isFocusBoxShown', () => {
   it('shows none with the focus ring off, except in low-vision mode', () => {
     expect(isFocusBoxShown(state(true, false))).toBe(false);
     expect(isFocusBoxShown(state(true, false, true))).toBe(true);
+  });
+});
+
+describe('isFocusInsideChart', () => {
+  it('is true on a point, chord, series or sequence', () => {
+    for (const type of ['datapoint', 'chord', 'series', 'sequence']) {
+      expect(isFocusInsideChart(type)).toBe(true);
+    }
+  });
+
+  it("is false at the chart's top level, or before there's a cursor", () => {
+    expect(isFocusInsideChart('top')).toBe(false);
+    expect(isFocusInsideChart(undefined)).toBe(false);
   });
 });

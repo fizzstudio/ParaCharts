@@ -33,7 +33,9 @@ import { defaultConfig } from '../config/config_defaults';
 import { applyDyslexiaMode, restoreModeValue, type ModeSavedValue } from '../state/dyslexia_mode';
 import { applyMinimalMode } from '../state/minimal_mode';
 import { primaryFamily } from '../common/fonts';
-import { isFocusBoxShown } from '../view/layers/focus/focus_layer';
+// Whether focus is on something inside the chart, which its visited
+// highlight shows (Minimal mode's chart outline steps aside then)
+import { isFocusInsideChart } from '../view/layers/focus/focus_layer';
 import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
@@ -437,14 +439,15 @@ export class ParaView extends ParaComponent implements ViewContext {
       }
       /* MINIMAL MODE: the chart's own focus ring, a thin line in the label
          color instead of the browser's thick blue one, when the chart itself
-         has keyboard focus; none while a data point's focus box shows focus
-         (.focus-box-shown), so there's always one focus indicator (WCAG
-         2.4.7) and never two */
+         has keyboard focus at its top level; none once the reader is on a
+         point, chord or series (.focus-inside), where the visited highlight
+         shows focus, so there's always one focus indicator (WCAG 2.4.7) and
+         never two */
       svg.canvas.minimal-mode:focus-visible {
         outline: 1px solid var(--label-color);
         outline-offset: 2px;
       }
-      svg.canvas.minimal-mode.focus-box-shown:focus-visible {
+      svg.canvas.minimal-mode.focus-inside:focus-visible {
         outline: none;
       }
       /* The 'text' popup shape: no outline or shadow */
@@ -1722,9 +1725,10 @@ export class ParaView extends ParaComponent implements ViewContext {
       canvas: true,
       darkmode: this._paraState.config.color.isDarkModeEnabled,
       // MINIMAL MODE: its quieter focus ring (static styles), hidden while
-      // a data point's focus box shows focus instead (isFocusBoxShown())
+      // the reader is on something inside the chart, which its visited
+      // highlight shows instead (isFocusInsideChart())
       'minimal-mode': this._paraState.config.ui.isMinimalModeEnabled,
-      'focus-box-shown': !!this._paraState.chartInfo && isFocusBoxShown(this._paraState),
+      'focus-inside': isFocusInsideChart(this._paraState.chartInfo?.navMap?.cursor?.type),
       // These JS classes mirror the @media (forced-colors: active) and
       // @media (inverted-colors: inverted) blocks in static styles. The @media blocks
       // handle standard browser support. These classes exist as the fallback hook for
