@@ -360,7 +360,9 @@ export abstract class DataLayer extends PlotLayer {
   // Crosshairs are drawn only by plane charts (PlanePlotView); these empty
   // versions let other code call them on any chart. `owner` says whose
   // crosshair (and popup) it is; see PlanePlotView.
-  makeCrosshairsLocked(datapointViews: DatapointView[], owner: PopupOwner, chord?: boolean, popup: boolean = true) { }
+  // `note`: a line after the popup's value (an annotation's text); new, so
+  // the keyboard's crosshair popup can carry its point's annotations
+  makeCrosshairsLocked(datapointViews: DatapointView[], owner: PopupOwner, chord?: boolean, popup: boolean = true, note?: string) { }
   makeCrosshairsAtPointer(nearestPoint: DatapointView) { }
   makeCrosshairsAtPixelsCoords(x: number, y: number, id: string, owner: PopupOwner) { }
   addTrendLine() { }

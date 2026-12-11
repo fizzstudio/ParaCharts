@@ -112,3 +112,47 @@ export function coveredBySelection(
   return (owner === 'hover' || owner === 'focus') && isSelected
     && config.chart.isShowPopups && popupsOn(config, 'onSelect');
 }
+
+/**
+ * Whether the keyboard's popup for a visited datapoint is built, and so
+ * carries the text of the point's unselected annotations after its value
+ * (one popup, not one for the value and another for the annotation). It's
+ * built (by the point, or by a crosshair locked to it) when the keyboard's
+ * popups show, the cursor is on single points (not a chord, sequence, or
+ * series, which have popups of their own), and it isn't left out for a
+ * selection popup under 'all'. Where it isn't built, each annotation gets a
+ * popup of its own, with the value too. PopupLayer asks this for both, so
+ * an annotation's text is shown exactly once.
+ */
+export function focusPopupCarriesAnnotations(
+  config: {
+    readonly popup: Pick<PopupConfig, 'activation'>;
+    readonly chart: { readonly isShowPopups: boolean };
+  },
+  activeInput: ActiveInput,
+  point: {
+    /** The navigation cursor's type: 'chord', 'sequence', 'series', or another */
+    readonly cursorType: string;
+    readonly isSelected: boolean;
+  },
+): boolean {
+  return focusPopupsShown(config, activeInput)
+    && !['chord', 'sequence', 'series'].includes(point.cursorType)
+    && !coveredBySelection(config, 'focus', point.isSelected);
+}
+
+/**
+ * The line a navigation popup adds after the point's value: the text of
+ * each of the point's annotations that isn't selected, one per line, or
+ * undefined when there are none. A selected annotation's text is left out,
+ * since its own popup already shows it beside the navigation popup.
+ */
+export function navigationPopupNote(
+  annotations: readonly { readonly id: string; readonly text: string }[],
+  selectedIds: readonly string[],
+): string | undefined {
+  const texts = annotations
+    .filter(annot => !selectedIds.includes(annot.id))
+    .map(annot => annot.text);
+  return texts.length ? texts.join('\n') : undefined;
+}

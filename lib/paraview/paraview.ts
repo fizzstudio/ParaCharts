@@ -421,6 +421,17 @@ export class ParaView extends ParaComponent implements ViewContext {
       .popup-text {
         pointer-events: none;
       }
+      /* A popup that is, or shows, an annotation (Popup.hasAnnotation):
+         a dashed outline, with rounded dashes, a little thicker than other
+         popups' (which set no width, so draw at SVG's default of 1) */
+      .has-annotation .popup-box {
+        stroke-dasharray: 4 4;
+        stroke-linecap: round;
+        stroke-width: 1.5;
+        /* A glow in the chart's theme color, all round, instead of other
+           popups' dark shadow below and to the right (.popup-box above) */
+        filter: drop-shadow(0 0 4px var(--fizz-theme-color, navy));
+      }
       .underlay-rect {
         pointer-events: none;
       }

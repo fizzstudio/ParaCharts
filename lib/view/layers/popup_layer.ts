@@ -9,7 +9,7 @@ import { PlotLayer } from "./layer";
 // For the type of _pointsKey()'s parameter
 import { type DatapointView } from "../data/datapoint";
 // The one check of popup.activation (see popup_activation.ts)
-import { popupsOn, focusPopupsShown } from '../popup_activation';
+import { popupsOn, focusPopupsShown, focusPopupCarriesAnnotations, navigationPopupNote } from '../popup_activation';
 // Who owns a popup, and what a persistent popup is
 import { type PopupOwner, POPUP_OWNERS } from '../../state/popup_store';
 // Spreading several popups around one point
@@ -98,6 +98,12 @@ export class PopupLayer extends PlotLayer {
                 // (its selection popup shows), so selecting or deselecting
                 // a visited point builds them again
                 [...paraState.selectedDatapoints].join(' '),
+                // A visited point's popup carries its unselected
+                // annotations' text, so adding, editing, selecting, or
+                // deselecting one builds them again (undefined for a point
+                // with none)
+                ...visitedViews.map(view =>
+                    navigationPopupNote(this._annotationsAt(view), paraState._selectedAnnotations)),
             ];
             paraState.popupStore.rebuild('focus', key, () => {
                 // The keyboard's crosshair is built with its popups, so it's
@@ -119,14 +125,22 @@ export class PopupLayer extends PlotLayer {
                         // keyboard gets a crosshair locked to it (whatever
                         // its target, since there's no pointer to follow)
                         // instead of a popup
+                        // The point's popup, the crosshair's or its own,
+                        // shows its value, then the text of each annotation
+                        // on it that isn't selected, so there's one popup,
+                        // not one for the value and another for the
+                        // annotation. A selected annotation's text is left
+                        // out: its own popup (a persistent popup, below)
+                        // already shows it beside this one.
+                        const note = navigationPopupNote(this._annotationsAt(datapointView), paraState._selectedAnnotations);
                         if (datapointViews[0].chart instanceof PlanePlotView && paraState.config.crosshair.isShown) {
-                            datapointViews[0].chart.makeCrosshairsLocked([datapointView as PlaneDatapointView], 'focus', false)
+                            datapointViews[0].chart.makeCrosshairsLocked([datapointView as PlaneDatapointView], 'focus', false, true, note)
                         }
                         else {
                             // A single point's popup is the keyboard's too
                             // (it went in the hover list before, so hovering
                             // could remove it)
-                            datapointView.addDatapointPopup({ owner: 'focus' })
+                            datapointView.addDatapointPopup({ owner: 'focus', note })
                         }
                     }
                 }
@@ -169,12 +183,13 @@ export class PopupLayer extends PlotLayer {
         // them adding and removing persistent popups, they're matched to
         // the selection here, once per render. Their ids start with
         // 'annotation:', which keeps them apart from other persistent
-        // popups. Each shows the datapoint's value or the sequence's trend,
-        // as annotation popups did before, then the annotation's own text
-        // (new: before, the text reached only screen readers). With the
-        // text, an annotation popup isn't the same content as the point's
-        // value popup, so hovering or visiting the point draws both, one
-        // over the other, until popups can be placed around a point.
+        // popups. Each shows only the annotation's own text, as its whole
+        // text (not as a note after the datapoint's value or the sequence's
+        // trend, as unselected annotation popups below do): the user chose
+        // this annotation, so it's what they want to see, and the value is
+        // a hover or keystroke away. Not the same content as the point's
+        // value popup, so hovering or visiting the point shows both, side
+        // by side (popup_sides.ts).
         const model = paraState.model;
         const selectedPopups: PersistentPopup[] = [];
         for (const annot of model?.allDatapointAnnotations ?? []) {
@@ -185,7 +200,7 @@ export class PopupLayer extends PlotLayer {
                         kind: 'datapoint',
                         datapointId: makeDatapointId(model!.seriesKeys[annot.seriesIndex], annot.datapointIndex),
                     },
-                    note: annot.text,
+                    text: annot.text,
                 });
             }
         }
@@ -197,7 +212,7 @@ export class PopupLayer extends PlotLayer {
                         kind: 'sequence', seriesKey: model!.seriesKeys[sequence.seriesIndex],
                         start: sequence.startIndex, end: sequence.endIndex,
                     },
-                    note: sequence.text,
+                    text: sequence.text,
                 });
             }
         }
@@ -210,11 +225,21 @@ export class PopupLayer extends PlotLayer {
         if (this.paraview.paraState.model?.allDatapointAnnotations) {
             // Only the unselected annotations on visited points now: the
             // selected ones are persistent popups (above). (This started
-            // with a copy of the selected ones before.)
+            // with a copy of the selected ones before.) And only where the
+            // keyboard's popup for the point (its own, or its crosshair's)
+            // doesn't already carry their text
+            // (_focusPopupCarriesAnnotations()); where it doesn't (popups
+            // off, hover or selection popups only, a chord, sequence, or
+            // series cursor), the annotation gets a popup of its own, with
+            // the value too.
+            const navCursor = this._parent.dataLayer.chartInfo.navMap?.cursor;
             const annots: DatapointAnnotation[] = [];
             for (let dp of this.paraview.paraState.visitedDatapoints) {
                 let cursor = datapointIdToCursor(dp)
                 let dpView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(cursor.seriesKey, cursor.index)
+                if (dpView && navCursor && this._focusPopupCarriesAnnotations(navCursor.type, dpView)) {
+                    continue;
+                }
                 for (let annot of this.paraview.paraState.model?.allDatapointAnnotations) {
                     if (dpView!.seriesKey === this.paraview.paraState.model!.seriesKeys[annot.seriesIndex]
                         && dpView!.index === annot.datapointIndex
@@ -288,17 +313,25 @@ export class PopupLayer extends PlotLayer {
                     if (views.some(view => !view)) {
                         return;
                     }
+                    // A selected annotation's popup (its id starts with
+                    // the annotation prefix): its text is the annotation's
+                    const isAnnotation = popup.id.startsWith(annotationPopupId(''));
                     if (popup.target.kind === 'datapoint') {
                         // A selected annotation's opens to the left on a
                         // series' last point, as unselected ones do
-                        const arrowPosition = popup.id.startsWith(annotationPopupId(''))
+                        const arrowPosition = isAnnotation
                             ? this._annotationArrow(views[0]!.seriesKey, views[0]!.index)
                             : undefined;
-                        views[0]!.addDatapointPopup({ owner: 'persistent', id: popup.id, text: popup.text, note: popup.note, arrowPosition });
+                        views[0]!.addDatapointPopup({
+                            owner: 'persistent', id: popup.id, text: popup.text, note: popup.note,
+                            arrowPosition, hasAnnotation: isAnnotation,
+                        });
                     }
                     else {
-                        const built = this.addSequencePopups(views as PlaneDatapointView[],
-                            { owner: 'persistent', id: popup.id, text: popup.text, note: popup.note });
+                        const built = this.addSequencePopups(views as PlaneDatapointView[], {
+                            owner: 'persistent', id: popup.id, text: popup.text, note: popup.note,
+                            hasAnnotation: isAnnotation,
+                        });
                         for (const sequencePopup of built) {
                             paraState.popupStore.add('persistent', sequencePopup);
                         }
@@ -365,6 +398,11 @@ export class PopupLayer extends PlotLayer {
                 continue;
             }
             const ordered = byPriority(onPoint, item => item.owner);
+            // The first popup's own side is wherever Popup built it:
+            // above, or, since the develop merge, beside the point when it
+            // was built with arrowPosition 'east' or 'west' (an annotation
+            // on a series' last point, say). It keeps that side; the others
+            // take the free ones.
             const sides = assignSides(ordered[0].popup.side,
                 ordered.map(({ popup }) => (side: PopupSide) => popup.fitsAt(side)));
             // The first keeps its place; a popup with no side (null) stays
@@ -377,13 +415,28 @@ export class PopupLayer extends PlotLayer {
         }
     }
 
+    /** The datapoint annotations on a datapoint, selected or not */
+    protected _annotationsAt(view: DatapointView): DatapointAnnotation[] {
+        const model = this.paraview.paraState.model;
+        return (model?.allDatapointAnnotations ?? []).filter(annot =>
+            model!.seriesKeys[annot.seriesIndex] === view.seriesKey
+            && annot.datapointIndex === view.index) as DatapointAnnotation[];
+    }
+
     /**
-     * What every kept popup depends on, whatever its points: for a rebuild()
-     * key. The config is immutable (each setting change makes a new
-     * object), so it stands for every setting at once; dark mode isn't in
-     * the config; the data layer is made anew when the chart is laid out
-     * again, which makes new datapoint views.
+     * Whether the keyboard's popup for a visited point carries its
+     * unselected annotations' text (focusPopupCarriesAnnotations(), whose
+     * conditions match the single-point branch of addPopups()'s keyboard
+     * step); where it doesn't, they get popups of their own
      */
+    protected _focusPopupCarriesAnnotations(cursorType: string, view: DatapointView): boolean {
+        const paraState = this.paraview.paraState;
+        return focusPopupCarriesAnnotations(paraState.config, paraState.activeInput, {
+            cursorType,
+            isSelected: paraState.isSelected(view.seriesKey, view.index),
+        });
+    }
+
     /**
      * Where an annotation's popup on this point opens: to the left of a
      * series' last point ('east', its arrow pointing right), where a popup
@@ -395,6 +448,13 @@ export class PopupLayer extends PlotLayer {
         return series && index === series.length - 1 ? 'east' : undefined;
     }
 
+    /**
+     * What every kept popup depends on, whatever its points: for a rebuild()
+     * key. The config is immutable (each setting change makes a new
+     * object), so it stands for every setting at once; dark mode isn't in
+     * the config; the data layer is made anew when the chart is laid out
+     * again, which makes new datapoint views.
+     */
     protected _layoutKey(): unknown[] {
         return [
             this.paraview.paraState.config,
@@ -476,7 +536,7 @@ export class PopupLayer extends PlotLayer {
      */
     addSequencePopups(
         datapointViews: PlaneDatapointView[],
-        options: { text?: string; id?: string; owner?: PopupOwner; note?: string } = {},
+        options: { text?: string; id?: string; owner?: PopupOwner; note?: string; hasAnnotation?: boolean } = {},
     ): Popup[] {
         const firstDPView = datapointViews[0];
         const lastDPView = datapointViews[datapointViews.length - 1];
@@ -543,7 +603,10 @@ export class PopupLayer extends PlotLayer {
                 colorIndex: firstDPView.colorIndex,
                 margin: 60,
                 type: "sequence",
-                points: datapointViews
+                points: datapointViews,
+                // Dashed outline: it is, or shows, an annotation (a note
+                // is an annotation's text)
+                hasAnnotation: options.hasAnnotation || !!options.note,
             },
             {});
         popup.classInfo = { 'popup': true };

@@ -54,6 +54,12 @@ export interface DatapointPopupOptions {
    * right). Left out, Popup chooses, as before.
    */
   arrowPosition?: CardinalDirection;
+  /**
+   * The popup's text is an annotation's (a selected annotation's popup),
+   * so it gets the dashed outline. A popup with a `note` gets it anyway,
+   * since a note is an annotation's text.
+   */
+  hasAnnotation?: boolean;
 }
 
 /**
@@ -562,6 +568,9 @@ export class DatapointView extends DataView {
         points: [this],
         angle: 0,
         arrowPosition: options.arrowPosition,
+        // Dashed outline: it is, or shows, an annotation. (`!!note` turns
+        // the note into a boolean: true for any non-empty text.)
+        hasAnnotation: options.hasAnnotation || !!note,
         pointerControlled
       },
       {

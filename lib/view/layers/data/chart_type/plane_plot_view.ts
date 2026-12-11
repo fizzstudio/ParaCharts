@@ -146,7 +146,14 @@ export abstract class PlanePlotView extends DataLayer {
             // its popup only when the pointer leaves its own shape, which it
             // never entered. Line and candlestick charts clear the same way.
             this.paraview.paraState.popupStore.clear('hover');
-            // The datapoint (or chord) popup only when popups are on
+            // The datapoint (or chord) popup only when popups are on. No
+            // note: the pointer's crosshair popup shows only the value, not
+            // the point's annotations, which the keyboard's crosshair popup
+            // does carry (PopupLayer.addPopups()). Decided with Doug: only
+            // navigation popups carry annotation text, for now. To change
+            // it, pass navigationPopupNote() for nearestPoint here, and
+            // leave out the point's separate annotation popups the way
+            // focusPopupCarriesAnnotations() does for the keyboard.
             this.makeCrosshairsLocked([nearestPoint], 'hover', isChord, showPopups);
           }
           else {
@@ -264,7 +271,11 @@ export abstract class PlanePlotView extends DataLayer {
    * the keyboard's crosshair removed the pointer's and the other way round.)
    */
   // `owner` replaces a `focus` flag, which could only say keyboard or not
-  makeCrosshairsLocked(datapointViews: PlaneDatapointView[], owner: PopupOwner, chord?: boolean, popup: boolean = true) {
+  // `note`: a line after each datapoint popup's value (an annotation's
+  // text). The keyboard's crosshair passes its point's unselected
+  // annotations' text (PopupLayer); the pointer's passes none (see
+  // pointerMove() above).
+  makeCrosshairsLocked(datapointViews: PlaneDatapointView[], owner: PopupOwner, chord?: boolean, popup: boolean = true, note?: string) {
     const chartInfo = this.chartInfo as PlaneChartInfo;
     const type = this.paraview.paraState.type;
     for (let nearestPoint of datapointViews) {
@@ -273,7 +284,7 @@ export abstract class PlanePlotView extends DataLayer {
           this.addChordPopup(nearestPoint, owner);
         }
         else {
-          nearestPoint.addDatapointPopup({ owner });
+          nearestPoint.addDatapointPopup({ owner, note });
         }
       }
       let horizLines: PathShape[] = [];

@@ -1,8 +1,13 @@
 // POPUP ACTIVATION: popupsOn(), the one check of popup.activation;
-// pointerCrosshairOn(); and, for 'all', focusPopupsShown() and
-// coveredBySelection() (lib/view/popup_activation.ts).
+// pointerCrosshairOn(); for 'all', focusPopupsShown() and
+// coveredBySelection(); and which popup shows an annotation's text,
+// focusPopupCarriesAnnotations() and navigationPopupNote()
+// (lib/view/popup_activation.ts).
 import { describe, it, expect } from 'vitest';
-import { popupsOn, pointerCrosshairOn, focusPopupsShown, coveredBySelection, type PopupTrigger } from '../../../../lib/view/popup_activation';
+import {
+  popupsOn, pointerCrosshairOn, focusPopupsShown, coveredBySelection,
+  focusPopupCarriesAnnotations, navigationPopupNote, type PopupTrigger,
+} from '../../../../lib/view/popup_activation';
 
 // The single triggers; 'all' is tested on its own
 const TRIGGERS: PopupTrigger[] = ['onHover', 'onFocus', 'onSelect'];
@@ -107,5 +112,55 @@ describe('coveredBySelection', () => {
     expect(coveredBySelection(settings('onFocus'), 'focus', true)).toBe(false);
     // Popups off
     expect(coveredBySelection(settings('all', false), 'hover', true)).toBe(false);
+  });
+});
+
+describe('focusPopupCarriesAnnotations', () => {
+  const settings = (activation: PopupTrigger, isShowPopups = true) =>
+    ({ popup: { activation }, chart: { isShowPopups } });
+  // A visited point under the plain conditions: a single-point cursor, not
+  // selected (with the crosshair on, its popup is the crosshair's, which
+  // carries the text too)
+  const point = { cursorType: 'datapoint', isSelected: false };
+
+  it('is true when the keyboard\'s popup for the point is built', () => {
+    expect(focusPopupCarriesAnnotations(settings('onFocus'), 'keyboard', point)).toBe(true);
+    expect(focusPopupCarriesAnnotations(settings('all'), 'keyboard', point)).toBe(true);
+  });
+
+  it('is false when the keyboard\'s popups don\'t show', () => {
+    expect(focusPopupCarriesAnnotations(settings('onHover'), 'keyboard', point)).toBe(false);
+    expect(focusPopupCarriesAnnotations(settings('onFocus', false), 'keyboard', point)).toBe(false);
+    // Under 'all', the pointer in use
+    expect(focusPopupCarriesAnnotations(settings('all'), 'pointer', point)).toBe(false);
+  });
+
+  it('is false for chord, sequence, and series cursors, which have popups of their own', () => {
+    for (const cursorType of ['chord', 'sequence', 'series']) {
+      expect(focusPopupCarriesAnnotations(settings('onFocus'), 'keyboard', { ...point, cursorType })).toBe(false);
+    }
+  });
+
+  it('is false under \'all\' for a selected point, whose selection popup shows instead', () => {
+    expect(focusPopupCarriesAnnotations(settings('all'), 'keyboard', { ...point, isSelected: true })).toBe(false);
+    // Without selection popups, a selected point still gets the keyboard's
+    expect(focusPopupCarriesAnnotations(settings('onFocus'), 'keyboard', { ...point, isSelected: true })).toBe(true);
+  });
+});
+
+describe('navigationPopupNote', () => {
+  const annots = [{ id: 'a', text: 'Peak' }, { id: 'b', text: 'Recount' }];
+
+  it('is every unselected annotation\'s text, one per line', () => {
+    expect(navigationPopupNote(annots, [])).toBe('Peak\nRecount');
+  });
+
+  it('leaves out selected annotations, whose own popups show their text', () => {
+    expect(navigationPopupNote(annots, ['a'])).toBe('Recount');
+  });
+
+  it('is undefined with no annotations, or all of them selected', () => {
+    expect(navigationPopupNote([], [])).toBeUndefined();
+    expect(navigationPopupNote(annots, ['a', 'b'])).toBeUndefined();
   });
 });

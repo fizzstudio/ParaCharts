@@ -1,4 +1,4 @@
-import { html, css, svg } from 'lit';
+import { html, css, svg, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Logger, getLogger } from '@fizz/logger';
@@ -20,6 +20,7 @@ import { type WaterfallBarView } from "./layers";
 import { type PopupSource } from "../state/persistent_popups";
 import { type PopupSide } from "./popup_sides";
 import { CardinalDirection } from '../config/config_types';
+import { type ClassInfo, classMap } from 'lit/directives/class-map.js';
 
 export interface PopupLabelOptions extends LabelOptions {
     colorIndex?: number;
@@ -31,6 +32,11 @@ export interface PopupLabelOptions extends LabelOptions {
     arrowPosition?: CardinalDirection
     fill?: string;
     pointerControlled?: boolean
+    /**
+     * The popup is, or shows, an annotation: drawn with a dashed outline
+     * (the has-annotation class; see hasAnnotation below)
+     */
+    hasAnnotation?: boolean
 }
 
 export type ShapeTypes = "box" | "boxWithArrow";
@@ -74,6 +80,13 @@ export class Popup extends View {
     // A public field, not a constructor option: the constructor's options
     // are also handed to the popup's Label, which has no use for it
     source?: PopupSource;
+    /**
+     * Whether the popup is, or shows, an annotation: an annotation's own
+     * popup, or a datapoint's popup with an annotation's text after its
+     * value. Adds the has-annotation class, which gives the box a dashed
+     * outline (paraview.ts styles).
+     */
+    hasAnnotation = false;
     // Where the popup points to (its datapoint, usually), as given to the
     // constructor, before applyDefaults() takes the margin off y (or x):
     // what placeAt() and positionSidePopup() place it around. (develop
@@ -81,7 +94,12 @@ export class Popup extends View {
     protected _anchorX: number;
     protected _anchorY: number;
     // Where it was built, saved so a popup moved to another side
-    // (placeAt()) can go back (resetPlacement()); null until it's moved
+    // (placeAt()) can go back (resetPlacement()); null until it's moved.
+    // `Popup['arrowPosition']` is an indexed access type: "the type of
+    // Popup's arrowPosition", so this follows it if it changes (it went
+    // from "up" | "bottom" | "left" | "right" to CardinalDirection in the
+    // develop merge without this line changing). vertShift is your
+    // _vertShift, saved and restored with the rest.
     protected _built: {
         x: number; y: number; arrow: Popup['arrowPosition']; horizShift: number; vertShift: number;
     } | null = null;
@@ -134,6 +152,25 @@ export class Popup extends View {
         this._vertShift = n;
     }
 
+    // content() below draws the classes on the popup's <g>. (A Popup is a
+    // View, not a Container, so nothing drew them before: the 'popup'
+    // class its builders set never reached the page. No CSS uses it.)
+    // The class goes in through this getter, not by setting classInfo once:
+    // the code that builds a popup sets `popup.classInfo = { popup: true }`
+    // afterward, which would replace it. classMap() leaves out a class
+    // whose value is false.
+    get classInfo(): ClassInfo {
+        return { ...super.classInfo, 'has-annotation': this.hasAnnotation };
+    }
+
+    // A getter overriding the base class's needs its setter too, or
+    // TypeScript treats classInfo as read-only here; this one just passes
+    // the value on. (`super.classInfo` inside a getter or setter calls the
+    // base class's accessor, View's, which keeps the real _classInfo.)
+    set classInfo(classInfo: ClassInfo) {
+        super.classInfo = classInfo;
+    }
+
     get _popupShapeOptions() {
         return this.popupShapeOptions;
     }
@@ -145,6 +182,7 @@ export class Popup extends View {
         this._anchorX = popupLabelOptions.x ?? 0;
         this._anchorY = popupLabelOptions.y ?? 0;
         this.applyDefaults();
+        this.hasAnnotation = popupLabelOptions.hasAnnotation ?? false;
         this._label = new Label(this.paraview, this.popupLabelOptions)
         if (this.paraview.paraState.config.popup.backgroundColor === "dark") {
             this._label.styleInfo = {
@@ -212,6 +250,20 @@ export class Popup extends View {
     // PLACEMENT AROUND A POINT. Several popups on one datapoint are spread
     // around it (above, right, left, below) by PopupLayer; popup_sides.ts
     // decides which side each gets. These move one popup to a side and back.
+    //
+    // How this fits with your side popups (arrowPosition 'east' or 'west',
+    // from develop): your code decides where a popup is *built*: above,
+    // below, or beside its point, flipped or pushed to stay inside the
+    // plot. That's the popup's own side (the `side` getter reads it from
+    // the arrow). Only when a point has two or more popups does PopupLayer
+    // step in: the most immediate one keeps the side it was built on, and
+    // the others move to free sides with placeAt(). So a lone popup, or
+    // the first of several, is placed exactly as your code places it.
+    //
+    // The two vocabularies: popup_sides.ts names where the popup is
+    // (above, below, left, right); arrowPosition names where its arrow is,
+    // which is the opposite side, facing the point. Above is 'south',
+    // below 'north', right 'west', and left 'east'.
 
     /** The side of its point this popup is on now, from its arrow. */
     get side(): PopupSide {
@@ -230,6 +282,12 @@ export class Popup extends View {
      * popup built above or below its point; left and right, as develop's
      * side popups (positionSidePopup(), which uses this): the arrow tip a
      * margin away from the point, the popup centered on it vertically.
+     *
+     * (Before the merge, left and right used a smaller gap, matching the
+     * gap a popup above leaves. Now they use your spacing, so a popup
+     * moved beside its point by placeAt() looks the same as one your code
+     * builds there, and positionSidePopup() and placeAt() share one
+     * formula instead of two that could drift apart.)
      */
     protected _gridPositionAt(side: PopupSide): { x: number; y: number } {
         const width = this.grid.width;
@@ -273,9 +331,12 @@ export class Popup extends View {
         this.grid.x = x;
         this.grid.y = y;
         // Centered on the point, so the arrow isn't shifted either way
-        // (fitsAt() has checked that the whole box fits there)
+        // (fitsAt() has checked that the whole box fits there, so neither
+        // shiftGrid()'s sideways shift nor your _vertShift is needed)
         this._horizShift = 0;
         this._vertShift = 0;
+        // The arrow on the side facing the point: the opposite of `side`
+        // (see the mapping at the top of this section)
         this.arrowPosition = side === 'above' ? 'south'
             : side === 'below' ? 'north'
             : side === 'right' ? 'west'
@@ -371,6 +432,10 @@ export class Popup extends View {
 
             if (this.arrowPosition === 'east' && this.grid.left - this.leftPadding < leftBorder) {
                 this.arrowPosition = 'west';
+                // (This passed _arrowTargetX, the x before applyDefaults()
+                // took the margin off for 'east'. positionSidePopup() now
+                // always measures from that original x, _anchorX, so it
+                // needs no argument.)
                 this.positionSidePopup();
             }
             else if (this.arrowPosition === 'west' && this.grid.right + this.rightPadding > chartWidth) {
@@ -595,6 +660,7 @@ export class Popup extends View {
         return svg`
               <g
                 id=${this.id ?? "popup"}
+                class=${Object.keys(this.classInfo).length ? classMap(this.classInfo) : nothing}
                 transform=${transform}
               >
                 ${super.content()}
