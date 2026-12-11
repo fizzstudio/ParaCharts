@@ -1,7 +1,7 @@
 
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles, resetButton } from '../../ui';
-import { resetViews } from './dialog_reset';
+import { resetSettings, resetViews } from './dialog_reset';
 
 import * as ui from '../../ui';
 
@@ -154,6 +154,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
 
     connectedCallback() {
         super.connectedCallback();
+        this._paraState.settingControls.insert('controlPanel.isShowAllAnnotations');
         document.addEventListener('paranotice', (e: CustomEvent<any>) => {
             if (e.detail.key === 'docView created') {
                 this.createDialogContent()
@@ -162,6 +163,11 @@ export class MarkerSettingsDialog extends SettingControlContainer {
     }
 
     render() {
+        const showAllAnnotationsInfo = this._paraState.settingControls.info('controlPanel.isShowAllAnnotations');
+        if (!showAllAnnotationsInfo) {
+            throw new Error('Missing setting control for controlPanel.isShowAllAnnotations');
+        }
+        const showAllAnnotationsControl = showAllAnnotationsInfo.render();
         const vertLength = this._paraState.thresholds.filter(t => t.orientation == 'horiz').length;
         const horizLength = this._paraState.thresholds.filter(t => t.orientation == 'vert').length;
         let content = this._paraState.settingControls.getContent('controlPanel.tabs.chart.marker.dialog');
@@ -183,6 +189,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                 heading="Marker Settings"
                 .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
             >
+                <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
                 ${content}
             </fizz-dialog>
         `;
@@ -233,6 +240,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                 heading="Marker Settings"
                 .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
             >
+                <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
                 <table style="width:100%; border-collapse:collapse;">
                     ${Array.from({ length: rows }).map((_, r) => {
             const rowCells = cells.slice(r * cols, r * cols + cols);
@@ -254,6 +262,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
 
     protected _resetToDefaults() {
       resetViews(this._paraState, ['controlPanel.tabs.chart.marker.dialog']);
+      resetSettings(this._paraState, ['controlPanel.isShowAllAnnotations']);
     }
 
     /**

@@ -163,9 +163,13 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   // an edit.
   showAnnotations() {
     const model = this._paraState.model;
-    const items = model
+    let items = model
       ? model.annotations.filter((a) => 'text' in a) as unknown as BaseAnnotation[]
       : [];
+      console.log("items", items)
+    if (!this._paraState.config.controlPanel.isShowAllAnnotations){
+      items = items.filter(a => a.creator == 'User')
+    }
     return html`
       <ol class="annotations">
         ${items.map(item => this._renderAnnotation(item))}
@@ -332,6 +336,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
         datapointIndex: index,
         text: trimmed,
         id,
+        creator: 'User'
       };
       model.addAnnotation(annotation);
       this._paraState._selectedAnnotations.push(id);
