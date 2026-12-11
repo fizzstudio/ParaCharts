@@ -1,4 +1,4 @@
-import { ChartType, Dataset, Manifest, type Datatype, type AllSeriesData, hasInlineData } from '@fizz/chartsignal-internal';
+import { ChartType, Dataset, Manifest, type Datatype, type AllSeriesData, hasInlineData, DatasetManifest } from '@fizz/chartsignal-internal';
 
 import papa from 'papaparse';
 
@@ -481,7 +481,7 @@ export function buildManifestFromCsv(input: ManifestBuilderInput): Manifest {
   };
 
   // Build facets based on chart type
-  let facets: Dataset['facets'];
+  let facets: DatasetManifest['facets'];
 
   if (isPastryChart) {
     // Pie/donut charts: derive facets from series keys

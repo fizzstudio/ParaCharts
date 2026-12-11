@@ -18,6 +18,8 @@ import { popupsOn, coveredBySelection } from '../popup_activation';
 import { type PopupOwner } from '../../state/popup_store';
 // What a popup shows, so it can be made persistent
 import { type PopupSource } from '../../state/persistent_popups';
+// Which side of its point a popup opens toward (Popup's arrowPosition)
+import { CardinalDirection } from '../../config/config_types';
 
 export const SELECTION_MARKER_SIZE = 40;
 
@@ -46,6 +48,12 @@ export interface DatapointPopupOptions {
    * annotation popup shows the value and then the annotation
    */
   note?: string;
+  /**
+   * Where the popup's arrow points: 'south' (the popup above its point, the
+   * default), 'north' (below), 'east' (to the left), or 'west' (to the
+   * right). Left out, Popup chooses, as before.
+   */
+  arrowPosition?: CardinalDirection;
 }
 
 /**
@@ -552,8 +560,8 @@ export class DatapointView extends DataView {
         id,
         colorIndex: color,
         points: [this],
-        rotationExempt: true,
         angle: 0,
+        arrowPosition: options.arrowPosition,
         pointerControlled
       },
       {

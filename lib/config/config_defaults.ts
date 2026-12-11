@@ -199,6 +199,7 @@ export const defaultConfig: Config = {
       isChartTabVisible: true,
       isAnnotationsTabVisible: true,
       isMDRAnnotationsVisible: false,
+      isShowAllAnnotations: false,
       isAnalysisTabVisible: true,
       isSparkBrailleControlVisible: true,
       isColorPaletteControlVisible: true,

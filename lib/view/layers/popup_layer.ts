@@ -15,6 +15,8 @@ import { type PopupOwner, POPUP_OWNERS } from '../../state/popup_store';
 // Spreading several popups around one point
 import { assignSides, byPriority, type PopupSide } from '../popup_sides';
 import { type PersistentPopup, type PopupSource, annotationPopupId } from '../../state/persistent_popups';
+// Which side of its point a popup opens toward (Popup's arrowPosition)
+import { type CardinalDirection } from '../../config/config_types';
 
 export type AnnotationType = 'foreground' | 'background';
 
@@ -69,12 +71,9 @@ export class PopupLayer extends PlotLayer {
         // and, under 'all', the keyboard the input in use (the last input
         // wins: popup_activation.ts)
         if (focusPopupsShown(paraState.config, paraState.activeInput)) {
-            // This emptied the user's line breaks on every render before,
-            // and still does, under 'onFocus' only, as before. (Odd for a
-            // popup step; a question for Sam, so not spread to 'all'.)
-            if (paraState.config.popup.activation === 'onFocus') {
-                paraState.userLineBreaks.splice(0, paraState.userLineBreaks.length)
-            }
+            // (This step used to empty the user's line breaks,
+            // userLineBreaks, on every render under 'onFocus', so they
+            // vanished on the next render. Sam: a bug; removed.)
             const cursor = this.paraview.documentView!.chartLayers!.dataLayer.chartInfo.navMap!.cursor!;
             const datapoints = cursor.datapoints;
             const datapointViews = datapoints.map(datapoint =>
@@ -238,8 +237,12 @@ export class PopupLayer extends PlotLayer {
                 }
                 // With the annotation's text, and the annotation's id, so
                 // two annotations on one point each get a popup (with the
-                // datapoint's id, the second would replace the first)
-                dpView.addDatapointPopup({ owner: 'annotation', id: annotationPopupId(annot.id), note: annot.text })
+                // datapoint's id, the second would replace the first). On a
+                // series' last point it opens to the left (_annotationArrow()).
+                dpView.addDatapointPopup({
+                    owner: 'annotation', id: annotationPopupId(annot.id), note: annot.text,
+                    arrowPosition: this._annotationArrow(seriesKey, annot.datapointIndex),
+                });
             }
         }
         // Sequence annotations' popups, one per sequence annotation. Moved
@@ -286,7 +289,12 @@ export class PopupLayer extends PlotLayer {
                         return;
                     }
                     if (popup.target.kind === 'datapoint') {
-                        views[0]!.addDatapointPopup({ owner: 'persistent', id: popup.id, text: popup.text, note: popup.note });
+                        // A selected annotation's opens to the left on a
+                        // series' last point, as unselected ones do
+                        const arrowPosition = popup.id.startsWith(annotationPopupId(''))
+                            ? this._annotationArrow(views[0]!.seriesKey, views[0]!.index)
+                            : undefined;
+                        views[0]!.addDatapointPopup({ owner: 'persistent', id: popup.id, text: popup.text, note: popup.note, arrowPosition });
                     }
                     else {
                         const built = this.addSequencePopups(views as PlaneDatapointView[],
@@ -376,6 +384,17 @@ export class PopupLayer extends PlotLayer {
      * the config; the data layer is made anew when the chart is laid out
      * again, which makes new datapoint views.
      */
+    /**
+     * Where an annotation's popup on this point opens: to the left of a
+     * series' last point ('east', its arrow pointing right), where a popup
+     * above would run past the end of the plot; otherwise left to Popup.
+     * (Sam's rule, from develop; for selected and unselected annotations.)
+     */
+    protected _annotationArrow(seriesKey: string, index: number): CardinalDirection | undefined {
+        const series = this.paraview.paraState.model!.atKey(seriesKey);
+        return series && index === series.length - 1 ? 'east' : undefined;
+    }
+
     protected _layoutKey(): unknown[] {
         return [
             this.paraview.paraState.config,

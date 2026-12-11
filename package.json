@@ -138,7 +138,7 @@
   },
   "dependencies": {
     "@elemental/localization": "^1.10.0",
-    "@fizz/chartsignal-internal": "^0.1.13",
+    "@fizz/chartsignal-internal": "^0.1.16",
     "@fizz/dataframe": "^0.27.2",
     "@fizz/logger": "^0.1.0",
     "@lit-app/state": "^1.0.1",
@@ -152,5 +152,10 @@
   "overrides": {
     "react": "18.3.1",
     "react-dom": "18.3.1"
+  },
+  "allowScripts": {
+    "@swc/core@1.15.46": true,
+    "es5-ext@0.10.64": true,
+    "esbuild@0.28.1": true
   }
 }

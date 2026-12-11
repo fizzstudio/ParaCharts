@@ -169,7 +169,7 @@ export class HighlightsLayer extends PlotLayer {
         width: width,
         height: height,
         x: 0 - width,
-        y: tier._tickLabelY(options.labelIndex ?? 0)! - 2 * height / 3/* + this.paraview.paraState.config.popup.margin - tier.children[options.index ?? 0].height*/,
+        y: tier._tickLabelY(options.labelIndex ?? 0)! - 2 * height / 3,
         fill: 'blue',
         stroke: 'blue',
         opacity: .3
@@ -236,7 +236,7 @@ export class HighlightsLayer extends PlotLayer {
     });
     this.paraview.paraState._prevHighlightedElements = new Set()
     this.paraview.paraState.highlightedDatapoints.forEach(datapointId => {
-      this._processDatapoint(datapointId, overlays);
+      //this._processDatapoint(datapointId, overlays);
       this.paraview.paraState.prevHighlightedElements.add(datapointId);
     });
     this.paraview.paraState.highlightedSequences.forEach(sequenceId => {
