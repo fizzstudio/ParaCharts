@@ -1225,9 +1225,10 @@ export class ParaAPIPointGroup {
   annotate(text: string) {
     this._datapoints.forEach(datapoint => {
       this._apiSeriesGroup.api.paraChart.paraState.annotatePoint(
+         text,
         datapoint.seriesKey,
         datapoint.datapointIndex,
-        text,
+        0,
         false,
         getAnnotationCreator(this._apiSeriesGroup.api)
       );
@@ -1319,9 +1320,10 @@ export class ParaAPISequenceGroup {
   annotate(text: string) {
     this._datapoints.forEach(datapoint => {
       this._apiSeriesGroup.api.paraChart.paraState.annotatePoint(
+        text,
         datapoint.seriesKey,
         datapoint.datapointIndex,
-        text,
+        0,
         false,
         getAnnotationCreator(this._apiSeriesGroup.api)
       );

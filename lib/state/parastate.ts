@@ -729,7 +729,7 @@ export class ParaState extends BaseState {
 
     this._seriesAnalyses = {};
 
-    this._title = dataset.title;
+    this._title = dataset.title ?? '';
     this._facets = facetsFromDataset(dataset);
 
     if (hasInlineData(this._manifest)) {
@@ -738,7 +738,7 @@ export class ParaState extends BaseState {
       } else {
         this._model = planeModelFromInlineData(manifest);
         if (datasets.length > 1) {
-          this._comboModel = planeModelFromInlineData(manifest, true, 1);
+          this._comboModel = planeModelFromInlineData(manifest, true);
         }
       }
       this.createChartInfo();
@@ -760,8 +760,7 @@ export class ParaState extends BaseState {
             // XXX should be datasets[1] data
             data,
             manifest,
-            true,
-            1
+            true
           );
         }
       }
@@ -1531,7 +1530,7 @@ export class ParaState extends BaseState {
   highlightDatapoint(seriesKey: string, index: number, creator: 'User' | 'ParaCharts' = 'ParaCharts') {
     const highlightText = this.chartInfo ? this.chartInfo.summarizer.getDatapointSummary(this.model!.series.filter(s =>
       s.key == seriesKey)[0].datapoints[index], 'statusBar') : '';
-    this.annotatePoint(seriesKey, index, highlightText, true, creator);
+    this.annotatePoint(highlightText, seriesKey, index, 0, true, creator);
   }
 
   clearDatapointHighlight(seriesKey: string, index: number) {
@@ -1896,9 +1895,10 @@ export class ParaState extends BaseState {
   }
 
   annotatePoint(
+    text: string,
     seriesKey: string,
     datapointIndex: number,
-    text: string,
+    datasetIndex = 0,
     isTemporary = false,
     creator: 'User' | 'ParaCharts' = 'User'
   ) {
@@ -1911,10 +1911,11 @@ export class ParaState extends BaseState {
       this._model!.atKeyAndIndex(seriesKey, datapointIndex) as PlaneDatapoint, 'raw');
     const id = `${seriesKey}-${recordLabel}-${this.model?.nextAnnotID()}`
     const annot = {
+      text,
       type: 'datapoint-annotation',
       seriesIndex,
       datapointIndex,
-      text,
+      datasetIndex,
       id: id,
       temporary: isTemporary,
       creator
