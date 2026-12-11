@@ -45,10 +45,16 @@ export interface AvailableActions {
  */
 export interface ActionInfo {
   label: string;
+  /** Where the action is listed in the Key Bindings dialog */
+  group?: ActionGroup;
   hotkeys: (string | HotkeyWithArgument)[];
   parameters?: ActionParameterMap;
   subactions?: Subaction[];
 }
+
+/** The Key Bindings dialog's groups, in the order it shows them */
+export const ACTION_GROUPS = ['navigation', 'selection', 'sound', 'display', 'other'] as const;
+export type ActionGroup = typeof ACTION_GROUPS[number];
 
 export interface HotkeyWithArgument {
   keyID: string;

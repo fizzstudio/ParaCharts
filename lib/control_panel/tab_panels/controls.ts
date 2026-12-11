@@ -2,9 +2,8 @@
 import { ControlPanelTabPanel } from './tab_panel';
 import { AdvancedControlSettingsDialog } from '../dialogs';
 import { AnimationDialog } from '../dialogs';
-import { LanguageDialog, DyslexiaDialog } from '../dialogs';
+import { LanguageDialog, DyslexiaDialog, KeyboardControlsDialog } from '../dialogs';
 import { settingWithGear, gearStyles } from '../../ui';
-import { actionMap } from '../../state/action_map';
 
 import {
   html, css,
@@ -25,6 +24,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
   protected _animationDialogRef = createRef<AnimationDialog>();
   protected _languageDialogRef = createRef<LanguageDialog>();
   protected _dyslexiaDialogRef = createRef<DyslexiaDialog>();
+  protected _keyboardDialogRef = createRef<KeyboardControlsDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -105,21 +105,9 @@ export class ControlsPanel extends ControlPanelTabPanel {
     this.controlPanel.dialog.show('Help', this._getHelp());
   }
 
-  protected _getKeyTable() {
-    return html`
-      <table>
-        <tbody>
-          ${Object.entries(actionMap).map(([action, info]) => html`
-              <tr>
-                <th scope="row">${info.label}</th>
-                <td>${info.hotkeys}</td>
-                <td><button disable>edit</button></td>
-              </tr>
-            `)
-          }
-        </tbody>
-      </table>
-    `;
+  // The keyboard controls, where the user can also change them
+  showKeyBindingsDialog() {
+    this._keyboardDialogRef.value?.show();
   }
 
   render() {
@@ -153,7 +141,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
 
         <section id="buttons">
           <button
-            @click=${() => this.controlPanel.dialog.show('Key Bindings', this._getKeyTable())}
+            @click=${() => this.showKeyBindingsDialog()}
           >
             ${this._globalState.l10n.localize('cpanel.tabs.controls.keyboard_controls')}
           </button>
@@ -192,6 +180,11 @@ export class ControlsPanel extends ControlPanelTabPanel {
         id="dyslexia-dialog"
         .globalState=${this._globalState}
       ></para-dyslexia-dialog>
+      <para-keyboard-controls-dialog
+        ${ref(this._keyboardDialogRef)}
+        id="keyboard-controls-dialog"
+        .globalState=${this._globalState}
+      ></para-keyboard-controls-dialog>
     `;
   }
 

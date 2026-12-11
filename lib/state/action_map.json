@@ -1,26 +1,32 @@
 {
   "addAnnotation": {
     "label": "Add an annotation",
+    "group": "selection",
     "hotkeys": ["a"]
   },
   "toggleSparkBraille": {
     "label": "Toggle SparkBraille",
+    "group": "display",
     "hotkeys": ["b"]
   },
   "jumpToChordLanding": {
     "label": "Jump to chord landing",
+    "group": "navigation",
     "hotkeys": ["c"]
   },
   "toggleDataTable": {
     "label": "Toggle data table",
+    "group": "display",
     "hotkeys": ["d"]
   },
   "toggleAnnouncementMode": {
     "label": "Toggle screen reader announcements",
+    "group": "sound",
     "hotkeys": ["e"]
   },
   "toggleTourGuide": {
     "label": "Toggle Tour Guide",
+    "group": "sound",
     "hotkeys": [
       {
         "keyID": "g",
@@ -38,54 +44,67 @@
   },
   "openHelp": {
     "label": "Show the help dialog",
+    "group": "other",
     "hotkeys": ["h"]
   },
   "toggleDarkMode": {
     "label": "Toggle dark mode",
+    "group": "display",
     "hotkeys": ["k"]
   },
   "toggleLowVisionMode": {
     "label": "Toggle low-vision mode",
+    "group": "display",
     "hotkeys": ["l"]
   },
   "toggleDyslexiaMode": {
     "label": "Toggle dyslexia mode",
+    "group": "display",
     "hotkeys": ["p"]
   },
   "switchToOtherData": {
     "label": "Switch to other data set",
+    "group": "navigation",
     "hotkeys": ["o"]
   },
   "queryData": {
     "label": "Query data",
+    "group": "selection",
     "hotkeys": ["q"]
   },
   "repeatLastAnnouncement": {
     "label": "Repeat last message",
+    "group": "sound",
     "hotkeys": ["r"]
   },
   "toggleSonificationMode": {
     "label": "Toggle sonification mode",
+    "group": "sound",
     "hotkeys": ["s"]
   },
   "toggleTrendNavigationMode": {
     "label": "Toggle trend navigation mode",
+    "group": "navigation",
     "hotkeys": ["t"]
   },
   "clearSelection": {
     "label": "Clear the datapoint selection",
+    "group": "selection",
     "hotkeys": ["u"]
   },
   "toggleVoicingMode": {
     "label": "Toggle self-voicing mode",
+    "group": "sound",
     "hotkeys": ["v"]
   },
   "openExplainer": {
     "label": "Open chart explainer",
+    "group": "other",
     "hotkeys": ["x"]
   },
   "move": {
     "label": "Move the cursor",
+    "group": "navigation",
     "parameters": {
       "direction": "string"
     },
@@ -142,6 +161,7 @@
   },
   "jump": {
     "label": "Jump to an adjacent navigation layer",
+    "group": "navigation",
     "parameters": {
       "direction": "string"
     },
@@ -174,62 +194,77 @@
   },
   "playRight": {
     "label": "Play datapoints to the right",
+    "group": "sound",
     "hotkeys": ["Shift+end"]
   },
   "playLeft": {
     "label": "Play datapoints to the left",
+    "group": "sound",
     "hotkeys": ["Shift+home"]
   },
   "stopPlay": {
     "label": "Stop playing",
-    "hotkeys": ["Ctrl+control"]
+    "group": "sound",
+    "hotkeys": []
   },
   "goFirst": {
     "label": "Go to first point in series",
+    "group": "navigation",
     "hotkeys": ["home", ";"]
   },
   "goLast": {
     "label": "Go to last point in series",
+    "group": "navigation",
     "hotkeys": ["end", "'"]
   },
   "playPauseMedia": {
     "label": "Play or pause audio",
+    "group": "sound",
     "hotkeys": [" "]
   },
   "reset": {
     "label": "Reset the chart",
+    "group": "other",
     "hotkeys": ["Shift+ "]
   },
   "select": {
     "label": "Select a datapoint",
+    "group": "selection",
     "hotkeys": ["enter"]
   },
   "extendSelection": {
     "label": "Extend the datapoint selection",
+    "group": "selection",
     "hotkeys": ["Shift+enter"]
   },
   "goMinimum": {
     "label": "Go to the series minimum",
+    "group": "navigation",
     "hotkeys": ["["]
   },
   "goMaximum": {
     "label": "Go to the series maximum",
+    "group": "navigation",
     "hotkeys": ["]"]
   },
   "goTotalMinimum": {
     "label": "Go to the chart minimum",
-    "hotkeys": ["Shift+{"]
+    "group": "navigation",
+    "hotkeys": ["Shift+["]
   },
   "goTotalMaximum": {
     "label": "Go to the chart maximum",
-    "hotkeys": ["Shift+}"]
+    "group": "navigation",
+    "hotkeys": ["Shift+]"]
   },
   "announceVersionInfo": {
     "label": "Announce version info",
+    "group": "other",
     "hotkeys": ["Ctrl+Shift+v"]
   },
   "shutUp": {
     "label": "Stop speaking (self-voicing mode)",
+    "group": "sound",
     "hotkeys": ["Ctrl", "escape"]
   }
 }

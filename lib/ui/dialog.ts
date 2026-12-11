@@ -19,7 +19,7 @@
 //   actions that shouldn't look like the main one (e.g. Reset to defaults
 //   beside OK).
 
-import { LitElement, html, css, nothing, type PropertyValues } from 'lit';
+import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { panelButtonStyles } from './button_styles';
@@ -289,6 +289,8 @@ export interface DialogButtonInfo {
   disabled?: boolean;
   /** Show the button as an ordinary button rather than in the theme color */
   secondary?: boolean;
+  /** Show the button in a warning color: it does something to think twice about */
+  warning?: boolean;
 }
 
 /**
@@ -370,9 +372,33 @@ export class Dialog extends LitElement {
       color: var(--fizz-theme-contrast-color, ghostwhite);
       border-color: var(--fizz-theme-color, navy);
     }
-    .buttons button:not(.secondary):hover {
+    /* Hover only on enabled buttons */
+    .buttons button:not(.secondary):not(:disabled):hover {
       background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
       color: var(--fizz-theme-color, navy);
+    }
+    /* A button to think twice about: red, pink on hover */
+    .buttons button.warning {
+      background: var(--fizz-warning-color, #b00020);
+      color: white;
+      border-color: var(--fizz-warning-color, #b00020);
+    }
+    .buttons button.warning:not(:disabled):hover {
+      background: var(--fizz-warning-color-light, #fde0e4);
+      color: var(--fizz-warning-color, #b00020);
+    }
+    /* Disabled: gray and faded, whatever the button's kind, and unchanged
+       on hover, so it never looks clickable */
+    /* The second selector is as specific as the theme-color rule above, and
+       comes later, so it wins over it. Here currentColor is GrayText. */
+    .buttons button:disabled,
+    .buttons button:not(.secondary):disabled {
+      background: color-mix(in srgb, currentColor 8%, white);
+      color: GrayText;
+      border-color: color-mix(in srgb, GrayText 50%, transparent);
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: none;
     }
   `];
 
@@ -382,6 +408,7 @@ export class Dialog extends LitElement {
   }
 
   render() {
+    // Each button gets one look: secondary wins over warning
     return html`
       <fizz-overlay modal .cancel=${DIALOG_CANCEL_OPTIONS} .label=${this.heading}>
         <div
@@ -394,7 +421,7 @@ export class Dialog extends LitElement {
         <slot></slot>
         <div class="buttons">
           ${this.buttons.map(b => html`
-            <button id=${b.tag} class=${b.secondary ? 'secondary' : nothing}
+            <button id=${b.tag} class=${b.secondary ? 'secondary' : b.warning ? 'warning' : nothing}
               ?disabled=${b.disabled} @click=${this.btnClicked}>
               ${b.text}
             </button>
@@ -601,16 +628,18 @@ export class ConfirmDialog extends LitElement {
   @property()
   okayText = 'Okay';
 
-  /** Message text. */
-  @property()
-  text = 'Text';
+  /** Message: text, or a template (for emphasis, e.g. a bold name) */
+  // Not an attribute: a template can't come from one
+  @property({ attribute: false })
+  text: string | TemplateResult = 'Text';
 
   render() {
     return html`
       <fizz-dialog
         heading=${CONFIRM_DIALOG_HEADING}
         .buttons=${[
-          {tag: 'cancel', text: this.cancelText},
+          // Cancel is secondary, so the confirming button stands out
+          {tag: 'cancel', text: this.cancelText, secondary: true},
           {tag: 'okay', text: this.okayText}
         ]}
       >
@@ -630,7 +659,7 @@ export class ConfirmDialog extends LitElement {
    * @param okayText - Confirm (okay) button text.
    * @returns Promise of boolean indicating whether the user confirmed or cancelled.
    */
-  async show(text?: string, cancelText?: string, okayText?: string): Promise<boolean> {
+  async show(text?: string | TemplateResult, cancelText?: string, okayText?: string): Promise<boolean> {
     if (text) {
       this.text = text;
     }

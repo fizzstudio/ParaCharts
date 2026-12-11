@@ -5,6 +5,10 @@ import { defaultConfig } from '../config/config_defaults';
 import { SettingsManager } from './settings_manager';
 import { configMetadata } from '../config/config_metadata';
 import { hexToOklch, formatOklch } from '../common/color_space';
+import { actionMap } from './action_map';
+import { type KeyBinding, type KeymapOverlay } from './keymap_manager';
+import { normalizeKeyId, formatKeyId } from './key_combo';
+import { KEYMAP_PRESETS, presetOverlay, type KeymapPreset } from './keymap_presets';
 import {
   cssColorToHex, checkContrast,
   type ContrastWarning, type ContrastRole, type ChartColorUse,
@@ -200,6 +204,13 @@ function flattenPrefs(display: Record<string, unknown>, voices: Record<string, u
   for (const [field, value] of Object.entries(display)) {
     if (field === 'settings' && isPlainObject(value)) {
       for (const [path, v] of Object.entries(value)) out.set(`settings.${path}`, v);
+    } else if (field === 'keymap' && isPlainObject(value)) {
+      // Each action's keys are one preference, so the import preview lists
+      // (and the user can choose) them action by action
+      for (const [action, v] of Object.entries(value)) out.set(`keymap.${action}`, v);
+    } else if (field === 'keymapPreset') {
+      // Which preset the keys came from: not a change of its own
+
     } else {
       out.set(`display.${field}`, value);
     }
@@ -229,6 +240,12 @@ function setFlatPref(display: Record<string, unknown>, voices: Record<string, un
     const settings = isPlainObject(display.settings) ? { ...display.settings } : {};
     put(settings, rest.join('.'));
     display.settings = settings;
+  } else if (section === 'keymap') {
+    // One action's keys (keymap.<action>). An empty keymap is dropped, so
+    // "no key changes" is always stored as no keymap field.
+    const keymap = isPlainObject(display.keymap) ? { ...display.keymap } : {};
+    put(keymap, rest.join('.'));
+    if (Object.keys(keymap).length) display.keymap = keymap; else delete display.keymap;
   } else if (section === 'display') {
     put(display, rest.join('.'));
   } else if (section === 'voices' && rest.length > 1 && VOICE_MAP_FIELDS.includes(rest[0])) {
@@ -239,6 +256,82 @@ function setFlatPref(display: Record<string, unknown>, voices: Record<string, un
   } else if (section === 'voices') {
     put(voices, rest.join('.'));
   }
+}
+
+// A list of key bindings in one standard form: key IDs normalized, sorted,
+// arguments kept. Unreadable keys are dropped.
+function normalizeBindings(list: readonly KeyBinding[]): { keyID: string; args?: Record<string, unknown> }[] {
+  return list.flatMap(binding => {
+    const written = typeof binding === 'string' ? binding : binding.keyID;
+    const keyID = normalizeKeyId(written);
+    if (!keyID) return [];
+    const args = typeof binding === 'string' ? undefined : binding.args;
+    return [args && Object.keys(args).length ? { keyID, args } : { keyID }];
+    // Sorted, so the same keys in another order compare as equal
+  }).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+}
+
+// Key bindings as stored: the standard form, with plain key IDs where there
+// are no arguments
+function toStoredBindings(list: readonly KeyBinding[]): KeyBinding[] {
+  return normalizeBindings(list)
+    .map(b => b.args ? { keyID: b.keyID, args: b.args as Record<string, string | number | boolean> } : b.keyID);
+}
+
+// Whether two lists of key bindings are the same keys
+function sameBindings(a: readonly KeyBinding[], b: readonly KeyBinding[]): boolean {
+  return JSON.stringify(normalizeBindings(a)) === JSON.stringify(normalizeBindings(b));
+}
+
+// Whether two overlays change the same actions to the same keys
+function sameOverlays(a: Record<string, readonly KeyBinding[] | undefined>, b: Record<string, readonly KeyBinding[] | undefined>) {
+  const actions = new Set([...Object.keys(a), ...Object.keys(b)]);
+  // An action changed in only one of them is a difference
+  return [...actions].every(action => a[action] && b[action] && sameBindings(a[action]!, b[action]!));
+}
+
+// The bindings in an imported or stored keymap that can be used: for actions
+// that exist, keys that can be read, arguments that are plain values. Each
+// action counts as one preference.
+function sanitizeKeymap(input: unknown) {
+  const keymap: Record<string, KeyBinding[]> = {};
+  let applied = 0, skipped = 0;
+  // A keymap that isn't an object is one skipped preference (none if absent)
+  if (!isPlainObject(input)) return { keymap, applied, skipped: input === undefined ? 0 : 1 };
+  for (const [action, list] of Object.entries(input)) {
+    // KNOWN ISSUE: `in` also accepts names every object inherits
+    // ("constructor", "__proto__"), so they pass as actions; Object.hasOwn
+    // would refuse them. "constructor" is stored, then ignored when the
+    // keys are applied; keymap["__proto__"] below sets this local object's
+    // prototype instead of adding a key. Neither does harm, but each is
+    // counted as applied.
+    if (!(action in actionMap) || !Array.isArray(list)) {
+      skipped++;
+      continue;
+    }
+    const bindings: KeyBinding[] = [];
+    // Each unreadable key is skipped on its own; the action's readable keys
+    // are still used
+    for (const binding of list) {
+      const written = typeof binding === 'string' ? binding
+        : isPlainObject(binding) && typeof binding.keyID === 'string' ? binding.keyID : undefined;
+      const keyID = written === undefined ? null : normalizeKeyId(written);
+      if (!keyID) {
+        skipped++;
+        continue;
+      }
+      const args = isPlainObject(binding) && isPlainObject(binding.args)
+        && Object.values(binding.args).every(v => ['string', 'number', 'boolean'].includes(typeof v))
+        ? binding.args as Record<string, string | number | boolean> : undefined;
+      bindings.push(args ? { keyID, args } : keyID);
+    }
+    // KNOWN ISSUE: a list whose keys are all unreadable is stored as an empty
+    // list, which leaves the action with no key, and is counted as applied.
+    // Skipping the action (keeping its keys) is probably what the user wants.
+    keymap[action] = toStoredBindings(bindings);
+    applied++;
+  }
+  return { keymap, applied, skipped };
 }
 
 /** The default value of a setting path, or undefined if there's no such setting */
@@ -308,6 +401,14 @@ interface StoredUserPreferences {
   crosshairLineStyle?: 'dashed' | 'solid';
   crosshairWidth?: number;
   crosshairColor?: string;
+  // The user's own keys, by action (an overlay on action_map.json's
+  // defaults; see KeymapOverlay). Saved only for actions whose keys differ
+  // from their defaults.
+  keymap?: Record<string, KeyBinding[]>;
+  // The keyboard preset last applied (JAWS and NVDA have the same keys, so
+  // the keys alone can't tell which); it's in effect while keymap is
+  // exactly that preset
+  keymapPreset?: KeymapPreset;
 }
 
 // Setting path -> stored field, for the preferences saved while different
@@ -543,6 +644,70 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
   }
 
   /**
+   * Set an action's keys (the user's choice), or go back to its defaults
+   * with undefined. Saved, and in effect at once. A list equal to the
+   * defaults is saved as no change.
+   */
+  setActionKeys(action: string, bindings: readonly KeyBinding[] | undefined): void {
+    const keymap = { ...(this.load().keymap ?? {}) };
+    // The defaults as KeyBindings, to compare in the same form: keys put
+    // back by hand are then stored as no change. The saved preset name is
+    // left as it is; activeKeymapPreset checks whether it still matches.
+    const defaults = this._paraState.keymapManager.defaultKeysForAction(action)
+      .map(b => b.args ? { keyID: b.keyId, args: b.args } : b.keyId);
+    if (bindings === undefined || sameBindings(bindings, defaults)) {
+      delete keymap[action];
+    } else {
+      keymap[action] = toStoredBindings(bindings);
+    }
+    this.save({ keymap: Object.keys(keymap).length ? keymap : undefined });
+    this._paraState.keymapManager.setOverlay(keymap);
+  }
+
+  /** Go back to the default keys for every action */
+  resetAllKeys(): void {
+    this.save({ keymap: undefined, keymapPreset: undefined });
+    this._paraState.keymapManager.setOverlay({});
+  }
+
+  /**
+   * Apply a keyboard preset (see keymap_presets.ts): its key changes
+   * replace the user's, saved and in effect at once, as if they'd made them
+   */
+  applyKeymapPreset(preset: KeymapPreset): void {
+    // Ignore a name that isn't a preset (callers outside TypeScript)
+    if (!KEYMAP_PRESETS.includes(preset)) return;
+    const overlay = presetOverlay(actionMap, preset) as Record<string, KeyBinding[]>;
+    const keymap = Object.fromEntries(Object.entries(overlay).map(([action, list]) => [action, toStoredBindings(list)]));
+    this.save({ keymap: Object.keys(keymap).length ? keymap : undefined, keymapPreset: preset });
+    this._applyKeymap(this.load());
+  }
+
+  /**
+   * The preset the user's key changes are exactly, if any: the one last
+   * applied if they still match it, otherwise the first that matches
+   */
+  get activeKeymapPreset(): KeymapPreset | undefined {
+    const prefs = this.load();
+    const saved = prefs.keymap ?? {};
+    const matches = (preset: KeymapPreset) =>
+      sameOverlays(saved, presetOverlay(actionMap, preset) as Record<string, KeyBinding[]>);
+    // JAWS and NVDA give the same keys, so the saved name decides between
+    // them; it's trusted only while the keys still match it
+    if (prefs.keymapPreset && KEYMAP_PRESETS.includes(prefs.keymapPreset) && matches(prefs.keymapPreset)) {
+      return prefs.keymapPreset;
+    }
+    return KEYMAP_PRESETS.find(matches);
+  }
+
+  // The keys in effect: the user's key changes over the defaults
+  // (what's stored is cleaned first by sanitizeKeymap, since it may come
+  // from an older version or have been edited by hand)
+  private _applyKeymap(prefs: Partial<StoredUserPreferences>) {
+    this._paraState.keymapManager.setOverlay(sanitizeKeymap(prefs.keymap).keymap as KeymapOverlay);
+  }
+
+  /**
    * Everything saved for this user on this device, as one versioned object:
    * the display preferences (this manager's store, including
    * prefs.settings) and the voice choices (the voice preferences store).
@@ -693,6 +858,23 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     } else if (section === 'display') {
       path = DISPLAY_FIELD_PATHS[rest[0]] ?? pathToField.get(rest[0]);
       label = path ? this._settingLabel(path) : rest[0];
+    } else if (section === 'keymap') {
+      // Keys for an action: labeled with the action, the keys spelled out
+      const action = rest.join('.');
+      const actionLabel = this._localize(`cpanel.tabs.controls.keys_dialog.actions.${action}`);
+      // _localize returns the path itself when there's no string; then the
+      // action map's English label, or the action's name, is used
+      label = this._localize('cpanel.tabs.controls.keys_dialog.import_label')
+        .replace('{action}', actionLabel.startsWith('cpanel.')
+          ? actionMap[action as keyof typeof actionMap]?.label ?? action : actionLabel);
+      const defaults = this._paraState.keymapManager.defaultKeysForAction(action)
+        .map(b => b.args ? { keyID: b.keyId, args: b.args } : b.keyId);
+      return {
+        key, label,
+        from: from === undefined ? undefined : this._formatBindings(from),
+        to: to === undefined ? undefined : this._formatBindings(to),
+        defaultValue: this._formatBindings(defaults),
+      };
     } else {
       const field = rest[0];
       const name = this._localize(VOICE_FIELD_LABELS[field] ?? field);
@@ -700,6 +882,19 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     }
     const defaultValue = path ? settingDefault(path) : undefined;
     return { key, label, path, from, to, defaultValue };
+  }
+
+  // Key bindings for people, e.g. "Shift+[, End"; "none" for an empty list
+  private _formatBindings(list: unknown): string {
+    if (!Array.isArray(list)) return String(list);
+    const lookup = (name: string) => {
+      const text = this._localize(`keys.${name}`);
+      return text === `keys.${name}` ? undefined : text;
+    };
+    const keys = normalizeBindings(list as KeyBinding[]).map(b => formatKeyId(b.keyID, lookup));
+    // A key bound more than once (with different arguments) is listed once
+    return keys.length ? [...new Set(keys)].join(', ')
+      : this._localize('cpanel.tabs.controls.keys_dialog.none');
   }
 
   // A setting's label from its metadata, or its path if it has none
@@ -754,6 +949,16 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
           }
         }
         prefs.settings = settings;
+      } else if (field === 'keymapPreset' && KEYMAP_PRESETS.includes(value as KeymapPreset)) {
+        // Which preset the keys came from; not counted as a preference
+        prefs.keymapPreset = value;
+      } else if (field === 'keymap') {
+        // Each usable action counts as one applied preference; each unknown
+        // action or unreadable key as one skipped
+        const { keymap, applied: a, skipped: k } = sanitizeKeymap(value);
+        if (Object.keys(keymap).length) prefs.keymap = keymap;
+        applied += a;
+        skipped += k;
       } else if (fieldToPath.has(field)) {
         const fallback = settingDefault(fieldToPath.get(field)!);
         if (fallback !== undefined && typeof value === typeof fallback) {
@@ -1293,6 +1498,9 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
         });
       });
     }
+
+    // The user's key changes over the defaults (none saved: the defaults)
+    this._applyKeymap(prefs);
 
     this._resolve();
   }

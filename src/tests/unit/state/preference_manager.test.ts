@@ -585,6 +585,120 @@ describe('UserPreferenceManager preferences import', () => {
     expect(manager.load().panelThemeColor).toBeUndefined();
   });
 
+  // Key changes: saved as an overlay on the defaults, applied to the chart's
+  // keymap manager, exported and imported per action, and keyboard presets
+  describe('the user\'s keys', () => {
+    it('saves an action\'s keys as an overlay, applies them, and keeps them after a reload', () => {
+      manager.setActionKeys('toggleSonificationMode', ['Alt+s']);
+      expect(manager.load().keymap).toEqual({ toggleSonificationMode: ['Alt+s'] });
+      expect(state.keymapManager.actionForKey('Alt+s')?.action).toBe('toggleSonificationMode');
+      expect(state.keymapManager.actionForKey('s')).toBeUndefined();
+      // A reload: a new chart state and manager
+      manager.destroy();
+      state = makeState();
+      manager = new UserPreferenceManager(state);
+      manager.init();
+      expect(state.keymapManager.actionForKey('Alt+s')?.action).toBe('toggleSonificationMode');
+      expect(state.keymapManager.isCustomized('toggleSonificationMode')).toBe(true);
+    });
+
+    it('forgets keys set back to the defaults, and resets one or all', () => {
+      manager.setActionKeys('toggleSonificationMode', ['Alt+s']);
+      manager.setActionKeys('toggleDarkMode', ['Alt+k']);
+      manager.setActionKeys('toggleSonificationMode', ['s']);
+      expect(manager.load().keymap).toEqual({ toggleDarkMode: ['Alt+k'] });
+      manager.setActionKeys('toggleDarkMode', undefined);
+      expect(manager.load().keymap).toBeUndefined();
+      manager.setActionKeys('toggleDarkMode', ['Alt+k']);
+      manager.resetAllKeys();
+      expect(manager.load().keymap).toBeUndefined();
+      expect(state.keymapManager.actionForKey('k')?.action).toBe('toggleDarkMode');
+    });
+
+    it('keeps the defaults themselves unchanged', () => {
+      manager.setActionKeys('select', ['Ctrl+Enter']);
+      expect(state.keymapManager.defaultKeysForAction('select')).toEqual([{ keyId: 'enter', args: undefined }]);
+    });
+
+    it('exports and imports keys, listed per action in the preview', () => {
+      manager.setActionKeys('toggleSonificationMode', ['Alt+s']);
+      const file = UserPreferenceManager.exportPreferences();
+      expect(file.display.keymap).toEqual({ toggleSonificationMode: ['Alt+s'] });
+      manager.resetAllKeys();
+      const preview = manager.previewImport(file);
+      const change = preview.changes.find(c => c.key === 'keymap.toggleSonificationMode');
+      expect(change).toMatchObject({ from: undefined, to: 'Alt+S', defaultValue: 'S' });
+      expect(manager.importPreferences(file).ok).toBe(true);
+      expect(state.keymapManager.actionForKey('Alt+s')?.action).toBe('toggleSonificationMode');
+      // Importing the same file again lists nothing
+      expect(manager.previewImport(file).changes).toEqual([]);
+    });
+
+    it('skips unknown actions and unreadable keys in an imported file', () => {
+      const result = manager.importPreferences({ display: { keymap: {
+        noSuchAction: ['a'],
+        toggleDarkMode: ['Hyper+k', 'Alt+k'],
+        select: 'Enter',
+      } } });
+      // Skipped: the unknown action, Hyper+k, and select's list that isn't
+      // an array; applied: toggleDarkMode, with Alt+k only
+      expect(result).toMatchObject({ ok: true, applied: 1, skipped: 3 });
+      expect(manager.load().keymap).toEqual({ toggleDarkMode: ['Alt+k'] });
+    });
+
+    it('applies only the chosen key changes, and an import without keys resets them', () => {
+      manager.setActionKeys('toggleDarkMode', ['Alt+k']);
+      const file = { display: { keymap: { toggleSonificationMode: ['Alt+s'], toggleDataTable: ['Alt+d'] } } };
+      // `only` picks one action from the file; the user's other change stays
+      manager.importPreferences(file, { only: ['keymap.toggleSonificationMode'] });
+      expect(manager.load().keymap).toEqual({ toggleDarkMode: ['Alt+k'], toggleSonificationMode: ['Alt+s'] });
+      // A full import replaces everything, so a file without keys resets them
+      manager.importPreferences({ display: { theme: 'light' } });
+      expect(manager.load().keymap).toBeUndefined();
+      expect(state.keymapManager.actionForKey('k')?.action).toBe('toggleDarkMode');
+    });
+
+    it('applies a preset as key changes, with the ParaCharts defaults still the defaults', () => {
+      manager.applyKeymapPreset('nvda');
+      expect(state.keymapManager.actionForKey('Ctrl+Alt+arrowleft')).toEqual({ action: 'move', args: { direction: 'left' } });
+      expect(state.keymapManager.actionForKey('arrowleft')?.action).toBe('move');
+      expect(state.keymapManager.isCustomized('move')).toBe(true);
+      expect(state.keymapManager.defaultKeysForAction('goFirst').map(b => b.keyId)).toEqual(['home', ';']);
+      expect(manager.activeKeymapPreset).toBe('nvda');
+      // Another preset replaces it
+      manager.applyKeymapPreset('voiceover');
+      expect(state.keymapManager.actionForKey('Ctrl+Alt+arrowleft')).toBeUndefined();
+      expect(state.keymapManager.actionForKey('Meta+arrowleft')?.action).toBe('goFirst');
+      expect(manager.activeKeymapPreset).toBe('voiceover');
+      // A change of the user's own: no longer exactly a preset
+      manager.setActionKeys('toggleDarkMode', ['Alt+k']);
+      expect(manager.activeKeymapPreset).toBeUndefined();
+      // Reset to defaults undoes it all
+      manager.resetAllKeys();
+      expect(state.keymapManager.actionForKey('Meta+arrowleft')).toBeUndefined();
+      expect(manager.activeKeymapPreset).toBeUndefined();
+    });
+
+    it('keeps a preset after a reload, and exports it as key changes', () => {
+      // JAWS, not NVDA (same keys): the saved preset name tells them apart
+      manager.applyKeymapPreset('jaws');
+      const file = UserPreferenceManager.exportPreferences();
+      expect(Object.keys(file.display.keymap ?? {}).sort()).toEqual(['goFirst', 'goLast', 'move']);
+      manager.destroy();
+      state = makeState();
+      manager = new UserPreferenceManager(state);
+      manager.init();
+      expect(state.keymapManager.actionForKey('Ctrl+Alt+end')?.action).toBe('goLast');
+      expect(manager.activeKeymapPreset).toBe('jaws');
+    });
+
+    it('keeps arguments for actions that take them', () => {
+      manager.setActionKeys('move', [{ keyID: 'j', args: { direction: 'left' } }, { keyID: 'l', args: { direction: 'right' } }]);
+      expect(state.keymapManager.actionForKey('j')).toEqual({ action: 'move', args: { direction: 'left' } });
+      expect(state.keymapManager.actionForKey('arrowleft')).toBeUndefined();
+    });
+  });
+
   it('round-trips through export', () => {
     manager.importPreferences({ display: { dyslexiaFontSize: 1.6, settings: { 'ui.voicing.rate': 2 } } });
     const file = UserPreferenceManager.exportPreferences();

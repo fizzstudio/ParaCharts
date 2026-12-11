@@ -67,16 +67,57 @@ describe('KeymapManager', () => {
       expect(event.args).toEqual({ direction: 'right', steps: 2 });
     });
 
-    it('should auto-register Shift+ for lowercase letters only', () => {
+    // Key IDs are normalized and letters are lowercased, so 'A' is the same
+    // key as 'a'; an uppercase-letter case would test nothing
+    it('should auto-register Shift+ for letters only', () => {
       manager.registerHotkey('a', 'action');
-      manager.registerHotkey('A', 'actionUpper');
       manager.registerHotkey('1', 'number');
       manager.registerHotkey('Enter', 'enter');
-      
+
       expect(manager.onKeydown('Shift+a')).toBe(true);
-      expect(manager.onKeydown('Shift+A')).toBe(false);
       expect(manager.onKeydown('Shift+1')).toBe(false);
       expect(manager.onKeydown('Shift+Enter')).toBe(false);
+    });
+
+    it('treats letters case-insensitively: Shift must be written', () => {
+      manager.registerHotkey('A', 'action');
+      expect(expectDispatched(manager, 'a').action).toBe('action');
+    });
+
+    it('keeps an explicit Shift+letter binding over the implicit one', () => {
+      manager.registerHotkey('Shift+g', 'shifted');
+      manager.registerHotkey('g', 'plain');
+      expect(expectDispatched(manager, 'Shift+g').action).toBe('shifted');
+      expect(expectDispatched(manager, 'g').action).toBe('plain');
+    });
+
+    it('normalizes key IDs: aliases, modifier order, shifted punctuation', () => {
+      manager.registerHotkey('shift+alt+left', 'jump');
+      manager.registerHotkey('Shift+{', 'min');
+      manager.registerHotkey('cmd+esc', 'meta');
+      expect(expectDispatched(manager, 'Alt+Shift+arrowleft').action).toBe('jump');
+      expect(expectDispatched(manager, 'Shift+[').action).toBe('min');
+      expect(expectDispatched(manager, 'Meta+escape').action).toBe('meta');
+    });
+
+    it('skips a key ID it can\'t read', () => {
+      manager.registerHotkey('Hyper+a', 'bad');
+      expect(manager.onKeydown('a')).toBe(false);
+      expect(manager.keysForAction('bad')).toEqual([]);
+    });
+
+    it('lists the keys bound to an action, without implicit Shift+letter keys', () => {
+      manager.registerHotkey({ keyID: 'ArrowLeft', args: { direction: 'left' } }, 'move');
+      manager.registerHotkey({ keyID: 'ArrowRight', args: { direction: 'right' } }, 'move');
+      manager.registerHotkey('s', 'sonify');
+      expect(manager.keysForAction('move')).toEqual([
+        { keyId: 'arrowleft', args: { direction: 'left' } },
+        { keyId: 'arrowright', args: { direction: 'right' } },
+      ]);
+      expect(manager.keysForAction('sonify')).toEqual([{ keyId: 's', args: undefined }]);
+      // A key taken over by another action is no longer listed for the first
+      manager.registerHotkey('s', 'other');
+      expect(manager.keysForAction('sonify')).toEqual([]);
     });
 
     it('should override existing registrations', () => {
@@ -133,6 +174,53 @@ describe('KeymapManager', () => {
       manager.onKeydown('Enter');
       expect(listener1).not.toHaveBeenCalled();
       expect(listener2).toHaveBeenCalled();
+    });
+  });
+
+  describe('overlay of the user\'s keys', () => {
+    // A small action map: a plain key, keys with arguments, and a letter
+    // (for the implicit Shift+letter)
+    const defaults = {
+      select: { label: 'Select', hotkeys: ['Enter'] },
+      move: { label: 'Move', hotkeys: [
+        { keyID: 'ArrowLeft', args: { direction: 'left' } },
+        { keyID: 'ArrowRight', args: { direction: 'right' } },
+      ] },
+      toggleSonificationMode: { label: 'Sonify', hotkeys: ['s'] },
+    };
+
+    it('replaces only the listed actions\' keys, and an empty overlay restores the defaults', () => {
+      const manager = createManager(defaults as Partial<ActionMap>);
+      manager.setOverlay({ select: ['Ctrl+Enter'] });
+      expect(manager.onKeydown('Enter')).toBe(false);
+      expect(expectDispatched(manager, 'Ctrl+Enter').action).toBe('select');
+      expect(expectDispatched(manager, 'ArrowLeft').action).toBe('move');
+      expect(manager.isCustomized('select')).toBe(true);
+      expect(manager.isCustomized('move')).toBe(false);
+      manager.setOverlay({});
+      expect(expectDispatched(manager, 'Enter').action).toBe('select');
+      expect(manager.onKeydown('Ctrl+Enter')).toBe(false);
+    });
+
+    it('keeps arguments, and can leave an action with no keys', () => {
+      const manager = createManager(defaults as Partial<ActionMap>);
+      manager.setOverlay({
+        move: [{ keyID: 'a', args: { direction: 'left' } }],
+        toggleSonificationMode: [],
+      });
+      expect(expectDispatched(manager, 'a').args).toEqual({ direction: 'left' });
+      expect(manager.onKeydown('ArrowRight')).toBe(false);
+      expect(manager.onKeydown('s')).toBe(false);
+      expect(manager.keysForAction('toggleSonificationMode')).toEqual([]);
+    });
+
+    it('still knows the defaults, and which action a key belongs to', () => {
+      const manager = createManager(defaults as Partial<ActionMap>);
+      manager.setOverlay({ select: ['Ctrl+Enter'] });
+      expect(manager.defaultKeysForAction('select')).toEqual([{ keyId: 'enter', args: undefined }]);
+      expect(manager.actionForKey('Ctrl+Enter')).toEqual({ action: 'select', args: undefined });
+      expect(manager.actionForKey('Shift+s')).toEqual({ action: 'toggleSonificationMode', args: undefined });
+      expect(manager.actionForKey('z')).toBeUndefined();
     });
   });
 

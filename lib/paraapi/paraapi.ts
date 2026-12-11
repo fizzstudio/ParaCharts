@@ -262,6 +262,11 @@ export class ParaAPI {
       /** Silence any speech or sonification. */
       shutUp() {
         paraView.ariaLiveRegion.voicing.shutUp();
+        // Sonification playback stops too, so Ctrl and Escape (this
+        // action's keys) stop all sound; stopPlay has no key of its own.
+        // Ctrl alone is a key, so the first keydown of any Ctrl shortcut
+        // also does this.
+        chartInfo().clearPlay();
       },
       /** Repeat the last announcement. */
       repeatLastAnnouncement() {
