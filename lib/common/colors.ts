@@ -696,6 +696,17 @@ export class Colors {
             name: 'checker'
           },
           {
+            value: svg`
+              <pattern id="Pattern10" patternUnits="userSpaceOnUse" width="40" height="40">
+                <rect width="40" height="40" fill="hsl(105, 76%, 60%)" stroke="none" />
+                <path d="M2 14 L10 6 M4 7 L10 6 L9 12"
+                  fill="none" stroke="hsl(0, 0%, 100%)" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" />
+              </pattern>`,
+            contrastValue: "hsl(0, 0%, 0%)",
+            name: 'northeast_arrows'
+          },
+          {
             value: svg`hsl(0, 100%, 50%)`,
             name: 'visit'
           }

@@ -1108,9 +1108,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     this.computeViewBox();
     // The style manager may get declaration values from chart objects
     this.paraChart.styleManager.update();
-    // Ensure defs container is present before adding defs
-    // register/remove pattern defs based on current palette
-    if (this._paraState.colors.palette?.isPattern) {
+    if (this._paraState.colors.palette.isPattern) {
       this._registerPatternDefs();
     } else {
       this._removePatternDefs();
@@ -1326,6 +1324,22 @@ export class ParaView extends ParaComponent implements ViewContext {
     return false;
   }
 
+  registerPattern(name: string): string | undefined {
+    const palette = this._paraState.colors.palettes.find(palette => palette.key === 'pattern');
+    const patternIndex = palette?.patterns?.findIndex(pattern => pattern.name === name) ?? -1;
+    if (!palette?.patterns || patternIndex < 0) return;
+
+    const key = `Pattern${patternIndex}`;
+    if (!this._registeredPatternKeys.includes(key)) {
+      if (this._defs[key]) {
+        throw new Error(`cannot register pattern '${name}': def '${key}' already exists`);
+      }
+      this.addDef(key, palette.patterns[patternIndex].value as SVGTemplateResult);
+      this._registeredPatternKeys.push(key);
+    }
+    return `url(#${key})`;
+  }
+
   /** Remove a previously-registered def and its DOM node (no-op if missing). */
   removeDef(key: string) {
     // Remove from the reactive defs map so lit stops rendering it.
@@ -1358,17 +1372,16 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   protected _registerPatternDefs() {
-    const palette = this._paraState.colors.palette;
-    if (!palette || !palette.isPattern || !palette.patterns) return;
+    const palette = this._paraState.colors.palettes.find(palette => palette.key === 'pattern');
+    if (!palette?.patterns) return;
     for (let i = 0; i < palette.patterns.length; i++) {
       const key = `Pattern${i}`;
-      if (!this._defs[key]) {
-        try {
-          this.addDef(key, palette.patterns[i].value as SVGTemplateResult);
-          this._registeredPatternKeys.push(key);
-        } catch {
-          // ignore if addDef failed (def already present)
+      if (!this._registeredPatternKeys.includes(key)) {
+        if (this._defs[key]) {
+          throw new Error(`cannot register pattern: def '${key}' already exists`);
         }
+        this.addDef(key, palette.patterns[i].value as SVGTemplateResult);
+        this._registeredPatternKeys.push(key);
       }
     }
   }
