@@ -487,6 +487,12 @@ export class ParaChart extends ParaComponent {
   }
 
   willUpdate(changedProperties: PropertyValues<this>) {
+    // The caption box is its own element, moved in and out of the Control
+    // Panel, so it doesn't redraw with this one: tell it the panel opened or
+    // closed (it shows the exploration bar, empty, only while it's open)
+    if (changedProperties.has('isControlPanelOpen')) {
+      this.captionBox?.requestUpdate();
+    }
     const pollingChanged = changedProperties.has('manifest')
       || changedProperties.has('manifestType')
       || changedProperties.has('pollInterval');

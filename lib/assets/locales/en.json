@@ -28,7 +28,8 @@
                 "description": {
                     "history": "history",
                     "title": "captions",
-                    "captions_and_descriptions": "Captions & Descriptions"
+                    "captions_and_descriptions": "Captions & Descriptions",
+                    "exploration_bar": "Exploration Bar"
                 },
                 "data": {
                     "title": "data",

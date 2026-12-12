@@ -304,6 +304,14 @@ export class ParaControlPanel extends ParaComponent {
   }
 
   protected updated(changedProperties: PropertyValues) {
+    // Keep ParaChart's isControlPanelOpen, which the caption box reads, in
+    // step with whether the panel is really open. ParaChart sets it from
+    // isControlPanelDefaultOpen when it connects, but a manifest's settings
+    // are applied without notifying observers, so a manifest that starts
+    // the panel closed left it true while the panel was closed.
+    if (this.paraChart && this.paraChart.isControlPanelOpen !== this._panelOpen) {
+      this.paraChart.isControlPanelOpen = this._panelOpen;
+    }
     if (changedProperties.has('dataState') && this.dataState === 'complete') {
       //this.todo.signalManager.signal('controlPanelDataLoadComplete');
       // Any panels that need updating in response to changed data should

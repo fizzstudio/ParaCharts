@@ -103,6 +103,10 @@ export class ParaCaptionBox extends ParaComponent {
       #exploration-bar-text {
         align-self: flex-start;
       }
+      /* Shown in the empty bar while the Control Panel is open */
+      #exploration-bar-text .placeholder {
+        font-style: italic;
+      }
       #caption span.highlight {
         /* CAPTIONS DIALOG: was var(--fizz-theme-color-light); now configurable */
         background-color: var(--caption-phrase-highlight-color, var(--fizz-theme-color-light));
@@ -342,7 +346,12 @@ export class ParaCaptionBox extends ParaComponent {
     this._isEBarVisible = sendToEBar
       && !!this._paraState.announcement.text
       && this._paraState.announcement.text !== this._paraState.caption.text;
-    const isCaptionSolo = !this._isEBarVisible || !this._paraState.config.controlPanel.isExplorationBarVisible;
+    // The bar shows when it's on and has something to say, or, while the
+    // Control Panel is open, always, with an "Exploration bar" placeholder
+    // when it's empty
+    const isBarShown = this._paraState.config.controlPanel.isExplorationBarVisible
+      && (this._isEBarVisible || this.parachart.isControlPanelOpen);
+    const isCaptionSolo = !isBarShown;
     // Where the bar goes. With the bar hidden, the caption is solo: one
     // column, the full width.
     const captionConfig = this._paraState.config.controlPanel.caption;
@@ -365,8 +374,8 @@ export class ParaCaptionBox extends ParaComponent {
               id="exploration-bar-text"
               aria-hidden="true"
             >
-              ${this._paraState.announcement.text === this._paraState.caption.text
-                ? ''
+              ${!this._isEBarVisible
+                ? html`<span class="placeholder">${this._globalState.l10n.localize('cpanel.tabs.description.exploration_bar')}</span>`
                 : this.renderSummary(this._paraState.announcement, 'statusbar')}
             </div>
             <!-- The History button moved to the Captions tab
