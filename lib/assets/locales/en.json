@@ -534,6 +534,25 @@
                         "symbol_stroke_width": "symbol outline width"
                     },
                     "axes_and_grid": "axes and grid",
+                    "spacing": "spacing",
+                    "spacing_dialog": {
+                        "title": "Spacing Options",
+                        "around": "around the chart",
+                        "padding": "padding",
+                        "pad_top": "top",
+                        "pad_right": "right",
+                        "pad_bottom": "bottom",
+                        "pad_left": "left",
+                        "pad_chart": "chart",
+                        "top_padding": "top padding",
+                        "right_padding": "right padding",
+                        "bottom_padding": "bottom padding",
+                        "left_padding": "left padding",
+                        "titles": "titles",
+                        "title_gap": "space below the chart title",
+                        "horiz_axis_title_gap": "horizontal axis title gap",
+                        "vert_axis_title_gap": "vertical axis title gap"
+                    },
                     "axes_dialog": {
                         "title": "Axes and Grid Options",
                         "horiz_axis": "horizontal axis",

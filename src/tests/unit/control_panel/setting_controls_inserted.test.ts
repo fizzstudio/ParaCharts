@@ -61,6 +61,9 @@ const NOT_SHOWN = new Map<string, string>([
   // Each style's radio button has its own setting under it, which a radio
   // group control can't do
   ['highlight.visitedStyle', 'built by hand in highlight_dialog.ts'],
+  // One setting of one to four numbers, shown as two sliders, top and
+  // bottom, and left and right (padding_sides.ts)
+  ['chart.padding', 'built by hand in spacing_dialog.ts'],
 ]);
 
 /** Every .ts file under `dir`, recursively. */

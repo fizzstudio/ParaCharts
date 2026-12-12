@@ -17,6 +17,8 @@ import { LegendSettingsDialog } from '../dialogs/legend_dialog';
 import { CrosshairSettingsDialog } from '../dialogs/crosshair_dialog';
 // Axes and Grid Options, and the charts that have axes for it
 import { AxesDialog } from '../dialogs/axes_dialog';
+// Spacing Options: padding and titles' spacing
+import { SpacingDialog } from '../dialogs/spacing_dialog';
 import { PlaneChartInfo } from '../../chart_types/plane_chart';
 // This chart type's own options, in their own dialog (Chart Type Options)
 import { ChartTypeSettingsDialog, CHART_TYPE_VIEW } from '../dialogs/chart_type_dialog';
@@ -44,6 +46,7 @@ export class ChartPanel extends ControlPanelTabPanel {
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
   protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
   protected _axesDialogRef = createRef<AxesDialog>();
+  protected _spacingDialogRef = createRef<SpacingDialog>();
   protected _chartTypeDialogRef = createRef<ChartTypeSettingsDialog>();
 
   static styles = [
@@ -163,6 +166,11 @@ export class ChartPanel extends ControlPanelTabPanel {
                 ${l10n.localize('cpanel.tabs.chart.axes_and_grid')}
               </button>`
             : ''}
+          <!-- A Spacing button for Spacing Options, on every chart: the
+               room around it and around its titles -->
+          <button @click=${() => this._spacingDialogRef.value?.show()}>
+            ${l10n.localize('cpanel.tabs.chart.spacing')}
+          </button>
         </section>
         <!-- A button for this chart type's own options, which vary from one
              chart type to the next (they were listed here, so the column
@@ -235,6 +243,12 @@ export class ChartPanel extends ControlPanelTabPanel {
             () => this._fontDialogRef.value?.show())}
         </section>
       </div>
+      <!-- Spacing Options, opened by the Spacing button -->
+      <para-spacing-dialog
+        ${ref(this._spacingDialogRef)}
+        id="spacing-dialog"
+        .globalState=${this._globalState}
+      ></para-spacing-dialog>
       <!-- Axes and Grid Options, opened by the Axes and grid button -->
       <para-axes-dialog
         ${ref(this._axesDialogRef)}

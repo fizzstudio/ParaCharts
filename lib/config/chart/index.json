@@ -41,6 +41,11 @@
             "default": "north"
         },
         "padding": {
+            "label": "cpanel.tabs.chart.spacing_dialog.padding",
+            "control": "textfield",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.spacing.dialog.around",
+            "keywords": ["padding", "spacing"],
             "description": "Padding around chart content (CSS format)",
             "type": "string",
             "default": "8 30"

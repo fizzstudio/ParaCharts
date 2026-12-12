@@ -803,6 +803,9 @@ export class ParaView extends ParaComponent implements ViewContext {
         // The symbols' size, fill and outline (Symbol Options) likewise.
         if ((path.startsWith('highlight.') || path === 'chart.isDimOtherSeriesOnVisit'
           || ['chart.symbolRadius', 'chart.symbolFill', 'chart.symbolStrokeWidth'].includes(path)
+          // The padding and the chart title's spacing (Spacing Options; the
+          // axis titles' gaps are axis.*)
+          || ['chart.padding', 'chart.title.margin'].includes(path)
           || path.startsWith('axis.')
           || (path.startsWith('grid.') && path !== 'grid.color' && path !== 'grid.opacity'))
           && !this._minimalApplying) {

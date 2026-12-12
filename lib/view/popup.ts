@@ -2,7 +2,9 @@ import { html, css, svg } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Logger, getLogger } from '@fizz/logger';
-import { Dialog, dialogLayoutStyles, resetButton } from '../ui';
+// paddingCrossStyles: the paddings' layout around the popup box, shared with
+// Spacing Options (lib/ui/padding_cross.ts)
+import { Dialog, dialogLayoutStyles, paddingCrossStyles, resetButton } from '../ui';
 import '../ui';
 import { resetViews } from '../control_panel/dialogs/dialog_reset';
 import { Vec2 } from "../common/vector";
@@ -513,7 +515,7 @@ export class PopupSettingsDialog extends ParaComponent {
      */
     @property() btnText = 'OK';
 
-    static styles = [dialogLayoutStyles, css`
+    static styles = [dialogLayoutStyles, paddingCrossStyles, css`
     fizz-dialog {
         --item-gap: 1rem;
     }
@@ -540,7 +542,10 @@ export class PopupSettingsDialog extends ParaComponent {
       align-self: stretch;
     }
     /* The paddings as a cross: top above, left and right beside a box
-       standing for the popup, bottom below */
+       standing for the popup, bottom below. The cross itself is in
+       paddingCrossStyles (lib/ui/padding_cross.ts), shared with Spacing
+       Options, which lays out the chart's padding the same way; this
+       dialog keeps only its group's own look. */
     fieldset.padding {
       border: none;
       padding: 0;
@@ -552,28 +557,6 @@ export class PopupSettingsDialog extends ParaComponent {
     }
     fieldset.padding legend::first-letter {
       text-transform: capitalize;
-    }
-    .pad-cross {
-      display: grid;
-      grid-template-areas:
-        ".    top    ."
-        "left box    right"
-        ".    bottom .";
-      align-items: center;
-      justify-items: center;
-      gap: 0.5rem;
-    }
-    .pad-top { grid-area: top; }
-    .pad-left { grid-area: left; }
-    .pad-right { grid-area: right; }
-    .pad-bottom { grid-area: bottom; }
-    .pad-box {
-      grid-area: box;
-      padding: 0.75rem 1rem;
-      border: 1px dashed color-mix(in srgb, currentColor 40%, transparent);
-      border-radius: 0.25rem;
-      font-size: 0.85em;
-      opacity: 0.7;
     }
   `];
 

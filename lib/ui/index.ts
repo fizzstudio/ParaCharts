@@ -9,4 +9,6 @@ export * from './slider';
 export * from './radio';
 export * from './dialog_layout';
 export * from './gear';
+// The padding fields around a box, for Popup Options and Spacing Options
+export * from './padding_cross';
 export * from './button_styles';
