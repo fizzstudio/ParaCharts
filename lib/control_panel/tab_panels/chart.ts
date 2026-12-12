@@ -5,9 +5,8 @@ import {
 } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { createRef, ref } from 'lit/directives/ref.js';
-// Text Options and Caption Options are hosted by the Control Panel
-// (control_panel.ts), so their Preview caption button can close the panel;
-// this tab opens them through it
+// Text Options is hosted by the Control Panel (control_panel.ts), so its
+// Preview caption button can close the panel; this tab opens it through it
 // The SparkBraille settings are on the Data tab, beside its checkbox, and
 // the Marker settings on the Annotations tab
 import { TactileSettingsDialog, MinimalDialog } from '../dialogs';
@@ -35,8 +34,8 @@ const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatte
  * type's own options (Chart Type Options), then popups (gear: Popup
  * Options), the crosshair, and the legend; and the chart-wide modes and
  * dialogs: Dyslexia mode, Minimal mode, and Tactile mode, each with a gear,
- * and a Text button for Text Options. The caption, with a gear for Caption
- * Options, comes after the legend.
+ * and a Text button for Text Options. (The caption's options are on the
+ * Captions tab.)
  */
 @customElement('para-chart-panel')
 export class ChartPanel extends ControlPanelTabPanel {
@@ -140,9 +139,6 @@ export class ChartPanel extends ControlPanelTabPanel {
     this._paraState.settingControls.insert('ui.isMinimalModeEnabled');
     // Tactile mode is also in the Tactile dialog, which inserts it too
     this._paraState.settingControls.insert('chart.isTactileEnabled');
-    // The caption's show/hide checkbox (also in Caption Options, which
-    // inserts it too)
-    this._paraState.settingControls.insert('controlPanel.isCaptionVisible');
     // Show crosshair (also in Crosshair Settings, which inserts it too)
     this._paraState.settingControls.insert('crosshair.isShown');
   }
@@ -286,14 +282,6 @@ export class ChartPanel extends ControlPanelTabPanel {
             `,
             l10n.localize('cpanel.gear.legend'),
             () => this._legendDialogRef.value?.show())}
-          <!-- The caption, labeled "Caption" here ("caption visible" in
-               Caption Options), with a gear for Caption Options. It was on
-               the Audio tab. -->
-          ${settingWithGear(
-            this._paraState.settingControls.info('controlPanel.isCaptionVisible')
-              ?.render({ labelKey: 'cpanel.tabs.chart.caption' }),
-            l10n.localize('cpanel.gear.captions'),
-            () => this.controlPanel.showCaptionDialog())}
         </section>
         <!-- Dyslexia mode, Minimal mode, and Tactile mode with gears for
              their dialogs, then the Text button -->

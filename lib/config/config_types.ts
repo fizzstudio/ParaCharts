@@ -566,7 +566,7 @@ export interface ControlpanelConfig extends ConfigGroup {
   themeColorLight: string;
   /** Control Panel contrast color: text on the theme color, such as the tab labels. At the default, the page's --paracharts-theme-contrast-color applies */
   themeContrastColor: string;
-  /** Show chart caption */
+  /** Show the caption, under the chart, while the Control Panel is closed. While it's open, the caption always shows, in the Captions tab. (Replaces controlPanel.caption.isCaptionExternalWhenControlPanelClosed, which still works as an alias) */
   isCaptionVisible: boolean;
   /** Show exploration status bar */
   isExplorationBarVisible: boolean;
@@ -604,12 +604,12 @@ export interface ControlpanelConfig extends ConfigGroup {
  * @public
  */
 export interface ControlpanelCaptionConfig extends ConfigGroup {
-  /** Move caption outside chart when control panel is closed */
-  isCaptionExternalWhenControlPanelClosed: boolean;
   /** Show border around caption box */
   hasBorder: boolean;
-  /** Place exploration bar beside caption instead of below */
+  /** Deprecated: use explorationBarPosition. Place exploration bar beside caption instead of below; read only while explorationBarPosition is at its default, where false means 'bottom' */
   isExplorationBarBeside: boolean;
+  /** Where the exploration bar sits around the caption: 'left', 'bottom', 'right', or 'top' */
+  explorationBarPosition: 'left' | 'bottom' | 'right' | 'top';
   /** Caption font family; at the default, page CSS --paracharts-caption-font-family applies */
   fontFamily: string;
   /** Caption font size, in em; at the default, page CSS --paracharts-caption-font-size applies */

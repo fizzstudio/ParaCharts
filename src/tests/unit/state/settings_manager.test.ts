@@ -194,5 +194,16 @@ describe('SettingsManager', () => {
       SettingsManager.applySettings({ ui: { speechRate: 0.8 } } as never, d);
       expect(SettingsManager.get('ui.voicing.rate', d)).toBe(0.8);
     });
+
+    // The caption shows in the panel whenever it's open, so "caption
+    // external when the panel is closed" became "caption visible"
+    it('takes the old caption external setting as caption visible', () => {
+      expect(SettingsManager.canonicalPath('controlPanel.caption.isCaptionExternalWhenControlPanelClosed'))
+        .toBe('controlPanel.isCaptionVisible');
+      const c = config();
+      SettingsManager.applySettings(
+        { 'controlPanel.caption.isCaptionExternalWhenControlPanelClosed': false } as never, c);
+      expect(SettingsManager.get('controlPanel.isCaptionVisible', c)).toBe(false);
+    });
   });
 });

@@ -275,8 +275,19 @@ export class ParaControlPanel extends ParaComponent {
         this.paraChart.isControlPanelOpen = value as boolean;
       }
       this.requestUpdate();
-    } else if (shortKey === 'isCaptionVisible'
-      || shortKey === 'isExplorationBarVisible') {
+    } else if (shortKey === 'isCaptionVisible') {
+      // While the panel is closed, the caption moves out from it (visible)
+      // or back into it (hidden); while it's open, the caption stays in the
+      // Captions tab either way
+      if (!this.paraChart.isControlPanelOpen) {
+        if (value) {
+          this.externalizeCaptionBox();
+        } else {
+          this._descriptionPanelRef.value!.internalizeCaptionBox();
+        }
+      }
+      this._descriptionPanelRef.value!.requestUpdate();
+    } else if (shortKey === 'isExplorationBarVisible') {
         this._descriptionPanelRef.value!.requestUpdate();
     } else if (shortKey === 'isSparkBrailleVisible') {
       this._dataPanelRef.value!.isSparkBrailleVisible = value;
@@ -374,7 +385,7 @@ export class ParaControlPanel extends ParaComponent {
   }
 
   /**
-   * Open the panel if it's closed and switch to the Description tab (index
+   * Open the panel if it's closed and switch to the Captions tab (index
    * 0), where the caption is.
    */
   async showDescriptionTab() {
@@ -417,14 +428,15 @@ export class ParaControlPanel extends ParaComponent {
   }
 
   // PREVIEW CAPTION: close the Control Panel, so just the chart, its caption
-  // and the dialog that asked (Text Options or Caption Options) show. Closing moves the caption outside the panel
-  // only when controlPanel.caption.isCaptionExternalWhenControlPanelClosed is
-  // on (the default); when it's off, closing would hide the caption, so the
-  // Description tab is shown instead. Closes the same way the fizz-tabs
+  // and the dialog that asked (Text Options or Captions & Descriptions
+  // Options) show. Closing moves the caption outside the panel only when
+  // controlPanel.isCaptionVisible is on (the default); when it's off,
+  // closing would hide the caption, so the
+  // Captions tab is shown instead. Closes the same way the fizz-tabs
   // toggle does: open = false, then its 'close' event, which the @close
   // handler below uses to move the caption out.
   async previewCaption() {
-    if (!this.config.caption.isCaptionExternalWhenControlPanelClosed) {
+    if (!this.config.isCaptionVisible) {
       return this.showDescriptionTab();
     }
     if (this._panelOpen) {
@@ -565,7 +577,9 @@ export class ParaControlPanel extends ParaComponent {
             () => {
               this.paraChart.isControlPanelOpen = true;
               this._panelOpenOverride = true;
-              if (this.config.caption.isCaptionExternalWhenControlPanelClosed) {
+              // The caption always shows in the panel while it's open; it
+              // was outside, under the chart, if it's visible
+              if (this.config.isCaptionVisible) {
                 this._descriptionPanelRef.value!.internalizeCaptionBox();
               }
             }
@@ -574,7 +588,9 @@ export class ParaControlPanel extends ParaComponent {
             () => {
               this.paraChart.isControlPanelOpen = false;
               this._panelOpenOverride = false;
-              if (this.config.caption.isCaptionExternalWhenControlPanelClosed) {
+              // Visible: the caption moves out, under the chart; else it
+              // stays in the closed panel, out of sight
+              if (this.config.isCaptionVisible) {
                 this.externalizeCaptionBox();
               }
             }

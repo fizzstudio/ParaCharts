@@ -1,13 +1,7 @@
-import { panelButtonStyles } from '../ui';
 import { html, css, TemplateResult, PropertyValues } from 'lit';
 import { property, customElement, state } from 'lit/decorators.js';
 import { type Unsubscribe } from '@lit-app/state';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
-import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
-// The History icon's markup as a string (Vite's ?raw), drawn inline with
-// unsafeSVG so it takes the button's text color (fill="currentColor"); an
-// <img> couldn't. The file is our own asset, not user input.
-import historyIcon from '../assets/history-icon.svg?raw';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { Logger, getLogger } from '@fizz/logger';
 import { Highlight, HighlightedSummary } from '@fizz/chartsignal-internal';
@@ -16,6 +10,8 @@ import { ParaChart } from '../parachart/parachart';
 import { ConfigSetting } from '../config/config_types';
 // WORD HIGHLIGHT: payload type of the 'wordStart' notice
 import { type WordHighlight } from '../components/aria_live/voicing';
+// Where the exploration bar sits around the caption (Caption Options)
+import { explorationBarPosition } from '../common/exploration_bar';
 
 type HoverListener = (event: PointerEvent) => void;
 
@@ -44,18 +40,44 @@ export class ParaCaptionBox extends ParaComponent {
   protected _wordRange: Range | null = null;
 
   static styles = [
-    // The History button matches the Control Panel's buttons
-    panelButtonStyles,
     css`
       figcaption.external {
         border: var(--caption-border);
       }
+      /* EXPLORATION BAR POSITION: the caption and the exploration bar in
+         named grid areas, the bar on the side the bar-* class names
+         (controlPanel.caption.explorationBarPosition). Beside the caption,
+         the bar takes a third of the width. */
       #caption-box {
         display: grid;
-        grid-template-columns: var(--caption-grid-template-columns);
+        grid-template-columns: 1fr;
+      }
+      #caption-box.bar-right {
+        grid-template-areas: "caption bar";
+        grid-template-columns: 2fr 1fr;
+      }
+      #caption-box.bar-left {
+        grid-template-areas: "bar caption";
+        grid-template-columns: 1fr 2fr;
+      }
+      #caption-box.bar-bottom {
+        grid-template-areas: "caption" "bar";
+      }
+      #caption-box.bar-top {
+        grid-template-areas: "bar" "caption";
+      }
+      /* The bar off or empty: the caption alone, in one column, so it
+         takes the full width */
+      #caption-box.solo {
+        grid-template-areas: none;
+        grid-template-columns: 1fr;
       }
       #caption {
+        grid-area: caption;
         padding: 0.25rem;
+      }
+      #caption-box.solo > * {
+        grid-area: auto;
       }
       /* CAPTIONS DIALOG: caption typography. The --caption-* properties are
          set on para-chart's :host by ParaChart (from controlPanel.caption.*),
@@ -68,22 +90,8 @@ export class ParaCaptionBox extends ParaComponent {
         word-spacing: var(--caption-word-spacing);
         line-height: var(--caption-line-height);
       }
-      /* The History button is an icon (a clock with a turning arrow), named
-         by aria-label and title. It keeps the panel's button look, but is
-         square. */
-      #exploration-bar button.history {
-        min-width: 0;
-        padding: 0.3em;
-        line-height: 0;
-      }
-      #exploration-bar button.history svg {
-        width: 1.25em;
-        height: 1.25em;
-      }
-      #caption.solo {
-        grid-column: 1 / 3
-      }
       #exploration-bar {
+        grid-area: bar;
         background-color: var(--fizz-theme-color-light);
         padding: 0.2rem;
         display: var(--exploration-bar-display);
@@ -323,12 +331,6 @@ export class ParaCaptionBox extends ParaComponent {
     `
   }
 
-  // The localized "history", capitalized (the icon button's name and tooltip)
-  protected _historyLabel(): string {
-    const text = this._globalState.l10n.localize('cpanel.tabs.description.history');
-    return text.charAt(0).toUpperCase() + text.slice(1);
-  }
-
   getSpans() {
     return Array.from(this.renderRoot.querySelectorAll('span'));
   }
@@ -341,14 +343,17 @@ export class ParaCaptionBox extends ParaComponent {
       && !!this._paraState.announcement.text
       && this._paraState.announcement.text !== this._paraState.caption.text;
     const isCaptionSolo = !this._isEBarVisible || !this._paraState.config.controlPanel.isExplorationBarVisible;
+    // Where the bar goes. With the bar hidden, the caption is solo: one
+    // column, the full width.
+    const captionConfig = this._paraState.config.controlPanel.caption;
+    const position = explorationBarPosition(captionConfig.explorationBarPosition,
+      captionConfig.isExplorationBarBeside);
     return html`
       <figcaption class=${this.parachart.isControlPanelOpen ? '' : 'external'}>
-        <div id="caption-box">
+        <div id="caption-box" class="bar-${position}${isCaptionSolo ? ' solo' : ''}">
           <div
             ${ref(this._captionRef)}
             id="caption"
-            class=${isCaptionSolo ? 'solo' : ''}
-            ?hidden=${!this._paraState.config.controlPanel.isCaptionVisible}
           >
             ${this.renderSummary(this._paraState.caption, 'caption')}
           </div>
@@ -364,21 +369,8 @@ export class ParaCaptionBox extends ParaComponent {
                 ? ''
                 : this.renderSummary(this._paraState.announcement, 'statusbar')}
             </div>
-            ${!this._paraState.config.controlPanel.caption.isCaptionExternalWhenControlPanelClosed
-              || this.parachart.isControlPanelOpen
-              ? html`
-                <!-- An icon only: aria-label names it for screen readers,
-                     title for everyone else; the SVG is aria-hidden -->
-                <button
-                  class="history"
-                  aria-label=${this._historyLabel()}
-                  title=${this._historyLabel()}
-                  @click=${() => {
-                    this.parachart.showAriaLiveHistory();
-                  }}
-                >${unsafeSVG(historyIcon)}</button>`
-              : ''
-            }
+            <!-- The History button moved to the Captions tab
+                 (description.ts), under the caption -->
           </div>
         </div>
       </figcaption>

@@ -179,9 +179,9 @@ export const defaultConfig: Config = {
     },
     controlPanel: {
       caption: {
-        isCaptionExternalWhenControlPanelClosed: true,
         hasBorder: false,
         isExplorationBarBeside: true,
+        explorationBarPosition: "right",
         fontFamily: "Atkinson Hyperlegible",
         fontSize: 1,
         letterSpacing: 0,

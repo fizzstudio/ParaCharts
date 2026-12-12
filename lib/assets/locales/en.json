@@ -12,7 +12,6 @@
                 "voices": "voice options",
                 "language": "language options",
                 "tour_guide": "tour guide options",
-                "captions": "caption options",
                 "sonification": "sonification options",
                 "popups": "popup options",
                 "crosshair": "crosshair options",
@@ -28,7 +27,8 @@
             "tabs": {
                 "description": {
                     "history": "history",
-                    "title": "description"
+                    "title": "captions",
+                    "captions_and_descriptions": "Captions & Descriptions"
                 },
                 "data": {
                     "title": "data",
@@ -203,8 +203,6 @@
                         "plain_tabs": "plain tabs",
                         "caption_visible": "caption visible",
                         "expl_bar_visible": "exploration bar is visible",
-                        "caption_external": "caption external when control panel closed",
-                        "expl_bar_beside": "exploration bar is beside caption",
                         "preferences": "your preferences",
                         "preferences_hint": "Your settings are saved in this browser. Export them to a file to keep or move them; importing a file replaces your current settings.",
                         "export_preferences": "export preferences",
@@ -467,7 +465,6 @@
                     },
                     "tactile_mode": "tactile mode",
                     "text": "text",
-                    "caption": "caption",
                     "show_legend": "show legend",
                     "popups": "popups",
                     "crosshair": "crosshair",
@@ -613,7 +610,8 @@
                         "caption": "caption"
                     },
                     "caption_dialog": {
-                        "title": "Caption Options"
+                        "title": "Captions & Descriptions Options",
+                        "expl_bar_position": "exploration bar position"
                     },
                     "font_dialog": {
                         "font_family": "font family",

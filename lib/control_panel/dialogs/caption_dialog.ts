@@ -1,13 +1,17 @@
-// CAPTION OPTIONS: what the caption does, opened by the gear beside the
-// Chart tab's Caption checkbox: whether it shows, its format (full or
-// concise), whether the exploration bar shows and sits beside it, and
-// whether it moves outside the chart when the Control Panel is closed. It
+// CAPTIONS & DESCRIPTIONS OPTIONS: what the caption does, opened by the
+// Captions & Descriptions button on the Captions tab (description.ts):
+// whether it shows under the chart while the Control Panel is closed (it
+// always shows in the panel while it's open), its format (full or concise),
+// whether the exploration bar shows, and where the bar sits (left, bottom,
+// right, or top; exploration_bar.ts). Named for descriptions too, since the
+// caption format is about the generated description; it may split if more
+// description options come. It
 // replaces the old Caption Options and Advanced Caption Options, which
 // opened from the Audio tab. How the caption's text looks (font and
 // spacing) is in Text Options (text_dialog.ts), beside the chart's text.
 //
-// Hosted by the Control Panel (control_panel.ts), not the Chart tab, so the
-// Preview caption button can close the panel and leave this dialog up. The
+// Hosted by the Control Panel (control_panel.ts), not the Captions tab, so
+// the Preview caption button can close the panel and leave this dialog up. The
 // settings' labels keep their older keys (cpanel.tabs.controls.
 // advanced_dialog.*, cpanel.tabs.chart.caption_format).
 
@@ -22,17 +26,14 @@ import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
 // The caption's settings, by their view in the config, for Reset
-const CAPTION_VIEW = 'controlPanel.tabs.chart.caption.dialog';
+const CAPTION_VIEW = 'controlPanel.tabs.description.caption.dialog';
 
-// In the order shown. Rendered by key, not with getContent(): the Chart tab
-// inserts controlPanel.isCaptionVisible too, so the insertion order alone
-// wouldn't fix where it comes.
+// In the order shown, rendered by key so the order is fixed here
 const CAPTION_KEYS = [
   'controlPanel.isCaptionVisible',
   'description.captionFormat',
   'controlPanel.isExplorationBarVisible',
-  'controlPanel.caption.isExplorationBarBeside',
-  'controlPanel.caption.isCaptionExternalWhenControlPanelClosed',
+  'controlPanel.caption.explorationBarPosition',
 ];
 
 /**
@@ -62,13 +63,11 @@ export class CaptionDialog extends SettingControlContainer {
   connectedCallback() {
     super.connectedCallback();
     // By name, not from CAPTION_KEYS: the inserted-controls test reads each
-    // insert() call's key. insert() is keyed by setting, so the Chart tab's
-    // insert of the first one replaces this one rather than adding another.
+    // insert() call's key
     this._paraState.settingControls.insert('controlPanel.isCaptionVisible');
     this._paraState.settingControls.insert('description.captionFormat');
     this._paraState.settingControls.insert('controlPanel.isExplorationBarVisible');
-    this._paraState.settingControls.insert('controlPanel.caption.isExplorationBarBeside');
-    this._paraState.settingControls.insert('controlPanel.caption.isCaptionExternalWhenControlPanelClosed');
+    this._paraState.settingControls.insert('controlPanel.caption.explorationBarPosition');
   }
 
   render() {

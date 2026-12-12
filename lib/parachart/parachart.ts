@@ -386,12 +386,9 @@ export class ParaChart extends ParaComponent {
       '--caption-border': () => this._paraState.config.controlPanel.caption.hasBorder
         ? 'solid 2px var(--fizz-theme-color)'
         : 'none',
-      '--caption-grid-template-columns': () =>
-        this._paraState.config.controlPanel.isExplorationBarVisible
-          && this._paraState.config.controlPanel.isCaptionVisible
-          && this._paraState.config.controlPanel.caption.isExplorationBarBeside
-          ? '2fr 1fr' //'auto auto'
-          : '1fr',
+      // The caption box's columns (--caption-grid-template-columns) were set
+      // here; the caption box now lays itself out from the exploration bar's
+      // position (caption.ts)
       '--exploration-bar-display': () => this._paraState.config.controlPanel.isExplorationBarVisible
         ? 'flex'
         : 'none',

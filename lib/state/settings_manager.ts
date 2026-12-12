@@ -33,6 +33,9 @@ type SettingsStack = Array<{ group: Partial<ConfigGroup>; prefix: string }>;
 export const SETTING_ALIASES: Readonly<Record<string, string>> = {
   'ui.isVoicingEnabled': 'ui.voicing.isEnabled',
   'ui.speechRate': 'ui.voicing.rate',
+  // The caption shows in the panel whenever it's open, so "outside the chart
+  // when the panel is closed" is now simply whether it's visible
+  'controlPanel.caption.isCaptionExternalWhenControlPanelClosed': 'controlPanel.isCaptionVisible',
 };
 
 /**

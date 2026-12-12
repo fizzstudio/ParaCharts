@@ -1,26 +1,34 @@
 {
     "description": "Control panel caption layout and styling.",
     "settings": {
-        "isCaptionExternalWhenControlPanelClosed": {
-            "label": "cpanel.tabs.controls.advanced_dialog.caption_external",
-            "description": "Move caption outside chart when control panel is closed",
-            "type": "boolean",
-            "default": true,
-            "control": "checkbox",
-            "parentView": "controlPanel.tabs.chart.caption.dialog"
-        },
         "hasBorder": {
             "description": "Show border around caption box",
             "type": "boolean",
             "default": false
         },
         "isExplorationBarBeside": {
-            "label": "cpanel.tabs.controls.advanced_dialog.expl_bar_beside",
-            "description": "Place exploration bar beside caption instead of below",
+            "description": "Deprecated: use explorationBarPosition. Place exploration bar beside caption instead of below; read only while explorationBarPosition is at its default, where false means 'bottom'",
             "type": "boolean",
-            "default": true,
-            "control": "checkbox",
-            "parentView": "controlPanel.tabs.chart.caption.dialog"
+            "default": true
+        },
+        "explorationBarPosition": {
+            "label": "cpanel.tabs.chart.caption_dialog.expl_bar_position",
+            "description": "Where the exploration bar sits around the caption: 'left', 'bottom', 'right', or 'top'",
+            "type": "'left' | 'bottom' | 'right' | 'top'",
+            "default": "right",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "left": {"label": "Left", "title": "The exploration bar to the left of the caption"},
+                    "bottom": {"label": "Bottom", "title": "The exploration bar below the caption"},
+                    "right": {"label": "Right", "title": "The exploration bar to the right of the caption"},
+                    "top": {"label": "Top", "title": "The exploration bar above the caption"}
+                },
+                "layout": "horiz"
+            },
+            "panel": "description",
+            "parentView": "controlPanel.tabs.description.caption.dialog",
+            "keywords": ["caption", "exploration bar", "position"]
         },
         "fontFamily": {
             "label": "cpanel.tabs.audio.captions_dialog.font_family",

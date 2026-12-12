@@ -11,8 +11,8 @@
             "controlOptions": {
                 "options": ["full", "concise"]
             },
-            "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.caption.dialog",
+            "panel": "description",
+            "parentView": "controlPanel.tabs.description.caption.dialog",
             "keywords": ["description"],
             "refresh": "description"
         }
