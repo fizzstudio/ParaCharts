@@ -47,18 +47,19 @@ export class ParaCaptionBox extends ParaComponent {
       /* EXPLORATION BAR POSITION: the caption and the exploration bar in
          named grid areas, the bar on the side the bar-* class names
          (controlPanel.caption.explorationBarPosition). Beside the caption,
-         the bar takes a third of the width. */
+         the caption takes --caption-share of the width (set by ParaChart
+         from controlPanel.caption.captionShare), and the bar the rest. */
       #caption-box {
         display: grid;
         grid-template-columns: 1fr;
       }
       #caption-box.bar-right {
         grid-template-areas: "caption bar";
-        grid-template-columns: 2fr 1fr;
+        grid-template-columns: var(--caption-share, 67%) 1fr;
       }
       #caption-box.bar-left {
         grid-template-areas: "bar caption";
-        grid-template-columns: 1fr 2fr;
+        grid-template-columns: 1fr var(--caption-share, 67%);
       }
       #caption-box.bar-bottom {
         grid-template-areas: "caption" "bar";

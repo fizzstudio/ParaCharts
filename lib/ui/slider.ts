@@ -1,5 +1,7 @@
 // Vendored from @fizz/ui-components 0.74.1 (fizzstudio/ui-components), 2026-12-05.
-// Changes from upstream: unused imports and commented-out code removed.
+// Changes from upstream: unused imports and commented-out code removed; a
+// `disabled` property, passed to the input (ParaCharts, 2026-12-12, for
+// Captions & Descriptions Options).
 
 import { styles } from './styles';
 
@@ -63,6 +65,10 @@ export class Slider extends LitElement {
   @property({type: Boolean})
   percent = false;
 
+  /** Shown but not usable, when the setting has no effect for now */
+  @property({type: Boolean})
+  disabled = false;
+
   private inputRef = createRef<HTMLInputElement>();
   private _value = 50;
 
@@ -121,6 +127,7 @@ export class Slider extends LitElement {
           id=${this.key}
           type="range"
           min=${this.min} max=${this.max} step=${this.step}
+          ?disabled=${this.disabled}
           .value=${this.value}
           @input=${() => {
             // Fires continuously while dragging, so `update` does too

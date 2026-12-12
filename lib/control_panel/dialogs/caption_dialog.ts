@@ -3,7 +3,8 @@
 // whether it shows under the chart while the Control Panel is closed (it
 // always shows in the panel while it's open), its format (full or concise),
 // whether the exploration bar shows, and where the bar sits (left, bottom,
-// right, or top; exploration_bar.ts). Named for descriptions too, since the
+// right, or top; exploration_bar.ts), and, with the bar beside it, the
+// caption's share of the width (25% to 75%). Named for descriptions too, since the
 // caption format is about the generated description; it may split if more
 // description options come. It
 // replaces the old Caption Options and Advanced Caption Options, which
@@ -16,8 +17,10 @@
 // advanced_dialog.*, cpanel.tabs.chart.caption_format).
 
 import { SettingControlContainer } from '../setting_control_container';
-import { dialogLayoutStyles, resetButton } from '../../ui';
+import { dialogLayoutStyles, DIALOG_SLIDER_OPTIONS, resetButton } from '../../ui';
 import { resetViews } from './dialog_reset';
+// Where the exploration bar sits, for whether the caption's share applies
+import { explorationBarPosition } from '../../common/exploration_bar';
 
 import * as ui from '../../ui';
 
@@ -34,6 +37,7 @@ const CAPTION_KEYS = [
   'description.captionFormat',
   'controlPanel.isExplorationBarVisible',
   'controlPanel.caption.explorationBarPosition',
+  'controlPanel.caption.captionShare',
 ];
 
 /**
@@ -68,11 +72,19 @@ export class CaptionDialog extends SettingControlContainer {
     this._paraState.settingControls.insert('description.captionFormat');
     this._paraState.settingControls.insert('controlPanel.isExplorationBarVisible');
     this._paraState.settingControls.insert('controlPanel.caption.explorationBarPosition');
+    this._paraState.settingControls.insert('controlPanel.caption.captionShare');
   }
 
   render() {
     const l10n = this._globalState.l10n;
     const controls = this._paraState.settingControls;
+    // The bar's position as the caption box uses it (with the deprecated
+    // isExplorationBarBeside as a fallback): beside, the caption's share
+    // applies
+    const captionConfig = this._paraState.config.controlPanel.caption;
+    const position = explorationBarPosition(captionConfig.explorationBarPosition,
+      captionConfig.isExplorationBarBeside);
+    const isBarBeside = position === 'left' || position === 'right';
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
@@ -82,7 +94,12 @@ export class CaptionDialog extends SettingControlContainer {
           { tag: 'ok', text: this.btnText },
         ]}
       >
-        ${CAPTION_KEYS.map(key => controls.info(key)?.render())}
+        <!-- The slider (the caption's share) shows its label above the
+             track, as in the other options dialogs, and is disabled with
+             the bar above or below the caption, where it has no effect -->
+        ${CAPTION_KEYS.map(key => key === 'controlPanel.caption.captionShare'
+          ? controls.info(key)?.render({ ...DIALOG_SLIDER_OPTIONS, disabled: !isBarBeside })
+          : controls.info(key)?.render())}
         <!-- Closes the Control Panel, leaving the chart, its caption and
              this dialog, so changes can be seen (see
              ParaControlPanel.previewCaption) -->

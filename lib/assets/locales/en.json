@@ -612,7 +612,8 @@
                     },
                     "caption_dialog": {
                         "title": "Captions & Descriptions Options",
-                        "expl_bar_position": "exploration bar position"
+                        "expl_bar_position": "exploration bar position",
+                        "caption_share": "caption width beside the bar (%)"
                     },
                     "font_dialog": {
                         "font_family": "font family",

@@ -610,6 +610,8 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   isExplorationBarBeside: boolean;
   /** Where the exploration bar sits around the caption: 'left', 'bottom', 'right', or 'top' */
   explorationBarPosition: 'left' | 'bottom' | 'right' | 'top';
+  /** With the exploration bar beside the caption (left or right), the caption's share of their width, in percent; the bar takes the rest. 25 to 75, so each gets at least a quarter. Above or below the caption, the bar takes the full width */
+  captionShare: number;
   /** Caption font family; at the default, page CSS --paracharts-caption-font-family applies */
   fontFamily: string;
   /** Caption font size, in em; at the default, page CSS --paracharts-caption-font-size applies */

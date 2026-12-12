@@ -182,6 +182,7 @@ export const defaultConfig: Config = {
         hasBorder: false,
         isExplorationBarBeside: true,
         explorationBarPosition: "right",
+        captionShare: 67,
         fontFamily: "Atkinson Hyperlegible",
         fontSize: 1,
         letterSpacing: 0,

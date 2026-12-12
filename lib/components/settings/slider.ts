@@ -20,6 +20,8 @@ export interface SliderSettingControlOptions {
   width?: string;
   /** The track fills the control's width (with compact, in the settings dialogs) */
   fullWidth?: boolean;
+  /** Shown but not usable, when the setting has no effect for now */
+  disabled?: boolean;
   instanceID?: string;
 }
 
@@ -66,6 +68,7 @@ export class SliderSettingControl extends SettingControl<'slider'> {
         ?percent=${opts?.percent}
         ?showvalue=${opts?.showValue}
         ?compact=${opts?.compact}
+        ?disabled=${opts?.disabled}
         @update=${(e: CustomEvent) => this._updateSetting(
           this.info.key, e.detail, this.info.instanceID)}
       ></fizz-slider>

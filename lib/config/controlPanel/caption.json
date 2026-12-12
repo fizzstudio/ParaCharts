@@ -30,6 +30,22 @@
             "parentView": "controlPanel.tabs.description.caption.dialog",
             "keywords": ["caption", "exploration bar", "position"]
         },
+        "captionShare": {
+            "label": "cpanel.tabs.chart.caption_dialog.caption_share",
+            "description": "With the exploration bar beside the caption (left or right), the caption's share of their width, in percent; the bar takes the rest. 25 to 75, so each gets at least a quarter. Above or below the caption, the bar takes the full width",
+            "type": "number",
+            "default": 67,
+            "control": "slider",
+            "controlOptions": {
+                "min": 25,
+                "max": 75,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "description",
+            "parentView": "controlPanel.tabs.description.caption.dialog",
+            "keywords": ["caption", "exploration bar", "width"]
+        },
         "fontFamily": {
             "label": "cpanel.tabs.audio.captions_dialog.font_family",
             "description": "Caption font family; at the default, page CSS --paracharts-caption-font-family applies",

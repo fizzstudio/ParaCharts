@@ -388,7 +388,10 @@ export class ParaChart extends ParaComponent {
         : 'none',
       // The caption box's columns (--caption-grid-template-columns) were set
       // here; the caption box now lays itself out from the exploration bar's
-      // position (caption.ts)
+      // position (caption.ts). With the bar beside it, the caption's share of
+      // the width (Captions & Descriptions Options), kept to 25-75%
+      '--caption-share': () =>
+        `${Math.min(75, Math.max(25, this._paraState.config.controlPanel.caption.captionShare))}%`,
       '--exploration-bar-display': () => this._paraState.config.controlPanel.isExplorationBarVisible
         ? 'flex'
         : 'none',
