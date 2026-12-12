@@ -11,8 +11,8 @@
             "controlOptions": {
                 "options": ["full", "concise"]
             },
-            "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.captions.dialog",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.caption.dialog",
             "keywords": ["description"],
             "refresh": "description"
         }

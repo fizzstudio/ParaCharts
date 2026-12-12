@@ -1,5 +1,6 @@
 export * from './soni_dialog';
-export * from './font_dialog';
+// Text Options: the chart's and the caption's text (Chart tab)
+export * from './text_dialog';
 export * from './tactile_dialog';
 export * from './advanced_controls_dialog';
 // Control Panel Settings, split out of Advanced Settings (now Preferences)
@@ -13,10 +14,9 @@ export * from './low_vision_dialog';
 export * from './marker_dialog'
 export * from './sparkbraille_dialog';
 export * from './line_break_controls_dialog'
-// CAPTIONS DIALOG
-export * from './captions_dialog';
+// Caption Options: what the caption does (Chart tab)
+export * from './caption_dialog';
 export * from './voices_dialog';
-export * from './advanced_captions_dialog';
 export * from './guide_options_dialog';
 export * from './language_dialog';
 export * from './dyslexia_dialog';

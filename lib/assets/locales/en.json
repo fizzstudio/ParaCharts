@@ -11,7 +11,6 @@
             "gear": {
                 "voices": "voice options",
                 "language": "language options",
-                "font": "chart font options",
                 "tour_guide": "tour guide options",
                 "captions": "caption options",
                 "sonification": "sonification options",
@@ -98,18 +97,13 @@
                     "tour_guide": "tour guide",
                     "pause_tour_guide": "play/pause tour guide",
                     "tour_guide_word_highlight": "highlight each word",
-                    "captions": "captions",
                     "captions_dialog": {
-                        "title": "Caption Options",
-                        "advanced": "advanced",
-                        "advanced_title": "Advanced Caption Options",
                         "preview": "preview caption",
                         "font_family": "font family",
                         "font_size": "font size",
                         "letter_spacing": "letter spacing",
                         "word_spacing": "word spacing",
-                        "line_spacing": "line spacing",
-                        "reset": "reset to defaults"
+                        "line_spacing": "line spacing"
                     },
                     "voices": "voices",
                     "guide_dialog": {
@@ -472,7 +466,8 @@
                         "plain_tabs": "plain control panel tabs"
                     },
                     "tactile_mode": "tactile mode",
-                    "custom_font": "custom font",
+                    "text": "text",
+                    "caption": "caption",
                     "show_legend": "show legend",
                     "popups": "popups",
                     "crosshair": "crosshair",
@@ -612,8 +607,15 @@
                         "pad_bottom": "bottom",
                         "pad_popup": "popup"
                     },
+                    "text_dialog": {
+                        "title": "Text Options",
+                        "chart": "chart",
+                        "caption": "caption"
+                    },
+                    "caption_dialog": {
+                        "title": "Caption Options"
+                    },
                     "font_dialog": {
-                        "title": "Chart Font Options",
                         "font_family": "font family",
                         "font_scale": "font scale",
                         "font_weight": "text weight",

@@ -1,8 +1,8 @@
 //import { styles } from '../../styles';
 import { ControlPanelTabPanel } from './tab_panel';
-// The Captions, Voice Settings, Advanced Caption Settings and Tour Guide
-// Options dialogs are hosted by the Control Panel (control_panel.ts,
-// renderAudioDialogs), so they stay on screen whatever tab is shown
+// The Voice Settings and Tour Guide Options dialogs are hosted by the
+// Control Panel (control_panel.ts, renderHostedDialogs), so they stay on
+// screen whatever tab is shown. The caption moved to the Chart tab.
 import { SoniSettingsDialog } from '../dialogs';
 // Custom language's dialog (moved here from the Controls tab)
 import { LanguageDialog } from '../dialogs';
@@ -17,8 +17,7 @@ import { ref, createRef } from 'lit/directives/ref.js';
 
 /**
  * The Audio tab, in three columns: self-voicing (gear: Voice Settings);
- * Tour Guide (gear: Tour Guide Options) and Captions (gear: Caption
- * Settings); and sonification (gear: Sonification Settings) with Custom
+ * Tour Guide (gear: Tour Guide Options); and sonification (gear: Sonification Settings) with Custom
  * language under it (gear: Language Options). Only the Sonification and
  * Language dialogs are rendered here; the Control Panel hosts the others.
  */
@@ -80,9 +79,6 @@ export class AudioPanel extends ControlPanelTabPanel {
     // Custom language: its gear opens Language Options (language_dialog.ts)
     this._paraState.settingControls.insert('ui.isCustomLanguageEnabled');
     this._paraState.settingControls.insert('ui.isTourGuideEnabled');
-    // The Captions checkbox shows or hides the caption; the same control is
-    // in Advanced Caption Settings, which inserts it too
-    this._paraState.settingControls.insert('controlPanel.isCaptionVisible');
     // The "Play/pause tour guide" control is hidden for now, by not inserting
     // it. The setting and its keyboard action still work. To restore:
     // this._paraState.settingControls.insert('ui.isTourGuidePaused');
@@ -111,14 +107,6 @@ export class AudioPanel extends ControlPanelTabPanel {
             () => this.controlPanel.showGuideOptionsDialog())}
           ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.narrative',
             ['ui.isTourGuideEnabled'])}
-          <!-- The caption's show/hide checkbox, labeled "Captions" here
-               ("Caption visible" in Advanced Caption Settings), with a gear
-               for Caption Settings -->
-          ${settingWithGear(
-            this._paraState.settingControls.info('controlPanel.isCaptionVisible')
-              ?.render({ labelKey: 'cpanel.tabs.audio.captions' }),
-            l10n.localize('cpanel.gear.captions'),
-            () => this.controlPanel.showCaptionsDialog())}
         </section>
         <section id="sonification">
           ${settingWithGear(

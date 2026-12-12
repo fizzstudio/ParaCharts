@@ -51,17 +51,9 @@
             "default": "8 30"
         },
         "isCustomFontEnabled": {
-            "label": "cpanel.tabs.chart.custom_font",
-            "description": "Experimental. Custom font: a placeholder for applying the Fonts dialog's choices only when on; it has no effect yet (the Fonts dialog's settings always apply)",
+            "description": "Unused: the Chart tab's old Custom font checkbox, a placeholder that never had an effect (Text Options' settings always apply). It has no control now, and is kept only so configs that set it stay valid",
             "type": "boolean",
-            "default": false,
-            "control": "checkbox",
-            "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.font",
-            "keywords": [
-                "chart",
-                "font"
-            ]
+            "default": false
         },
         "fontFamily": {
             "label": "cpanel.tabs.chart.font_dialog.font_family",
@@ -85,7 +77,7 @@
                 ]
             },
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.font.dialog"
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart"
         },
         "fontLink": {
             "label": "cpanel.tabs.chart.font_dialog.font_link",
@@ -102,7 +94,7 @@
                 "layout": "vert"
             },
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.font.dialog",
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart",
             "keywords": ["font", "caption", "match"]
         },
         "fontWeight": {
@@ -110,7 +102,7 @@
             "control": "dropdown",
             "controlOptions": {"options": ["thin (100)", "extra light (200)", "light (300)", "regular (400)", "medium (500)", "semibold (600)", "bold (700)", "extra bold (800)", "black (900)"], "values": ["100", "200", "300", "400", "500", "600", "700", "800", "900"]},
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.font.dialog",
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart",
             "keywords": ["font", "weight", "bold"],
             "description": "Font weight for chart text",
             "type": "string",
@@ -129,7 +121,7 @@
                 "showValue": true
             },
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.font.dialog"
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart"
         },
         "isTactileEnabled": {
             "label": "cpanel.tabs.chart.tactile_dialog.enabled",

@@ -18,11 +18,11 @@ import {
   AnnotationPanel, ControlsPanel
 } from '.';
 import { Popup } from '../view/popup';
-// The caption, voice and Tour Guide dialogs live here, outside the tabs (see
-// renderAudioDialogs)
-import { CaptionsDialog } from './dialogs/captions_dialog';
+// The text, caption, voice and Tour Guide dialogs live here, outside the
+// tabs (see renderHostedDialogs)
+import { TextDialog } from './dialogs/text_dialog';
+import { CaptionDialog } from './dialogs/caption_dialog';
 import { VoicesDialog } from './dialogs/voices_dialog';
-import { AdvancedCaptionsDialog } from './dialogs/advanced_captions_dialog';
 import { GuideOptionsDialog } from './dialogs/guide_options_dialog';
 import '.';
 
@@ -59,9 +59,9 @@ export class ParaControlPanel extends ParaComponent {
   protected _annotationPanelRef = createRef<AnnotationPanel>();
   protected _controlsPanelRef = createRef<ControlsPanel>();
   protected _dialogRef = createRef<ParaDialog>();
-  protected _captionsDialogRef = createRef<CaptionsDialog>();
+  protected _textDialogRef = createRef<TextDialog>();
+  protected _captionDialogRef = createRef<CaptionDialog>();
   protected _voicesDialogRef = createRef<VoicesDialog>();
-  protected _advancedCaptionsDialogRef = createRef<AdvancedCaptionsDialog>();
   protected _guideOptionsDialogRef = createRef<GuideOptionsDialog>();
   protected _msgDialogRef = createRef<MessageDialog>();
   // TEMP FIX (contrast badge): FizzTabs builds its tab buttons and absorbs its
@@ -417,7 +417,7 @@ export class ParaControlPanel extends ParaComponent {
   }
 
   // PREVIEW CAPTION: close the Control Panel, so just the chart, its caption
-  // and the Captions dialog show. Closing moves the caption outside the panel
+  // and the dialog that asked (Text Options or Caption Options) show. Closing moves the caption outside the panel
   // only when controlPanel.caption.isCaptionExternalWhenControlPanelClosed is
   // on (the default); when it's off, closing would hide the caption, so the
   // Description tab is shown instead. Closes the same way the fizz-tabs
@@ -686,25 +686,30 @@ export class ParaControlPanel extends ParaComponent {
         ` : nothing}
       </div>
       ${this.renderDialog()}
-      ${this.renderAudioDialogs()}
+      ${this.renderHostedDialogs()}
     `;
   }
 
-  // The Captions, Voice Settings, Advanced Caption Settings and Tour Guide
-  // Options dialogs. A dialog inside a tab panel is hidden whenever another
-  // tab is shown (fizz-tabs hides inactive panels with display: none), so
-  // these live here, where they stay on screen whatever tab is showing. The
-  // Audio tab's gears open them through the show*Dialog() methods below.
-  private renderAudioDialogs() {
+  // Text Options, Caption Options, Voice Settings, and Tour Guide Options.
+  // A dialog inside a tab panel is hidden whenever another tab is shown
+  // (fizz-tabs hides inactive panels with display: none), or when the panel
+  // closes, so these live here, where they stay on screen whatever tab is
+  // showing, and through Preview caption, which closes the panel. The Chart
+  // and Audio tabs open them through the show*Dialog() methods below.
+  private renderHostedDialogs() {
     return html`
-      <para-captions-dialog
-        ${ref(this._captionsDialogRef)}
-        id="captions-dialog"
+      <para-text-dialog
+        ${ref(this._textDialogRef)}
+        id="text-dialog"
         .globalState=${this._globalState}
-        @open-voices=${() => this.showVoicesDialog()}
-        @open-advanced-captions=${() => this.showAdvancedCaptionsDialog()}
         @preview-caption=${() => this.previewCaption()}
-      ></para-captions-dialog>
+      ></para-text-dialog>
+      <para-caption-dialog
+        ${ref(this._captionDialogRef)}
+        id="caption-dialog"
+        .globalState=${this._globalState}
+        @preview-caption=${() => this.previewCaption()}
+      ></para-caption-dialog>
       <!-- VOICE SELECTION: .parachart gives the dialog the chart's Voicing,
            for the voice preview and the speech language -->
       <para-voices-dialog
@@ -713,11 +718,6 @@ export class ParaControlPanel extends ParaComponent {
         .globalState=${this._globalState}
         .parachart=${this.paraChart}
       ></para-voices-dialog>
-      <para-advanced-captions-dialog
-        ${ref(this._advancedCaptionsDialogRef)}
-        id="advanced-captions-dialog"
-        .globalState=${this._globalState}
-      ></para-advanced-captions-dialog>
       <para-guide-options-dialog
         ${ref(this._guideOptionsDialogRef)}
         id="guide-options-dialog"
@@ -726,19 +726,19 @@ export class ParaControlPanel extends ParaComponent {
     `;
   }
 
-  // Open the dialogs above, for the Audio tab's gears and the Captions
-  // dialog's buttons. Each returns the dialog's show() promise, or
-  // undefined if the dialog hasn't rendered yet.
-  showCaptionsDialog() {
-    return this._captionsDialogRef.value?.show();
+  // Open the dialogs above, for the Chart and Audio tabs' buttons and
+  // gears. Each returns the dialog's show() promise, or undefined if the
+  // dialog hasn't rendered yet.
+  showTextDialog() {
+    return this._textDialogRef.value?.show();
+  }
+
+  showCaptionDialog() {
+    return this._captionDialogRef.value?.show();
   }
 
   showVoicesDialog() {
     return this._voicesDialogRef.value?.show();
-  }
-
-  showAdvancedCaptionsDialog() {
-    return this._advancedCaptionsDialogRef.value?.show();
   }
 
   showGuideOptionsDialog() {

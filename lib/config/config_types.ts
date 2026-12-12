@@ -384,7 +384,7 @@ export interface ChartConfig extends ConfigGroup {
   orientation: CardinalDirection;
   /** Padding around chart content (CSS format) */
   padding: string;
-  /** Experimental. Custom font: a placeholder for applying the Fonts dialog's choices only when on; it has no effect yet (the Fonts dialog's settings always apply) */
+  /** Unused: the Chart tab's old Custom font checkbox, a placeholder that never had an effect (Text Options' settings always apply). It has no control now, and is kept only so configs that set it stay valid */
   isCustomFontEnabled: boolean;
   /** Font family for all chart text */
   fontFamily: string;

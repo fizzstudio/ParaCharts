@@ -5,7 +5,9 @@ import {
 } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { createRef, ref } from 'lit/directives/ref.js';
-import { FontSettingsDialog } from '../dialogs/font_dialog';
+// Text Options and Caption Options are hosted by the Control Panel
+// (control_panel.ts), so their Preview caption button can close the panel;
+// this tab opens them through it
 // The SparkBraille settings are on the Data tab, beside its checkbox, and
 // the Marker settings on the Annotations tab
 import { TactileSettingsDialog, MinimalDialog } from '../dialogs';
@@ -32,12 +34,12 @@ const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatte
  * the axes and gridlines (Axes and Grid Options); a button for this chart
  * type's own options (Chart Type Options), then popups (gear: Popup
  * Options), the crosshair, and the legend; and the chart-wide modes and
- * dialogs: Dyslexia mode, Minimal mode, Tactile mode and Custom font, each
- * with a gear.
+ * dialogs: Dyslexia mode, Minimal mode, and Tactile mode, each with a gear,
+ * and a Text button for Text Options. The caption, with a gear for Caption
+ * Options, comes after the legend.
  */
 @customElement('para-chart-panel')
 export class ChartPanel extends ControlPanelTabPanel {
-  protected _fontDialogRef = createRef<FontSettingsDialog>();
   // Dyslexia Settings, opened by Dyslexia mode's gear
   protected _dyslexiaDialogRef = createRef<DyslexiaDialog>();
   protected _tactileDialogRef = createRef<TactileSettingsDialog>();
@@ -138,8 +140,9 @@ export class ChartPanel extends ControlPanelTabPanel {
     this._paraState.settingControls.insert('ui.isMinimalModeEnabled');
     // Tactile mode is also in the Tactile dialog, which inserts it too
     this._paraState.settingControls.insert('chart.isTactileEnabled');
-    // Custom font: a placeholder for now, with no effect yet
-    this._paraState.settingControls.insert('chart.isCustomFontEnabled');
+    // The caption's show/hide checkbox (also in Caption Options, which
+    // inserts it too)
+    this._paraState.settingControls.insert('controlPanel.isCaptionVisible');
     // Show crosshair (also in Crosshair Settings, which inserts it too)
     this._paraState.settingControls.insert('crosshair.isShown');
   }
@@ -283,9 +286,17 @@ export class ChartPanel extends ControlPanelTabPanel {
             `,
             l10n.localize('cpanel.gear.legend'),
             () => this._legendDialogRef.value?.show())}
+          <!-- The caption, labeled "Caption" here ("caption visible" in
+               Caption Options), with a gear for Caption Options. It was on
+               the Audio tab. -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('controlPanel.isCaptionVisible')
+              ?.render({ labelKey: 'cpanel.tabs.chart.caption' }),
+            l10n.localize('cpanel.gear.captions'),
+            () => this.controlPanel.showCaptionDialog())}
         </section>
-        <!-- Dyslexia mode, Minimal mode, Tactile mode and Custom font with
-             gears for their dialogs -->
+        <!-- Dyslexia mode, Minimal mode, and Tactile mode with gears for
+             their dialogs, then the Text button -->
         <section id="dialogs">
           <!-- Dyslexia mode (also the P key) with a gear for Dyslexia
                Settings. ParaView applies or restores the mode's settings. -->
@@ -306,12 +317,12 @@ export class ChartPanel extends ControlPanelTabPanel {
               ?.render({ labelKey: 'cpanel.tabs.chart.tactile_mode' }),
             l10n.localize('cpanel.gear.tactile'),
             () => this._tactileDialogRef.value?.show())}
-          <!-- The Custom font checkbox is a placeholder for now: the Fonts
-               dialog's settings apply whether it's on or off -->
-          ${settingWithGear(
-            this._paraState.settingControls.info('chart.isCustomFontEnabled')?.render(),
-            l10n.localize('cpanel.gear.font'),
-            () => this._fontDialogRef.value?.show())}
+          <!-- Text Options: the chart's and the caption's text. It replaces
+               the Custom font checkbox, a placeholder with no effect that
+               was only there to carry the gear. -->
+          <button @click=${() => this.controlPanel.showTextDialog()}>
+            ${l10n.localize('cpanel.tabs.chart.text')}
+          </button>
         </section>
       </div>
       <!-- Spacing Options, opened by the Spacing button -->
@@ -342,11 +353,6 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="popup-settings-dialog"
         .globalState=${this._globalState}
       ></para-popup-settings-dialog>
-      <para-font-settings-dialog
-        ${ref(this._fontDialogRef)}
-        id="font-settings-dialog"
-        .globalState=${this._globalState}
-      ></para-font-settings-dialog>
       <!-- Dyslexia Settings, opened by Dyslexia mode's gear -->
       <para-dyslexia-dialog
         ${ref(this._dyslexiaDialogRef)}
