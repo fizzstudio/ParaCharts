@@ -1,7 +1,8 @@
 // AXES AND GRID OPTIONS: the dialog opened by the "Axes and grid" button on
 // the Chart tab, under the y-range (charts with axes only). Two columns:
-// each axis's line, tick length, gap between the axis and its ticks, and
-// gap between the ticks and their labels (axis.horiz.*, axis.vert.*); and
+// each axis's line and its title ("axis title") side by side, then its
+// tick length, gap between the axis and its ticks, and gap between the
+// ticks and their labels (axis.horiz.*, axis.vert.*); and
 // beside them when the horizontal and vertical gridlines show and how wide
 // (grid.horizStrokeWidth, grid.vertStrokeWidth), then the gridlines' color
 // and opacity (grid.color, grid.opacity). ParaView redraws the chart when
@@ -61,6 +62,11 @@ export class AxesDialog extends SettingControlContainer {
       display: flex;
       gap: 1.5rem;
       align-items: flex-start;
+    }
+    /* An axis's two checkboxes, its line and its title, on one row */
+    .toggles {
+      display: flex;
+      gap: 1.5rem;
     }
     .column {
       display: flex;
@@ -130,11 +136,27 @@ export class AxesDialog extends SettingControlContainer {
     // In the order they're shown, for each axis
     for (const axis of ['horiz', 'vert']) {
       this._paraState.settingControls.insert(`axis.${axis}.line.isDrawAxisLine`);
+      // The axis's title, beside its line
+      this._paraState.settingControls.insert(`axis.${axis}.title.isDrawTitle`);
       this._paraState.settingControls.insert(`axis.${axis}.ticks.length`);
       this._paraState.settingControls.insert(`axis.${axis}.ticks.offsetGap`);
       this._paraState.settingControls.insert(`axis.${axis}.ticks.labels.offsetGap`);
     }
     this._paraState.settingControls.insert('grid.opacity');
+  }
+
+  // An axis's two checkboxes, axis line and axis title, on one
+  // row above its sliders
+  protected _togglePaths(axis: 'horiz' | 'vert'): string[] {
+    return [`axis.${axis}.line.isDrawAxisLine`, `axis.${axis}.title.isDrawTitle`];
+  }
+
+  protected _axisToggles(axis: 'horiz' | 'vert') {
+    const controls = this._paraState.settingControls;
+    return html`
+      <div class="toggles">
+        ${this._togglePaths(axis).map(path => controls.info(path)?.render())}
+      </div>`;
   }
 
   render() {
@@ -157,11 +179,13 @@ export class AxesDialog extends SettingControlContainer {
                  Options) -->
             <fieldset>
               <legend>${key('horiz_axis')}</legend>
-              ${controls.getContent(HORIZ_VIEW, [], { slider: DIALOG_SLIDER_OPTIONS })}
+              ${this._axisToggles('horiz')}
+              ${controls.getContent(HORIZ_VIEW, this._togglePaths('horiz'), { slider: DIALOG_SLIDER_OPTIONS })}
             </fieldset>
             <fieldset>
               <legend>${key('vert_axis')}</legend>
-              ${controls.getContent(VERT_VIEW, [], { slider: DIALOG_SLIDER_OPTIONS })}
+              ${this._axisToggles('vert')}
+              ${controls.getContent(VERT_VIEW, this._togglePaths('vert'), { slider: DIALOG_SLIDER_OPTIONS })}
             </fieldset>
           </div>
           <div class="column">

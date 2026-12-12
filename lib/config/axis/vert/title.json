@@ -3,6 +3,11 @@
     "family": "axis",
     "settings": {
         "isDrawTitle": {
+            "label": "cpanel.tabs.chart.axes_dialog.axis_title",
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.vert",
+            "keywords": ["axis", "title", "label"],
             "description": "Draw axis title",
             "type": "boolean",
             "default": true

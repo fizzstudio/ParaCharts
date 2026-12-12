@@ -558,6 +558,7 @@
                         "horiz_axis": "horizontal axis",
                         "vert_axis": "vertical axis",
                         "axis_line": "axis line",
+                        "axis_title": "axis title",
                         "tick_length": "tick length",
                         "tick_gap": "gap between axis and ticks",
                         "label_gap": "gap between ticks and labels",
