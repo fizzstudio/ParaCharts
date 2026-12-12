@@ -22,6 +22,8 @@ export * from './language_dialog';
 export * from './dyslexia_dialog';
 export * from './minimal_dialog';
 export * from './crosshair_dialog';
+// Axes and Grid Options: axis lines, ticks and gridlines (Chart tab)
+export * from './axes_dialog';
 export * from './keyboard_controls_dialog';
 export * from './key_conflict_dialog';
 export * from './custom_palette_dialog';

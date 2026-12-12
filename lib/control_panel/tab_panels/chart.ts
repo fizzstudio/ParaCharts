@@ -15,6 +15,9 @@ import { settingWithGear, gearStyles } from '../../ui';
 import { PopupSettingsDialog } from '../../view/popup';
 import { LegendSettingsDialog } from '../dialogs/legend_dialog';
 import { CrosshairSettingsDialog } from '../dialogs/crosshair_dialog';
+// Axes and Grid Options, and the charts that have axes for it
+import { AxesDialog } from '../dialogs/axes_dialog';
+import { PlaneChartInfo } from '../../chart_types/plane_chart';
 
 // Chart types that draw a crosshair
 const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatter', 'histogram', 'heatmap'];
@@ -36,6 +39,7 @@ export class ChartPanel extends ControlPanelTabPanel {
   protected _popupDialogRef = createRef<PopupSettingsDialog>();
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
   protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
+  protected _axesDialogRef = createRef<AxesDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -144,6 +148,14 @@ export class ChartPanel extends ControlPanelTabPanel {
           ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.height`)}
           ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.minY`)}
           ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.maxY`)}
+          <!-- An Axes and grid button for Axes and Grid Options, under the
+               y-range, on charts with axes (not pie, donut or Venn) -->
+          ${this._paraState.chartInfo instanceof PlaneChartInfo
+            ? html`
+              <button @click=${() => this._axesDialogRef.value?.show()}>
+                ${l10n.localize('cpanel.tabs.chart.axes_and_grid')}
+              </button>`
+            : ''}
         </section>
         <!-- This chart's own options (they vary by chart type), then popups -->
         <section id="chart-options">
@@ -209,6 +221,12 @@ export class ChartPanel extends ControlPanelTabPanel {
             () => this._fontDialogRef.value?.show())}
         </section>
       </div>
+      <!-- Axes and Grid Options, opened by the Axes and grid button -->
+      <para-axes-dialog
+        ${ref(this._axesDialogRef)}
+        id="axes-dialog"
+        .globalState=${this._globalState}
+      ></para-axes-dialog>
       <para-crosshair-settings-dialog
         ${ref(this._crosshairDialogRef)}
         id="crosshair-settings-dialog"

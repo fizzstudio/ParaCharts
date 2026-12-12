@@ -14,6 +14,7 @@ import {
 import { SettingsManager } from '../../../../lib/state/settings_manager';
 import { configMetadata } from '../../../../lib/config/config_metadata';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
+import { chartTypeDefault } from '../../../../lib/state/settings_defaults';
 import type { ConfigGroup } from '../../../../lib/config/config_types';
 
 /** One saved preference: where it's stored, its setting, and two non-default values (or one, for a boolean) */
@@ -44,8 +45,15 @@ function settingMeta(path: string): Meta | undefined {
   return undefined;
 }
 
-// A setting's default, the value "not saved" stands for
-const defaultOf = (path: string) => SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
+// The chart these tests make: a ParaState with no manifest is a line chart
+// (checked in beforeEach)
+const CHART_TYPE = 'line';
+
+// A setting's default, the value "not saved" stands for: the chart type's
+// own where it has one (a line chart's vertical gridlines, '0'), as
+// re-applying preferences resets to, else the library-wide one
+const defaultOf = (path: string) => chartTypeDefault(CHART_TYPE, path)
+  ?? SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
 
 // Values a user could choose: from the control's options or the type's
 // literals, within a slider's range; never the default
@@ -190,6 +198,7 @@ describe('every saved preference through import', () => {
     localStorage.clear();
     vi.stubGlobal('matchMedia', stubMatchMedia());
     state = new ParaState(new GlobalState({}), {});
+    expect(state.type).toBe(CHART_TYPE);
     manager = new UserPreferenceManager(state);
     manager.init();
   });

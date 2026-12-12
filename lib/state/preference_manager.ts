@@ -3,6 +3,8 @@ import { type ParaState } from './parastate';
 import { ConfigSetting, type ColorPrefSource, type ConfigGroup } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
 import { SettingsManager } from './settings_manager';
+// A setting's default for this chart type, for the reset before re-applying
+import { chartTypeDefault } from './settings_defaults';
 import { configMetadata } from '../config/config_metadata';
 import { hexToOklch, formatOklch } from '../common/color_space';
 import { USER_PALETTE_PREFIX } from '../common/colors';
@@ -1368,12 +1370,15 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     });
     const paths = this._savedPaths();
     // One update, without saving: the defaults are a reset, not the user's
-    // choice, and saving them would erase what was just imported
+    // choice, and saving them would erase what was just imported. The
+    // chart type's default where it has one (a line chart's vertical
+    // gridlines, '0'), as the chart started with, else the library-wide one
     this.withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         for (const path of paths) {
           SettingsManager.set(path,
-            SettingsManager.get(path, defaultConfig as unknown as ConfigGroup),
+            chartTypeDefault(this._paraState.type, path)
+              ?? SettingsManager.get(path, defaultConfig as unknown as ConfigGroup),
             draft as unknown as ConfigGroup);
         }
       });

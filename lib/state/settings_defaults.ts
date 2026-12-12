@@ -56,3 +56,17 @@ export const chartTypeDefaults: Partial<{ [Property in ChartType]: SettingsInput
     'legend.position': 'north'
   },
 };
+
+/**
+ * This chart type's own default for a setting, by path, or undefined if it
+ * has none (and the library-wide default in defaultConfig applies). Used
+ * wherever settings go back to their defaults for this chart: Reset in the
+ * dialogs (dialog_reset.ts), and the reset before saved preferences are
+ * re-applied (UserPreferenceManager.reapplySavedPreferences()), so a line
+ * chart's vertical gridlines stay off.
+ */
+export function chartTypeDefault(type: ChartType | undefined, path: string): SettingsInput[string] | undefined {
+  const typeDefaults = type ? chartTypeDefaults[type] : undefined;
+  // hasOwn: a chart-type default may itself be false or 0
+  return typeDefaults && Object.hasOwn(typeDefaults, path) ? typeDefaults[path] : undefined;
+}

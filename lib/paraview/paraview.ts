@@ -788,10 +788,15 @@ export class ParaView extends ParaComponent implements ViewContext {
         // chart info yet.)
         // Not while Minimal mode is applying them (_minimalApplying): it
         // redraws the chart itself right after, so this would draw it twice.
-        if ((path.startsWith('highlight.') || path === 'chart.isDimOtherSeriesOnVisit')
-          && !this._minimalApplying
-          && this._documentView && this._paraState.chartInfo) {
-          this.createDocumentView();
+        // The axes and gridlines (Axes and Grid Options: axis.*, grid.*) are
+        // built when the chart is drawn (a gridline at width '0' is made
+        // hidden), so they need the redraw too.
+        // One redraw however many of these change together (_redrawSoon()),
+        // as when re-applying saved preferences resets them all.
+        if ((path.startsWith('highlight.') || path === 'chart.isDimOtherSeriesOnVisit'
+          || path.startsWith('axis.') || path.startsWith('grid.'))
+          && !this._minimalApplying) {
+          this._redrawSoon();
         }
         // Likewise, a change to Minimal mode's settings while it's on
         // re-applies it. (Dark mode no longer does: the mode sets dark
@@ -845,6 +850,27 @@ export class ParaView extends ParaComponent implements ViewContext {
   // leaves the redraw to it (one redraw, not one per setting group). The
   // settings observers run synchronously, inside that update.
   protected _minimalApplying = false;
+
+  // Whether a redraw from _redrawSoon() is waiting to run
+  protected _redrawPending = false;
+
+  // Redraw the chart once, after the settings changes now under way (the
+  // settings observers run synchronously, inside the config update), so a
+  // group of settings changed together draws the chart once. Only once the
+  // chart exists, checked when the redraw runs: at load, saved settings
+  // change before there's a chart to draw, which then draws with them
+  // anyway. (Redrawing then failed in DocumentView, with no chart info
+  // yet.)
+  protected _redrawSoon() {
+    if (this._redrawPending) return;
+    this._redrawPending = true;
+    queueMicrotask(() => {
+      this._redrawPending = false;
+      if (this._documentView && this._paraState.chartInfo) {
+        this.createDocumentView();
+      }
+    });
+  }
 
   // The saved values of the mode, low vision or Minimal, that Dyslexia mode
   // hands the chart's font and size to and from: whichever is holding any

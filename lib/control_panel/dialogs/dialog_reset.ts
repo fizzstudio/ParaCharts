@@ -7,7 +7,7 @@
 
 import { SettingsManager } from '../../state/settings_manager';
 import { defaultConfig } from '../../config/config_defaults';
-import { chartTypeDefaults } from '../../state/settings_defaults';
+import { chartTypeDefault } from '../../state/settings_defaults';
 import type { ParaState } from '../../state/parastate';
 import type { ConfigGroup } from '../../config/config_types';
 
@@ -22,10 +22,10 @@ import type { ConfigGroup } from '../../config/config_types';
  * own default.
  */
 function defaultOf(paraState: ParaState, key: string) {
-  const typeDefaults = chartTypeDefaults[paraState.type];
-  // hasOwn: a chart-type default may itself be false or 0
-  if (typeDefaults && Object.hasOwn(typeDefaults, key)) return typeDefaults[key];
-  return SettingsManager.get(key, defaultConfig as unknown as ConfigGroup);
+  // The chart type's (chartTypeDefault(), shared with the preferences'
+  // reset), else the library-wide one
+  return chartTypeDefault(paraState.type, key)
+    ?? SettingsManager.get(key, defaultConfig as unknown as ConfigGroup);
 }
 
 /** Put these settings back to their defaults, chart-wide, in one update */

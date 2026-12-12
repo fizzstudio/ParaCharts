@@ -498,6 +498,22 @@
                     "bubble_max_bubble_size": "max bubble size",
                     "bubble_min_bubble_size": "min bubble size",
                     "candlestick_hollow": "hollow",
+                    "axes_and_grid": "axes and grid",
+                    "axes_dialog": {
+                        "title": "Axes and Grid Options",
+                        "horiz_axis": "horizontal axis",
+                        "vert_axis": "vertical axis",
+                        "axis_line": "axis line",
+                        "tick_length": "tick length",
+                        "tick_gap": "gap between axis and ticks",
+                        "gridlines": "gridlines",
+                        "horiz_gridlines": "horizontal gridlines",
+                        "vert_gridlines": "vertical gridlines",
+                        "hidden": "hidden",
+                        "on_hover": "on hover",
+                        "always": "always",
+                        "width": "width"
+                    },
                     "crosshair_dialog": {
                         "title": "Crosshair Options",
                         "show": "show crosshair",

@@ -4,6 +4,7 @@ import { GlobalState } from '../../../../lib/state';
 import { PreferenceManager, UserPreferenceManager, SAVED_SETTING_PATHS } from '../../../../lib/state/preference_manager';
 import type { SettingsInput } from '../../../../lib/config/config_types';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
+import { chartTypeDefaults } from '../../../../lib/state/settings_defaults';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -799,7 +800,14 @@ describe('UserPreferenceManager preferences import', () => {
 
   // RESET ALL's confirmation list, and resetting only what's chosen
   describe('previewReset and resetSelected', () => {
-    const defaults = (path: string) => path.split('.').reduce((group: any, key) => group[key], defaultConfig);
+    // As Reset all gets them (defaultOf() in dialog_reset.ts): the chart
+    // type's default if it has one (a line chart's vertical gridlines,
+    // '0'), else the library-wide one
+    const defaults = (path: string) => {
+      const typeDefaults = chartTypeDefaults[state.type];
+      if (typeDefaults && Object.hasOwn(typeDefaults, path)) return typeDefaults[path];
+      return path.split('.').reduce((group: any, key) => group[key], defaultConfig);
+    };
     const keysOf = (changes: { key: string }[]) => changes.map(change => change.key);
 
     it('lists nothing when everything is at its default', () => {
@@ -830,6 +838,16 @@ describe('UserPreferenceManager preferences import', () => {
       expect(keys).toContain('store:keymap');
       expect(keys).toContain('store:voices');
       expect(keys).not.toContain('store:palettes');
+    });
+
+    // Re-applying saved preferences (after an import, or Reset) first puts
+    // the saved settings back to this chart type's defaults, not the
+    // library's: a line chart has no vertical gridlines ('0', not '1')
+    it('keeps the chart type\'s defaults for settings an import leaves out', () => {
+      expect(state.type).toBe('line');
+      expect(state.config.grid.vertStrokeWidth).toBe('0');
+      manager.importPreferences({ display: { settings: { 'ui.voicing.rate': 2 } } });
+      expect(state.config.grid.vertStrokeWidth).toBe('0');
     });
 
     it('resets only the chosen entries, and forgets only those', () => {
