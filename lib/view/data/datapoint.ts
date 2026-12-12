@@ -3,7 +3,7 @@ import { type ClassInfo, classMap } from 'lit/directives/class-map.js';
 import { type StyleInfo } from 'lit/directives/style-map.js';
 import { Datapoint } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../symbol';
-import { symbolTypeWithFill } from '../symbol_style';
+import { symbolTypeWithFill, symbolScaleForRadius } from '../symbol_style';
 // How the visited point is marked: the color change, or a halo
 import { usesVisitedHalo, showsVisitedHalo, HALO_SCALE } from '../visited_style';
 import { makeDatapointId } from '../../state';
@@ -315,7 +315,8 @@ export class DatapointView extends DataView {
     const series = this.seriesProps;
     const chart = this.paraview.paraState.config.chart;
     // The series' symbol, with chart.symbolFill's fill if it sets one
-    // (symbol_style.ts), at chart.symbolScale's size
+    // (symbol_style.ts), at chart.symbolRadius's size (a radius in pixels,
+    // as DataSymbol's baseSize, a multiple of its standard area)
     const symbolType = symbolTypeWithFill(series.symbol, chart.symbolFill);
     // If datapoints are laid out again after the initial layout,
     // we need to replace the original shape and symbol
@@ -324,7 +325,7 @@ export class DatapointView extends DataView {
     this._halo = null;
     this._symbol = DataSymbol.fromType(this.paraview, symbolType,
       { blackBorder: this.paraview.paraState.config.ui.isLowVisionModeEnabled, borderStrokeWidth: 3,
-        datapoint: this.datapoint, baseSize: chart.symbolScale });
+        datapoint: this.datapoint, baseSize: symbolScaleForRadius(chart.symbolRadius) });
     this.append(this._symbol);
   }
 

@@ -116,7 +116,7 @@ export const defaultConfig: Config = {
       strokeWidth: 4,
       strokeHighlightScale: 1.5,
       symbolStrokeWidth: 2,
-      symbolScale: 1,
+      symbolRadius: 5.5,
       symbolFill: "series",
       isDimOtherSeriesOnVisit: false,
       symbolHighlightScale: 1.5,

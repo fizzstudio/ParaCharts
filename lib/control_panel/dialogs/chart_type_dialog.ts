@@ -7,9 +7,11 @@
 //
 // Each chart type inserts its own controls (BaseChartInfo._addSettingControls()
 // and its overrides in lib/chart_types/), all with the parentView
-// 'controlPanel.tabs.chart.chart'; this dialog only shows that view. Bar,
-// column, and waterfall charts have none, and then the Chart tab shows no
-// button (ChartPanel).
+// 'controlPanel.tabs.chart.chart'; this dialog shows that view, plus a way
+// into Symbol Options: a gear beside "Show symbols" where a chart type has
+// that checkbox (line charts), or a button where its points are always
+// symbols (scatter). Bar, column, and waterfall charts have none, and then
+// the Chart tab shows no button (ChartPanel).
 
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles, resetButton, settingWithGear, gearStyles } from '../../ui';
@@ -29,6 +31,10 @@ export const CHART_TYPE_VIEW = 'controlPanel.tabs.chart.chart';
 
 // The "Show symbols" checkbox, which gets a gear for Symbol Options
 const SHOW_SYMBOLS = 'chart.isDrawSymbols';
+
+// Chart types whose points are always symbols, with no "Show symbols"
+// checkbox: a Symbol Options button instead of the gear
+const ALWAYS_SYMBOL_TYPES: readonly string[] = ['scatter'];
 
 /**
  * The Chart Type Options dialog: this chart type's own options, with Reset
@@ -50,6 +56,11 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
     fizz-dialog {
       --item-gap: 1rem;
     }
+    /* The Symbol Options button (scatter charts), capitalized like the
+       controls' labels */
+    button::first-letter {
+      text-transform: capitalize;
+    }
   `];
 
   render() {
@@ -57,6 +68,7 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
     // "Show symbols", when this chart type inserted it into this view
     const symbols = this._paraState.settingControls.info(SHOW_SYMBOLS);
     const hasSymbols = symbols?.parentView === CHART_TYPE_VIEW;
+    const alwaysSymbols = ALWAYS_SYMBOL_TYPES.includes(this._paraState.type);
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
@@ -73,6 +85,12 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
         ${hasSymbols
           ? settingWithGear(symbols!.render(), l10n.localize('cpanel.gear.symbols'),
               () => this._symbolsDialogRef.value?.show())
+          : ''}
+        ${alwaysSymbols
+          ? html`
+            <button @click=${() => this._symbolsDialogRef.value?.show()}>
+              ${l10n.localize('cpanel.gear.symbols')}
+            </button>`
           : ''}
       </fizz-dialog>
       <!-- Outside fizz-dialog: a dialog of its own, opened over this one -->

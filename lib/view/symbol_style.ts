@@ -1,6 +1,7 @@
-// SYMBOL STYLE: the size and fill of data symbols, from chart.symbolScale
-// and chart.symbolFill (set by Minimal mode, or a page). Kept apart from
-// DataSymbol so it can be tested, and used by Minimal mode's settings.
+// SYMBOL STYLE: the size and fill of data symbols, from chart.symbolRadius
+// and chart.symbolFill (Symbol Options, Minimal mode, or a page). Kept apart
+// from DataSymbol so it can be tested; the datapoint views use it to draw
+// their symbols.
 
 import { AREA } from './symbol_geometry';
 

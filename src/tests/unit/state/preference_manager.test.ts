@@ -438,7 +438,7 @@ describe('UserPreferenceManager preferences import', () => {
     // In Chart Type Options, though not a type.* setting
     expect(SAVED_SETTING_PATHS).toContain('chart.isDrawSymbols');
     // And Symbol Options' settings (chart.*), opened from Chart Type Options
-    expect(SAVED_SETTING_PATHS).toContain('chart.symbolScale');
+    expect(SAVED_SETTING_PATHS).toContain('chart.symbolRadius');
     expect(SAVED_SETTING_PATHS).toContain('chart.symbolFill');
     expect(SAVED_SETTING_PATHS).toContain('chart.symbolStrokeWidth');
   });

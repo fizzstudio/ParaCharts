@@ -6,7 +6,6 @@
 
 import { SettingsManager } from './settings_manager';
 import { applyModeValues, type ModeSavedValue } from './dyslexia_mode';
-import { symbolScaleForRadius } from '../view/symbol_style';
 import type { ConfigGroup, ConfigSetting } from '../config/config_types';
 
 /**
@@ -16,8 +15,8 @@ import type { ConfigGroup, ConfigSetting } from '../config/config_types';
  * axes), horizontal gridlines shown only on hover, its own font at a
  * smaller size, more room around the chart, its title and its axis
  * titles, popups as small text close to the point on a faint backing, and
- * the concise caption. The symbol size is given as a radius in pixels and set as
- * chart.symbolScale. One tick gap, one tick length and one axis title gap
+ * the concise caption. The symbol size is a radius in pixels, as
+ * chart.symbolRadius is. One tick gap, one tick length and one axis title gap
  * serve both axes; one popup padding serves all four sides.
  */
 export function minimalTargets(config: ConfigGroup): [path: string, value: ConfigSetting][] {
@@ -32,7 +31,7 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
   return [
     ...palette,
     ['type.line.lineWidth', own('lineWidth')],
-    ['chart.symbolScale', symbolScaleForRadius(own('symbolRadius') as number)],
+    ['chart.symbolRadius', own('symbolRadius')],
     ['chart.symbolFill', own('symbolFill')],
     ['chart.symbolStrokeWidth', own('symbolStrokeWidth')],
     // Thinner lines from direct labels to their series

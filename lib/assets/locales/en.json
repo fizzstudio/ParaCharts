@@ -529,7 +529,7 @@
                     "label_line_width": "label line width",
                     "symbols_dialog": {
                         "title": "Symbol Options",
-                        "symbol_size": "symbol size",
+                        "symbol_size": "symbol size (radius)",
                         "symbol_fill": "symbol fill",
                         "symbol_stroke_width": "symbol outline width"
                     },

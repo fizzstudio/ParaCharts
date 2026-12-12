@@ -1,7 +1,8 @@
 // SYMBOL OPTIONS: the dialog opened by the gear beside "Show symbols" in
-// Chart Type Options: how the data point symbols look, their size
-// (chart.symbolScale, a multiple of the default size), fill
-// (chart.symbolFill) and outline width (chart.symbolStrokeWidth). Before
+// Chart Type Options (or its Symbol options button on scatter plots): how
+// the data point symbols look: their size (chart.symbolRadius, a radius in
+// pixels, as in Minimal Options), fill (chart.symbolFill) and outline width
+// (chart.symbolStrokeWidth). Before
 // this dialog, only Minimal Options had these, as the values the mode
 // applies; here they're the chart's own settings, saved as the reader's
 // preferences (chart.*, not a chart type's own type.* options). ParaView
@@ -44,7 +45,7 @@ export class SymbolsDialog extends SettingControlContainer {
   connectedCallback() {
     super.connectedCallback();
     // In the order they're shown
-    this._paraState.settingControls.insert('chart.symbolScale');
+    this._paraState.settingControls.insert('chart.symbolRadius');
     this._paraState.settingControls.insert('chart.symbolFill');
     this._paraState.settingControls.insert('chart.symbolStrokeWidth');
   }

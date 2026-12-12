@@ -418,8 +418,8 @@ export interface ChartConfig extends ConfigGroup {
   strokeHighlightScale: number;
   /** Stroke width for symbols in pixels */
   symbolStrokeWidth: number;
-  /** Size of data symbols, as a multiple of the default size (a circle of about 5.6px radius, or the same area for other shapes). Set by Minimal mode */
-  symbolScale: number;
+  /** Size of data symbols, as the radius in pixels of a circle (other shapes have the same area as that circle). Set by Minimal mode */
+  symbolRadius: number;
   /** How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode */
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
   /** While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on */
@@ -1284,7 +1284,7 @@ export interface UiDyslexiaConfig extends ConfigGroup {
 export interface UiMinimalConfig extends ConfigGroup {
   /** Minimal mode: line chart line width, in pixels (type.line.lineWidth) */
   lineWidth: number;
-  /** Minimal mode: data symbol size, as the radius in pixels of a circle of the same area (sets chart.symbolScale) */
+  /** Minimal mode: data symbol size, as the radius in pixels of a circle of the same area (chart.symbolRadius) */
   symbolRadius: number;
   /** Minimal mode: how the visited point is marked (highlight.visitedStyle): 'halo', a ring in its series color */
   visitedStyle: 'color' | 'halo';

@@ -4,7 +4,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyMinimalMode, minimalTargets } from '../../../../lib/state/minimal_mode';
 import { applyDyslexiaMode, type ModeSavedValue } from '../../../../lib/state/dyslexia_mode';
-import { symbolScaleForRadius } from '../../../../lib/view/symbol_style';
 import { SettingsManager } from '../../../../lib/state/settings_manager';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import type { ConfigGroup, ConfigSetting } from '../../../../lib/config/config_types';
@@ -29,7 +28,7 @@ describe('Minimal mode', () => {
     const config = userConfig();
     applyMinimalMode(config, new Map(), true);
     expect(get(config, 'type.line.lineWidth')).toBe(2);
-    expect(get(config, 'chart.symbolScale')).toBeCloseTo(symbolScaleForRadius(3));
+    expect(get(config, 'chart.symbolRadius')).toBe(3);
     expect(get(config, 'chart.symbolFill')).toBe('solid');
     expect(get(config, 'chart.symbolStrokeWidth')).toBe(1);
     expect(get(config, 'type.line.leaderLineWidth')).toBe(1);
@@ -113,7 +112,7 @@ describe('Minimal mode', () => {
     set(config, 'ui.minimal.fontFamily', 'Georgia');
     applyMinimalMode(config, new Map(), true);
     expect(get(config, 'type.line.lineWidth')).toBe(1.5);
-    expect(get(config, 'chart.symbolScale')).toBeCloseTo(symbolScaleForRadius(4));
+    expect(get(config, 'chart.symbolRadius')).toBe(4);
     expect(get(config, 'grid.vertStrokeWidth')).toBe('1');
     expect(get(config, 'chart.fontFamily')).toBe('Georgia');
   });

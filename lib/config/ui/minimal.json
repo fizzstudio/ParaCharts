@@ -21,7 +21,7 @@
             ]
         },
         "symbolRadius": {
-            "description": "Minimal mode: data symbol size, as the radius in pixels of a circle of the same area (sets chart.symbolScale)",
+            "description": "Minimal mode: data symbol size, as the radius in pixels of a circle of the same area (chart.symbolRadius)",
             "type": "number",
             "default": 3,
             "label": "cpanel.tabs.chart.minimal_dialog.symbol_radius",

@@ -802,7 +802,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         // the chart follows without one.)
         // The symbols' size, fill and outline (Symbol Options) likewise.
         if ((path.startsWith('highlight.') || path === 'chart.isDimOtherSeriesOnVisit'
-          || ['chart.symbolScale', 'chart.symbolFill', 'chart.symbolStrokeWidth'].includes(path)
+          || ['chart.symbolRadius', 'chart.symbolFill', 'chart.symbolStrokeWidth'].includes(path)
           || path.startsWith('axis.')
           || (path.startsWith('grid.') && path !== 'grid.color' && path !== 'grid.opacity'))
           && !this._minimalApplying) {
