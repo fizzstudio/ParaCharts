@@ -151,6 +151,7 @@ export const defaultConfig: Config = {
       isDarkModeEnabled: false,
       contrastLevel: 1,
       colorPalette: "diva",
+      darkPalette: "",
       colorMap: "",
       custom1: "",
       custom2: "",

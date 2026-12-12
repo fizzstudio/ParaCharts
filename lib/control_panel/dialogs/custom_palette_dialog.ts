@@ -18,6 +18,8 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+// Which setting choosing the new palette changes (dark mode's own palette)
+import { palettePathForTheme } from '../../common/palette_choice';
 
 const KEY = 'cpanel.tabs.colors.custom_palette_dialog';
 
@@ -184,10 +186,14 @@ export class CustomPaletteDialog extends SettingControlContainer {
     } else {
       key = prefs.addUserPalette(palette);
     }
-    // Choose it. When editing the palette already in use, the value doesn't
-    // change; updateUserPalette() has redrawn the chart already.
+    // Choose it, for the theme showing (palettePathForTheme(): the dark
+    // palette in dark mode when one is chosen, else the palette). When
+    // editing the palette already in use, the value doesn't change;
+    // updateUserPalette() has redrawn the chart already.
+    const path = palettePathForTheme(this._paraState.config.color);
     this._paraState.updateConfig(draft => {
-      draft.color.colorPalette = key!;
+      if (path === 'color.darkPalette') draft.color.darkPalette = key!;
+      else draft.color.colorPalette = key!;
     });
     this._result = 'saved';
     return true;

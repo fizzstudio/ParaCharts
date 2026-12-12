@@ -496,8 +496,10 @@ export interface ColorConfig extends ConfigGroup {
   isDarkModeEnabled: boolean;
   /** Contrast adjustment level (0-2) */
   contrastLevel: number;
-  /** Name of the color palette to use */
+  /** Name of the color palette to use: in light mode, and in dark mode too unless a dark palette is chosen (color.darkPalette) */
   colorPalette: string;
+  /** The palette in dark mode: a palette's key, or '' for the same palette as in light mode (color.colorPalette). Chosen in Color Preference Options; Minimal mode sets 'aum' */
+  darkPalette: string;
   /** Comma-separated list of custom color names */
   colorMap: string;
   /** Custom color 1 */
@@ -1294,7 +1296,7 @@ export interface UiMinimalConfig extends ConfigGroup {
   symbolStrokeWidth: number;
   /** Minimal mode: width of the lines from direct labels to their series, in pixels (type.line.leaderLineWidth) */
   leaderLineWidth: number;
-  /** Minimal mode: use the muted palettes (color.colorPalette 'om', or 'aum', its dark set, when the chart is dark) */
+  /** Minimal mode: use the muted palettes (color.colorPalette 'om', and color.darkPalette 'aum', its dark set) */
   isMutedPalette: boolean;
   /** Minimal mode: draw the axis lines (axis.*.line.isDrawAxisLine); the tick marks and values stay */
   isDrawAxisLines: boolean;

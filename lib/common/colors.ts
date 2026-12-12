@@ -18,6 +18,8 @@ import { svg, TemplateResult } from 'lit';
 import { type ParaState } from '../state';
 // The visit color: the palette's, or Highlight Options' choice
 import { visitColorValue } from '../view/visited_style';
+// The palette in effect, with dark mode's own palette (palette_choice.ts)
+import { effectivePaletteKey } from './palette_choice';
 
 /** The user's own palettes' keys start with this (see UserPreferenceManager) */
 export const USER_PALETTE_PREFIX = 'user-';
@@ -922,10 +924,10 @@ export class Colors {
     }
   }
 
+  // The color-vision palette, or else the one chosen for the theme
+  // showing: the dark palette in dark mode when one is chosen
   get paletteKey() {
-    return this._paraState.config.color.colorVisionMode === 'normal'
-      ? this._paraState.config.color.colorPalette
-      : this._paraState.config.color.colorVisionMode;
+    return effectivePaletteKey(this._paraState.config.color);
   }
 
   get palette() {

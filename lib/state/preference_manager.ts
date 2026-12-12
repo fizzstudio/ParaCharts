@@ -769,11 +769,14 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     palettes[key] = palette;
     this.save({ palettes });
     this._applyPalettes(this.load());
-    if (this._paraState.config.color.colorPalette === key) {
-      // The setting's value is unchanged, so no observer hears of it
-      this._paraState.settingDidChange('color.colorPalette', key, key);
-      this.refreshContrastWarnings();
+    // In use as the palette or dark mode's: the setting's value is
+    // unchanged, so no observer hears of it
+    const color = this._paraState.config.color;
+    const inUse = (['colorPalette', 'darkPalette'] as const).filter(name => color[name] === key);
+    for (const name of inUse) {
+      this._paraState.settingDidChange(`color.${name}`, key, key);
     }
+    if (inUse.length) this.refreshContrastWarnings();
   }
 
   /**
@@ -790,6 +793,10 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     if (this._paraState.config.color.colorPalette === key) {
       const fallback = settingDefault('color.colorPalette') as string;
       this._paraState.updateConfig(draft => { draft.color.colorPalette = fallback; });
+    }
+    // As dark mode's palette: back to the same as light ('')
+    if (this._paraState.config.color.darkPalette === key) {
+      this._paraState.updateConfig(draft => { draft.color.darkPalette = ''; });
     }
   }
 
@@ -1642,7 +1649,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
     // These change which data colors are drawn, not the resolved preferences
     const drawnColorsFn = () => this.refreshContrastWarnings();
-    const drawnColorPaths = ['color.colorPalette', 'color.colorVisionMode', 'type.bar.colorByDatapoint'];
+    const drawnColorPaths = ['color.colorPalette', 'color.darkPalette', 'color.colorVisionMode',
+      'type.bar.colorByDatapoint'];
     for (const path of drawnColorPaths) {
       this._paraState.observeSetting(path, drawnColorsFn);
       this._settingObservers.push({ path, fn: drawnColorsFn });
@@ -1843,12 +1851,16 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     // settings came without it, as in an import of some changes only): back
     // to the default palette, so the Colors tab shows the palette the chart
     // draws with. Not saved, so the choice comes back if the palette does.
-    const chosen = this._paraState.config.color.colorPalette;
-    if (chosen.startsWith(USER_PALETTE_PREFIX)
-        && !this._paraState.colors.palettes.some(p => p.key === chosen)) {
+    // The same for dark mode's own palette, which goes back to the same
+    // as light ('')
+    const missing = (key: string) => key.startsWith(USER_PALETTE_PREFIX)
+      && !this._paraState.colors.palettes.some(p => p.key === key);
+    const { colorPalette: chosen, darkPalette: chosenDark } = this._paraState.config.color;
+    if (missing(chosen) || missing(chosenDark)) {
       this.withoutSaving(() => {
         this._paraState.updateConfig(draft => {
-          draft.color.colorPalette = settingDefault('color.colorPalette') as string;
+          if (missing(chosen)) draft.color.colorPalette = settingDefault('color.colorPalette') as string;
+          if (missing(chosenDark)) draft.color.darkPalette = '';
         });
       });
     }

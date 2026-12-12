@@ -187,7 +187,7 @@
         },
         "isMutedPalette": {
             "label": "cpanel.tabs.chart.minimal_dialog.muted_palette",
-            "description": "Minimal mode: use the muted palettes (color.colorPalette 'om', or 'aum', its dark set, when the chart is dark)",
+            "description": "Minimal mode: use the muted palettes (color.colorPalette 'om', and color.darkPalette 'aum', its dark set)",
             "type": "boolean",
             "default": true,
             "control": "checkbox",

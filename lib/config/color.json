@@ -41,13 +41,23 @@
         },
         "colorPalette": {
             "label": "cpanel.tabs.colors.color_palette",
-            "description": "Name of the color palette to use",
+            "description": "Name of the color palette to use: in light mode, and in dark mode too unless a dark palette is chosen (color.darkPalette)",
             "type": "string",
             "default": "diva",
             "control": "dropdown",
             "panel": "color",
             "parentView": "controlPanel.tabs.color.colorPalette",
             "keywords": ["color"]
+        },
+        "darkPalette": {
+            "label": "cpanel.tabs.colors.color_dialog.dark_palette",
+            "description": "The palette in dark mode: a palette's key, or '' for the same palette as in light mode (color.colorPalette). Chosen in Color Preference Options; Minimal mode sets 'aum'",
+            "type": "string",
+            "default": "",
+            "control": "dropdown",
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.colorPrefs.dialog.palettes",
+            "keywords": ["color", "palette", "dark"]
         },
         "colorMap": {
             "description": "Comma-separated list of custom color names",

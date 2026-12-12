@@ -67,6 +67,24 @@ export function brandName(color: PaletteCardSettings, text: PaletteCardText): st
 }
 
 /**
+ * The palettes a reader can choose from a list, as labels and keys in the
+ * same order: every palette but the color-vision ones (those have their
+ * own cards), then the author's palette ('custom', under its name) when
+ * the author set its colors. The Colors tab's palette dropdown and Color
+ * Preference Options' light and dark pickers use it.
+ */
+export function paletteChoices(
+  palettes: readonly Palette[], color: PaletteCardSettings, text: PaletteCardText,
+): { labels: string[], keys: string[] } {
+  const nonCvd = palettes.filter(p => !p.cvd);
+  const brand = hasBrandPalette(color);
+  return {
+    labels: [...nonCvd.map(p => p.title), ...(brand ? [brandName(color, text)] : [])],
+    keys: [...nonCvd.map(p => p.key), ...(brand ? ['custom'] : [])],
+  };
+}
+
+/**
  * Every palette card, by key, in the Colors tab's order. `palettes` is the
  * chart's palette list (Colors.palettes), whose first palette also stands
  * in for any author color left unset, as the chart draws it.

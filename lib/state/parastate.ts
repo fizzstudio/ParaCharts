@@ -122,6 +122,8 @@ const synchronizedSettings = [
   'color.isDarkModeEnabled',
   'chart.fontScale',
   'color.colorPalette',
+  // Dark mode's own palette (palette_choice.ts), kept alongside the palette
+  'color.darkPalette',
   'grid.vertStrokeWidth',
   'chart.width',
   'chart.height',

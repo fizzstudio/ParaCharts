@@ -64,7 +64,11 @@
                     "color_palette": "color palette",
                     "cvd_colors": "chart colors for CVD (color blindness)",
                     "color_dialog": {
-                        "color_theme": "color theme"
+                        "color_theme": "color theme",
+                        "palettes": "palettes",
+                        "light_palette": "palette",
+                        "dark_palette": "dark mode palette",
+                        "same_as_light": "same as light"
                     },
                     "brand_palette": "Brand",
                     "custom_palette": "Make a palette of your own",

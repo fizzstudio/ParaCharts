@@ -174,9 +174,19 @@ export abstract class DataLayer extends PlotLayer {
     if (['chart.isShowPopups'].includes(path)) {
       this.paraview.paraState.clearPopups();
     }
-    if (['color.colorPalette', 'color.colorVisionMode'].includes(path)) {
+    // The pattern palette is drawn differently, so a change to or from it
+    // rebuilds the chart: by the palette, dark mode's own palette, or the
+    // color vision mode, or by dark mode switching to or from a dark
+    // palette that is or isn't the pattern one
+    const color = this.paraview.paraState.config.color;
+    if (path === 'color.isDarkModeEnabled' && color.darkPalette
+      && (color.colorPalette === 'pattern') !== (color.darkPalette === 'pattern')) {
+      this.paraview.createDocumentView();
+      this.paraview.requestUpdate();
+    }
+    if (['color.colorPalette', 'color.darkPalette', 'color.colorVisionMode'].includes(path)) {
       if (newValue === 'pattern' || (newValue !== 'pattern' && oldValue === 'pattern')
-        || this.paraview.paraState.config.color.colorPalette === 'pattern') {
+        || this.paraview.paraState.colors.paletteKey === 'pattern') {
         this.paraview.createDocumentView();
         this.paraview.requestUpdate();
       }

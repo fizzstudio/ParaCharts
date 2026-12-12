@@ -2,7 +2,10 @@ import { ControlPanelTabPanel } from './tab_panel';
 import { ColorPrefsDialog, LowVisionModeDialog, CustomPaletteDialog } from '../dialogs';
 // Highlight Options, opened by the Highlights button under Low vision mode
 import { HighlightDialog } from '../dialogs';
-import { paletteCards, hasBrandPalette, brandName, type PaletteCardText } from '../palette_cards';
+import { paletteCards, paletteChoices, type PaletteCardText } from '../palette_cards';
+// Which palette a card shows as chosen, and which setting choosing one
+// changes, with dark mode's own palette
+import { chosenPaletteKey, palettePathForTheme } from '../../common/palette_choice';
 import { settingWithGear, gearStyles } from '../../ui';
 import '../dialogs';
 import { type CardDescriptor, type CardSelector } from '../../components/settings/card_selector';
@@ -73,13 +76,11 @@ export class ColorsPanel extends ControlPanelTabPanel {
 
   connectedCallback() {
     super.connectedCallback();
-    const nonCvdPalettes = this._paraState.colors.palettes.filter(palette => !palette.cvd);
-    // The author's palette ('custom') is offered only when the author has
-    // set its colors, under its name (see palette_cards.ts)
-    const color = this._paraState.config.color;
-    const brand = hasBrandPalette(color) ? [brandName(color, this._paletteCardText())] : [];
-    const colorPaletteLabels = [...nonCvdPalettes.map(p => p.title), ...brand];
-    const colorPaletteKeys = [...nonCvdPalettes.map(p => p.key), ...(brand.length ? ['custom'] : [])];
+    // The palettes to choose from; the author's palette ('custom') only
+    // when the author has set its colors, under its name (paletteChoices(),
+    // shared with Color Preference Options' pickers)
+    const { labels: colorPaletteLabels, keys: colorPaletteKeys } = paletteChoices(
+      this._paraState.colors.palettes, this._paraState.config.color, this._paletteCardText());
 
     this._paraState.settingControls.insert('color.themeMode');
     //this._paraState.settingControls.insert('color.isDarkModeEnabled');
@@ -139,8 +140,15 @@ export class ColorsPanel extends ControlPanelTabPanel {
     };
   }
 
+  // A card chosen: the palette for the theme showing. In dark mode with a
+  // dark palette chosen, that's the dark palette; otherwise the palette,
+  // for both themes, as before (palettePathForTheme())
   private _onPaletteSelect(e: CustomEvent<string>) {
-    this._paraState.updateConfig(draft => { draft.color.colorPalette = e.detail; });
+    const path = palettePathForTheme(this._paraState.config.color);
+    this._paraState.updateConfig(draft => {
+      if (path === 'color.darkPalette') draft.color.darkPalette = e.detail;
+      else draft.color.colorPalette = e.detail;
+    });
   }
 
   // Edit one of the user's palettes. If it's deleted, its card (and edit
@@ -210,7 +218,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
               <para-card-selector
                 ${ref(this._paletteCardsRef)}
                 .buttons=${this._palettesAsButtons}
-                selected=${this._paraState.config.color.colorPalette}
+                selected=${chosenPaletteKey(this._paraState.config.color)}
                 ?wrap=${true}
                 @select=${this._onPaletteSelect}
                 @action=${() => this._customPaletteDialogRef.value?.show(this._paraState.colors.palette)}

@@ -3,7 +3,7 @@
 // cards appear, in what order, and with what labels and swatches.
 import { describe, it, expect } from 'vitest';
 import {
-  paletteCards, brandName, hasBrandPalette, NEW_PALETTE_KEY,
+  paletteCards, paletteChoices, brandName, hasBrandPalette, NEW_PALETTE_KEY,
   type PaletteCardSettings, type PaletteCardText,
 } from '../../../../lib/control_panel/palette_cards';
 import { type Palette } from '../../../../lib/common/colors';
@@ -81,5 +81,21 @@ describe('the author\'s palette', () => {
     expect(brandName(settings(), text)).toBe('Brand');
     expect(brandName(settings(), { ...text, brand: 'ブランド' })).toBe('ブランド');
     expect(brandName(settings({ customPaletteName: 'Acme' }), text)).toBe('Acme');
+  });
+});
+
+// The list the Colors tab's dropdown and Color Preference Options' light
+// and dark pickers offer
+describe('paletteChoices', () => {
+  it('lists every palette but the color-vision ones, user palettes included', () => {
+    const { labels, keys } = paletteChoices([DIVA, DEUTAN, WARM, USERS], settings(), text);
+    expect(keys).toEqual(['diva', 'warm', 'user-1']);
+    expect(labels).toEqual(['Diva', 'Warm', 'Ocean colors for the report']);
+  });
+
+  it('adds the author\'s palette last, under its name, when the author set its colors', () => {
+    const { labels, keys } = paletteChoices([DIVA], settings({ custom1: '#123', customPaletteName: 'Acme' }), text);
+    expect(keys).toEqual(['diva', 'custom']);
+    expect(labels).toEqual(['Diva', 'Acme']);
   });
 });

@@ -794,9 +794,10 @@ export class ParaView extends ParaComponent implements ViewContext {
           this.createDocumentView();
         }
         // Likewise, a change to Minimal mode's settings while it's on
-        // re-applies it, and so does dark mode turning on or off, which
-        // swaps its muted palette for the dark set and back
-        if ((path.startsWith('ui.minimal.') || path === 'color.isDarkModeEnabled')
+        // re-applies it. (Dark mode no longer does: the mode sets dark
+        // mode's own palette, color.darkPalette, so the chart switches
+        // palettes by itself.)
+        if (path.startsWith('ui.minimal.')
           && this._paraState.config.ui.isMinimalModeEnabled) {
           this._applyMinimalMode(true);
         }
@@ -1178,6 +1179,10 @@ export class ParaView extends ParaComponent implements ViewContext {
           if (cc.lowVisionColorPalette) {
             this._modeSaved.set('color.colorPalette', draft.color.colorPalette);
             draft.color.colorPalette = 'low-vision';
+            // And no dark mode palette meanwhile, which would win over it
+            // in dark mode (palette_choice.ts)
+            this._modeSaved.set('color.darkPalette', draft.color.darkPalette);
+            draft.color.darkPalette = '';
           }
           if (ui.lowVisionFontScale !== 1) {
             this._lowVisionScaleSaved.set('chart.fontScale',
@@ -1202,6 +1207,10 @@ export class ParaView extends ParaComponent implements ViewContext {
           if (this._modeSaved.has('color.colorPalette')) {
             draft.color.colorPalette = this._modeSaved.get('color.colorPalette');
             this._modeSaved.delete('color.colorPalette');
+          }
+          if (this._modeSaved.has('color.darkPalette')) {
+            draft.color.darkPalette = this._modeSaved.get('color.darkPalette');
+            this._modeSaved.delete('color.darkPalette');
           }
           // Restored unless changed since: by Dyslexia mode, which then
           // gets the value back when it turns off, or by the user
