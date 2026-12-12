@@ -256,9 +256,14 @@
             "default": "series"
         },
         "isDimOtherSeriesOnVisit": {
-            "description": "While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts)",
+            "label": "cpanel.tabs.colors.highlight_dialog.dim_other_series",
+            "description": "While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on",
             "type": "boolean",
-            "default": true
+            "default": false,
+            "control": "checkbox",
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.highlight.dialog.series",
+            "keywords": ["highlight", "visited", "series", "dim"]
         },
         "symbolHighlightScale": {
             "description": "Scale factor for highlighted symbols",

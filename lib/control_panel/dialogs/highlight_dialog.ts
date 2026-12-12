@@ -18,6 +18,9 @@ import warningIcon from '../../assets/warning-icon.svg?raw';
 // The visited state's settings, by their view in the config
 // (lib/config/highlight.json), for display and for Reset
 const VISITED_VIEW = 'controlPanel.tabs.color.highlight.dialog.visited';
+// The visited series' setting, dimming the others
+// (chart.isDimOtherSeriesOnVisit, in lib/config/chart/index.json)
+const SERIES_VIEW = 'controlPanel.tabs.color.highlight.dialog.series';
 
 /**
  * The Highlight Options dialog: how chart highlights look, opened by the
@@ -25,7 +28,9 @@ const VISITED_VIEW = 'controlPanel.tabs.color.highlight.dialog.visited';
  * the reader is on), two options side by side: a color change and a larger
  * size, with a color picker for the color under it, or a halo in the series
  * color, with its opacity under it (highlight.*; drawn by DatapointView,
- * decided in visited_style.ts). Minimal mode chooses the halo.
+ * decided in visited_style.ts). Then the visited series: whether the other
+ * series dim while it's visited (chart.isDimOtherSeriesOnVisit). Minimal
+ * mode chooses the halo and the dimming.
  * @public
  */
 @customElement('para-highlight-dialog')
@@ -39,12 +44,14 @@ export class HighlightDialog extends ParaComponent {
 
   static styles = [dialogLayoutStyles, css`
     /* The visited state's two options side by side in a framed group, like
-       the dialogs' others */
-    #visited {
+       the dialogs' others, and the visited series' option in another */
+    #visited,
+    #series {
       border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
       border-radius: 0.3em;
     }
     #visited legend::first-letter,
+    #series legend::first-letter,
     .choice span::first-letter {
       text-transform: capitalize;
     }
@@ -92,6 +99,8 @@ export class HighlightDialog extends ParaComponent {
     // the two settings' controls are inserted
     this._paraState.settingControls.insert('highlight.visitedColor');
     this._paraState.settingControls.insert('highlight.haloOpacity');
+    // A plain checkbox, in its own group under the visited point's
+    this._paraState.settingControls.insert('chart.isDimOtherSeriesOnVisit');
   }
 
   // The two styles side by side, each a radio button with its own setting
@@ -135,6 +144,12 @@ export class HighlightDialog extends ParaComponent {
               ${this._contrastNote(this._haloContrast())}
             </div>
           </div>
+        </fieldset>
+        <!-- Dimming the other series while one is visited. Hovering or
+             pinning a legend item or direct label dims them either way -->
+        <fieldset id="series">
+          <legend>${key('visited_series')}</legend>
+          ${controls.info('chart.isDimOtherSeriesOnVisit')?.render()}
         </fieldset>
       </fizz-dialog>
     `;
@@ -192,8 +207,9 @@ export class HighlightDialog extends ParaComponent {
   }
 
   protected _resetToDefaults() {
-    // The visited style, color and halo opacity (saved preferences forgotten)
-    resetViews(this._paraState, [VISITED_VIEW]);
+    // The visited style, color and halo opacity, and the series dimming
+    // (saved preferences forgotten)
+    resetViews(this._paraState, [VISITED_VIEW, SERIES_VIEW]);
   }
 
   /**

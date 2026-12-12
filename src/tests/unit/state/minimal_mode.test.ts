@@ -49,6 +49,8 @@ describe('Minimal mode', () => {
     // keeps every Om color's halo at 3:1 (halo_contrast.test.ts)
     expect(get(config, 'highlight.visitedStyle')).toBe('halo');
     expect(get(config, 'highlight.haloOpacity')).toBe(0.85);
+    // The other series dimmed while one is visited (off outside the mode)
+    expect(get(config, 'chart.isDimOtherSeriesOnVisit')).toBe(true);
     // Popups as small text close to the point, on a faint backing
     expect(get(config, 'chart.isShowPopups')).toBe(true);
     expect(get(config, 'popup.activation')).toBe('onHover');

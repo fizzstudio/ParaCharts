@@ -55,7 +55,9 @@
                         "style_halo": "halo",
                         "contrast_low": "May be hard to see",
                         "visited_color": "highlight color",
-                        "halo_opacity": "halo opacity"
+                        "halo_opacity": "halo opacity",
+                        "visited_series": "visited series",
+                        "dim_other_series": "dim other series"
                     },
                     "color_palette": "color palette",
                     "cvd_colors": "chart colors for CVD (color blindness)",
@@ -433,6 +435,7 @@
                         "leader_line_width": "label line width",
                         "visited_style": "visited point style",
                         "halo_opacity": "halo opacity",
+                        "dim_other_series": "dim other series",
                         "muted_palette": "muted colors",
                         "axis_lines": "axis lines",
                         "tick_length": "tick length",

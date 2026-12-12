@@ -772,15 +772,17 @@ export class ParaView extends ParaComponent implements ViewContext {
             this._applyDyslexiaMode(true);
           }
         }
-        // Highlight Options (highlight.*): the visited style changes the
-        // data points' classes, symbols and halos, so redraw the chart. Only
+        // Highlight Options (highlight.*, and dimming the other series on a
+        // visit): the visited style changes the data points' classes,
+        // symbols and halos, and the dimming the series', so redraw the chart. Only
         // once the chart exists: at load, a saved Minimal mode turns on
         // (setting these) before there's a chart to draw, which then draws
         // with them anyway. (Redrawing then failed in DocumentView, with no
         // chart info yet.)
         // Not while Minimal mode is applying them (_minimalApplying): it
         // redraws the chart itself right after, so this would draw it twice.
-        if (path.startsWith('highlight.') && !this._minimalApplying
+        if ((path.startsWith('highlight.') || path === 'chart.isDimOtherSeriesOnVisit')
+          && !this._minimalApplying
           && this._documentView && this._paraState.chartInfo) {
           this.createDocumentView();
         }

@@ -84,6 +84,20 @@
                 "highlight"
             ]
         },
+        "isDimOtherSeries": {
+            "description": "Minimal mode: while a series, or any point on it, is visited, dim the other series (chart.isDimOtherSeriesOnVisit)",
+            "type": "boolean",
+            "default": true,
+            "label": "cpanel.tabs.chart.minimal_dialog.dim_other_series",
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "highlight",
+                "series"
+            ]
+        },
         "symbolFill": {
             "description": "Minimal mode: how data symbols are filled (chart.symbolFill)",
             "type": "'series' | 'solid' | 'outline' | 'empty'",

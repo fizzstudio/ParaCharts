@@ -422,7 +422,7 @@ export interface ChartConfig extends ConfigGroup {
   symbolScale: number;
   /** How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode */
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
-  /** While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts) */
+  /** While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on */
   isDimOtherSeriesOnVisit: boolean;
   /** Scale factor for highlighted symbols */
   symbolHighlightScale: number;
@@ -1282,6 +1282,8 @@ export interface UiMinimalConfig extends ConfigGroup {
   visitedStyle: 'color' | 'halo';
   /** Minimal mode: opacity of the visited point's halo (highlight.haloOpacity). 0.85 is the lowest at which every Om color's halo still has 3:1 contrast with a white background (olive is the limit; Aum on the dark background needs 0.65) */
   haloOpacity: number;
+  /** Minimal mode: while a series, or any point on it, is visited, dim the other series (chart.isDimOtherSeriesOnVisit) */
+  isDimOtherSeries: boolean;
   /** Minimal mode: how data symbols are filled (chart.symbolFill) */
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
   /** Minimal mode: data symbol outline width, in pixels (chart.symbolStrokeWidth) */

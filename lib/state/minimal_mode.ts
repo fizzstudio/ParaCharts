@@ -41,6 +41,9 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     // larger red point (Highlight Options; visited_style.ts)
     ['highlight.visitedStyle', own('visitedStyle')],
     ['highlight.haloOpacity', own('haloOpacity')],
+    // The other series dimmed while one, or a point on it, is visited (off
+    // by default outside the mode; Highlight Options has the same checkbox)
+    ['chart.isDimOtherSeriesOnVisit', own('isDimOtherSeries')],
     ['axis.horiz.line.isDrawAxisLine', isDrawAxisLines],
     ['axis.vert.line.isDrawAxisLine', isDrawAxisLines],
     ['axis.horiz.ticks.offsetGap', own('tickGap')],
