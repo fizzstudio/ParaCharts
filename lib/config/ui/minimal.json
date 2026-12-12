@@ -98,6 +98,20 @@
                 "series"
             ]
         },
+        "isHideSystemFocusRing": {
+            "description": "Minimal mode: hide the browser's focus ring around the chart (ui.isHideSystemFocusRing)",
+            "type": "boolean",
+            "default": true,
+            "label": "cpanel.tabs.chart.minimal_dialog.hide_focus_ring",
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "focus",
+                "outline"
+            ]
+        },
         "symbolFill": {
             "description": "Minimal mode: how data symbols are filled (chart.symbolFill)",
             "type": "'series' | 'solid' | 'outline' | 'empty'",

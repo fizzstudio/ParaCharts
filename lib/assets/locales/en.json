@@ -57,7 +57,9 @@
                         "visited_color": "highlight color",
                         "halo_opacity": "halo opacity",
                         "visited_series": "visited series",
-                        "dim_other_series": "dim other series"
+                        "dim_other_series": "dim other series",
+                        "focus": "chart focus",
+                        "hide_focus_ring": "hide system focus ring"
                     },
                     "color_palette": "color palette",
                     "cvd_colors": "chart colors for CVD (color blindness)",
@@ -436,6 +438,7 @@
                         "visited_style": "visited point style",
                         "halo_opacity": "halo opacity",
                         "dim_other_series": "dim other series",
+                        "hide_focus_ring": "hide system focus ring",
                         "muted_palette": "muted colors",
                         "axis_lines": "axis lines",
                         "tick_length": "tick length",

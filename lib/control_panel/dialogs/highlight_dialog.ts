@@ -21,6 +21,8 @@ const VISITED_VIEW = 'controlPanel.tabs.color.highlight.dialog.visited';
 // The visited series' setting, dimming the others
 // (chart.isDimOtherSeriesOnVisit, in lib/config/chart/index.json)
 const SERIES_VIEW = 'controlPanel.tabs.color.highlight.dialog.series';
+// The chart's focus ring (ui.isHideSystemFocusRing, in lib/config/ui/index.json)
+const FOCUS_VIEW = 'controlPanel.tabs.color.highlight.dialog.focus';
 
 /**
  * The Highlight Options dialog: how chart highlights look, opened by the
@@ -29,8 +31,10 @@ const SERIES_VIEW = 'controlPanel.tabs.color.highlight.dialog.series';
  * size, with a color picker for the color under it, or a halo in the series
  * color, with its opacity under it (highlight.*; drawn by DatapointView,
  * decided in visited_style.ts). Then the visited series: whether the other
- * series dim while it's visited (chart.isDimOtherSeriesOnVisit). Minimal
- * mode chooses the halo and the dimming.
+ * series dim while it's visited (chart.isDimOtherSeriesOnVisit). Last, the
+ * chart's focus: whether the browser's focus ring around the chart is
+ * hidden (ui.isHideSystemFocusRing). Minimal mode chooses the halo, the
+ * dimming and no focus ring.
  * @public
  */
 @customElement('para-highlight-dialog')
@@ -44,14 +48,17 @@ export class HighlightDialog extends ParaComponent {
 
   static styles = [dialogLayoutStyles, css`
     /* The visited state's two options side by side in a framed group, like
-       the dialogs' others, and the visited series' option in another */
+       the dialogs' others, and the visited series' and the focus ring's
+       options each in another */
     #visited,
-    #series {
+    #series,
+    #focus {
       border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
       border-radius: 0.3em;
     }
     #visited legend::first-letter,
     #series legend::first-letter,
+    #focus legend::first-letter,
     .choice span::first-letter {
       text-transform: capitalize;
     }
@@ -101,6 +108,8 @@ export class HighlightDialog extends ParaComponent {
     this._paraState.settingControls.insert('highlight.haloOpacity');
     // A plain checkbox, in its own group under the visited point's
     this._paraState.settingControls.insert('chart.isDimOtherSeriesOnVisit');
+    // Likewise, in its own group last
+    this._paraState.settingControls.insert('ui.isHideSystemFocusRing');
   }
 
   // The two styles side by side, each a radio button with its own setting
@@ -150,6 +159,12 @@ export class HighlightDialog extends ParaComponent {
         <fieldset id="series">
           <legend>${key('visited_series')}</legend>
           ${controls.info('chart.isDimOtherSeriesOnVisit')?.render()}
+        </fieldset>
+        <!-- Hiding the browser's focus ring around the chart, for readers
+             who find it distracting -->
+        <fieldset id="focus">
+          <legend>${key('focus')}</legend>
+          ${controls.info('ui.isHideSystemFocusRing')?.render()}
         </fieldset>
       </fizz-dialog>
     `;
@@ -207,9 +222,9 @@ export class HighlightDialog extends ParaComponent {
   }
 
   protected _resetToDefaults() {
-    // The visited style, color and halo opacity, and the series dimming
-    // (saved preferences forgotten)
-    resetViews(this._paraState, [VISITED_VIEW, SERIES_VIEW]);
+    // The visited style, color and halo opacity, the series dimming and
+    // the focus ring (saved preferences forgotten)
+    resetViews(this._paraState, [VISITED_VIEW, SERIES_VIEW, FOCUS_VIEW]);
   }
 
   /**

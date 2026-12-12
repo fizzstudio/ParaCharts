@@ -44,6 +44,9 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     // The other series dimmed while one, or a point on it, is visited (off
     // by default outside the mode; Highlight Options has the same checkbox)
     ['chart.isDimOtherSeriesOnVisit', own('isDimOtherSeries')],
+    // No browser focus ring around the chart (off by default outside the
+    // mode; Highlight Options has the same checkbox)
+    ['ui.isHideSystemFocusRing', own('isHideSystemFocusRing')],
     ['axis.horiz.line.isDrawAxisLine', isDrawAxisLines],
     ['axis.vert.line.isDrawAxisLine', isDrawAxisLines],
     ['axis.horiz.ticks.offsetGap', own('tickGap')],

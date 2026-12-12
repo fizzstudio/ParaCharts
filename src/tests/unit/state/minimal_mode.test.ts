@@ -51,6 +51,8 @@ describe('Minimal mode', () => {
     expect(get(config, 'highlight.haloOpacity')).toBe(0.85);
     // The other series dimmed while one is visited (off outside the mode)
     expect(get(config, 'chart.isDimOtherSeriesOnVisit')).toBe(true);
+    // No browser focus ring around the chart (off outside the mode)
+    expect(get(config, 'ui.isHideSystemFocusRing')).toBe(true);
     // Popups as small text close to the point, on a faint backing
     expect(get(config, 'chart.isShowPopups')).toBe(true);
     expect(get(config, 'popup.activation')).toBe('onHover');

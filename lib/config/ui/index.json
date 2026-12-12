@@ -191,6 +191,16 @@
             "default": true,
             "advanced": true
         },
+        "isHideSystemFocusRing": {
+            "label": "cpanel.tabs.colors.highlight_dialog.hide_focus_ring",
+            "description": "Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default; Minimal mode turns it on",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.highlight.dialog.focus",
+            "keywords": ["focus", "outline", "ring", "highlight"]
+        },
         "isFocusRingEnabled": {
             "label": "Show focus ring",
             "description": "Show focus ring around active elements",

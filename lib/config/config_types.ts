@@ -1232,6 +1232,8 @@ export interface UiConfig extends ConfigGroup {
   lowVisionDisableAnimations: boolean;
   /** Enable fullscreen when low-vision mode is enabled */
   lowVisionIsFullscreen: boolean;
+  /** Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default; Minimal mode turns it on */
+  isHideSystemFocusRing: boolean;
   /** Show focus ring around active elements */
   isFocusRingEnabled: boolean;
   /** Gap size around focus ring in pixels */
@@ -1284,6 +1286,8 @@ export interface UiMinimalConfig extends ConfigGroup {
   haloOpacity: number;
   /** Minimal mode: while a series, or any point on it, is visited, dim the other series (chart.isDimOtherSeriesOnVisit) */
   isDimOtherSeries: boolean;
+  /** Minimal mode: hide the browser's focus ring around the chart (ui.isHideSystemFocusRing) */
+  isHideSystemFocusRing: boolean;
   /** Minimal mode: how data symbols are filled (chart.symbolFill) */
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
   /** Minimal mode: data symbol outline width, in pixels (chart.symbolStrokeWidth) */
