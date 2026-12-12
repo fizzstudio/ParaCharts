@@ -39,6 +39,10 @@ export class PastryChartInfo extends BaseChartInfo {
     this._paraState.settingControls.insert(`type.${this._type}.insideLabels.contents`);
     this._paraState.settingControls.insert(`type.${this._type}.outsideLabels.contents`);
     this._paraState.settingControls.insert(`type.${this._type}.explode`);
+    // The ring's thickness, 1 (a full pie) down to a thin donut. Defined in
+    // the config with its slider, but never inserted until a unit test
+    // (setting_controls_inserted.test.ts) caught it.
+    this._paraState.settingControls.insert(`type.${this._type}.annularThickness`);
   }
 
   legend(): LegendItemsWithPosition[] {

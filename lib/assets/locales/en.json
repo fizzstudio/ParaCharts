@@ -72,6 +72,9 @@
                     },
                     "brand_palette": "Brand",
                     "custom_palette": "Make a palette of your own",
+                    "contrast_mode": "contrast preference",
+                    "background_color_light": "background color (light mode)",
+                    "background_color_dark": "background color (dark mode)",
                     "custom_palette_dialog": {
                         "title": "Custom Palette",
                         "edit_title": "Edit Palette",
@@ -160,6 +163,12 @@
                     "control_panel_dialog": {
                         "title": "Control Panel Options"
                     },
+                    "live_update_delay": "live update delay",
+                    "focus_ring": "show focus ring",
+                    "focus_ring_gap": "focus ring gap",
+                    "focus_halo_color": "focus halo color",
+                    "focus_ring_color": "focus ring color",
+                    "nav_run_timeout": "navigation run timeout (ms)",
                     "language_dialog": {
                         "title": "Language Options",
                         "language": "language",
@@ -224,7 +233,11 @@
                         "custom_setting_applied": "{path} is now {value}.",
                         "custom_setting_format": "Type the setting as path: value, for example axis.vert.line.isDrawAxisLine: false.",
                         "custom_setting_unknown": "No setting has that path. Check the spelling and capital letters.",
-                        "custom_setting_type": "That value doesn't fit this setting. Use true or false, or a number, to match what the setting holds now."
+                        "custom_setting_type": "That value doesn't fit this setting. Use true or false, or a number, to match what the setting holds now.",
+                        "chart_settings": "chart settings",
+                        "chart_settings_hint": "Export this chart's current settings to a file, to send with a problem report. It's a snapshot for reading, not for importing.",
+                        "export_chart_settings": "export chart settings",
+                        "chart_settings_exported": "Chart settings exported."
                     },
                     "import_dialog": {
                         "title": "Import Preferences",
@@ -474,6 +487,20 @@
                     "sparkbraille_settings": "sparkbraille settings",
                     "pastry_orientation": "orientation",
                     "pastry_explode": "explode",
+                    "pastry_ring_thickness": "ring thickness",
+                    "chart_type_settings": "chart type options",
+                    "pastry_center_label": "center label",
+                    "pastry_center_label_padding": "center label padding",
+                    "pastry_explode_distance": "slice explode distance",
+                    "pastry_inside_label_format": "inside label format",
+                    "pastry_inside_label_position": "inside label position",
+                    "pastry_outside_label_vert_gap": "outside label vertical gap",
+                    "pastry_outside_label_arc_gap": "arc and label gap",
+                    "pastry_outside_label_horiz_shift": "outside label horizontal shift",
+                    "pastry_outside_label_horiz_padding": "outside label horizontal padding",
+                    "pastry_outside_label_leader_style": "label leader line style",
+                    "pastry_outside_label_format": "outside label format",
+                    "pastry_outside_label_underline_gap": "underline leader gap",
                     "pastry_inside_labels": "inside labels",
                     "pastry_outside_labels": "outside labels",
                     "scatter_trend_line": "trend line",
@@ -517,6 +544,9 @@
                         "on_hover": "on hover",
                         "always": "always",
                         "width": "width"
+                    },
+                    "chart_type_dialog": {
+                        "title": "Chart Type Options"
                     },
                     "crosshair_dialog": {
                         "title": "Crosshair Options",

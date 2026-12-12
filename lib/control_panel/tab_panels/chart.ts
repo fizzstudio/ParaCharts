@@ -18,14 +18,18 @@ import { CrosshairSettingsDialog } from '../dialogs/crosshair_dialog';
 // Axes and Grid Options, and the charts that have axes for it
 import { AxesDialog } from '../dialogs/axes_dialog';
 import { PlaneChartInfo } from '../../chart_types/plane_chart';
+// This chart type's own options, in their own dialog (Chart Type Options)
+import { ChartTypeSettingsDialog, CHART_TYPE_VIEW } from '../dialogs/chart_type_dialog';
 
 // Chart types that draw a crosshair
 const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatter', 'histogram', 'heatmap'];
 
 
 /**
- * The Chart tab, in three columns: size and y range; this chart type's own
- * options and popups (gear: Popup Settings); and the chart-wide modes and
+ * The Chart tab, in three columns: size and y range, with a button for
+ * the axes and gridlines (Axes and Grid Options); a button for this chart
+ * type's own options (Chart Type Options), then popups (gear: Popup
+ * Options), the crosshair, and the legend; and the chart-wide modes and
  * dialogs: Dyslexia mode, Minimal mode, Tactile mode and Custom font, each
  * with a gear.
  */
@@ -40,6 +44,7 @@ export class ChartPanel extends ControlPanelTabPanel {
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
   protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
   protected _axesDialogRef = createRef<AxesDialog>();
+  protected _chartTypeDialogRef = createRef<ChartTypeSettingsDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -138,7 +143,9 @@ export class ChartPanel extends ControlPanelTabPanel {
   }
 
   render() {
-    const chartContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.chart`);
+    // This chart type's own controls, only to see whether it has any: they're
+    // shown in Chart Type Options, not here
+    const hasChartTypeOptions = this._paraState.settingControls.getContent(CHART_TYPE_VIEW).length > 0;
     const popupsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.popups`);
     const l10n = this._globalState.l10n;
     return html`
@@ -157,9 +164,16 @@ export class ChartPanel extends ControlPanelTabPanel {
               </button>`
             : ''}
         </section>
-        <!-- This chart's own options (they vary by chart type), then popups -->
+        <!-- A button for this chart type's own options, which vary from one
+             chart type to the next (they were listed here, so the column
+             changed shape with the chart type); then popups -->
         <section id="chart-options">
-          ${chartContent}
+          ${hasChartTypeOptions
+            ? html`
+              <button @click=${() => this._chartTypeDialogRef.value?.show()}>
+                ${l10n.localize('cpanel.tabs.chart.chart_type_settings')}
+              </button>`
+            : ''}
           <!-- Show popups with a gear for Popup Settings. Some chart types
                don't offer popups; then only the gear shows. -->
           ${settingWithGear(
@@ -227,6 +241,12 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="axes-dialog"
         .globalState=${this._globalState}
       ></para-axes-dialog>
+      <!-- Chart Type Options, opened by the chart type options button -->
+      <para-chart-type-settings-dialog
+        ${ref(this._chartTypeDialogRef)}
+        id="chart-type-settings-dialog"
+        .globalState=${this._globalState}
+      ></para-chart-type-settings-dialog>
       <para-crosshair-settings-dialog
         ${ref(this._crosshairDialogRef)}
         id="crosshair-settings-dialog"

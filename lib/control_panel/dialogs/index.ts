@@ -24,6 +24,8 @@ export * from './minimal_dialog';
 export * from './crosshair_dialog';
 // Axes and Grid Options: axis lines, ticks and gridlines (Chart tab)
 export * from './axes_dialog';
+// Chart Type Options: this chart type's own options (Chart tab)
+export * from './chart_type_dialog';
 export * from './keyboard_controls_dialog';
 export * from './key_conflict_dialog';
 export * from './custom_palette_dialog';

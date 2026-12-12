@@ -2,7 +2,7 @@
     "description": "Shared inside-label settings for radial charts.",
     "settings": {
         "format": {
-            "label": "Label format",
+            "label": "cpanel.tabs.chart.pastry_inside_label_format",
             "description": "Label value format",
             "type": "string",
             "default": "raw",
@@ -11,7 +11,7 @@
             "panel": "chart"
         },
         "position": {
-            "label": "Label position",
+            "label": "cpanel.tabs.chart.pastry_inside_label_position",
             "description": "Position as percentage of distance along radius",
             "type": "number",
             "default": 0.9,
