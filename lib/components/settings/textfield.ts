@@ -35,6 +35,15 @@ export class TextfieldSettingControl extends SettingControl<'textfield'> {
       span::first-letter {
         text-transform: uppercase;
       }
+      /* A text or number input's width: capped at 60px unless a page sets
+         --textfield-max-width, and set by --textfield-width (default: from
+         its size attribute). A class, not an inline style, so a component
+         using these controls can size them (the Chart tab's size and y-axis
+         fields) */
+      input.sized {
+        width: var(--textfield-width, auto);
+        max-width: var(--textfield-max-width, 60px);
+      }
       /* The stacked option: the label centered above its input */
       label.stacked {
         display: inline-flex;
@@ -60,7 +69,7 @@ export class TextfieldSettingControl extends SettingControl<'textfield'> {
           max=${isNumber ? opts!.max : nothing}
           step=${isNumber && opts?.step !== undefined ? opts.step : nothing}
           size=${isColor ? nothing : (opts?.size ?? '8')}
-          style=${isColor ? nothing : 'max-width: 60px;'}
+          class=${isColor ? nothing : 'sized'}
           @input=${(e: Event) => {
             const input = e.target as HTMLInputElement;
             const value = isNumber ? parseFloat(input.value) : input.value;

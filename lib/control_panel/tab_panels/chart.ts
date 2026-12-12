@@ -73,6 +73,39 @@ export class ChartPanel extends ControlPanelTabPanel {
         border-inline-start: 1px solid color-mix(in srgb, currentColor 12%, transparent);
         padding-inline-start: 0.75rem;
       }
+      /* Size and y-range: two groups side by side, each a label on top
+         and its two fields one above the other, the fields' inputs lined up
+         at the right */
+      .pairs {
+        display: flex;
+        gap: 0.9rem;
+      }
+      /* The Axes & grid and Spacing buttons side by side */
+      .size-buttons {
+        display: flex;
+        gap: 0.5rem;
+      }
+      fieldset.pair {
+        /* Each field just wide enough for four digits (about 0.55em each,
+           measured in the browser) and the number input's up and down
+           arrows (about 16px) */
+        --textfield-width: calc(2.2em + 16px);
+        --textfield-max-width: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.5em;
+      }
+      fieldset.pair legend {
+        padding: 0;
+        margin-bottom: 0.25rem;
+      }
+      fieldset.pair legend::first-letter {
+        text-transform: capitalize;
+      }
       button::first-letter {
         text-transform: capitalize;
       }
@@ -145,32 +178,69 @@ export class ChartPanel extends ControlPanelTabPanel {
     });
   }
 
+  // SIZE AND Y-RANGE: two small groups side by side, each a label on top
+  // and its two fields one above the other: "Size", width and height; and
+  // "Y-axis", min and max (charts with a y-range only; the minY and maxY
+  // views are empty on the others). The y-range's fields show only "min"
+  // and "max"; screen readers hear the full name ("min y-value") from
+  // aria-label, after the group's name.
+  protected _renderSizeAndRange() {
+    const controls = this._paraState.settingControls;
+    const l10n = this._globalState.l10n;
+    const field = (view: string, labelKey?: string, nameKey?: string) =>
+      controls.getContent(`controlPanel.tabs.chart.general.${view}`, [], labelKey
+        ? { textfield: { labelKey, ariaLabel: l10n.localize(nameKey!) } }
+        : {});
+    const minY = field('minY', 'cpanel.tabs.chart.min', 'cpanel.tabs.chart.min_y');
+    const maxY = field('maxY', 'cpanel.tabs.chart.max', 'cpanel.tabs.chart.max_y');
+    return html`
+      <div class="pairs">
+        <fieldset class="pair">
+          <legend>${l10n.localize('cpanel.tabs.chart.size')}</legend>
+          ${field('width')}
+          ${field('height')}
+        </fieldset>
+        ${minY.length || maxY.length
+          ? html`
+            <fieldset class="pair">
+              <legend>${l10n.localize('cpanel.tabs.chart.y_axis')}</legend>
+              ${minY}${maxY}
+            </fieldset>`
+          : ''}
+      </div>
+    `;
+  }
+
   render() {
     // This chart type's own controls, only to see whether it has any: they're
     // shown in Chart Type Options, not here
     const hasChartTypeOptions = this._paraState.settingControls.getContent(CHART_TYPE_VIEW).length > 0;
-    const popupsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.popups`);
+    // The popups, crosshair and legend checkboxes are labeled without
+    // "show" here ("Popups"): beside their gears they read as switches.
+    // Their dialogs keep "show crosshair" and the like.
+    const popupsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.popups`,
+      [], { checkbox: { labelKey: 'cpanel.tabs.chart.popups' } });
     const l10n = this._globalState.l10n;
     return html`
       <div class="tab-content">
         <section id="size">
-          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.width`)}
-          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.height`)}
-          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.minY`)}
-          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.maxY`)}
-          <!-- An Axes and grid button for Axes and Grid Options, under the
-               y-range, on charts with axes (not pie, donut or Venn) -->
-          ${this._paraState.chartInfo instanceof PlaneChartInfo
-            ? html`
-              <button @click=${() => this._axesDialogRef.value?.show()}>
-                ${l10n.localize('cpanel.tabs.chart.axes_and_grid')}
-              </button>`
-            : ''}
-          <!-- A Spacing button for Spacing Options, on every chart: the
-               room around it and around its titles -->
-          <button @click=${() => this._spacingDialogRef.value?.show()}>
-            ${l10n.localize('cpanel.tabs.chart.spacing')}
-          </button>
+          ${this._renderSizeAndRange()}
+          <!-- Under the size and y-axis, side by side: an Axes & grid
+               button for Axes and Grid Options, on charts with axes (not
+               pie, donut or Venn), and a Spacing button for Spacing
+               Options, on every chart: the room around it and around its
+               titles -->
+          <div class="size-buttons">
+            ${this._paraState.chartInfo instanceof PlaneChartInfo
+              ? html`
+                <button @click=${() => this._axesDialogRef.value?.show()}>
+                  ${l10n.localize('cpanel.tabs.chart.axes_and_grid')}
+                </button>`
+              : ''}
+            <button @click=${() => this._spacingDialogRef.value?.show()}>
+              ${l10n.localize('cpanel.tabs.chart.spacing')}
+            </button>
+          </div>
         </section>
         <!-- A button for this chart type's own options, which vary from one
              chart type to the next (they were listed here, so the column
@@ -192,7 +262,8 @@ export class ChartPanel extends ControlPanelTabPanel {
                types that draw a crosshair -->
           ${CROSSHAIR_TYPES.includes(this._paraState.type)
             ? settingWithGear(
-                this._paraState.settingControls.info('crosshair.isShown')?.render(),
+                this._paraState.settingControls.info('crosshair.isShown')
+                  ?.render({ labelKey: 'cpanel.tabs.chart.crosshair' }),
                 l10n.localize('cpanel.gear.crosshair'),
                 () => this._crosshairDialogRef.value?.show())
             : ''}
@@ -207,7 +278,7 @@ export class ChartPanel extends ControlPanelTabPanel {
                   .checked=${this._isLegendShown}
                   @change=${(e: Event) => this._setLegendShown((e.target as HTMLInputElement).checked)}
                 >
-                <span>${l10n.localize('cpanel.tabs.chart.show_legend')}</span>
+                <span>${l10n.localize('cpanel.tabs.chart.legend')}</span>
               </label>
             `,
             l10n.localize('cpanel.gear.legend'),

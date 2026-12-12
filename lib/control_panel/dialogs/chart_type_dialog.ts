@@ -83,7 +83,10 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
              with a gear for Symbol Options -->
         ${this._paraState.settingControls.getContent(CHART_TYPE_VIEW, [SHOW_SYMBOLS])}
         ${hasSymbols
-          ? settingWithGear(symbols!.render(), l10n.localize('cpanel.gear.symbols'),
+          // "Symbols", without "show": beside its gear it reads as a
+          // switch, like the Chart tab's Popups, Crosshair and Legend
+          ? settingWithGear(symbols!.render({ labelKey: 'cpanel.tabs.chart.symbols' }),
+              l10n.localize('cpanel.gear.symbols'),
               () => this._symbolsDialogRef.value?.show())
           : ''}
         ${alwaysSymbols
