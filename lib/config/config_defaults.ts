@@ -101,6 +101,7 @@ export const defaultConfig: Config = {
       padding: "8 30",
       isCustomFontEnabled: false,
       fontFamily: "Atkinson Hyperlegible",
+      fontLink: "none",
       fontWeight: "300",
       fontScale: 1,
       isTactileEnabled: false,

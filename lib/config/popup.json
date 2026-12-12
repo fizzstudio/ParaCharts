@@ -94,6 +94,11 @@
             "parentView": "controlPanel.tabs.chart.dialog.popups"
         },
         "fontSize": {
+            "label": "cpanel.tabs.chart.popup_dialog.font_size",
+            "control": "dropdown",
+            "controlOptions": {"options": ["80%", "90%", "100%", "110%", "125%", "150%"], "values": ["0.8em", "0.9em", "1em", "1.1em", "1.25em", "1.5em"]},
+            "parentView": "controlPanel.tabs.chart.dialog.popups",
+            "keywords": ["popup", "font", "size", "text"],
             "description": "Font size of popup text, as a CSS font size (1em is the size around it, as before this setting)",
             "type": "string",
             "default": "1em"

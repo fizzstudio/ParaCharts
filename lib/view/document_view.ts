@@ -562,7 +562,9 @@ export class DocumentView extends Container(View) {
     this.paraview.paraState.chartInfo.settingDidChange(path, oldValue, newValue);
     // FONT UNIFICATION (Plan A): 'chart.fontFamily' added. Label sizes are
     // measured in JS, so a new family needs the same rebuild as a new scale.
-    if (['chart.width', 'chart.height', 'chart.fontScale', 'chart.fontFamily', 'chart.isTactileEnabled',
+    // 'chart.fontWeight' too (Chart Font Options): heavier text is wider.
+    if (['chart.width', 'chart.height', 'chart.fontScale', 'chart.fontFamily', 'chart.fontWeight',
+      'chart.isTactileEnabled',
       'chart.tactileBrailleGrade', 'chart.tactileLabelMode', 'chart.pageSize', 'chart.tactilePageSize',
       'chart.pageMarginLeft', 'chart.pageMarginRight', 'chart.pageMarginTop', 'chart.pageMarginBottom'
     ].includes(path)) {

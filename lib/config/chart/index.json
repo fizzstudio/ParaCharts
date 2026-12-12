@@ -87,7 +87,31 @@
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.font.dialog"
         },
+        "fontLink": {
+            "label": "cpanel.tabs.chart.font_dialog.font_link",
+            "description": "Whether the chart's font and the caption's follow each other: 'none', each its own (chart.fontFamily, controlPanel.caption.fontFamily); 'matchCaption', the chart in the caption's font; 'setCaption', the caption in the chart's. Neither font setting is changed",
+            "type": "'none' | 'matchCaption' | 'setCaption'",
+            "default": "none",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "none": {"label": "No matching", "title": "The chart and the caption each keep their own font"},
+                    "matchCaption": {"label": "Match caption", "title": "The chart uses the caption's font"},
+                    "setCaption": {"label": "Set caption", "title": "The caption uses the chart's font"}
+                },
+                "layout": "vert"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.font.dialog",
+            "keywords": ["font", "caption", "match"]
+        },
         "fontWeight": {
+            "label": "cpanel.tabs.chart.font_dialog.font_weight",
+            "control": "dropdown",
+            "controlOptions": {"options": ["thin (100)", "extra light (200)", "light (300)", "regular (400)", "medium (500)", "semibold (600)", "bold (700)", "extra bold (800)", "black (900)"], "values": ["100", "200", "300", "400", "500", "600", "700", "800", "900"]},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.font.dialog",
+            "keywords": ["font", "weight", "bold"],
             "description": "Font weight for chart text",
             "type": "string",
             "default": "300"

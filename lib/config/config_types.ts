@@ -388,6 +388,8 @@ export interface ChartConfig extends ConfigGroup {
   isCustomFontEnabled: boolean;
   /** Font family for all chart text */
   fontFamily: string;
+  /** Whether the chart's font and the caption's follow each other: 'none', each its own (chart.fontFamily, controlPanel.caption.fontFamily); 'matchCaption', the chart in the caption's font; 'setCaption', the caption in the chart's. Neither font setting is changed */
+  fontLink: 'none' | 'matchCaption' | 'setCaption';
   /** Font weight for chart text */
   fontWeight: string;
   /** Global font size multiplier */

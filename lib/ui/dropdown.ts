@@ -1,7 +1,8 @@
 // Vendored from @fizz/ui-components 0.74.1 (fizzstudio/ui-components), 2026-12-05.
 // Changes from upstream: unused imports and commented-out code removed; an
 // empty-string placeholder counts as none everywhere (upstream didn't render it but
-// still shifted the option indices by one).
+// still shifted the option indices by one); a `disabled` property, passed to the
+// select (ParaCharts, 2026-12-12, for Chart Font Options).
 import { LitElement, html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
@@ -28,6 +29,10 @@ export class Dropdown extends LitElement {
   /** Index of initially selected option; -1 is the placeholder */
   @property({type: Number})
   selected!: number;
+
+  /** Whether the select is disabled: shown, but can't be changed */
+  @property({type: Boolean})
+  disabled = false;
 
   private selectRef = createRef<HTMLSelectElement>();
 
@@ -76,6 +81,7 @@ export class Dropdown extends LitElement {
         <select
           ${ref(this.selectRef)}
           autocomplete="off"
+          ?disabled=${this.disabled}
           @change=${(e: Event) => {
             // Option values are 'opt0', 'opt1', …; the placeholder's is '',
             // reported as -1. (The target is the select, not an option; both

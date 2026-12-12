@@ -11,7 +11,7 @@
             "gear": {
                 "voices": "voice options",
                 "language": "language options",
-                "font": "font options",
+                "font": "chart font options",
                 "tour_guide": "tour guide options",
                 "captions": "caption options",
                 "sonification": "sonification options",
@@ -593,6 +593,7 @@
                         "color": "line color"
                     },
                     "popup_dialog": {
+                        "font_size": "text size",
                         "opacity": "opacity",
                         "left_padding": "left padding",
                         "right_padding": "right padding",
@@ -612,9 +613,11 @@
                         "pad_popup": "popup"
                     },
                     "font_dialog": {
-                        "title": "Font Options",
+                        "title": "Chart Font Options",
                         "font_family": "font family",
-                        "font_scale": "font scale"
+                        "font_scale": "font scale",
+                        "font_weight": "text weight",
+                        "font_link": "caption font"
                     },
                     "tactile_dialog": {
                         "enabled": "enable tactile mode",

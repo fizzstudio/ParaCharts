@@ -58,6 +58,8 @@ import interFont from '../assets/Inter-Latin-Variable.woff2';
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import { type BrailleGrade, type BrailleTranslationProvider } from '../braille/braille_translation_provider';
 import { BrailleTranslationService } from '../braille/braille_translation_service';
+// Whether the chart's and the caption's fonts follow each other
+import { linkedFontFamilies } from '../common/font_link';
 
 const NOTICE_COUNTS_CLEAR_TIMEOUT_MS = 1000;
 
@@ -343,6 +345,18 @@ export class ParaChart extends ParaComponent {
         ? `var(--paracharts-${name}, ${cssDefault})`
         : value;
     };
+    // Each font's own value, from its setting: at the default, page CSS
+    // (--paracharts-chart-font-family, --paracharts-caption-font-family)
+    // applies; otherwise the setting wins. The font link (font_link.ts) may
+    // point one of the two variables at the other instead.
+    const chartFontOwn = () => {
+      const family = this._paraState.config.chart.fontFamily;
+      return family === defaultConfig.chart.fontFamily
+        ? `var(--paracharts-chart-font-family, ${fontStack(family)})`
+        : fontStack(family);
+    };
+    const captionFontOwn = captionVar('fontFamily', 'font-family',
+      fontStack(captionDefaults.fontFamily), fontStack);
     const hostDeclarations: Record<string, StyleManagerDeclarationValue> = {
       '--background-color': 'white',
       '--fizz-theme-color': themeVar('themeColor', 'theme-color', 'navy'),
@@ -388,12 +402,10 @@ export class ParaChart extends ParaComponent {
       // inline style from ParaView._rootStyle()). Same precedence as the
       // caption properties: at the default, page CSS
       // --paracharts-chart-font-family applies; otherwise the setting wins.
-      '--chart-font-family': () => {
-        const family = this._paraState.config.chart.fontFamily;
-        return family === defaultConfig.chart.fontFamily
-          ? `var(--paracharts-chart-font-family, ${fontStack(family)})`
-          : fontStack(family);
-      },
+      // FONT LINK (Chart Font Options): when the chart matches the caption,
+      // this points at --caption-font-family instead (linkedFontFamilies())
+      '--chart-font-family': () => linkedFontFamilies(this._paraState.config.chart.fontLink,
+        chartFontOwn(), captionFontOwn()).chart,
       '--chart-font-scale': () => this._paraState.config.chart.fontScale,
       '--chart-title-font-size': () => this._paraState.config.chart.title.fontSize,
       '--chart-subtitle-font-size': () => this._paraState.config.chart.subtitle.fontSize,
@@ -417,8 +429,10 @@ export class ParaChart extends ParaComponent {
       '--waterfall-label-font-size': () => this._paraState.config.type.waterfall.labelFontSize,
       // CAPTIONS DIALOG: consumed by ParaCaptionBox styles (caption.ts)
       // FONT UNIFICATION (Plan A): stacks now come from lib/common/fonts.ts
-      '--caption-font-family': captionVar('fontFamily', 'font-family',
-        fontStack(captionDefaults.fontFamily), fontStack),
+      // FONT LINK: when the caption is set to the chart's font, this points
+      // at --chart-font-family instead
+      '--caption-font-family': () => linkedFontFamilies(this._paraState.config.chart.fontLink,
+        chartFontOwn(), captionFontOwn()).caption,
       '--caption-font-size': captionVar('fontSize', 'font-size', '1em', value => `${value}em`),
       '--caption-letter-spacing': captionVar('letterSpacing', 'letter-spacing', 'normal', value => `${value}em`),
       '--caption-word-spacing': captionVar('wordSpacing', 'word-spacing', 'normal', value => `${value}em`),

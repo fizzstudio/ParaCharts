@@ -573,6 +573,10 @@ export class PopupSettingsDialog extends ParaComponent {
         this._paraState.settingControls.insert('popup.margin');
         this._paraState.settingControls.insert('popup.borderRadius');
         this._paraState.settingControls.insert('popup.backgroundColor');
+        // The popup's text size, as a percentage of the text around it
+        // (popup.fontSize, a CSS size such as '0.8em'; a dropdown, so no one
+        // has to type CSS). Shown in the second column, with the sizes.
+        this._paraState.settingControls.insert('popup.fontSize');
         // The crosshair settings are in Crosshair Settings (crosshair_dialog.ts)
     }
 
@@ -590,7 +594,7 @@ export class PopupSettingsDialog extends ParaComponent {
               'popup.backgroundColor', 'popup.borderRadius'])}
           </section>
           <section>
-            ${this._renderSettings(['popup.maxWidth', 'popup.margin'])}
+            ${this._renderSettings(['popup.fontSize', 'popup.maxWidth', 'popup.margin'])}
             ${this._renderPadding()}
           </section>
         </div>

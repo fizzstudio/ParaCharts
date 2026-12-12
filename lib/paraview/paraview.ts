@@ -38,6 +38,8 @@ import { primaryFamily } from '../common/fonts';
 import { isFocusInsideChart } from '../view/layers/focus/focus_layer';
 // The axis gray and the gridlines' color, set as CSS variables (_rootStyles())
 import { axisLineColor, gridColor } from '../view/axis_colors';
+// The chart's font family when it follows the caption's (Chart Font Options)
+import { chartFamilySetting } from '../common/font_link';
 import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
@@ -811,6 +813,16 @@ export class ParaView extends ParaComponent implements ViewContext {
           && !this._minimalApplying) {
           this._redrawSoon();
         }
+        // FONT LINK (Chart Font Options): the chart's text changes font when
+        // the link changes, or when the caption's font changes while the
+        // chart matches it; labels are measured in code, so redraw, once
+        // that font has loaded (_redrawInFamily())
+        if (path === 'chart.fontLink' || (path === 'controlPanel.caption.fontFamily'
+          && this._paraState.config.chart.fontLink === 'matchCaption')) {
+          const { fontLink, fontFamily } = this._paraState.config.chart;
+          this._redrawInFamily(chartFamilySetting(fontLink, fontFamily,
+            this._paraState.config.controlPanel.caption.fontFamily));
+        }
         // Likewise, a change to Minimal mode's settings while it's on
         // re-applies it. (Dark mode no longer does: the mode sets dark
         // mode's own palette, color.darkPalette, so the chart switches
@@ -930,6 +942,21 @@ export class ParaView extends ParaComponent implements ViewContext {
     if (!this._documentView) return;
     const family = this._paraState.config.chart.fontFamily;
     if (family === previousFamily || !document.fonts?.load) {
+      this.createDocumentView();
+      return;
+    }
+    document.fonts.load(`16px "${primaryFamily(family)}"`)
+      .catch(() => { /* drawn in the fallback font */ })
+      .finally(() => this.createDocumentView());
+  }
+
+  // Redraw the chart in `family` (a font family setting, such as 'Inter'),
+  // once that font has loaded, so its labels are measured in it, not in a
+  // fallback; a font that fails to load still redraws. Only once the chart
+  // exists.
+  protected _redrawInFamily(family: string) {
+    if (!this._documentView || !this._paraState.chartInfo) return;
+    if (!document.fonts?.load) {
       this.createDocumentView();
       return;
     }

@@ -12,6 +12,8 @@ export interface DropdownSettingControlOptions {
   /** Optional setting values. */
   values?: Array<string | number>;
   instanceID?: string;
+  /** Show the dropdown disabled, when another setting overrides it */
+  disabled?: boolean;
 }
 
 @customElement('para-dropdown-setting-control')
@@ -39,6 +41,7 @@ export class DropdownSettingControl extends SettingControl<'dropdown'> {
         label=${this.label}
         .options=${this.info.options!.options}
         selected=${this.values.indexOf(this._value)}
+        ?disabled=${this.info.options?.disabled}
         @select=${(e: CustomEvent) => {
           const idx = (e.target as Dropdown).selectedIndex;
           this._updateSetting(this.info.key, this.values[idx], this.info.instanceID);
