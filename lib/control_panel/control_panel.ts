@@ -78,8 +78,12 @@ export class ParaControlPanel extends ParaComponent {
         font-family: "Trebuchet MS", Helvetica, sans-serif;
         font-size: var(--control-panel-font-size, 1rem);
       }
+      /* --closed-panel-lift: how far the closed panel's toggle sits up inside
+         the chart, from the chart's bottom; the contrast warning badge beside
+         it is lifted by the same amount */
       #wrapper {
         position: relative;
+        --closed-panel-lift: 10px;
       }
       fizz-tabs {
         --background: #eee;
@@ -88,9 +92,17 @@ export class ParaControlPanel extends ParaComponent {
         --toggle-button-size: 1.5em;
         --contents-margin: 2px 0 0 0;
       }
+      /* Closed, the panel is just its toggle, lifted up inside the bottom left
+         of the chart, about level with the x axis labels: out of the layout
+         (so #wrapper has no height), its bottom --closed-panel-lift above the
+         wrapper's top, which is the chart's bottom. This was the panel's
+         design; the rule was commented out in 2026-05 and later deleted as
+         dead code, which left the toggle below the chart. */
       fizz-tabs.collapsed {
         border: 2px solid transparent;
-        margin: 4px 0 0 4px;
+        position: absolute;
+        bottom: var(--closed-panel-lift);
+        left: 4px;
       }
 
       fizz-tabs.expanded {
@@ -100,6 +112,27 @@ export class ParaControlPanel extends ParaComponent {
         --control-panel-icon-color: ghostwhite;
         --summary-padding: 0 0.35rem;
         --summary-margin: -2px 0;
+      }
+
+      /* PLAIN TABS (controlPanel.isPlainTabs; Minimal mode turns it on): the
+         open panel's tabs as plain text in the panel's text color, the
+         selected one underlined, no tab bar, and a faint 1px frame instead
+         of the theme-colored one. The panel's contents keep the theme
+         colors. The --tab-* hooks are in tabs.ts. */
+      fizz-tabs.expanded.plain {
+        border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+        --tablist-background: transparent;
+        --tabs-border-color: transparent;
+        --tab-text-color: currentColor;
+        --tab-selected-text-color: currentColor;
+        --tab-selected-background: transparent;
+        --tab-selected-text-decoration: underline;
+        /* The open panel the same as the tab row: no background of its own */
+        --tab-panels-background: transparent;
+        /* The toggle and panel icons, ghostwhite for the theme-colored tab
+           bar, would vanish with none */
+        --toggle-button-color: currentColor;
+        --control-panel-icon-color: currentColor;
       }
 
       fizz-tabs.collapsed.darkmode  {
@@ -118,9 +151,10 @@ export class ParaControlPanel extends ParaComponent {
       }
     `,
     css`
+      /* Beside the closed panel's toggle, lifted with it */
       .contrast-warning-badge {
         position: absolute;
-        bottom: 1px;
+        bottom: calc(var(--closed-panel-lift) + 1px);
         left: 1.9rem;
         width: 1.1rem;
         height: 1.3rem;
@@ -196,7 +230,7 @@ export class ParaControlPanel extends ParaComponent {
         toggleButton.addEventListener("pointerenter", () => {
           this._paraState.config.chart.isShowPopups
             && this._paraState.config.popup.activation === "onHover"
-            && !this._paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen) : undefined
+            && !this._paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen, toggleButton) : undefined
         })
         toggleButton.addEventListener("pointerleave", () => {
           this.paraChart.paraView.paraState.removePopup(this.id);
@@ -233,6 +267,8 @@ export class ParaControlPanel extends ParaComponent {
       }
     } else if (shortKey === 'isControlPanelDefaultOpen'
       || shortKey === 'tabLabelStyle'
+      // Plain tabs are a class on <fizz-tabs>, set in render()
+      || shortKey === 'isPlainTabs'
     ) {
       if (shortKey === 'isControlPanelDefaultOpen') {
         this._panelOpenOverride = value as boolean;
@@ -399,9 +435,31 @@ export class ParaControlPanel extends ParaComponent {
     }
   }
 
-  addPopup(isOpen: boolean) {
+  // The toggle's tooltip: a chart popup, so it's drawn in the chart's SVG.
+  // For the box shapes, at fixed offsets from the chart's bottom left, made
+  // for the box with an arrow pointing down at the toggle. For the 'text'
+  // shape, placed from where the toggle (`anchor`) actually is: its left
+  // edge at the toggle's left edge, and its bottom at the chart's bottom
+  // edge, which is just above the toggle (the SVG can't draw below its own
+  // edge).
+  addPopup(isOpen: boolean, anchor?: Element) {
     let paraview = this.paraChart.paraView
     let text = isOpen ? "Close control panel" : "Customize settings"
+    const near = this.paraChart.paraState.config.popup.shape === 'text' && anchor
+      ? this._chartPointAbove(anchor)
+      : null;
+    if (near) {
+      const popup = new Popup(paraview,
+        { text, x: near.x, y: near.y, margin: 0, id: this.id, type: "controlPanelIcon", inbounds: true },
+        {});
+      // A popup centers itself on its x; move it so its left edge is the
+      // toggle's (the box is drawn at the grid's x, so both move)
+      const shift = near.left - popup.grid.x;
+      popup.grid.x += shift;
+      popup.box.x += shift;
+      paraview.paraState.popups.push(popup);
+      return;
+    }
     let y = paraview.documentView!.height! - 70
     let x = 0 - this.paraChart.paraView.documentView!.chartLayers.x
     let popup = new Popup(paraview,
@@ -419,6 +477,32 @@ export class ParaControlPanel extends ParaComponent {
         shape: "boxWithArrow"
       })
     paraview.paraState.popups.push(popup)
+  }
+
+  // Where `element`'s center and left edge would be, horizontally, in the
+  // chart's plot coordinates (the popups'), and the chart's bottom edge, or
+  // the element's top if that's higher. Screen to SVG with the frame's screen
+  // transform, as the pointer manager does, then less the padding and the
+  // plot's offset. Null if the chart isn't drawn yet.
+  protected _chartPointAbove(element: Element): { x: number, y: number, left: number } | null {
+    const paraview = this.paraChart.paraView;
+    const documentView = paraview.documentView;
+    const toChart = paraview.frame?.getScreenCTM()?.inverse();
+    if (!documentView || !paraview.root || !toChart) return null;
+    const box = element.getBoundingClientRect();
+    const chartBottom = paraview.root.getBoundingClientRect().bottom;
+    const screen = paraview.root.createSVGPoint();
+    screen.x = box.left + box.width / 2;
+    screen.y = Math.min(box.top, chartBottom);
+    const point = screen.matrixTransform(toChart);
+    screen.x = box.left;
+    const leftPoint = screen.matrixTransform(toChart);
+    const offsetX = documentView.padding.left + documentView.chartLayers.x;
+    return {
+      x: point.x - offsetX,
+      y: point.y - documentView.padding.top - documentView.chartLayers.y,
+      left: leftPoint.x - offsetX,
+    };
   }
 
   render() {
@@ -452,10 +536,11 @@ export class ParaControlPanel extends ParaComponent {
     // }}
     return html`
       <div id="wrapper">
+        <!-- With plain tabs on, the class 'plain' too (CSS: fizz-tabs.expanded.plain) -->
         <fizz-tabs
           ${ref(this._tabsRef)}
           ?open=${this.config.isControlPanelDefaultOpen}
-          class=${deetsState}
+          class=${deetsState + (this.config.isPlainTabs ? ' plain' : '')}
           tablabelmode=${tabLabelModes[this.config.tabLabelStyle]}
 		      openbuttonarialabel="ParaCharts control panel"
           style="--tab-text-transform: capitalize"

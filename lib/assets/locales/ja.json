@@ -1,6 +1,10 @@
 {
     "ja": {
         "cpanel": {
+            "announce": {
+                "minimal_mode_on": "ミニマルモードをオンにしました",
+                "minimal_mode_off": "ミニマルモードをオフにしました"
+            },
             "dialogs": {
                 "reset": "既定値に戻す"
             },
@@ -16,6 +20,7 @@
                 "legend": "凡例のオプション",
                 "animation": "アニメーションのオプション",
                 "dyslexia": "ディスレクシアのオプション",
+                "minimal": "ミニマルモードのオプション",
                 "low_vision": "ロービジョンのオプション",
                 "sparkbraille": "SparkBrailleのオプション"
             },
@@ -40,6 +45,10 @@
                     "dark_mode": "ダークモード",
                     "contrast": "コントラスト",
                     "low_vision": "低視力モード",
+                    "highlights": "ハイライト",
+                    "highlight_dialog": {
+                        "title": "ハイライトのオプション"
+                    },
                     "color_palette": "色彩パレット",
                     "brand_palette": "ブランド",
                     "cvd_colors": "CVD（色覚異常）の色彩"
@@ -103,7 +112,11 @@
                     "animation": "アニメーション",
                     "animation_settings": "アニメーション設定",
                     "help": "ヘルプ",
-                    "advanced_controls": "コントロールパネル",
+                    "control_panel": "コントロールパネル",
+                    "preferences": "環境設定",
+                    "control_panel_dialog": {
+                        "title": "コントロールパネル設定"
+                    },
                     "language_dialog": {
                         "title": "言語設定",
                         "language": "言語",
@@ -128,6 +141,11 @@
                 },
                 "chart": {
                     "title": "図表",
+                    "minimal_mode": "ミニマルモード",
+                    "minimal_dialog": {
+                        "title": "ミニマル設定",
+                        "intro": "ミニマルモードがオンのときの設定："
+                    },
                     "tactile_mode": "触図モード",
                     "custom_font": "カスタムフォント",
                     "show_legend": "凡例を表示",

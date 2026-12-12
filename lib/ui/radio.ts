@@ -93,6 +93,12 @@ class Radio extends BaseRadio {
     label.plain span {
       text-align: center;
     }
+    /* No browser-default start margin in a vertical list, so the buttons
+       line up with the checkboxes above and below (as in
+       components/settings/checkbox.ts) */
+    label.plain.layout-vert input {
+      margin-inline-start: 0;
+    }
   `;
 
   constructor(
@@ -247,12 +253,15 @@ export class RadioGroup extends LitElement {
         justify-content: center;
         gap: 0.5rem;
       }
+      /* A vertical list starts at the left, like a column of checkboxes,
+         instead of being centered (Control Panel Settings, Minimal
+         Settings) */
       .wrapper.vert {
         flex-direction: column;
         align-items: flex-start;
-        width: min-content;
-        margin-left: auto;
-        margin-right: auto;
+        /* Each label on one line: min-content wrapped every label to its
+           longest word ("Icon / and / label") */
+        width: max-content;
       }
       .wrapper.wrap {
         flex-wrap: wrap;
@@ -269,6 +278,11 @@ export class RadioGroup extends LitElement {
         margin-right: auto;
         background: var(--legend-background, unset);
         color: var(--legend-color, unset);
+      }
+      /* Its name at the left too, in line with the buttons */
+      fieldset.vert legend {
+        margin-left: 0;
+        padding-inline-start: 0;
       }
     `,
     Radio.styles,
@@ -309,7 +323,9 @@ export class RadioGroup extends LitElement {
       wrap: this.wrap
     };
     return html`
-      <fieldset>
+      <!-- The layout as a class here too, so a vertical list's legend can
+           line up with it -->
+      <fieldset class=${this.layout}>
         <!-- The group's name comes from the element's slot="legend" child -->
         <legend>
           <slot name="legend"></slot>

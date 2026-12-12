@@ -29,6 +29,15 @@
             },
             "parentView": "controlPanel.tabs.controls.dialog.tabLabels"
         },
+        "isPlainTabs": {
+            "label": "cpanel.tabs.controls.advanced_dialog.plain_tabs",
+            "description": "Plain tabs: when the Control Panel is open, its tabs are plain text in the panel's text color, the selected one underlined, with no tab bar and a faint frame; the panel's contents keep the theme colors. Minimal mode turns it on",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dialog.tabLabels"
+        },
         "themeColor": {
             "label": "cpanel.tabs.controls.advanced_dialog.theme_color",
             "description": "Control Panel theme color: its border, tab bar and selected text. At the default, the page's --paracharts-theme-color applies",

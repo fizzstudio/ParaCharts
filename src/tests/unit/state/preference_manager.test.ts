@@ -411,6 +411,12 @@ describe('UserPreferenceManager preferences import', () => {
     localStorage.clear();
   });
 
+  it('saves every Minimal mode setting, each having a control', () => {
+    for (const key of Object.keys(defaultConfig.ui.minimal)) {
+      expect(SAVED_SETTING_PATHS).toContain(`ui.minimal.${key}`);
+    }
+  });
+
   it('saves self-voicing and its rate, but not chart size or the low-vision switch', () => {
     expect(SAVED_SETTING_PATHS).toContain('ui.voicing.isEnabled');
     expect(SAVED_SETTING_PATHS).toContain('ui.voicing.rate');
@@ -746,6 +752,119 @@ describe('UserPreferenceManager preferences import', () => {
     expect(manager.importPreferences(file).ok).toBe(true);
     expect(state.config.ui.dyslexia.fontSize).toBe(1.6);
     expect(state.config.ui.voicing.rate).toBe(2);
+  });
+
+  // RESET ALL (Advanced Settings dialog): a clean slate
+  describe('resetAll', () => {
+    const defaults = (path: string) => {
+      const parts = path.split('.');
+      return parts.reduce((group: any, key) => group[key], defaultConfig);
+    };
+
+    it('forgets everything saved, both stores, and puts saved settings back to their defaults', () => {
+      manager.importPreferences({ display: { dyslexiaFontSize: 1.6, settings: { 'ui.voicing.rate': 2 } } });
+      localStorage.setItem('paracharts:voicePreferences:v1', JSON.stringify({ useHostedVoices: true }));
+      manager.resetAll([], defaults);
+      expect(manager.load()).toEqual({});
+      expect(localStorage.getItem('paracharts:voicePreferences:v1')).toBeNull();
+      expect(state.config.ui.voicing.rate).toBe(1);
+      expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
+    });
+
+    it('also resets the paths it is given, whether saved or not, without saving them', () => {
+      state.updateConfig(draft => { draft.axis.vert.line.isDrawAxisLine = false; });
+      manager.resetAll(['axis.vert.line.isDrawAxisLine'], defaults);
+      expect(state.config.axis.vert.line.isDrawAxisLine).toBe(true);
+      expect(manager.load()).toEqual({});
+    });
+
+    it('takes each value from valueOf, so a chart-type default can win', () => {
+      manager.resetAll(['chart.fontScale'], path => path === 'chart.fontScale' ? 1.25 : defaults(path));
+      expect(state.config.chart.fontScale).toBe(1.25);
+    });
+
+    it('turns low-vision, Dyslexia and Minimal modes off', () => {
+      state.updateConfig(draft => {
+        draft.ui.isLowVisionModeEnabled = true;
+        draft.ui.isDyslexiaModeEnabled = true;
+        draft.ui.isMinimalModeEnabled = true;
+      });
+      manager.resetAll([], defaults);
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+      expect(state.config.ui.isMinimalModeEnabled).toBe(false);
+      expect(manager.load()).toEqual({});
+    });
+  });
+
+  // RESET ALL's confirmation list, and resetting only what's chosen
+  describe('previewReset and resetSelected', () => {
+    const defaults = (path: string) => path.split('.').reduce((group: any, key) => group[key], defaultConfig);
+    const keysOf = (changes: { key: string }[]) => changes.map(change => change.key);
+
+    it('lists nothing when everything is at its default', () => {
+      expect(manager.previewReset([], defaults)).toEqual([]);
+    });
+
+    it('lists each setting not at its default, as current → default', () => {
+      manager.importPreferences({ display: { settings: { 'ui.voicing.rate': 2 } } });
+      state.updateConfig(draft => { draft.axis.vert.line.isDrawAxisLine = false; });
+      const changes = manager.previewReset(['axis.vert.line.isDrawAxisLine'], defaults);
+      expect(changes).toContainEqual(expect.objectContaining(
+        { key: 'ui.voicing.rate', path: 'ui.voicing.rate', from: 2, to: undefined, defaultValue: 1 }));
+      expect(changes).toContainEqual(expect.objectContaining(
+        { key: 'axis.vert.line.isDrawAxisLine', from: false, defaultValue: true }));
+    });
+
+    it('leaves out the settings a mode holds', () => {
+      state.updateConfig(draft => { draft.chart.fontScale = 2; });
+      expect(keysOf(manager.previewReset(['chart.fontScale'], defaults))).toContain('chart.fontScale');
+      expect(keysOf(manager.previewReset(['chart.fontScale'], defaults, ['chart.fontScale'])))
+        .not.toContain('chart.fontScale');
+    });
+
+    it('lists saved key changes and voice choices as their own entries', () => {
+      manager.applyKeymapPreset('jaws');
+      localStorage.setItem('paracharts:voicePreferences:v1', JSON.stringify({ useHostedVoices: true }));
+      const keys = keysOf(manager.previewReset([], defaults));
+      expect(keys).toContain('store:keymap');
+      expect(keys).toContain('store:voices');
+      expect(keys).not.toContain('store:palettes');
+    });
+
+    it('resets only the chosen entries, and forgets only those', () => {
+      manager.importPreferences({ display: { dyslexiaFontSize: 1.6, settings: { 'ui.voicing.rate': 2 } } });
+      manager.applyKeymapPreset('jaws');
+      manager.resetSelected(['ui.voicing.rate', 'store:keymap'], defaults);
+      expect(state.config.ui.voicing.rate).toBe(1);
+      expect(manager.load().settings).toBeUndefined();
+      expect(manager.load().keymap).toBeUndefined();
+      // Not chosen: kept, and still saved
+      expect(state.config.ui.dyslexia.fontSize).toBe(1.6);
+      expect(manager.load().dyslexiaFontSize).toBe(1.6);
+      expect(keysOf(manager.previewReset([], defaults))).toEqual(['ui.dyslexia.fontSize']);
+    });
+
+    it('saves Minimal mode, and keeps it on unless it was chosen', () => {
+      state.updateConfig(draft => { draft.ui.isMinimalModeEnabled = true; });
+      expect(manager.load().minimalMode).toBe(true);
+      manager.importPreferences({ display: { minimalMode: true, settings: { 'ui.voicing.rate': 2 } } });
+      manager.resetSelected(['ui.voicing.rate'], defaults);
+      expect(state.config.ui.isMinimalModeEnabled).toBe(true);
+      manager.resetSelected(['ui.isMinimalModeEnabled'], defaults);
+      expect(state.config.ui.isMinimalModeEnabled).toBe(false);
+      expect(manager.load().minimalMode).toBeUndefined();
+    });
+
+    it('keeps Dyslexia mode on unless it was chosen', () => {
+      manager.importPreferences({ display: { dyslexiaMode: true, settings: { 'ui.voicing.rate': 2 } } });
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);
+      manager.resetSelected(['ui.voicing.rate'], defaults);
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);
+      manager.resetSelected(['ui.isDyslexiaModeEnabled'], defaults);
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+      expect(manager.load().dyslexiaMode).toBeUndefined();
+    });
   });
 });
 

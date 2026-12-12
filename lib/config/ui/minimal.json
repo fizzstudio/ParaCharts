@@ -1,0 +1,642 @@
+{
+    "description": "Minimal mode: the values it applies (saved on the device, like the Dyslexia settings).",
+    "settings": {
+        "lineWidth": {
+            "description": "Minimal mode: line chart line width, in pixels (type.line.lineWidth)",
+            "type": "number",
+            "default": 2,
+            "label": "cpanel.tabs.chart.minimal_dialog.line_width",
+            "control": "slider",
+            "controlOptions": {
+                "min": 1,
+                "max": 6,
+                "step": 0.5,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "line"
+            ]
+        },
+        "symbolRadius": {
+            "description": "Minimal mode: data symbol size, as the radius in pixels of a circle of the same area (sets chart.symbolScale)",
+            "type": "number",
+            "default": 3,
+            "label": "cpanel.tabs.chart.minimal_dialog.symbol_radius",
+            "control": "slider",
+            "controlOptions": {
+                "min": 1,
+                "max": 6,
+                "step": 0.5,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "symbol"
+            ]
+        },
+        "visitedStyle": {
+            "description": "Minimal mode: how the visited point is marked (highlight.visitedStyle): 'halo', a ring in its series color",
+            "type": "'color' | 'halo'",
+            "default": "halo",
+            "label": "cpanel.tabs.chart.minimal_dialog.visited_style",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "halo": {
+                        "label": "Halo",
+                        "title": "A ring around the visited point, in its series color"
+                    },
+                    "color": {
+                        "label": "Color and size",
+                        "title": "The visited point in the highlight color, larger"
+                    }
+                },
+                "layout": "vert"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "highlight"
+            ]
+        },
+        "haloOpacity": {
+            "description": "Minimal mode: opacity of the visited point's halo (highlight.haloOpacity). 0.85 is the lowest at which every Om color's halo still has 3:1 contrast with a white background (olive is the limit; Aum on the dark background needs 0.65)",
+            "type": "number",
+            "default": 0.85,
+            "label": "cpanel.tabs.chart.minimal_dialog.halo_opacity",
+            "control": "slider",
+            "controlOptions": {
+                "min": 0.1,
+                "max": 1,
+                "step": 0.05,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "highlight"
+            ]
+        },
+        "isDimOtherSeries": {
+            "description": "Minimal mode: while a series, or any point on it, is visited, dim the other series (chart.isDimOtherSeriesOnVisit)",
+            "type": "boolean",
+            "default": true,
+            "label": "cpanel.tabs.chart.minimal_dialog.dim_other_series",
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "highlight",
+                "series"
+            ]
+        },
+        "isHideSystemFocusRing": {
+            "description": "Minimal mode: hide the browser's focus ring around the chart (ui.isHideSystemFocusRing)",
+            "type": "boolean",
+            "default": true,
+            "label": "cpanel.tabs.chart.minimal_dialog.hide_focus_ring",
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "focus",
+                "outline"
+            ]
+        },
+        "symbolFill": {
+            "description": "Minimal mode: how data symbols are filled (chart.symbolFill)",
+            "type": "'series' | 'solid' | 'outline' | 'empty'",
+            "default": "solid",
+            "label": "cpanel.tabs.chart.minimal_dialog.symbol_fill",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "solid": {
+                        "label": "Filled",
+                        "title": "Fill every symbol"
+                    },
+                    "outline": {
+                        "label": "Outlined",
+                        "title": "Outline every symbol"
+                    },
+                    "empty": {
+                        "label": "Empty",
+                        "title": "Every symbol empty, with no outline fill"
+                    },
+                    "series": {
+                        "label": "As each series",
+                        "title": "Keep each series' own symbol fill"
+                    }
+                },
+                "layout": "vert"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "symbol"
+            ]
+        },
+        "symbolStrokeWidth": {
+            "description": "Minimal mode: data symbol outline width, in pixels (chart.symbolStrokeWidth)",
+            "type": "number",
+            "default": 1,
+            "label": "cpanel.tabs.chart.minimal_dialog.symbol_stroke_width",
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 3,
+                "step": 0.5,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "symbol"
+            ]
+        },
+        "leaderLineWidth": {
+            "label": "cpanel.tabs.chart.minimal_dialog.leader_line_width",
+            "description": "Minimal mode: width of the lines from direct labels to their series, in pixels (type.line.leaderLineWidth)",
+            "type": "number",
+            "default": 1,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0.5,
+                "max": 4,
+                "step": 0.5,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "label",
+                "line"
+            ]
+        },
+        "isMutedPalette": {
+            "label": "cpanel.tabs.chart.minimal_dialog.muted_palette",
+            "description": "Minimal mode: use the muted palettes (color.colorPalette 'om', or 'aum', its dark set, when the chart is dark)",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.lines",
+            "keywords": [
+                "minimal",
+                "color",
+                "palette"
+            ]
+        },
+        "isDrawAxisLines": {
+            "description": "Minimal mode: draw the axis lines (axis.*.line.isDrawAxisLine); the tick marks and values stay",
+            "type": "boolean",
+            "default": false,
+            "label": "cpanel.tabs.chart.minimal_dialog.axis_lines",
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.axes",
+            "keywords": [
+                "minimal",
+                "axis"
+            ]
+        },
+        "tickGap": {
+            "description": "Minimal mode: space between the axes and their tick marks, in pixels (axis.*.ticks.offsetGap)",
+            "type": "number",
+            "default": 6,
+            "label": "cpanel.tabs.chart.minimal_dialog.tick_gap",
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 10,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.axes",
+            "keywords": [
+                "minimal",
+                "axis",
+                "tick"
+            ]
+        },
+        "tickLength": {
+            "description": "Minimal mode: length of the tick marks, in pixels (axis.*.ticks.length)",
+            "type": "number",
+            "default": 4,
+            "label": "cpanel.tabs.chart.minimal_dialog.tick_length",
+            "control": "slider",
+            "controlOptions": {
+                "min": 2,
+                "max": 12,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.axes",
+            "keywords": [
+                "minimal",
+                "axis",
+                "tick"
+            ]
+        },
+        "horizGridlineWidth": {
+            "label": "cpanel.tabs.chart.minimal_dialog.horiz_gridline_width",
+            "description": "Minimal mode: horizontal gridline width, at rest and while hovered (grid.horizStrokeWidth): '0 2' shows them only on hover, '0' hides them",
+            "type": "string",
+            "default": "0 2",
+            "control": "textfield",
+            "controlOptions": {
+                "inputType": "text"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.axes",
+            "keywords": [
+                "minimal",
+                "grid"
+            ]
+        },
+        "vertGridlineWidth": {
+            "label": "cpanel.tabs.chart.minimal_dialog.vert_gridline_width",
+            "description": "Minimal mode: vertical gridline width, at rest and while hovered (grid.vertStrokeWidth): '0' hides them",
+            "type": "string",
+            "default": "0",
+            "control": "textfield",
+            "controlOptions": {
+                "inputType": "text"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.axes",
+            "keywords": [
+                "minimal",
+                "grid"
+            ]
+        },
+        "fontFamily": {
+            "description": "Minimal mode: chart font family (chart.fontFamily)",
+            "type": "string",
+            "default": "Inter",
+            "label": "cpanel.tabs.chart.minimal_dialog.font_family",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": [
+                    "Atkinson Hyperlegible",
+                    "Inter",
+                    "Arial",
+                    "Helvetica",
+                    "Verdana",
+                    "Tahoma",
+                    "Calibri",
+                    "Times New Roman",
+                    "Georgia",
+                    "Courier",
+                    "Comic Sans"
+                ]
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "font"
+            ]
+        },
+        "fontScale": {
+            "description": "Minimal mode: chart font size multiplier (chart.fontScale)",
+            "type": "number",
+            "default": 0.9,
+            "label": "cpanel.tabs.chart.minimal_dialog.font_scale",
+            "control": "slider",
+            "controlOptions": {
+                "min": 0.5,
+                "max": 1.5,
+                "step": 0.05,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "font"
+            ]
+        },
+        "fontWeight": {
+            "label": "cpanel.tabs.chart.minimal_dialog.font_weight",
+            "description": "Minimal mode: chart text weight, 100 (thinnest) to 900 (chart.fontWeight); Inter has every weight",
+            "type": "number",
+            "default": 300,
+            "control": "slider",
+            "controlOptions": {
+                "min": 100,
+                "max": 900,
+                "step": 100,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "font",
+                "weight"
+            ]
+        },
+        "padding": {
+            "description": "Minimal mode: padding around the chart, as chart.padding: vertical then horizontal, in pixels",
+            "type": "string",
+            "default": "16 40",
+            "label": "cpanel.tabs.chart.minimal_dialog.padding",
+            "control": "textfield",
+            "controlOptions": {
+                "inputType": "text"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "padding",
+                "spacing"
+            ]
+        },
+        "titleGap": {
+            "label": "cpanel.tabs.chart.minimal_dialog.title_gap",
+            "description": "Minimal mode: space between the chart title and the chart, in pixels (chart.title.margin)",
+            "type": "number",
+            "default": 40,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 60,
+                "step": 2,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "title",
+                "spacing"
+            ]
+        },
+        "axisTitleGap": {
+            "label": "cpanel.tabs.chart.minimal_dialog.axis_title_gap",
+            "description": "Minimal mode: space between each axis title and its axis, in pixels (axis.*.title.gap)",
+            "type": "number",
+            "default": 20,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 40,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "axis",
+                "title",
+                "spacing"
+            ]
+        },
+        "isPlainTabs": {
+            "label": "cpanel.tabs.chart.minimal_dialog.plain_tabs",
+            "description": "Minimal mode: the Control Panel's plain tabs (controlPanel.isPlainTabs)",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.text",
+            "keywords": [
+                "minimal",
+                "control panel",
+                "tabs"
+            ]
+        },
+        "isShowPopups": {
+            "label": "cpanel.tabs.chart.minimal_dialog.show_popups",
+            "description": "Minimal mode: show popups (chart.isShowPopups)",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup"
+            ]
+        },
+        "popupActivation": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_activation",
+            "description": "Minimal mode: when popups appear (popup.activation)",
+            "type": "'onHover' | 'onFocus' | 'onSelect'",
+            "default": "onHover",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": [
+                    "hover",
+                    "focus",
+                    "selection"
+                ],
+                "values": [
+                    "onHover",
+                    "onFocus",
+                    "onSelect"
+                ]
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup"
+            ]
+        },
+        "popupShape": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_shape",
+            "description": "Minimal mode: popup shape (popup.shape): 'text', the text alone, with no outline, arrow or shadow",
+            "type": "'box' | 'boxWithArrow' | 'text'",
+            "default": "text",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "text": {
+                        "label": "Text only",
+                        "title": "The text alone, with no outline, arrow or shadow"
+                    },
+                    "box": {
+                        "label": "Box",
+                        "title": "A box"
+                    },
+                    "boxWithArrow": {
+                        "label": "Box with arrow",
+                        "title": "A box with an arrow to the point"
+                    }
+                },
+                "layout": "vert"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup"
+            ]
+        },
+        "popupFill": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_fill",
+            "description": "Minimal mode: popup fill (popup.backgroundColor): 'background', the chart's own background color",
+            "type": "'dark' | 'light' | 'background'",
+            "default": "background",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "background": {
+                        "label": "Chart background",
+                        "title": "The chart's background color"
+                    },
+                    "light": {
+                        "label": "Light tint",
+                        "title": "A light tint of the series color"
+                    },
+                    "dark": {
+                        "label": "Series color",
+                        "title": "The series color"
+                    }
+                },
+                "layout": "vert"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup"
+            ]
+        },
+        "popupFontSize": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_font_size",
+            "description": "Minimal mode: popup text size, as a CSS font size (popup.fontSize)",
+            "type": "string",
+            "default": "0.8em",
+            "control": "textfield",
+            "controlOptions": {
+                "inputType": "text"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup",
+                "font"
+            ]
+        },
+        "popupOpacity": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_opacity",
+            "description": "Minimal mode: popup backing opacity (popup.opacity)",
+            "type": "number",
+            "default": 0.75,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 1,
+                "step": 0.05,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup"
+            ]
+        },
+        "popupMargin": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_margin",
+            "description": "Minimal mode: distance from the point to the popup, in pixels (popup.margin)",
+            "type": "number",
+            "default": 12,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 40,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup",
+                "spacing"
+            ]
+        },
+        "popupPadding": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_padding",
+            "description": "Minimal mode: padding inside the popup, on every side, in pixels (popup.leftPadding, rightPadding, upPadding, downPadding)",
+            "type": "number",
+            "default": 3,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 10,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "popup",
+                "spacing"
+            ]
+        },
+        "captionFormat": {
+            "label": "cpanel.tabs.chart.minimal_dialog.caption_format",
+            "description": "Minimal mode: caption format (description.captionFormat)",
+            "type": "'full' | 'concise'",
+            "default": "concise",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "concise": {
+                        "label": "Concise",
+                        "title": "A short caption"
+                    },
+                    "full": {
+                        "label": "Full",
+                        "title": "The full caption"
+                    }
+                },
+                "layout": "vert"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "caption",
+                "description"
+            ]
+        },
+        "isExplorationBarVisible": {
+            "label": "cpanel.tabs.chart.minimal_dialog.exploration_bar",
+            "description": "Minimal mode: show the exploration bar (controlPanel.isExplorationBarVisible)",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal.dialog.popups",
+            "keywords": [
+                "minimal",
+                "exploration",
+                "caption"
+            ]
+        }
+    }
+}

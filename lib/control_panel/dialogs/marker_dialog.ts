@@ -178,9 +178,10 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         const cols = Math.max(0, horizLength) + 1;
         if (vertLength === 0 || horizLength === 0) {
             return html`
+            <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
             <fizz-dialog
                 ${ref(this._dialogRef)}
-                heading="Marker Settings"
+                heading="Marker Options"
                 .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
             >
                 ${content}
@@ -228,9 +229,10 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         }
 
         return html`
+            <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
             <fizz-dialog
                 ${ref(this._dialogRef)}
-                heading="Marker Settings"
+                heading="Marker Options"
                 .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
             >
                 <table style="width:100%; border-collapse:collapse;">

@@ -3,6 +3,7 @@ import { TemplateResult, svg } from 'lit';
 import { View, Container } from './base_view';
 import { SimpleGridLayout, type Layout } from './layout';
 import { type DataSymbolType, DataSymbol, DataSymbolOptions } from './symbol';
+import { symbolTypeWithFill } from './symbol_style';
 import { Label } from './label';
 import { SettingsManager } from '../state';
 import { RectShape } from './shape/rect';
@@ -100,8 +101,10 @@ export class Legend extends Container(View) {
     this._items.forEach(item => {
       symbols.push(DataSymbol.fromType(
         this.paraview,
+        // An item's own symbol takes chart.symbolFill's fill, like the
+        // chart's symbols (symbol_style.ts); its size stays the legend's
         this.paraview.paraState.config.chart.isDrawSymbols
-          ? (item.symbol ?? 'square.solid')
+          ? (item.symbol ? symbolTypeWithFill(item.symbol, this.paraview.paraState.config.chart.symbolFill) : 'square.solid')
           : 'square.solid',
         {
           colorIndex: item.colorIndex,

@@ -17,21 +17,26 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 import { SettingsInput } from '../config/config_types';
 import { ChartType } from '@fizz/chartsignal-internal';
 
-// Per-chart-type default settings outside of the chart's own setting group
+// Per-chart-type default settings outside of the chart's own setting group.
+// Applied over the general defaults when the config is made, before the
+// user's saved preferences and modes (ParaState._createSettings()). A
+// gridline width of '0' turns that direction off: horizontal bar charts
+// have no horizontal gridlines, and vertical bar, line and waterfall charts
+// no vertical ones.
 export const chartTypeDefaults: Partial<{ [Property in ChartType]: SettingsInput }> = {
   bar: {
     'axis.vert.labelOrder': 'northToSouth',
     'axis.horiz.ticks.isDrawTicks': false,
-    'grid.isDrawHorizLines': false,
+    'grid.horizStrokeWidth': '0',
     'legend.position': 'south',
   },
   column: {
     'axis.horiz.ticks.isDrawTicks': true,
     'axis.vert.line.isDrawOverhang': true,
-    'grid.isDrawVertLines': false,
+    'grid.vertStrokeWidth': '0',
   },
   line: {
-    'grid.isDrawVertLines': false
+    'grid.vertStrokeWidth': '0'
   },
   // // @ts-ignore
   // combo: {
@@ -40,7 +45,7 @@ export const chartTypeDefaults: Partial<{ [Property in ChartType]: SettingsInput
   // },
   waterfall: {
     //'axis.horiz.ticks.isDrawTicks': false,
-    'grid.isDrawVertLines': false
+    'grid.vertStrokeWidth': '0'
   },
   scatter: {
     'legend.isAlwaysDrawLegend': true,

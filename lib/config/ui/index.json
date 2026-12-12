@@ -66,7 +66,7 @@
         },
         "isCustomLanguageEnabled": {
             "label": "cpanel.tabs.controls.custom_language",
-            "description": "Use the language chosen in Language Settings instead of the browser's languages",
+            "description": "Use the language chosen in Language Options instead of the browser's languages",
             "type": "boolean",
             "default": false,
             "control": "checkbox",
@@ -147,7 +147,7 @@
         },
         "isDyslexiaModeEnabled": {
             "label": "cpanel.tabs.controls.dyslexia_mode",
-            "description": "Dyslexia mode: applies the Dyslexia Settings typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off",
+            "description": "Dyslexia mode: applies the Dyslexia Options typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off",
             "type": "boolean",
             "default": false,
             "control": "checkbox",
@@ -155,6 +155,17 @@
             "panel": "controls",
             "parentView": "controlPanel.tabs.controls.dyslexia",
             "keywords": ["controls", "accessibility", "dyslexia"]
+        },
+        "isMinimalModeEnabled": {
+            "label": "cpanel.tabs.chart.minimal_mode",
+            "description": "Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Options (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal",
+            "keywords": ["controls", "minimal", "calm", "simple"]
         },
         "lowVisionFontScale": {
             "description": "Font scale multiplier to apply when low-vision mode is enabled",
@@ -179,6 +190,16 @@
             "type": "boolean",
             "default": true,
             "advanced": true
+        },
+        "isHideSystemFocusRing": {
+            "label": "cpanel.tabs.colors.highlight_dialog.hide_focus_ring",
+            "description": "Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default; Minimal mode turns it on",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.highlight.dialog.focus",
+            "keywords": ["focus", "outline", "ring", "highlight"]
         },
         "isFocusRingEnabled": {
             "label": "Show focus ring",

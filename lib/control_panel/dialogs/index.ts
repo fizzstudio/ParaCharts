@@ -2,6 +2,10 @@ export * from './soni_dialog';
 export * from './font_dialog';
 export * from './tactile_dialog';
 export * from './advanced_controls_dialog';
+// Control Panel Settings, split out of Advanced Settings (now Preferences)
+export * from './control_panel_dialog';
+// Highlight Options: how the visited point is marked (Colors tab)
+export * from './highlight_dialog';
 export * from './animation_dialog';
 export * from './legend_dialog';
 export * from './color_prefs_dialog';
@@ -16,6 +20,7 @@ export * from './advanced_captions_dialog';
 export * from './guide_options_dialog';
 export * from './language_dialog';
 export * from './dyslexia_dialog';
+export * from './minimal_dialog';
 export * from './crosshair_dialog';
 export * from './keyboard_controls_dialog';
 export * from './key_conflict_dialog';

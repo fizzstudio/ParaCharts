@@ -16,6 +16,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { svg, TemplateResult } from 'lit';
 import { type ParaState } from '../state';
+// The visit color: the palette's, or Highlight Options' choice
+import { visitColorValue } from '../view/visited_style';
 
 /** The user's own palettes' keys start with this (see UserPreferenceManager) */
 export const USER_PALETTE_PREFIX = 'user-';
@@ -805,6 +807,115 @@ export class Colors {
           }
         ]
       },
+      // MINIMAL MODE: Om, muted colors for a light background. Dusty,
+      // low-chroma colors, each meeting WCAG 3:1 and APCA Lc 30 on white (the
+      // chart's data color checks), and differing in lightness as well as
+      // hue, so neighbors stay apart, for color-blind readers too. Minimal
+      // mode uses it, or Aum when the chart is dark.
+      {
+        key: 'om',
+        title: 'Om',
+        description: 'Muted colors for a light background.',
+        colors: [
+          {
+            value: 'hsl(213, 37%, 44%)',
+            name: 'blue',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(22, 39%, 46%)',
+            name: 'clay',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(132, 18%, 39%)',
+            name: 'sage',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(331, 27%, 38%)',
+            name: 'plum',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(48, 29%, 43%)',
+            name: 'olive',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(262, 19%, 36%)',
+            name: 'violet',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(186, 31%, 39%)',
+            name: 'teal',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(4, 19%, 41%)',
+            name: 'rosewood',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(0, 100%, 50%)',
+            name: 'visit'
+          }
+        ]
+      },
+      // MINIMAL MODE: Aum, Om's colors, lighter, for a dark background, each
+      // meeting WCAG 3:1 and APCA Lc 30 on the chart's dark background
+      {
+        key: 'aum',
+        title: 'Aum',
+        description: 'The same muted colors, lighter, for a dark background.',
+        colors: [
+          {
+            value: 'hsl(213, 59%, 70%)',
+            name: 'blue',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(21, 56%, 66%)',
+            name: 'clay',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(131, 21%, 64%)',
+            name: 'sage',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(332, 40%, 71%)',
+            name: 'plum',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(48, 31%, 60%)',
+            name: 'olive',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(259, 29%, 72%)',
+            name: 'violet',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(187, 33%, 62%)',
+            name: 'teal',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(5, 30%, 70%)',
+            name: 'rosewood',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(0, 100%, 50%)',
+            name: 'visit'
+          }
+        ]
+      },
     ];
     if (_paraState.config.color.colorMap) {
       this.setColorMap(..._paraState.config.color.colorMap.split(',').map(c => c.trim()));
@@ -976,7 +1087,11 @@ export class Colors {
     if (!c) {
       throw new Error(`no color named '${color}'`);
     }
-    return c.value;
+    // The visit color can be chosen in Highlight Options
+    // (highlight.visitedColor), over the palette's own
+    return color === 'visit'
+      ? visitColorValue(this._paraState.config.highlight.visitedColor, c.value)
+      : c.value;
   }
 
   colorValueAt(index: number) {
@@ -984,8 +1099,8 @@ export class Colors {
       ? this._colorMap.map(i => this.palette.colors[i])
       : this.palette.colors;
     if (index === -1) {
-      // visit
-      return colors.at(-1)!.value;
+      // visit: the palette's own, or the one chosen in Highlight Options
+      return visitColorValue(this._paraState.config.highlight.visitedColor, colors.at(-1)!.value);
     }
     // Never use 'visit' for any series/datapoint color
     return colors[index % (colors.length - 1)].value;

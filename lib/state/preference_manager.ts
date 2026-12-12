@@ -436,6 +436,8 @@ interface StoredUserPreferences {
   // Whether Dyslexia mode is on, so it stays on for a dyslexic user across
   // visits
   dyslexiaMode?: boolean;
+  // Whether Minimal mode is on, kept across visits the same way
+  minimalMode?: boolean;
   // The focus ring colors from the Low Vision dialog's pickers, saved only
   // while changed from the default
   focusRingHaloColor?: string;
@@ -497,6 +499,8 @@ const CROSSHAIR_PREFS = {
 // crosshair options still at their defaults).
 const MODE_PREFS = {
   'ui.isDyslexiaModeEnabled': 'dyslexiaMode',
+  // Saved like Dyslexia mode, and turned back on by a saved preference
+  'ui.isMinimalModeEnabled': 'minimalMode',
 } as const;
 
 // All of the above. The spread keeps their order, which is the order they're
@@ -575,6 +579,20 @@ export const SAVED_SETTING_PATHS: readonly string[] = (() => {
   // Leave out the PATH_PREFS (saved under their own fields) and NOT_SAVED
   return [...paths].filter(path => !(path in PATH_PREFS) && !NOT_SAVED.some(re => re.test(path)));
 })();
+
+// RESET ALL: the keys of its entries that aren't settings (previewReset(),
+// resetSelected())
+/** The user's own palettes */
+export const RESET_PALETTES = 'store:palettes';
+/** The user's key changes */
+export const RESET_KEYS = 'store:keymap';
+/** The user's voice choices (the voice preferences store) */
+export const RESET_VOICES = 'store:voices';
+const STORE_RESETS: readonly string[] = [RESET_PALETTES, RESET_KEYS, RESET_VOICES];
+// Values the manager or the system works out, never the user's choice, so
+// Reset all doesn't list them
+const RESOLVED_PATHS = ['color.isDarkModeEnabled', 'color.backgroundColor',
+  'color.themeSource', 'color.contrastSource'];
 
 // Control Panel theme color setting key -> stored field
 /** @internal Exported for the import tests */
@@ -1150,6 +1168,169 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     return { prefs, applied, skipped };
   }
 
+  // Every path any saved preference can set, plus the theme and contrast
+  // sources (which say whether the user chose them); a Set, since some
+  // lists overlap. Moved out of reapplySavedPreferences() for resetAll().
+  private _savedPaths(): string[] {
+    return [...new Set([
+      ...SAVED_SETTING_PATHS,
+      ...Object.keys(PATH_PREFS),
+      ...Object.keys(PANEL_COLOR_PREFS).map(key => `controlPanel.${key}`),
+      ...Object.values(DISPLAY_FIELD_PATHS),
+      'color.themeSource', 'color.contrastSource',
+    ])];
+  }
+
+  /**
+   * Reset all (Advanced Settings dialog): a clean slate. Low-vision,
+   * Dyslexia and Minimal modes turn off first, putting back their own values, as in
+   * reapplySavedPreferences(). Then everything saved on this device is
+   * forgotten (the display and voice stores, so also custom palettes and
+   * key changes), every saved setting and every one in `paths` (the
+   * Control Panel's controls, and any set with Custom setting) goes back to
+   * `valueOf(path)`, its default for this chart, and the now-empty saved
+   * preferences are applied as on a first load (default palettes and keys,
+   * theme and contrast following the system).
+   */
+  resetAll(paths: string[], valueOf: (path: string) => ConfigSetting): void {
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        draft.ui.isLowVisionModeEnabled = false;
+        draft.ui.isDyslexiaModeEnabled = false;
+        draft.ui.isMinimalModeEnabled = false;
+      });
+    });
+    this.clear();
+    new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+    const all = [...new Set([...this._savedPaths(), ...paths])];
+    // Without saving: the store is empty, and should stay so
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        for (const path of all) {
+          SettingsManager.set(path, valueOf(path), draft as unknown as ConfigGroup);
+        }
+      });
+    });
+    this._loadAndApply();
+  }
+
+  /**
+   * What Reset all would change, for its confirmation dialog: one entry per
+   * setting among the saved ones and `paths` that isn't at its default
+   * (`valueOf`), shown as "current → default"; then the user's own palettes,
+   * key changes and voice choices, if any are saved. Left out:
+   * - `exclude`, the settings a mode has changed for now (ParaView's
+   *   modeHeldPaths): turning the mode off puts those back, so their current
+   *   values aren't the user's own;
+   * - values resolved rather than chosen (dark mode, the background color,
+   *   where the theme and contrast came from);
+   * - fields the manager stores by name (theme, contrast, the background
+   *   colors, the low-vision defaults) unless the user saved one: the
+   *   manager fills these in from the system, so differing from the default
+   *   isn't a choice to undo.
+   * Each entry's key is its setting path, or RESET_PALETTES, RESET_KEYS or
+   * RESET_VOICES.
+   */
+  previewReset(paths: string[], valueOf: (path: string) => ConfigSetting,
+    exclude: readonly string[] = []): PreferenceChange[] {
+    const config = this._paraState.config as unknown as ConfigGroup;
+    const prefs = this.load();
+    const skip = new Set<string>([...exclude, ...RESOLVED_PATHS]);
+    const fieldOfPath = new Map(Object.entries(DISPLAY_FIELD_PATHS).map(([field, path]) => [path, field]));
+    const changes: PreferenceChange[] = [];
+    for (const path of new Set([...this._savedPaths(), ...paths])) {
+      if (skip.has(path)) continue;
+      const field = fieldOfPath.get(path);
+      if (field && (prefs as Record<string, unknown>)[field] === undefined) continue;
+      let current: ConfigSetting;
+      try {
+        current = SettingsManager.get(path, config);
+      } catch {
+        // A path for another chart type, or one that no longer exists
+        continue;
+      }
+      const defaultValue = valueOf(path);
+      if (current === defaultValue && !field) continue;
+      // `to` undefined: the dialog shows "default (value)"
+      changes.push({ key: path, label: this._settingLabel(path), path, from: current, to: undefined, defaultValue });
+    }
+    const none = this._localize('cpanel.tabs.controls.reset_dialog.none');
+    const palettes = Object.keys(this.userPalettes).length;
+    if (palettes) {
+      changes.push({ key: RESET_PALETTES, label: this._localize('cpanel.tabs.controls.reset_dialog.palettes'),
+        from: palettes, to: none });
+    }
+    const keys = Object.keys(prefs.keymap ?? {}).length;
+    if (keys) {
+      changes.push({ key: RESET_KEYS, label: this._localize('cpanel.tabs.controls.reset_dialog.keys'),
+        from: keys, to: none });
+    }
+    if (Object.keys(new PreferenceManager<object>(VOICE_PREFS_KEY).load()).length) {
+      changes.push({ key: RESET_VOICES, label: this._localize('cpanel.tabs.controls.reset_dialog.voices'),
+        from: this._localize('cpanel.tabs.controls.reset_dialog.saved'), to: none });
+    }
+    return changes;
+  }
+
+  /**
+   * Reset only some of what previewReset() listed: `keys` are its entries'
+   * keys. As in reapplySavedPreferences(), the modes step aside first
+   * (without saving), so each puts back its own values; then the chosen
+   * settings go to `valueOf(path)` and are dropped from what's saved, the
+   * chosen palettes, keys and voices are forgotten, and what's still saved
+   * is applied (which turns Dyslexia mode back on if it's still saved).
+   * Low-vision mode, which isn't saved, goes back on unless it was chosen.
+   */
+  resetSelected(keys: readonly string[], valueOf: (path: string) => ConfigSetting): void {
+    const chosen = new Set(keys);
+    const wasLowVision = this._paraState.config.ui.isLowVisionModeEnabled;
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        draft.ui.isLowVisionModeEnabled = false;
+        draft.ui.isDyslexiaModeEnabled = false;
+        draft.ui.isMinimalModeEnabled = false;
+      });
+    });
+    const paths = keys.filter(key => !STORE_RESETS.includes(key));
+    this.withoutSaving(() => {
+      this._paraState.updateConfig(draft => {
+        for (const path of paths) {
+          SettingsManager.set(path, valueOf(path), draft as unknown as ConfigGroup);
+        }
+        // The theme and contrast back to following the system
+        if (chosen.has('color.themeMode')) draft.color.themeSource = defaultConfig.color.themeSource;
+        if (chosen.has('color.contrastMode')) draft.color.contrastSource = defaultConfig.color.contrastSource;
+      });
+    });
+    // Drop the chosen settings from what's saved, wherever each is kept
+    const prefs = this.load() as Record<string, unknown>;
+    const settings = { ...(prefs.settings as Record<string, unknown> | undefined ?? {}) };
+    const fieldOfPath: Record<string, string> = {
+      ...PATH_PREFS,
+      ...Object.fromEntries(Object.entries(DISPLAY_FIELD_PATHS).map(([field, path]) => [path, field])),
+      ...Object.fromEntries(Object.entries(PANEL_COLOR_PREFS).map(([key, field]) => [`controlPanel.${key}`, field])),
+    };
+    for (const path of paths) {
+      delete settings[path];
+      if (fieldOfPath[path]) delete prefs[fieldOfPath[path]];
+    }
+    prefs.settings = Object.keys(settings).length ? settings : undefined;
+    this.clear();
+    this.save(prefs as Partial<StoredUserPreferences>);
+    if (chosen.has(RESET_PALETTES)) {
+      // One by one, so a palette in use falls back to the default palette
+      for (const key of Object.keys(this.userPalettes)) this.deleteUserPalette(key);
+    }
+    if (chosen.has(RESET_KEYS)) this.resetAllKeys();
+    if (chosen.has(RESET_VOICES)) new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+    this._loadAndApply();
+    if (wasLowVision && !chosen.has('ui.isLowVisionModeEnabled')) {
+      this.withoutSaving(() => {
+        this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+      });
+    }
+  }
+
   /**
    * Put every saved setting back to its default, then apply what's saved
    * now. Used after an import, so settings the file doesn't mention go back
@@ -1158,14 +1339,14 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    * colors, the low-vision defaults), and where the theme and contrast came
    * from, so the result matches a reload.
    */
-  // Low-vision and Dyslexia modes keep the values they replaced (in
-  // ParaView) and put them back when they turn off. Reset underneath them,
-  // those saved values would come back later on top of the import, or mix
-  // with the defaults partway through. So both modes are turned off first,
-  // each putting back its own values cleanly; then the reset and the import
-  // apply to the user's own settings; then low-vision mode, which isn't
-  // saved, goes back on if it was on. Dyslexia mode is saved, so the import
-  // decides it (_loadAndApply()).
+  // Low-vision, Dyslexia and Minimal modes keep the values they replaced
+  // (in ParaView) and put them back when they turn off. Reset underneath
+  // them, those saved values would come back later on top of the import, or
+  // mix with the defaults partway through. So the modes are turned off
+  // first, each putting back its own values cleanly; then the reset and the
+  // import apply to the user's own settings; then low-vision mode, which
+  // isn't saved, goes back on if it was on. Dyslexia and Minimal modes are
+  // saved, so the import decides them (_loadAndApply()).
   reapplySavedPreferences(): void {
     const wasLowVision = this._paraState.config.ui.isLowVisionModeEnabled;
     // Without saving: the modes are turned off to step aside, not by the
@@ -1175,18 +1356,10 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       this._paraState.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = false;
         draft.ui.isDyslexiaModeEnabled = false;
+        draft.ui.isMinimalModeEnabled = false;
       });
     });
-    // Every path any saved preference can set, plus the theme and contrast
-    // sources (which say whether the user chose them); a Set, since some
-    // lists overlap
-    const paths = [...new Set([
-      ...SAVED_SETTING_PATHS,
-      ...Object.keys(PATH_PREFS),
-      ...Object.keys(PANEL_COLOR_PREFS).map(key => `controlPanel.${key}`),
-      ...Object.values(DISPLAY_FIELD_PATHS),
-      'color.themeSource', 'color.contrastSource',
-    ])];
+    const paths = this._savedPaths();
     // One update, without saving: the defaults are a reset, not the user's
     // choice, and saving them would erase what was just imported
     this.withoutSaving(() => {

@@ -2,7 +2,9 @@
 // lists every saved preference the file would change, as "current →
 // imported", each with a checkbox (all checked to start), so the user can
 // choose which to take; unchecked ones keep their current value. Opened from
-// the "Your preferences" group in Control Panel Settings.
+// the "Your preferences" group in Advanced Settings.
+// RESET ALL uses it too (Advanced Settings' Reset all group), with its own
+// strings (stringsKey 'reset_dialog'), listing "current → default".
 
 import { ParaComponent } from '../../components';
 import { dialogLayoutStyles } from '../../ui';
@@ -29,6 +31,12 @@ export class ImportPreferencesDialog extends ParaComponent {
   @property({ attribute: false }) changes: readonly PreferenceChange[] = [];
   /** Entries in the file that weren't recognized */
   @property({ type: Number }) skipped = 0;
+  /**
+   * Where its strings are, under cpanel.tabs.controls: 'import_dialog', or
+   * 'reset_dialog' for Reset all. Each has title, intro, select_all,
+   * select_none, confirm, cancel, default, on and off.
+   */
+  @property() stringsKey = 'import_dialog';
   // The keys of the checked changes. Replaced, never changed in place, so
   // Lit sees each change and re-renders (the Import button's disabled state
   // depends on it).
@@ -90,7 +98,7 @@ export class ImportPreferencesDialog extends ParaComponent {
   // the list of changes; Cancel and Import are fizz-dialog's footer buttons
   render() {
     const l10n = this._globalState.l10n;
-    const key = (k: string) => l10n.localize(`cpanel.tabs.controls.import_dialog.${k}`);
+    const key = (k: string) => l10n.localize(`cpanel.tabs.controls.${this.stringsKey}.${k}`);
     // The footer button strings are lowercase; capitalized here, since
     // fizz-dialog renders them itself, out of reach of ::first-letter
     const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -102,7 +110,7 @@ export class ImportPreferencesDialog extends ParaComponent {
         heading=${key('title')}
         .buttons=${[
           { tag: 'cancel', text: cap(key('cancel')), secondary: true },
-          { tag: 'import', text: cap(key('import')), disabled: !this._selected.size },
+          { tag: 'confirm', text: cap(key('confirm')), disabled: !this._selected.size },
         ]}
       >
         <p>${key('intro')}</p>
@@ -142,7 +150,7 @@ export class ImportPreferencesDialog extends ParaComponent {
   // value where it's known, for a value at its default
   protected _formatValue(value: unknown, defaultValue: unknown): string {
     const l10n = this._globalState.l10n;
-    const key = (k: string) => l10n.localize(`cpanel.tabs.controls.import_dialog.${k}`);
+    const key = (k: string) => l10n.localize(`cpanel.tabs.controls.${this.stringsKey}.${k}`);
     const format = (v: unknown) => typeof v === 'boolean' ? key(v ? 'on' : 'off') : String(v);
     if (value === undefined) {
       return defaultValue === undefined
@@ -179,8 +187,9 @@ export class ImportPreferencesDialog extends ParaComponent {
     // Focus starts on the close button (×), at the top, so the list of
     // changes is read before reaching Import
     const tag = await this._dialogRef.value!.show();
-    // Anything but Import (Cancel, Escape, the close button) is a cancel
-    return tag === 'import' ? [...this._selected] : null;
+    // Anything but Import, or Reset (Cancel, Escape, the close button) is
+    // a cancel
+    return tag === 'confirm' ? [...this._selected] : null;
   }
 }
 

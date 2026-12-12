@@ -30,7 +30,9 @@ export interface PopupLabelOptions extends LabelOptions {
     pointerControlled?: boolean
 }
 
-export type ShapeTypes = "box" | "boxWithArrow";
+// "text": the text alone, on a faint backing (see Popup.isTextShape)
+export type ShapeTypes = "box" | "boxWithArrow" | "text";
+
 
 export interface PopupShapeOptions extends ShapeOptions {
     shape?: ShapeTypes
@@ -56,9 +58,21 @@ export class Popup extends View {
     protected arrowPosition: "up" | "bottom" | "left" | "right" = "bottom";
     protected _wrapWidth: number = this.paraview.paraState.config.popup.maxWidth;
     protected pointerControlled = false;
+    // Filled with the chart's background color, by CSS (applyDefaults())
+    protected _isBackgroundFill = false;
 
     get grid() {
         return this._grid;
+    }
+
+    /**
+     * Whether this popup has the 'text' shape (popup.shape): the text alone,
+     * with no outline, shadow or arrow (CSS: .popup-box-text), on a backing
+     * of its fill (popup.backgroundColor); smaller and closer if
+     * popup.fontSize, popup.margin and the paddings say so
+     */
+    get isTextShape() {
+        return this.popupShapeOptions.shape === "text";
     }
 
     get label() {
@@ -104,8 +118,14 @@ export class Popup extends View {
     constructor(paraview: ViewContext, private popupLabelOptions: PopupLabelOptions, private popupShapeOptions: PopupShapeOptions) {
         super(paraview);
         this.applyDefaults();
+        // popup-text from the start, not only after (below), so the label
+        // is measured at the popup's font size (popup.fontSize)
+        this.popupLabelOptions.classList = [...(this.popupLabelOptions.classList ?? []), 'popup-text'];
         this._label = new Label(this.paraview, this.popupLabelOptions)
-        if (this.paraview.paraState.config.popup.backgroundColor === "dark") {
+        // On the series color ('dark'), the text contrasts with it; the other
+        // fills, and the 'text' shape's backing, keep the chart's own label
+        // color
+        if (this.paraview.paraState.config.popup.backgroundColor === "dark" && !this.isTextShape) {
             this._label.styleInfo = {
                 stroke: 'none',
                 fill: this.popupLabelOptions.fill ? this.popupLabelOptions.fill
@@ -193,19 +213,41 @@ export class Popup extends View {
         if (this.popupLabelOptions.pointerControlled) {
             this.pointerControlled = this.popupLabelOptions.pointerControlled;
         }
-        if (!this.popupShapeOptions.fill) {
+        const config = this.paraview.paraState.config;
+        const isLowVision = config.ui.isLowVisionModeEnabled;
+        // The 'text' shape is every popup's, whatever its maker asked for (the
+        // crosshair's labels ask for a box, the several-point popup for a
+        // white one), so they all look alike; low vision keeps its own look.
+        // It has no outline, and the background fill.
+        if (config.popup.shape === "text" && !isLowVision) {
+            this.popupShapeOptions.shape = "text";
+            this.popupShapeOptions.fill = undefined;
+            this.popupShapeOptions.stroke = undefined;
+            this._isBackgroundFill = true;
+        } else if (!this.popupShapeOptions.fill && config.popup.backgroundColor === "background" && !isLowVision) {
+            this._isBackgroundFill = true;
+        }
+        // The background fill is left to CSS (.popup-box-background, with its
+        // opacity), so no fill goes into the shape's inline style, which a
+        // class couldn't override
+        if (!this.popupShapeOptions.fill && !this._isBackgroundFill) {
             this.popupShapeOptions.fill = this.paraview.paraState.config.ui.isLowVisionModeEnabled ? "hsl(0, 0%, 100%)"
                 : this.paraview.paraState.config.popup.backgroundColor === "light" ?
                     this.paraview.paraState.colors.lighten(this.paraview.paraState.colors.colorValueAt(this.popupLabelOptions.colorIndex), 6)
                     : this.paraview.paraState.colors.colorValueAt(this.popupLabelOptions.colorIndex);
         }
-        if (!this.popupShapeOptions.stroke) {
+        // Outlined in the series color on the light tint and the chart
+        // background ('background'), black on the series color; the 'text'
+        // shape has none (.popup-box-text)
+        if (!this.popupShapeOptions.stroke && !this.isTextShape) {
             this.popupShapeOptions.stroke = this.paraview.paraState.config.ui.isLowVisionModeEnabled ? "hsl(0, 0%, 0%)"
-                : this.paraview.paraState.config.popup.backgroundColor === "light" ?
+                : ["light", "background"].includes(this.paraview.paraState.config.popup.backgroundColor) ?
                     this.paraview.paraState.colors.colorValueAt(this.popupLabelOptions.colorIndex)
                     : "black";
         }
-        if (!this.paraview.paraState.config.ui.isLowVisionModeEnabled) {
+        // The opacity goes into an hsl() fill color; the background fill
+        // takes it from CSS instead (--popup-opacity)
+        if (!this.paraview.paraState.config.ui.isLowVisionModeEnabled && this.popupShapeOptions.fill) {
             this.popupShapeOptions.fill = `${this.popupShapeOptions.fill.slice(0, -1)}, ${this.paraview.paraState.config.popup.opacity})`;
         }
         if (!this.popupShapeOptions.shape) {
@@ -394,6 +436,8 @@ export class Popup extends View {
             }
         }
         else {
+            // A plain box; for the 'text' shape too, which CSS draws as a
+            // faint backing (.popup-box-text)
             points = [topLeft,
                 bottomLeft,
                 bottomRight,
@@ -410,7 +454,15 @@ export class Popup extends View {
         });
         this._box = box;
         this.prepend(this._box);
-        this.box.classInfo = { 'popup-box': true };
+        // CSS in ParaView's styles: popup-box-text, the 'text' shape, with no
+        // outline or shadow; popup-box-background, the chart's background
+        // color at popup.opacity (applyDefaults() leaves both out of the
+        // inline style)
+        this.box.classInfo = {
+            'popup-box': true,
+            'popup-box-text': this.isTextShape,
+            'popup-box-background': this._isBackgroundFill,
+        };
         this._box.x = this._grid.x;
         this._box.y = this._grid.bottom;
     }
@@ -543,9 +595,10 @@ export class PopupSettingsDialog extends ParaComponent {
 
     render() {
         return html`
+      <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Popup Settings"
+        heading="Popup Options"
         .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         <div class="columns">
@@ -639,14 +692,17 @@ export class PopupPathShape extends PathShape {
         "boxWithUpArrow": number[],
         "boxWithRightArrow": number[],
         "boxWithLeftArrow": number[],
-        "box": number[]
+        "box": number[],
+        "text": number[]
     } = {
             "boxWithArrow": [1, 1, 0, 0, 0, 1, 1, 1],
             "boxWithDownArrow": [1, 1, 0, 0, 0, 1, 1, 1],
             "boxWithUpArrow": [1, 1, 1, 1, 0, 0, 0, 1],
             "boxWithRightArrow": [1, 1, 1, 0, 0, 0, 1, 1],
             "boxWithLeftArrow": [1, 0, 0, 0, 1, 1, 1, 1],
-            "box": [1, 1, 1, 1, 1]
+            "box": [1, 1, 1, 1, 1],
+            // Drawn as a plain box (Popup.generateBox()); here for the type
+            "text": [1, 1, 1, 1, 1]
         }
 
     protected get _pathD() {

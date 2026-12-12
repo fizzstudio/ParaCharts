@@ -3,6 +3,9 @@ import { type ClassInfo, classMap } from 'lit/directives/class-map.js';
 import { type StyleInfo } from 'lit/directives/style-map.js';
 import { Datapoint } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../symbol';
+import { symbolTypeWithFill } from '../symbol_style';
+// How the visited point is marked: the color change, or a halo
+import { usesVisitedHalo, showsVisitedHalo, HALO_SCALE } from '../visited_style';
 import { makeDatapointId } from '../../state';
 import { Shape } from '../shape/shape';
 import { RectShape } from '../shape/rect';
@@ -39,6 +42,12 @@ export class DatapointView extends DataView {
 
   protected _shapes: Shape[] = [];
   protected _symbol: DataSymbol | null = null;
+  // VISITED HALO: a hollow, larger copy of the symbol, drawn around it while
+  // the point is visited and highlight.visitedStyle is 'halo' (see
+  // _contentUpdateHalo()). Not a child view: drawn by content() inside the
+  // point's group, so the children (and the id a lone child gets in
+  // completeLayout()) stay as they were.
+  protected _halo: DataSymbol | null = null;
   protected _labels: Label[] = [];
   protected _baseSymbolScale: number = 1;
   protected _animStartState: AnimState = {};
@@ -135,6 +144,10 @@ export class DatapointView extends DataView {
       datapoint: true,
       [`series-${this.colorIndex % numColors}`]: true,
       visited: this.paraview.paraState.isVisited(this.seriesKey, index),
+      // Marked with the halo instead of the visit color: ParaView's styles
+      // leave the color change off for these (the class keeps 'visited', which
+      // chart.isShowVisitedDatapointsOnly relies on)
+      'visited-halo': this.paraview.paraState.isVisited(this.seriesKey, index) && this._usesVisitedHalo,
       selected: this.paraview.paraState.isSelected(this.seriesKey, index),
       highlighted: this.paraview.paraState.isDatapointHighlighted(this.seriesKey, index),
       lowlighted: this.paraview.paraState.isDatapointLowlighted(this.seriesKey, index),
@@ -300,12 +313,18 @@ export class DatapointView extends DataView {
 
   protected _createSymbol() {
     const series = this.seriesProps;
-    let symbolType = series.symbol;
+    const chart = this.paraview.paraState.config.chart;
+    // The series' symbol, with chart.symbolFill's fill if it sets one
+    // (symbol_style.ts), at chart.symbolScale's size
+    const symbolType = symbolTypeWithFill(series.symbol, chart.symbolFill);
     // If datapoints are laid out again after the initial layout,
     // we need to replace the original shape and symbol
     this._symbol?.remove();
+    // A halo copied from the old symbol is made again from the new one
+    this._halo = null;
     this._symbol = DataSymbol.fromType(this.paraview, symbolType,
-      { blackBorder: this.paraview.paraState.config.ui.isLowVisionModeEnabled, borderStrokeWidth: 3, datapoint: this.datapoint });
+      { blackBorder: this.paraview.paraState.config.ui.isLowVisionModeEnabled, borderStrokeWidth: 3,
+        datapoint: this.datapoint, baseSize: chart.symbolScale });
     this.append(this._symbol);
   }
 
@@ -320,10 +339,21 @@ export class DatapointView extends DataView {
       this._symbol.x = this._x;
       this._symbol.y = this._y;
     }
+    // The halo stays centered on the point
+    if (this._halo) {
+      this._halo.x = this._x;
+      this._halo.y = this._y;
+    }
+  }
+
+  // Whether this chart marks visited points with the halo (visited_style.ts)
+  protected get _usesVisitedHalo(): boolean {
+    return usesVisitedHalo(this.paraview.paraState.config.highlight.visitedStyle, this.paraview.paraState.type);
   }
 
   protected get symbolScale() {
-    if (this.paraview.paraState.isVisited(this.seriesKey, this.index)) {
+    // Larger while visited, unless the halo marks it instead
+    if (this.paraview.paraState.isVisited(this.seriesKey, this.index) && !this._usesVisitedHalo) {
       return this.paraview.paraState.config.chart.symbolHighlightScale * this._baseSymbolScale;
     } else if (this.paraview.paraState.isDatapointHighlighted(this.seriesKey, this.index)) {
       return 1; //this.paraview.paraState.settings.chart.symbolHighlightScale;
@@ -334,7 +364,8 @@ export class DatapointView extends DataView {
 
   protected get _symbolColorIndex() {
     //return this.chart.chartInfo.isHighlighted(this.seriesKey, this.index) ? -2 as number :
-    return this.paraview.paraState.isVisited(this.seriesKey, this.index) ? -1 as number :
+    // The visit color (-1) while visited, unless the halo marks it instead
+    return this.paraview.paraState.isVisited(this.seriesKey, this.index) && !this._usesVisitedHalo ? -1 as number :
       this.colorIndex; //undefined; // set the color so the highlights layer can clone it
   }
 
@@ -365,6 +396,31 @@ export class DatapointView extends DataView {
     }
   }
 
+  // Make, update or drop the halo: shown while this point is visited, with
+  // the halo style, on a chart type that draws it, and not during a whole
+  // series' visit (showsVisitedHalo()). A hollow copy of the symbol,
+  // HALO_SCALE times its size, in the series color, at
+  // highlight.haloOpacity.
+  protected _contentUpdateHalo() {
+    const state = this.paraview.paraState;
+    const shown = !!this._symbol
+      && !this._symbol.hidden
+      && state.isVisited(this.seriesKey, this.index)
+      && showsVisitedHalo(state.config.highlight.visitedStyle, state.type,
+        state.chartInfo?.navMap?.cursor?.type);
+    if (!shown) {
+      this._halo = null;
+      return;
+    }
+    this._halo ??= this._symbol!.clone();
+    this._halo.x = this._x;
+    this._halo.y = this._y;
+    this._halo.fill = 'empty';
+    this._halo.colorIndex = this.colorIndex;
+    this._halo.scale = HALO_SCALE * this._baseSymbolScale;
+    this._halo.opacity = state.config.highlight.haloOpacity;
+  }
+
   protected _contentUpdateLabels() {
   }
 
@@ -373,6 +429,8 @@ export class DatapointView extends DataView {
     // originally came from: xAxis.tickLabelIds[j]
     this._contentUpdateShapes();
     this._contentUpdateSymbol();
+    // After the symbol, which the halo copies
+    this._contentUpdateHalo();
     this._contentUpdateLabels();
     const classInfo = this.classInfo;
     if (this._children.length === 1) {
@@ -394,6 +452,8 @@ export class DatapointView extends DataView {
           role="datapoint"
         >
           ${super.content()}
+          <!-- The visited halo, around the symbol (_contentUpdateHalo()) -->
+          ${this._halo ? this._halo.render() : ''}
         </g>`;
 
   }
@@ -462,7 +522,9 @@ export class DatapointView extends DataView {
     let y = this.y;
     let color = this.colorIndex;
     let fill = undefined;
-    let shape = "boxWithArrow";
+    // The popup shape setting (default 'boxWithArrow'); this was always a
+    // box with an arrow, so popup.shape did nothing for a point's popup
+    let shape = this.paraview.paraState.config.popup.shape;
     let pointerControlled = false;
     if (['bar', 'column', 'waterfall', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
       x = this.x + this.width / 2

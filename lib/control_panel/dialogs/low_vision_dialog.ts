@@ -140,9 +140,10 @@ export class LowVisionModeDialog extends SettingControlContainer {
     const innerColor      = uic.focusRingInnerColor;
 
     return html`
+      <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Customize Low Vision Mode"
+        heading="Low Vision Options"
         .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         <p class="hint">These are defaults applied when low-vision mode is enabled. Your explicit preferences always take priority.</p>

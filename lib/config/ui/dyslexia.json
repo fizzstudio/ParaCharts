@@ -38,6 +38,7 @@
             "controlOptions": {
                 "options": [
                     "Atkinson Hyperlegible",
+                    "Inter",
                     "Arial",
                     "Helvetica",
                     "Verdana",
@@ -134,7 +135,7 @@
         },
         "isCrosshairShown": {
             "label": "cpanel.tabs.controls.dyslexia_dialog.crosshair",
-            "description": "Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Settings",
+            "description": "Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Options",
             "type": "boolean",
             "default": true,
             "control": "checkbox",

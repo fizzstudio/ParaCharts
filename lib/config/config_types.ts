@@ -132,6 +132,8 @@ export interface Config extends ConfigGroup {
   description: DescriptionConfig;
   /** Grid line display settings. */
   grid: GridConfig;
+  /** How chart highlights look. For now, the visited state: the data point (or chord) the reader is on. */
+  highlight: HighlightConfig;
   /** Legend visibility, positioning, and styling. */
   legend: LegendConfig;
   /** Marker/threshold styling. */
@@ -228,6 +230,8 @@ export interface AxisHorizTicksConfig extends ConfigGroup {
   strokeLinecap: string;
   /** Length of tick marks in pixels */
   length: number;
+  /** Space between the axis line and the near end of each tick mark, in pixels. At 0, the tick marks touch the axis line */
+  offsetGap: number;
   /** Format for tick labels */
   labelFormat: string;
   /** Interval between tick marks */
@@ -248,7 +252,7 @@ export interface AxisHorizTicksLabelsConfig extends ConfigGroup {
   fontSize: string;
   /** Rotation angle for labels in degrees */
   angle: number;
-  /** Offset distance from tick marks */
+  /** Space between the tick labels and the tick marks, in pixels */
   offsetGap: number;
   /** Gap between adjacent labels */
   gap: number;
@@ -322,6 +326,8 @@ export interface AxisVertTicksConfig extends ConfigGroup {
   strokeLinecap: string;
   /** Length of tick marks in pixels */
   length: number;
+  /** Space between the axis line and the near end of each tick mark, in pixels. At 0, the tick marks touch the axis line */
+  offsetGap: number;
   /** Format for tick labels */
   labelFormat: string;
   /** Interval between tick marks */
@@ -342,7 +348,7 @@ export interface AxisVertTicksLabelsConfig extends ConfigGroup {
   fontSize: string;
   /** Rotation angle for labels in degrees */
   angle: number;
-  /** Offset distance from tick marks */
+  /** Space between the tick labels and the tick marks, in pixels */
   offsetGap: number;
   /** Gap between adjacent labels */
   gap: number;
@@ -412,6 +418,12 @@ export interface ChartConfig extends ConfigGroup {
   strokeHighlightScale: number;
   /** Stroke width for symbols in pixels */
   symbolStrokeWidth: number;
+  /** Size of data symbols, as a multiple of the default size (a circle of about 5.6px radius, or the same area for other shapes). Set by Minimal mode */
+  symbolScale: number;
+  /** How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode */
+  symbolFill: 'series' | 'solid' | 'outline' | 'empty';
+  /** While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on */
+  isDimOtherSeriesOnVisit: boolean;
   /** Scale factor for highlighted symbols */
   symbolHighlightScale: number;
   /** Show direct labels on data points */
@@ -542,6 +554,8 @@ export interface ControlpanelConfig extends ConfigGroup {
   isControlPanelDefaultOpen: boolean;
   /** Style for tab labels (icon, text, or both) */
   tabLabelStyle: TabLabelStyle;
+  /** Plain tabs: when the Control Panel is open, its tabs are plain text in the panel's text color, the selected one underlined, with no tab bar and a faint frame; the panel's contents keep the theme colors. Minimal mode turns it on */
+  isPlainTabs: boolean;
   /** Control Panel theme color: its border, tab bar and selected text. At the default, the page's --paracharts-theme-color applies */
   themeColor: string;
   /** Control Panel highlight color: hover tints and selections. At the default, the page's --paracharts-theme-color-light applies */
@@ -636,14 +650,28 @@ export interface DescriptionConfig extends ConfigGroup {
  * @public
  */
 export interface GridConfig extends ConfigGroup {
-  /** Draw horizontal grid lines */
-  isDrawHorizLines: boolean;
-  /** Draw vertical grid lines */
-  isDrawVertLines: boolean;
+  /** Width of the horizontal gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma. '0' hides them; '0 2' shows them only on hover */
+  horizStrokeWidth: string;
+  /** Width of the vertical gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma. '0' hides them; '0 2' shows them only on hover */
+  vertStrokeWidth: string;
   /** Draw line opposite horizontal axis */
   isDrawHorizAxisOppositeLine: boolean;
   /** Draw line opposite vertical axis */
   isDrawVertAxisOppositeLine: boolean;
+  /** When the zero gridline is drawn darker and thicker than the others: 'inside', only when zero falls inside the plot (on an axis, the axis line marks it); 'always'; or 'never', so all gridlines look alike */
+  zeroLineEmphasis: 'inside' | 'always' | 'never';
+}
+/**
+ * How chart highlights look. For now, the visited state: the data point (or chord) the reader is on.
+ * @public
+ */
+export interface HighlightConfig extends ConfigGroup {
+  /** How the visited data point is marked: 'color', in the visit color (highlight.visitedColor), the symbol larger and the line segment wider; or 'halo', a ring around the point in its series color (highlight.haloOpacity), the point keeping its own color and size. The halo is drawn on line, step and scatter charts; other chart types keep the color change. Minimal mode chooses the halo */
+  visitedStyle: 'color' | 'halo';
+  /** The visit color, for the visited point with the 'color' style: by default the palettes' own red. Empty uses the palette's visit color */
+  visitedColor: string;
+  /** Opacity of the visited point's halo (0 to 1); 0.5 matches the ring around a point Tour Guide highlights */
+  haloOpacity: number;
 }
 /**
  * Legend visibility, positioning, and styling.
@@ -718,14 +746,16 @@ export interface PopupConfig extends ConfigGroup {
   margin: number;
   /** Maximum width before text wraps */
   maxWidth: number;
-  /** Visual style of popup */
-  shape: 'box' | 'boxWithArrow';
+  /** Font size of popup text, as a CSS font size (1em is the size around it, as before this setting) */
+  fontSize: string;
+  /** Visual style of popup: 'box', 'boxWithArrow', or 'text', the text alone, with no outline, arrow or shadow (its fill, popup.backgroundColor, is a backing behind the text) */
+  shape: 'box' | 'boxWithArrow' | 'text';
   /** When popup appears */
   activation: 'onHover' | 'onFocus' | 'onSelect';
   /** Corner radius for rounded popups */
   borderRadius: number;
-  /** How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color). Ignored in low-vision mode */
-  backgroundColor: 'dark' | 'light';
+  /** How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color); 'background' with the chart's own background color (outlined in the series color, the chart's text color), at popup.opacity. Ignored in low-vision mode */
+  backgroundColor: 'dark' | 'light' | 'background';
 }
 /**
  * Narrative scrolling features.
@@ -996,6 +1026,8 @@ export interface TypeLineConfig extends TypePlaneConfig {
   seriesLabelPadding: number;
   /** Length of leader lines to labels */
   leaderLineLength: number;
+  /** Width of the leader lines from direct labels to their series, in pixels (6 in low-vision mode) */
+  leaderLineWidth: number;
   /** Always show series labels regardless of space */
   isAlwaysShowSeriesLabel: boolean;
   /** Enable trend-following navigation mode */
@@ -1174,7 +1206,7 @@ export interface UiConfig extends ConfigGroup {
   liveUpdateDelay: number;
   /** Enable fullscreen mode */
   isFullscreenEnabled: boolean;
-  /** Use the language chosen in Language Settings instead of the browser's languages */
+  /** Use the language chosen in Language Options instead of the browser's languages */
   isCustomLanguageEnabled: boolean;
   /** Language for chart descriptions, the chart, the controls and the voice, when Custom language is on: en, es, de, zh or ja. A part that doesn't support the language yet uses English. */
   language: 'en' | 'es' | 'de' | 'zh' | 'ja';
@@ -1188,8 +1220,10 @@ export interface UiConfig extends ConfigGroup {
   isVoiceLanguageEnabled: boolean;
   /** Enable low vision accessibility enhancements */
   isLowVisionModeEnabled: boolean;
-  /** Dyslexia mode: applies the Dyslexia Settings typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off */
+  /** Dyslexia mode: applies the Dyslexia Options typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off */
   isDyslexiaModeEnabled: boolean;
+  /** Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Options (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off */
+  isMinimalModeEnabled: boolean;
   /** Font scale multiplier to apply when low-vision mode is enabled */
   lowVisionFontScale: number;
   /** Enable vertical gridlines when low-vision mode is enabled */
@@ -1198,6 +1232,8 @@ export interface UiConfig extends ConfigGroup {
   lowVisionDisableAnimations: boolean;
   /** Enable fullscreen when low-vision mode is enabled */
   lowVisionIsFullscreen: boolean;
+  /** Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default; Minimal mode turns it on */
+  isHideSystemFocusRing: boolean;
   /** Show focus ring around active elements */
   isFocusRingEnabled: boolean;
   /** Gap size around focus ring in pixels */
@@ -1210,6 +1246,8 @@ export interface UiConfig extends ConfigGroup {
   navRunTimeoutMs: number;
   /** Dyslexia mode: what it applies to, and the typography it applies (saved on the device, like the low-vision defaults). */
   dyslexia: UiDyslexiaConfig;
+  /** Minimal mode: the values it applies (saved on the device, like the Dyslexia settings). */
+  minimal: UiMinimalConfig;
   /** Self-voicing: speaking the chart aloud, and the voices it can use. */
   voicing: UiVoicingConfig;
 }
@@ -1230,8 +1268,78 @@ export interface UiDyslexiaConfig extends ConfigGroup {
   wordSpacing: number;
   /** Dyslexia mode: caption line spacing (unitless line height). Default 1.5, WCAG 2.2 text spacing (1.4.12) */
   lineHeight: number;
-  /** Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Settings */
+  /** Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Options */
   isCrosshairShown: boolean;
+}
+/**
+ * Minimal mode: the values it applies (saved on the device, like the Dyslexia settings).
+ * @public
+ */
+export interface UiMinimalConfig extends ConfigGroup {
+  /** Minimal mode: line chart line width, in pixels (type.line.lineWidth) */
+  lineWidth: number;
+  /** Minimal mode: data symbol size, as the radius in pixels of a circle of the same area (sets chart.symbolScale) */
+  symbolRadius: number;
+  /** Minimal mode: how the visited point is marked (highlight.visitedStyle): 'halo', a ring in its series color */
+  visitedStyle: 'color' | 'halo';
+  /** Minimal mode: opacity of the visited point's halo (highlight.haloOpacity). 0.85 is the lowest at which every Om color's halo still has 3:1 contrast with a white background (olive is the limit; Aum on the dark background needs 0.65) */
+  haloOpacity: number;
+  /** Minimal mode: while a series, or any point on it, is visited, dim the other series (chart.isDimOtherSeriesOnVisit) */
+  isDimOtherSeries: boolean;
+  /** Minimal mode: hide the browser's focus ring around the chart (ui.isHideSystemFocusRing) */
+  isHideSystemFocusRing: boolean;
+  /** Minimal mode: how data symbols are filled (chart.symbolFill) */
+  symbolFill: 'series' | 'solid' | 'outline' | 'empty';
+  /** Minimal mode: data symbol outline width, in pixels (chart.symbolStrokeWidth) */
+  symbolStrokeWidth: number;
+  /** Minimal mode: width of the lines from direct labels to their series, in pixels (type.line.leaderLineWidth) */
+  leaderLineWidth: number;
+  /** Minimal mode: use the muted palettes (color.colorPalette 'om', or 'aum', its dark set, when the chart is dark) */
+  isMutedPalette: boolean;
+  /** Minimal mode: draw the axis lines (axis.*.line.isDrawAxisLine); the tick marks and values stay */
+  isDrawAxisLines: boolean;
+  /** Minimal mode: space between the axes and their tick marks, in pixels (axis.*.ticks.offsetGap) */
+  tickGap: number;
+  /** Minimal mode: length of the tick marks, in pixels (axis.*.ticks.length) */
+  tickLength: number;
+  /** Minimal mode: horizontal gridline width, at rest and while hovered (grid.horizStrokeWidth): '0 2' shows them only on hover, '0' hides them */
+  horizGridlineWidth: string;
+  /** Minimal mode: vertical gridline width, at rest and while hovered (grid.vertStrokeWidth): '0' hides them */
+  vertGridlineWidth: string;
+  /** Minimal mode: chart font family (chart.fontFamily) */
+  fontFamily: string;
+  /** Minimal mode: chart font size multiplier (chart.fontScale) */
+  fontScale: number;
+  /** Minimal mode: chart text weight, 100 (thinnest) to 900 (chart.fontWeight); Inter has every weight */
+  fontWeight: number;
+  /** Minimal mode: padding around the chart, as chart.padding: vertical then horizontal, in pixels */
+  padding: string;
+  /** Minimal mode: space between the chart title and the chart, in pixels (chart.title.margin) */
+  titleGap: number;
+  /** Minimal mode: space between each axis title and its axis, in pixels (axis.*.title.gap) */
+  axisTitleGap: number;
+  /** Minimal mode: the Control Panel's plain tabs (controlPanel.isPlainTabs) */
+  isPlainTabs: boolean;
+  /** Minimal mode: show popups (chart.isShowPopups) */
+  isShowPopups: boolean;
+  /** Minimal mode: when popups appear (popup.activation) */
+  popupActivation: 'onHover' | 'onFocus' | 'onSelect';
+  /** Minimal mode: popup shape (popup.shape): 'text', the text alone, with no outline, arrow or shadow */
+  popupShape: 'box' | 'boxWithArrow' | 'text';
+  /** Minimal mode: popup fill (popup.backgroundColor): 'background', the chart's own background color */
+  popupFill: 'dark' | 'light' | 'background';
+  /** Minimal mode: popup text size, as a CSS font size (popup.fontSize) */
+  popupFontSize: string;
+  /** Minimal mode: popup backing opacity (popup.opacity) */
+  popupOpacity: number;
+  /** Minimal mode: distance from the point to the popup, in pixels (popup.margin) */
+  popupMargin: number;
+  /** Minimal mode: padding inside the popup, on every side, in pixels (popup.leftPadding, rightPadding, upPadding, downPadding) */
+  popupPadding: number;
+  /** Minimal mode: caption format (description.captionFormat) */
+  captionFormat: 'full' | 'concise';
+  /** Minimal mode: show the exploration bar (controlPanel.isExplorationBarVisible) */
+  isExplorationBarVisible: boolean;
 }
 /**
  * Self-voicing: speaking the chart aloud, and the voices it can use.
@@ -1244,7 +1352,7 @@ export interface UiVoicingConfig extends ConfigGroup {
   rate: number;
   /** Self-voicing speech pitch. Range: 0.7 to 1.3. Multiplied by a downloaded voice's own pitch adjustment */
   pitch: number;
-  /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Settings dialog. Relative URLs resolve against the page. See the Downloaded Voices guide */
+  /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Options dialog. Relative URLs resolve against the page. See the Downloaded Voices guide */
   downloadedModelsUrl: string;
   /** Experimental. URL of the folder serving the downloaded voices' runtime (onnxruntime-web 1.31.1's files). Used with downloadedModelsUrl */
   downloadedRuntimeUrl: string;

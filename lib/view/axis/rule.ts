@@ -18,6 +18,7 @@ import { View } from '../base_view';
 import { type TickStrip } from './tick_strip';
 import { type AxisCoord } from './axis';
 import { fixed } from '../../common/utils';
+import { parseStrokeWidths } from './tick_indices';
 import { type VertCardinalDirection, type HorizCardinalDirection } from '../../config/config_types';
 
 import { svg, nothing } from 'lit';
@@ -94,6 +95,22 @@ export abstract class AxisRule extends View {
 
   protected abstract get _shouldNegateLength(): boolean;
 
+  // The path's stroke width: 1, or 3 in low-vision mode. Gridlines take
+  // theirs from their grid setting (_gridStrokeWidth()).
+  protected get _strokeWidth(): number {
+    return this.paraview.paraState.config.ui.isLowVisionModeEnabled ? 3 : 1;
+  }
+
+  // A gridline's width from `setting` (grid.horizStrokeWidth or
+  // grid.vertStrokeWidth): its hover width while it's hovered, its rest
+  // width otherwise. Low-vision mode keeps them at least 3px. (The zero
+  // line's CSS width, .grid-zero, wins over this.)
+  protected _gridStrokeWidth(setting: string): number {
+    const { rest, hover } = parseStrokeWidths(setting);
+    const width = this.paraview.paraState.hoveredGridlines.includes(this._id) ? hover : rest;
+    return this.paraview.paraState.config.ui.isLowVisionModeEnabled ? Math.max(3, width) : width;
+  }
+
   protected _addedToParent() {
     // we can't set the actual size until we have a parent
     this.updateSize();
@@ -107,7 +124,7 @@ export abstract class AxisRule extends View {
         id=${this._id || nothing}
         class=${classMap(this.classInfo)}
         d=${move + ' ' + line}
-        stroke-width=${this.paraview.paraState.config.ui.isLowVisionModeEnabled ? 3 : 1}
+        stroke-width=${this._strokeWidth}
       ></path>
     `;
   }
@@ -266,6 +283,11 @@ export class HorizGridLine extends HorizRule {
     return this._pointsTo === 'south';
   }
 
+  // A vertical line, so grid.vertStrokeWidth
+  protected get _strokeWidth(): number {
+    return this._gridStrokeWidth(this.paraview.paraState.config.grid.vertStrokeWidth);
+  }
+
 }
 
 /**
@@ -284,6 +306,11 @@ export class VertGridLine extends VertRule {
 
   protected get _shouldNegateLength(): boolean {
     return this._pointsTo === 'east';
+  }
+
+  // A horizontal line, so grid.horizStrokeWidth
+  protected get _strokeWidth(): number {
+    return this._gridStrokeWidth(this.paraview.paraState.config.grid.horizStrokeWidth);
   }
 
 }

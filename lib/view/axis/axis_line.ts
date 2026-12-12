@@ -82,7 +82,9 @@ export class HorizAxisLine extends AxisLine<'horiz'> {
 
   protected getLineD() {
     if (this.axis.config.line.isDrawOverhang) {
-      const tickLength = this.paraview.paraState.config.axis.vert.ticks.length;
+      // As far as the vertical axis's ticks reach, gap included
+      const ticks = this.paraview.paraState.config.axis.vert.ticks;
+      const tickLength = ticks.length + ticks.offsetGap;
       const x = this.paraview.paraState.config.axis.vert.position === 'west' ?
         -tickLength : 0;
       return fixed`M${x},0 h${this.width + tickLength}`;
@@ -115,7 +117,9 @@ export class VertAxisLine extends AxisLine<'vert'> {
 
   protected getLineD() {
     if (this.axis.config.line.isDrawOverhang) {
-      const tickLength = this.paraview.paraState.config.axis.horiz.ticks.length;
+      // As far as the horizontal axis's ticks reach, gap included
+      const ticks = this.paraview.paraState.config.axis.horiz.ticks;
+      const tickLength = ticks.length + ticks.offsetGap;
       const y = this.paraview.paraState.config.axis.horiz.position === 'north' ?
         -tickLength : 0;
       return fixed`M0,${y} v${this.height + tickLength}`;

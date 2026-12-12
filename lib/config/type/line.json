@@ -41,6 +41,11 @@
             "type": "number",
             "default": 30
         },
+        "leaderLineWidth": {
+            "description": "Width of the leader lines from direct labels to their series, in pixels (6 in low-vision mode)",
+            "type": "number",
+            "default": 2
+        },
         "isAlwaysShowSeriesLabel": {
             "description": "Always show series labels regardless of space",
             "type": "boolean",

@@ -2,15 +2,15 @@
     "description": "Grid line display settings.",
     "family": "grid",
     "settings": {
-        "isDrawHorizLines": {
-            "description": "Draw horizontal grid lines",
-            "type": "boolean",
-            "default": true
+        "horizStrokeWidth": {
+            "description": "Width of the horizontal gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma. '0' hides them; '0 2' shows them only on hover",
+            "type": "string",
+            "default": "1"
         },
-        "isDrawVertLines": {
-            "description": "Draw vertical grid lines",
-            "type": "boolean",
-            "default": true
+        "vertStrokeWidth": {
+            "description": "Width of the vertical gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma. '0' hides them; '0 2' shows them only on hover",
+            "type": "string",
+            "default": "1"
         },
         "isDrawHorizAxisOppositeLine": {
             "description": "Draw line opposite horizontal axis",
@@ -21,6 +21,11 @@
             "description": "Draw line opposite vertical axis",
             "type": "boolean",
             "default": true
+        },
+        "zeroLineEmphasis": {
+            "description": "When the zero gridline is drawn darker and thicker than the others: 'inside', only when zero falls inside the plot (on an axis, the axis line marks it); 'always'; or 'never', so all gridlines look alike",
+            "type": "'inside' | 'always' | 'never'",
+            "default": "inside"
         }
     }
 }

@@ -53,7 +53,10 @@
             "control": "checkbox",
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.font",
-            "keywords": ["chart", "font"]
+            "keywords": [
+                "chart",
+                "font"
+            ]
         },
         "fontFamily": {
             "label": "cpanel.tabs.chart.font_dialog.font_family",
@@ -62,7 +65,19 @@
             "default": "Atkinson Hyperlegible",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["Atkinson Hyperlegible", "Arial", "Helvetica", "Verdana", "Tahoma", "Calibri", "Times New Roman", "Georgia", "Courier", "Comic Sans"]
+                "options": [
+                    "Atkinson Hyperlegible",
+                    "Inter",
+                    "Arial",
+                    "Helvetica",
+                    "Verdana",
+                    "Tahoma",
+                    "Calibri",
+                    "Times New Roman",
+                    "Georgia",
+                    "Courier",
+                    "Comic Sans"
+                ]
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.font.dialog"
@@ -103,8 +118,14 @@
             "default": 1,
             "control": "dropdown",
             "controlOptions": {
-                "options": ["1", "2"],
-                "values": [1, 2]
+                "options": [
+                    "1",
+                    "2"
+                ],
+                "values": [
+                    1,
+                    2
+                ]
             },
             "parentView": "controlPanel.tabs.chart.tactile.dialog"
         },
@@ -115,7 +136,12 @@
             "default": "Braille",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["Braille", "Latin", "Both", "None"]
+                "options": [
+                    "Braille",
+                    "Latin",
+                    "Both",
+                    "None"
+                ]
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.tactile.dialog"
@@ -132,7 +158,21 @@
             "default": "letter_landscape",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["auto", "letter_portrait", "letter_landscape", "tractor_us_standard", "tractor_us_rotated", "tractor_de_standard", "tractor_de_rotated", "a4_portrait", "a4_landscape", "tabloid_portrait", "tabloid_landscape", "monarch_portrait", "monarch_landscape"]
+                "options": [
+                    "auto",
+                    "letter_portrait",
+                    "letter_landscape",
+                    "tractor_us_standard",
+                    "tractor_us_rotated",
+                    "tractor_de_standard",
+                    "tractor_de_rotated",
+                    "a4_portrait",
+                    "a4_landscape",
+                    "tabloid_portrait",
+                    "tabloid_landscape",
+                    "monarch_portrait",
+                    "monarch_landscape"
+                ]
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.tactile.dialog"
@@ -205,6 +245,26 @@
             "type": "number",
             "default": 2
         },
+        "symbolScale": {
+            "description": "Size of data symbols, as a multiple of the default size (a circle of about 5.6px radius, or the same area for other shapes). Set by Minimal mode",
+            "type": "number",
+            "default": 1
+        },
+        "symbolFill": {
+            "description": "How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode",
+            "type": "'series' | 'solid' | 'outline' | 'empty'",
+            "default": "series"
+        },
+        "isDimOtherSeriesOnVisit": {
+            "label": "cpanel.tabs.colors.highlight_dialog.dim_other_series",
+            "description": "While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.highlight.dialog.series",
+            "keywords": ["highlight", "visited", "series", "dim"]
+        },
         "symbolHighlightScale": {
             "description": "Scale factor for highlighted symbols",
             "type": "number",
@@ -216,7 +276,7 @@
             "default": true
         },
         "directLabelFontSize": {
-            "description":  "Font size for direct labels",
+            "description": "Font size for direct labels",
             "type": "string",
             "default": "10pt"
         },

@@ -3,7 +3,7 @@
 // ParaCharts' defaultConfig. A stand-in ParaState is enough: resetSettings()
 // reads only its type and edits a config draft.
 import { describe, it, expect } from 'vitest';
-import { resetSettings } from '../../../../lib/control_panel/dialogs/dialog_reset';
+import { resetSettings, withModeDefaults } from '../../../../lib/control_panel/dialogs/dialog_reset';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import type { ParaState } from '../../../../lib/state/parastate';
 
@@ -32,5 +32,25 @@ describe('resetSettings', () => {
     resetSettings(paraState, ['legend.position', 'legend.isAlwaysDrawLegend']);
     expect(config.legend.position).toBe(defaultConfig.legend.position);
     expect(config.legend.isAlwaysDrawLegend).toBe(defaultConfig.legend.isAlwaysDrawLegend);
+  });
+});
+
+// RESET ALL: a mode chosen in the list brings its own starting values
+// (ParaView.modeDefaults), which aren't listed on their own
+describe('withModeDefaults', () => {
+  const modeDefaults = { 'ui.isDyslexiaModeEnabled': ['crosshair.target', 'crosshair.width'] };
+
+  it('adds a chosen mode\'s starting values', () => {
+    expect(withModeDefaults(['ui.isDyslexiaModeEnabled', 'ui.voicing.rate'], modeDefaults))
+      .toEqual(['ui.isDyslexiaModeEnabled', 'ui.voicing.rate', 'crosshair.target', 'crosshair.width']);
+  });
+
+  it('leaves them alone when the mode is not chosen', () => {
+    expect(withModeDefaults(['ui.voicing.rate'], modeDefaults)).toEqual(['ui.voicing.rate']);
+  });
+
+  it('lists each path once', () => {
+    expect(withModeDefaults(['ui.isDyslexiaModeEnabled', 'crosshair.width'], modeDefaults))
+      .toEqual(['ui.isDyslexiaModeEnabled', 'crosshair.width', 'crosshair.target']);
   });
 });

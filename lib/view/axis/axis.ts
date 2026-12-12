@@ -354,6 +354,7 @@ export class HorizAxis extends Axis<'horiz'> {
           content: tier,
           index: i,
           length: this._width,
+          // AT-RISK: axis.horiz.ticks.step (see _createTickStrip())
           step: this.config.ticks.step,
           numTicks: this._tickLabelTierValues[0].labels.length,
           isChartIntertick: this._chartInfo.isIntertick,
@@ -379,10 +380,25 @@ export class HorizAxis extends Axis<'horiz'> {
       // tickCount: this._labelInfo.labelTiers[0].length,
       tickCount: this._tickLabelTierValues[0].labels.length,
       isDrawOverhang: this.paraview.paraState.config.axis.vert.line.isDrawOverhang,
+      // AT-RISK: axis.horiz.ticks.step. Nothing in ParaCharts sets it: it
+      // defaults to 1, with no Control Panel control, no chart-type default,
+      // and no demo, doc or test using it; only a page's config or the
+      // Custom setting field can change it. The tick label tiers start from
+      // it, then thin out numeric labels on their own (TickLabelTier.
+      // _optimizeLabelSpacing()) without changing it, so ticks and labels
+      // can step differently. And above 1, the tick spacing looks doubled
+      // (see HorizTickStrip._computeInterval()). The same goes for
+      // axis.vert.ticks.step.
+      // REVIEW: is this setting needed? If so, what should it mean: a tick
+      // on every nth label, matching the labels' own thinning? If not,
+      // remove it (from axis/*/ticks/index.json and settings_ranges.ts).
       tickStep: this.config.ticks.step,
       orthoAxisPosition: this.paraview.paraState.config.axis.vert.position,
       // zeroIndex: this._labelInfo.labelTiers[0].findIndex(label => label === '0') - 1
-      zeroIndex: this._tickLabelTierValues[0].labels.findIndex(label => label === '0') - 1,
+      // The tick position of the '0' label. It was one less, the place in a
+      // tick list that always skipped the origin; HorizTickStrip.addRules()
+      // now matches by position, since the origin's tick is now kept
+      zeroIndex: this._tickLabelTierValues[0].labels.findIndex(label => label === '0'),
       isChartIntertick: this._chartInfo.isIntertick,
       isFacetIndep: this._facet.variableType === 'independent'
     },);

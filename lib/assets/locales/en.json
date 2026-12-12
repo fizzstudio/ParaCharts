@@ -1,6 +1,10 @@
 {
     "en": {
         "cpanel": {
+            "announce": {
+                "minimal_mode_on": "Minimal mode on",
+                "minimal_mode_off": "Minimal mode off"
+            },
             "dialogs": {
                 "reset": "reset to defaults"
             },
@@ -17,6 +21,7 @@
                 "legend": "legend options",
                 "animation": "animation options",
                 "dyslexia": "dyslexia options",
+                "minimal": "minimal mode options",
                 "low_vision": "low vision options",
                 "sparkbraille": "SparkBraille options"
             },
@@ -41,6 +46,21 @@
                     "dark_mode": "dark mode",
                     "contrast": "contrast",
                     "low_vision": "low-vision mode",
+                    "highlights": "highlights",
+                    "highlight_dialog": {
+                        "title": "Highlight Options",
+                        "visited": "visited point",
+                        "visited_style": "visited point style",
+                        "style_color": "color and size",
+                        "style_halo": "halo",
+                        "contrast_low": "May be hard to see",
+                        "visited_color": "highlight color",
+                        "halo_opacity": "halo opacity",
+                        "visited_series": "visited series",
+                        "dim_other_series": "dim other series",
+                        "focus": "chart focus",
+                        "hide_focus_ring": "hide system focus ring"
+                    },
                     "color_palette": "color palette",
                     "cvd_colors": "chart colors for CVD (color blindness)",
                     "color_dialog": {
@@ -72,9 +92,9 @@
                     "tour_guide_word_highlight": "highlight each word",
                     "captions": "captions",
                     "captions_dialog": {
-                        "title": "Caption Settings",
+                        "title": "Caption Options",
                         "advanced": "advanced",
-                        "advanced_title": "Advanced Caption Settings",
+                        "advanced_title": "Advanced Caption Options",
                         "preview": "preview caption",
                         "font_family": "font family",
                         "font_size": "font size",
@@ -90,7 +110,7 @@
                         "word_highlight_color": "word highlight color"
                     },
                     "voices_dialog": {
-                        "title": "Voice Settings",
+                        "title": "Voice Options",
                         "reset": "reset to defaults",
                         "voice": "voice",
                         "voice_language": "language",
@@ -131,9 +151,13 @@
                     "animation": "animation",
                     "animation_settings": "animation settings",
                     "help": "help",
-                    "advanced_controls": "Control Panel",
+                    "control_panel": "control panel",
+                    "preferences": "preferences",
+                    "control_panel_dialog": {
+                        "title": "Control Panel Options"
+                    },
                     "language_dialog": {
-                        "title": "Language Settings",
+                        "title": "Language Options",
                         "language": "language",
                         "apply_to": "use for",
                         "descriptions": "descriptions",
@@ -150,7 +174,7 @@
                         "using_system_voices": "Speech now uses system voices."
                     },
                     "dyslexia_dialog": {
-                        "title": "Dyslexia Settings",
+                        "title": "Dyslexia Options",
                         "intro": "When Dyslexia mode is on, it uses these settings:",
                         "apply_to": "apply to",
                         "crosshair": "show crosshair"
@@ -162,12 +186,13 @@
                         "animation_origin_value": "animation origin value"
                     },
                     "advanced_dialog": {
-                        "title": "Control Panel Settings",
+                        "title": "Preferences",
                         "theme_colors": "control panel colors",
                         "theme_color": "theme color",
                         "theme_color_light": "highlight color",
                         "theme_contrast_color": "contrast color",
                         "tab_label_style": "tab label style",
+                        "plain_tabs": "plain tabs",
                         "caption_visible": "caption visible",
                         "expl_bar_visible": "exploration bar is visible",
                         "caption_external": "caption external when control panel closed",
@@ -182,7 +207,20 @@
                         "import_skipped": "{count} weren't recognized and were skipped.",
                         "import_error": "Something went wrong applying those preferences. Details are in the browser console.",
                         "import_unchanged": "Nothing in that file differs from your current preferences.",
-                        "import_cancelled": "Import cancelled. Nothing was changed."
+                        "import_cancelled": "Import cancelled. Nothing was changed.",
+                        "reset_all": "reset all to defaults",
+                        "reset_all_hint": "Put settings back to their defaults and forget what's saved in this browser, including your own palettes and keys. You'll see a list first, and can choose what to reset.",
+                        "reset_all_done": "All settings are back to their defaults.",
+                        "reset_some_done": "The chosen settings are back to their defaults.",
+                        "reset_all_nothing": "Everything is already at its default.",
+                        "reset_all_cancelled": "Reset cancelled. Nothing was changed.",
+                        "custom_setting": "custom setting",
+                        "custom_setting_hint": "Set any setting by its path, as path: value, for example axis.vert.line.isDrawAxisLine: false. It isn't saved, and Reset all undoes it.",
+                        "apply": "apply",
+                        "custom_setting_applied": "{path} is now {value}.",
+                        "custom_setting_format": "Type the setting as path: value, for example axis.vert.line.isDrawAxisLine: false.",
+                        "custom_setting_unknown": "No setting has that path. Check the spelling and capital letters.",
+                        "custom_setting_type": "That value doesn't fit this setting. Use true or false, or a number, to match what the setting holds now."
                     },
                     "import_dialog": {
                         "title": "Import Preferences",
@@ -190,11 +228,27 @@
                         "skipped": "{count} entries in the file weren't recognized and will be skipped.",
                         "select_all": "select all",
                         "select_none": "select none",
-                        "import": "import",
+                        "confirm": "import",
                         "cancel": "cancel",
                         "default": "default",
                         "on": "on",
                         "off": "off"
+                    },
+                    "reset_dialog": {
+                        "title": "Reset All to Defaults",
+                        "intro": "Resetting will put these back to their defaults. Uncheck any you want to keep.",
+                        "select_all": "select all",
+                        "select_none": "select none",
+                        "confirm": "reset",
+                        "cancel": "cancel",
+                        "default": "default",
+                        "on": "on",
+                        "off": "off",
+                        "none": "none",
+                        "saved": "saved",
+                        "palettes": "your own palettes",
+                        "keys": "your key changes",
+                        "voices": "your voice choices"
                     },
                     "keys_dialog": {
                         "title": "Keyboard controls",
@@ -359,6 +413,46 @@
                 },
                 "chart": {
                     "title": "chart",
+                    "minimal_mode": "minimal mode",
+                    "minimal_dialog": {
+                        "title": "Minimal Options",
+                        "intro": "When Minimal mode is on, it uses these settings:",
+                        "lines": "lines and symbols",
+                        "axes": "axes and grid",
+                        "text": "text and spacing",
+                        "popups": "popups and captions",
+                        "show_popups": "show popups",
+                        "popup_activation": "popups appear on",
+                        "popup_shape": "popup shape",
+                        "popup_fill": "popup fill",
+                        "popup_font_size": "popup text size",
+                        "popup_opacity": "popup fill opacity",
+                        "popup_margin": "popup distance from the point",
+                        "popup_padding": "popup padding",
+                        "caption_format": "caption",
+                        "exploration_bar": "exploration bar",
+                        "line_width": "line width",
+                        "symbol_radius": "symbol size (radius)",
+                        "symbol_fill": "symbol fill",                        "symbol_stroke_width": "symbol outline width",
+                        "leader_line_width": "label line width",
+                        "visited_style": "visited point style",
+                        "halo_opacity": "halo opacity",
+                        "dim_other_series": "dim other series",
+                        "hide_focus_ring": "hide system focus ring",
+                        "muted_palette": "muted colors",
+                        "axis_lines": "axis lines",
+                        "tick_length": "tick length",
+                        "tick_gap": "gap between axis and ticks",
+                        "horiz_gridline_width": "horizontal gridlines (width at rest, on hover)",
+                        "vert_gridline_width": "vertical gridlines (width at rest, on hover)",
+                        "font_family": "font",
+                        "font_scale": "text size",
+                        "font_weight": "text weight",
+                        "padding": "padding (vertical horizontal)",
+                        "title_gap": "space below the title",
+                        "axis_title_gap": "space beside the axis titles",
+                        "plain_tabs": "plain control panel tabs"
+                    },
                     "tactile_mode": "tactile mode",
                     "custom_font": "custom font",
                     "show_legend": "show legend",
@@ -401,7 +495,7 @@
                     "bubble_min_bubble_size": "min bubble size",
                     "candlestick_hollow": "hollow",
                     "crosshair_dialog": {
-                        "title": "Crosshair Settings",
+                        "title": "Crosshair Options",
                         "show": "show crosshair",
                         "target": "crosshair target",
                         "line_style": "line style",
@@ -428,7 +522,7 @@
                         "pad_popup": "popup"
                     },
                     "font_dialog": {
-                        "title": "Font Settings",
+                        "title": "Font Options",
                         "font_family": "font family",
                         "font_scale": "font scale"
                     },

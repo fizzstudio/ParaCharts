@@ -81,9 +81,10 @@ export class LegendSettingsDialog extends SettingControlContainer {
 
     render() {
         return html`
+      <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Legend Settings"
+        heading="Legend Options"
         .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         <!-- The master switch (legend.isDrawLegend, "Show legend") first, then

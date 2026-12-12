@@ -185,6 +185,14 @@ export class SettingControlManager extends State {
       .filter(settingInfo => parentViews.includes(settingInfo.parentView));
   }
 
+  /**
+   * Every control the Control Panel has, in every tab and dialog, including
+   * per-instance ones, for the Advanced Settings dialog's Reset all
+   */
+  allInfos(): SettingControlInfo[] {
+    return Object.values(this._settingControlInfo);
+  }
+
   // value<T extends Setting>(key: string) {
   //   const controlInfo = this.info(key);
   //   if (!controlInfo) {

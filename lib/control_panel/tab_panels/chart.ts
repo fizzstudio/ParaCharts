@@ -8,7 +8,9 @@ import { createRef, ref } from 'lit/directives/ref.js';
 import { FontSettingsDialog } from '../dialogs/font_dialog';
 // The SparkBraille settings are on the Data tab, beside its checkbox, and
 // the Marker settings on the Annotations tab
-import { TactileSettingsDialog } from '../dialogs';
+import { TactileSettingsDialog, MinimalDialog } from '../dialogs';
+// Dyslexia mode's dialog (moved here from the Controls tab)
+import { DyslexiaDialog } from '../dialogs';
 import { settingWithGear, gearStyles } from '../../ui';
 import { PopupSettingsDialog } from '../../view/popup';
 import { LegendSettingsDialog } from '../dialogs/legend_dialog';
@@ -20,13 +22,17 @@ const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatte
 
 /**
  * The Chart tab, in three columns: size and y range; this chart type's own
- * options and popups (gear: Popup Settings); and the chart-wide dialogs:
- * Tactile mode and Custom font with gears, and a Legend settings button.
+ * options and popups (gear: Popup Settings); and the chart-wide modes and
+ * dialogs: Dyslexia mode, Minimal mode, Tactile mode and Custom font, each
+ * with a gear.
  */
 @customElement('para-chart-panel')
 export class ChartPanel extends ControlPanelTabPanel {
   protected _fontDialogRef = createRef<FontSettingsDialog>();
+  // Dyslexia Settings, opened by Dyslexia mode's gear
+  protected _dyslexiaDialogRef = createRef<DyslexiaDialog>();
   protected _tactileDialogRef = createRef<TactileSettingsDialog>();
+  protected _minimalDialogRef = createRef<MinimalDialog>();
   protected _popupDialogRef = createRef<PopupSettingsDialog>();
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
   protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
@@ -82,6 +88,9 @@ export class ChartPanel extends ControlPanelTabPanel {
     super.connectedCallback();
     // The legend's master switch; the Legend dialog renders its control
     this._paraState.settingControls.insert('legend.isDrawLegend');
+    // Dyslexia mode, first (it was on the Controls tab), then Minimal mode
+    this._paraState.settingControls.insert('ui.isDyslexiaModeEnabled');
+    this._paraState.settingControls.insert('ui.isMinimalModeEnabled');
     // Tactile mode is also in the Tactile dialog, which inserts it too
     this._paraState.settingControls.insert('chart.isTactileEnabled');
     // Custom font: a placeholder for now, with no effect yet
@@ -170,8 +179,22 @@ export class ChartPanel extends ControlPanelTabPanel {
             l10n.localize('cpanel.gear.legend'),
             () => this._legendDialogRef.value?.show())}
         </section>
-        <!-- Tactile mode and Custom font with gears for their dialogs -->
+        <!-- Dyslexia mode, Minimal mode, Tactile mode and Custom font with
+             gears for their dialogs -->
         <section id="dialogs">
+          <!-- Dyslexia mode (also the P key) with a gear for Dyslexia
+               Settings. ParaView applies or restores the mode's settings. -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('ui.isDyslexiaModeEnabled')?.render(),
+            l10n.localize('cpanel.gear.dyslexia'),
+            () => this._dyslexiaDialogRef.value?.show())}
+          <!-- Minimal mode, under Dyslexia mode, with a gear for Minimal
+               Options. ParaView applies or restores the mode's settings, and
+               turns low vision off. -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('ui.isMinimalModeEnabled')?.render(),
+            l10n.localize('cpanel.gear.minimal'),
+            () => this._minimalDialogRef.value?.show())}
           ${settingWithGear(
             // "Tactile mode" here; the Tactile dialog keeps "Enable tactile mode"
             this._paraState.settingControls.info('chart.isTactileEnabled')
@@ -201,11 +224,24 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="font-settings-dialog"
         .globalState=${this._globalState}
       ></para-font-settings-dialog>
+      <!-- Dyslexia Settings, opened by Dyslexia mode's gear -->
+      <para-dyslexia-dialog
+        ${ref(this._dyslexiaDialogRef)}
+        id="dyslexia-dialog"
+        .globalState=${this._globalState}
+      ></para-dyslexia-dialog>
       <para-tactile-settings-dialog
         ${ref(this._tactileDialogRef)}
         id="tactile-settings-dialog"
         .globalState=${this._globalState}
       ></para-tactile-settings-dialog>
+      <!-- Minimal Settings, opened by Minimal mode's gear (the dialogs
+           column above) -->
+      <para-minimal-dialog
+        ${ref(this._minimalDialogRef)}
+        id="minimal-dialog"
+        .globalState=${this._globalState}
+      ></para-minimal-dialog>
       <para-legend-settings-dialog
         ${ref(this._legendDialogRef)}
         id="legend-settings-dialog"

@@ -61,6 +61,7 @@ import { computeLabels } from '../common/axisinfo';
 import { Legend } from '../view/legend';
 import { Threshold } from '../view/layers/annotation/threshold';
 import { resolveLanguages, browserLanguages, type ResolvedLanguages } from '../l10n/languages';
+import { isSeriesDimmed as isSeriesDimmedBy } from './series_dimming';
 
 export type DataState = 'initial' | 'pending' | 'complete' | 'error';
 
@@ -121,7 +122,7 @@ const synchronizedSettings = [
   'color.isDarkModeEnabled',
   'chart.fontScale',
   'color.colorPalette',
-  'grid.isDrawVertLines',
+  'grid.vertStrokeWidth',
   'chart.width',
   'chart.height',
 ];
@@ -194,6 +195,11 @@ export class ParaState extends BaseState {
   @property() frontSeries = '';
   @property() frontDatapoints: Datapoint[] = [];
   @property() pointerCoords: Point = { x: 0, y: 0 }
+  // GRIDLINE HOVER: the ids of the gridlines hovered now (the pointer on
+  // one, or on its tick label), drawn at their hover width
+  // (grid.horizStrokeWidth, grid.vertStrokeWidth). Replaced, never changed
+  // in place, so setting it redraws.
+  @property() hoveredGridlines: readonly string[] = [];
   @property() isTitleHighlighted = false;
   @property() isHorizontalAxisHighlighted = false;
   @property() isVerticalAxisHighlighted = false;
@@ -499,6 +505,19 @@ export class ParaState extends BaseState {
     SettingsManager.clearMergedCache();
     const hydratedConfig = SettingsManager.hydrateInput(inputSettings) as Partial<Config>;
     SettingsManager.suppleteSettings(hydratedConfig, defaultConfig);
+    // This chart type's own defaults (settings_defaults.ts), over the general
+    // ones, before the reset callbacks below apply the user's saved
+    // preferences and turn saved modes on: so a mode records the chart
+    // type's value as the one to put back, and a saved preference wins over
+    // a chart-type default. (They were applied after, in setManifest(): a
+    // mode turned on at load put back the general default when turned off,
+    // e.g. vertical gridlines on a line chart, and saved preferences for
+    // these settings were overwritten on every load.) The input settings
+    // still win over both.
+    const typeDefaults = this._type ? chartTypeDefaults[this._type] : undefined;
+    for (const [path, value] of Object.entries(typeDefaults ?? {})) {
+      SettingsManager.set(path, value, hydratedConfig as ConfigGroup, true);
+    }
     for (const [path, value] of Object.entries(inputSettings)) {
       SettingsManager.set(path, value, hydratedConfig as ConfigGroup, true);
     }
@@ -731,10 +750,10 @@ export class ParaState extends BaseState {
     this._type = dataset.representation.subtype;
 
     if (resetSettings) {
+      // Applies this chart type's defaults too (see _createSettings())
       this._createSettings(this._inputSettings);
-    }
-
-    if (chartTypeDefaults[this._type]) {
+    } else if (chartTypeDefaults[this._type]) {
+      // Settings kept: this chart type's defaults go over them, as before
       Object.entries(chartTypeDefaults[this._type]!).forEach(([path, value]) => {
         this.updateConfig(draft => {
           SettingsManager.set(path, value, draft);
@@ -1320,8 +1339,22 @@ export class ParaState extends BaseState {
     }
   }
 
+  // Dimmed by hovering or pinning a series (_dimmedSeries), or else by
+  // visiting another one (isSeriesDimmed() in series_dimming.ts)
   isSeriesDimmed(seriesKey: string): boolean {
-    return this._dimmedSeries.includes(seriesKey);
+    return isSeriesDimmedBy(seriesKey, this._dimmedSeries, this.visitedSeriesKeys,
+      this._allSeriesKeys(), this.config.chart.isDimOtherSeriesOnVisit);
+  }
+
+  /** The series with a visited point */
+  get visitedSeriesKeys(): Set<string> {
+    return new Set([...this._visitedDatapoints].map(id => datapointIdToCursor(id).seriesKey));
+  }
+
+  // Every series, the combo chart's too
+  protected _allSeriesKeys(): string[] {
+    const keys = this._model?.seriesKeys ?? [];
+    return this._comboModel ? [...keys, ...this._comboModel.seriesKeys] : keys;
   }
 
   dimOtherSeries(...seriesKeys: string[]) {
@@ -2074,6 +2107,16 @@ export class ParaState extends BaseState {
       return;
     }
     this._rangeHighlights = [...this._rangeHighlights, { startPortion, endPortion }];
+  }
+
+  /** Mark a gridline, by id, as hovered or not (hoveredGridlines) */
+  setGridlineHovered(id: string, hovered: boolean) {
+    const has = this.hoveredGridlines.includes(id);
+    if (hovered && !has) {
+      this.hoveredGridlines = [...this.hoveredGridlines, id];
+    } else if (!hovered && has) {
+      this.hoveredGridlines = this.hoveredGridlines.filter(other => other !== id);
+    }
   }
 
   clearRangeHighlight(startPortion: number, endPortion: number) {
