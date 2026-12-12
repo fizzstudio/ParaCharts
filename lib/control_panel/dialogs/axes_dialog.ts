@@ -1,18 +1,23 @@
 // AXES AND GRID OPTIONS: the dialog opened by the "Axes and grid" button on
 // the Chart tab, under the y-range (charts with axes only). Two columns:
-// each axis's line, tick length and gap between the axis and its ticks
-// (axis.horiz.*, axis.vert.*), and beside them when the horizontal and
-// vertical gridlines show and how wide (grid.horizStrokeWidth,
-// grid.vertStrokeWidth). ParaView redraws the chart when any of these
-// change, since they're built when it's drawn. Before this dialog, only
+// each axis's line, tick length, gap between the axis and its ticks, and
+// gap between the ticks and their labels (axis.horiz.*, axis.vert.*); and
+// beside them when the horizontal and vertical gridlines show and how wide
+// (grid.horizStrokeWidth, grid.vertStrokeWidth), then the gridlines' color
+// and opacity (grid.color, grid.opacity). ParaView redraws the chart when
+// the axes or the gridlines' widths change, since they're built when it's
+// drawn; the color and opacity are CSS variables it follows. Before this dialog, only
 // Minimal Options had any of these, as the values the mode applies; here
 // they're the chart's own settings, saved as the reader's preferences.
 
 import { SettingControlContainer } from '../setting_control_container';
-import { dialogLayoutStyles, resetButton } from '../../ui';
+import { dialogLayoutStyles, DIALOG_SLIDER_OPTIONS, resetButton } from '../../ui';
 import { resetViews, resetSettings } from './dialog_reset';
 // A gridline width setting as hidden, on hover or always, and a width
 import { gridlineChoice, gridlineSetting, type GridlineShow } from '../gridline_choice';
+// The gridlines' color in effect, to show in the color picker
+import { gridColor } from '../../view/axis_colors';
+import { cssColorToHex } from '../../common/contrast';
 
 import * as ui from '../../ui';
 
@@ -24,6 +29,9 @@ import { ref, createRef } from 'lit/directives/ref.js';
 // for display and for Reset
 const HORIZ_VIEW = 'controlPanel.tabs.chart.axes.dialog.horiz';
 const VERT_VIEW = 'controlPanel.tabs.chart.axes.dialog.vert';
+// The gridlines' color and opacity (lib/config/grid.json); the opacity is a
+// generated control, the color drawn by hand (_gridStyle())
+const GRID_STYLE_VIEW = 'controlPanel.tabs.chart.axes.dialog.gridStyle';
 
 // The gridline width settings, drawn by hand here (gridlines())
 const GRIDLINE_PATHS = ['grid.horizStrokeWidth', 'grid.vertStrokeWidth'] as const;
@@ -67,6 +75,11 @@ export class AxesDialog extends SettingControlContainer {
       align-items: flex-start;
       gap: 0.5rem;
     }
+    /* Full-width sliders inside a group, as dialogLayoutStyles does for
+       those directly in the dialog */
+    fieldset > para-slider-setting-control {
+      align-self: stretch;
+    }
     legend::first-letter,
     .choice span::first-letter,
     .width span::first-letter {
@@ -98,6 +111,18 @@ export class AxesDialog extends SettingControlContainer {
     .width output {
       min-width: 1.5rem;
     }
+    /* The gridline color: its label, then the picker */
+    .grid-color {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .grid-color span {
+      display: inline-block;
+    }
+    .grid-color span::first-letter {
+      text-transform: capitalize;
+    }
   `];
 
   connectedCallback() {
@@ -107,7 +132,9 @@ export class AxesDialog extends SettingControlContainer {
       this._paraState.settingControls.insert(`axis.${axis}.line.isDrawAxisLine`);
       this._paraState.settingControls.insert(`axis.${axis}.ticks.length`);
       this._paraState.settingControls.insert(`axis.${axis}.ticks.offsetGap`);
+      this._paraState.settingControls.insert(`axis.${axis}.ticks.labels.offsetGap`);
     }
+    this._paraState.settingControls.insert('grid.opacity');
   }
 
   render() {
@@ -125,18 +152,22 @@ export class AxesDialog extends SettingControlContainer {
       >
         <div class="columns">
           <div class="column">
+            <!-- Sliders show their label above the track, so the dialog
+                 stays narrow (DIALOG_SLIDER_OPTIONS, as in Minimal
+                 Options) -->
             <fieldset>
               <legend>${key('horiz_axis')}</legend>
-              ${controls.getContent(HORIZ_VIEW)}
+              ${controls.getContent(HORIZ_VIEW, [], { slider: DIALOG_SLIDER_OPTIONS })}
             </fieldset>
             <fieldset>
               <legend>${key('vert_axis')}</legend>
-              ${controls.getContent(VERT_VIEW)}
+              ${controls.getContent(VERT_VIEW, [], { slider: DIALOG_SLIDER_OPTIONS })}
             </fieldset>
           </div>
           <div class="column">
             ${this._gridlines('grid.horizStrokeWidth', key('horiz_gridlines'), key)}
             ${this._gridlines('grid.vertStrokeWidth', key('vert_gridlines'), key)}
+            ${this._gridStyle(key)}
           </div>
         </div>
       </fizz-dialog>
@@ -178,6 +209,34 @@ export class AxesDialog extends SettingControlContainer {
     `;
   }
 
+  // GRIDLINE STYLE: the gridlines' color and opacity, for both kinds. The
+  // color is a plain color input, since its setting's default, '' (the
+  // axis lines' gray, which follows the theme and contrast), isn't a color
+  // the generated picker can show: this one shows the color in effect, and
+  // choosing one sets grid.color. Reset puts '' back.
+  protected _gridStyle(key: (k: string) => string) {
+    const { grid, color } = this._paraState.config;
+    const current = cssColorToHex(gridColor(grid.color, color.isDarkModeEnabled, color.contrastLevel))
+      ?? '#808080';
+    return html`
+      <fieldset>
+        <legend>${key('grid_style')}</legend>
+        <label class="grid-color">
+          <span>${key('grid_color')}</span>
+          <input type="color" .value=${current}
+            @input=${(e: Event) => this._setGridColor((e.target as HTMLInputElement).value)}>
+        </label>
+        <!-- The opacity slider's label above it too, like the axes' -->
+        ${this._paraState.settingControls.getContent(GRID_STYLE_VIEW, [], { slider: DIALOG_SLIDER_OPTIONS })}
+      </fieldset>
+    `;
+  }
+
+  // A gridline color chosen: saved as the reader's preference
+  protected _setGridColor(hex: string) {
+    this._paraState.updateConfig(draft => { draft.grid.color = hex; });
+  }
+
   // A gridline width setting's current value
   protected _setting(path: GridlinePath): string {
     return this._paraState.config.grid[path === 'grid.horizStrokeWidth' ? 'horizStrokeWidth' : 'vertStrokeWidth'];
@@ -199,8 +258,8 @@ export class AxesDialog extends SettingControlContainer {
   // as no vertical gridlines on a line chart). UserPreferenceManager then
   // forgets the saved values.
   protected _resetToDefaults() {
-    resetViews(this._paraState, [HORIZ_VIEW, VERT_VIEW]);
-    resetSettings(this._paraState, [...GRIDLINE_PATHS]);
+    resetViews(this._paraState, [HORIZ_VIEW, VERT_VIEW, GRID_STYLE_VIEW]);
+    resetSettings(this._paraState, [...GRIDLINE_PATHS, 'grid.color']);
   }
 
   /**

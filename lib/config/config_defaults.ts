@@ -224,6 +224,8 @@ export const defaultConfig: Config = {
     grid: {
       horizStrokeWidth: "1",
       vertStrokeWidth: "1",
+      color: "",
+      opacity: 0.2,
       isDrawHorizAxisOppositeLine: true,
       isDrawVertAxisOppositeLine: true,
       zeroLineEmphasis: "inside",

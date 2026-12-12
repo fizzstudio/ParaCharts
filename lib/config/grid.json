@@ -22,6 +22,27 @@
             "type": "string",
             "default": "1"
         },
+        "color": {
+            "label": "cpanel.tabs.chart.axes_dialog.grid_color",
+            "description": "The gridlines' color, a CSS color; '' (the default) for the axis lines' gray, which follows the theme and contrast level",
+            "type": "string",
+            "default": "",
+            "control": "colorPicker",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.gridStyle",
+            "keywords": ["grid", "gridlines", "color"]
+        },
+        "opacity": {
+            "label": "cpanel.tabs.chart.axes_dialog.grid_opacity",
+            "description": "The gridlines' opacity, 0 to 1 (the zero line, when emphasized, keeps its own)",
+            "type": "number",
+            "default": 0.2,
+            "control": "slider",
+            "controlOptions": {"min": 0.05, "max": 1, "step": 0.05, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.gridStyle",
+            "keywords": ["grid", "gridlines", "opacity"]
+        },
         "isDrawHorizAxisOppositeLine": {
             "description": "Draw line opposite horizontal axis",
             "type": "boolean",

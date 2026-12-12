@@ -18,6 +18,12 @@
             "default": 0
         },
         "offsetGap": {
+            "label": "cpanel.tabs.chart.axes_dialog.label_gap",
+            "control": "slider",
+            "controlOptions": {"min": 0, "max": 12, "step": 1, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.horiz",
+            "keywords": ["axis", "tick", "label"],
             "description": "Space between the tick labels and the tick marks, in pixels",
             "type": "number",
             "default": 4

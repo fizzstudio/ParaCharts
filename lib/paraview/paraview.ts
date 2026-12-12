@@ -36,6 +36,8 @@ import { primaryFamily } from '../common/fonts';
 // Whether focus is on something inside the chart, which its visited
 // highlight shows (Minimal mode's chart outline steps aside then)
 import { isFocusInsideChart } from '../view/layers/focus/focus_layer';
+// The axis gray and the gridlines' color, set as CSS variables (_rootStyles())
+import { axisLineColor, gridColor } from '../view/axis_colors';
 import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
@@ -169,13 +171,16 @@ export class ParaView extends ParaComponent implements ViewContext {
       #chart-layers {
         cursor: var(--data-cursor);
       }
+      /* Gridlines in their own color and opacity (grid.color, grid.opacity,
+         set as variables in _rootStyles()): by default the axis lines' gray
+         at 0.2 */
       .grid-horiz {
-        stroke: var(--axis-line-color);
-        opacity: 0.2;
+        stroke: var(--grid-color);
+        opacity: var(--grid-opacity);
       }
       .grid-vert {
-        stroke: var(--axis-line-color);
-        opacity: 0.2;
+        stroke: var(--grid-color);
+        opacity: var(--grid-opacity);
       }
       .grid-zero {
         opacity: 0.6;
@@ -793,8 +798,11 @@ export class ParaView extends ParaComponent implements ViewContext {
         // hidden), so they need the redraw too.
         // One redraw however many of these change together (_redrawSoon()),
         // as when re-applying saved preferences resets them all.
+        // (Not the gridlines' color and opacity, which are CSS variables
+        // the chart follows without one.)
         if ((path.startsWith('highlight.') || path === 'chart.isDimOtherSeriesOnVisit'
-          || path.startsWith('axis.') || path.startsWith('grid.'))
+          || path.startsWith('axis.')
+          || (path.startsWith('grid.') && path !== 'grid.color' && path !== 'grid.opacity'))
           && !this._minimalApplying) {
           this._redrawSoon();
         }
@@ -1723,14 +1731,15 @@ export class ParaView extends ParaComponent implements ViewContext {
       style.width = "100vw";
       style.height = "100vh";
     }
-    const contrast = this._paraState.config.color.contrastLevel * 50;
-    if (this._paraState.config.color.isDarkModeEnabled) {
-      style["--axis-line-color"] = `hsl(0, 0%, ${50 + contrast}%)`;
-      style["--label-color"] = `hsl(0, 0%, ${50 + contrast}%)`;
-    } else {
-      style["--axis-line-color"] = `hsl(0, 0%, ${50 - contrast}%)`;
-      style["--label-color"] = `hsl(0, 0%, ${50 - contrast}%)`;
-    }
+    // The axis lines' and labels' gray, from the theme and contrast level,
+    // and the gridlines' color, that gray unless the reader picked one
+    // (axis_colors.ts), and their opacity (grid.opacity)
+    const { isDarkModeEnabled, contrastLevel } = this._paraState.config.color;
+    const axisGray = axisLineColor(isDarkModeEnabled, contrastLevel);
+    style["--axis-line-color"] = axisGray;
+    style["--label-color"] = axisGray;
+    style["--grid-color"] = gridColor(this._paraState.config.grid.color, isDarkModeEnabled, contrastLevel);
+    style["--grid-opacity"] = this._paraState.config.grid.opacity;
     // backgroundColor is always set by UserPreferenceManager._resolve() to the
     // theme-appropriate default (white / computed dark) unless the user has
     // explicitly chosen a custom color, in which case their choice wins.

@@ -656,6 +656,10 @@ export interface GridConfig extends ConfigGroup {
   horizStrokeWidth: string;
   /** Width of the vertical gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma. '0' hides them; '0 2' shows them only on hover */
   vertStrokeWidth: string;
+  /** The gridlines' color, a CSS color; '' (the default) for the axis lines' gray, which follows the theme and contrast level */
+  color: string;
+  /** The gridlines' opacity, 0 to 1 (the zero line, when emphasized, keeps its own) */
+  opacity: number;
   /** Draw line opposite horizontal axis */
   isDrawHorizAxisOppositeLine: boolean;
   /** Draw line opposite vertical axis */
