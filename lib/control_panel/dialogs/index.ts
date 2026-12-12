@@ -26,6 +26,8 @@ export * from './crosshair_dialog';
 export * from './axes_dialog';
 // Chart Type Options: this chart type's own options (Chart tab)
 export * from './chart_type_dialog';
+// Symbol Options: the data point symbols (from Chart Type Options)
+export * from './symbols_dialog';
 export * from './keyboard_controls_dialog';
 export * from './key_conflict_dialog';
 export * from './custom_palette_dialog';

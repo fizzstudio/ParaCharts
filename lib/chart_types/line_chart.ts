@@ -43,6 +43,8 @@ export class LineChartInfo extends PointChartInfo {
     this._paraState.settingControls.insert('type.line.lineWidth', {
       max: this._paraState.config.type.line.lineWidthMax
     });
+    // The lines from direct labels to their series
+    this._paraState.settingControls.insert('type.line.leaderLineWidth');
     this._paraState.settingControls.insert('chart.isDrawSymbols');
   }
 

@@ -241,16 +241,34 @@
             "default": 1.5
         },
         "symbolStrokeWidth": {
+            "label": "cpanel.tabs.chart.symbols_dialog.symbol_stroke_width",
+            "control": "slider",
+            "controlOptions": {"min": 0, "max": 4, "step": 0.5, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.symbols.dialog",
+            "keywords": ["symbol", "outline"],
             "description": "Stroke width for symbols in pixels",
             "type": "number",
             "default": 2
         },
         "symbolScale": {
+            "label": "cpanel.tabs.chart.symbols_dialog.symbol_size",
+            "control": "slider",
+            "controlOptions": {"min": 0.25, "max": 2, "step": 0.05, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.symbols.dialog",
+            "keywords": ["symbol", "size"],
             "description": "Size of data symbols, as a multiple of the default size (a circle of about 5.6px radius, or the same area for other shapes). Set by Minimal mode",
             "type": "number",
             "default": 1
         },
         "symbolFill": {
+            "label": "cpanel.tabs.chart.symbols_dialog.symbol_fill",
+            "control": "radio",
+            "controlOptions": {"buttons": {"series": {"label": "As each series", "title": "Keep each series' own symbol fill"}, "solid": {"label": "Filled", "title": "Fill every symbol"}, "outline": {"label": "Outlined", "title": "Outline every symbol"}, "empty": {"label": "Empty", "title": "Every symbol empty, with no outline fill"}}, "layout": "vert"},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.symbols.dialog",
+            "keywords": ["symbol", "fill"],
             "description": "How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode",
             "type": "'series' | 'solid' | 'outline' | 'empty'",
             "default": "series"

@@ -425,16 +425,22 @@ describe('UserPreferenceManager preferences import', () => {
     expect(SAVED_SETTING_PATHS).not.toContain('ui.isLowVisionModeEnabled');
   });
 
-  it('saves none of a chart type\'s own options but line width: they\'re the chart\'s design, not a preference', () => {
+  it('saves none of a chart type\'s own options but line widths: they\'re the chart\'s design, not a preference', () => {
     // A pie's ring thickness chosen on one chart mustn't follow the user to
-    // every pie
-    expect(SAVED_SETTING_PATHS.filter(path => path.startsWith('type.'))).toEqual(['type.line.lineWidth']);
+    // every pie. Line width and the label lines' width are about seeing
+    // the chart.
+    expect(SAVED_SETTING_PATHS.filter(path => path.startsWith('type.')))
+      .toEqual(['type.line.lineWidth', 'type.line.leaderLineWidth']);
   });
 
   it('saves line width and datapoint symbols, which are about seeing the chart', () => {
     expect(SAVED_SETTING_PATHS).toContain('type.line.lineWidth');
     // In Chart Type Options, though not a type.* setting
     expect(SAVED_SETTING_PATHS).toContain('chart.isDrawSymbols');
+    // And Symbol Options' settings (chart.*), opened from Chart Type Options
+    expect(SAVED_SETTING_PATHS).toContain('chart.symbolScale');
+    expect(SAVED_SETTING_PATHS).toContain('chart.symbolFill');
+    expect(SAVED_SETTING_PATHS).toContain('chart.symbolStrokeWidth');
   });
 
   it('ignores a chart type\'s option in a saved or imported file, as one saved before this change would have', () => {

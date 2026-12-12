@@ -800,7 +800,9 @@ export class ParaView extends ParaComponent implements ViewContext {
         // as when re-applying saved preferences resets them all.
         // (Not the gridlines' color and opacity, which are CSS variables
         // the chart follows without one.)
+        // The symbols' size, fill and outline (Symbol Options) likewise.
         if ((path.startsWith('highlight.') || path === 'chart.isDimOtherSeriesOnVisit'
+          || ['chart.symbolScale', 'chart.symbolFill', 'chart.symbolStrokeWidth'].includes(path)
           || path.startsWith('axis.')
           || (path.startsWith('grid.') && path !== 'grid.color' && path !== 'grid.opacity'))
           && !this._minimalApplying) {

@@ -553,7 +553,9 @@ const NOT_SAVED: RegExp[] = [
 // Chart Type Options would otherwise leave them out: how thick lines are
 // and whether datapoint symbols show are about how easily the user can
 // see the chart, not about any one chart's design.
-const CHART_TYPE_PREFS: readonly string[] = ['type.line.lineWidth', 'chart.isDrawSymbols'];
+// (The label lines' width too, like the line width: how thick lines are)
+const CHART_TYPE_PREFS: readonly string[] = ['type.line.lineWidth', 'type.line.leaderLineWidth',
+  'chart.isDrawSymbols'];
 
 /**
  * Every setting the Control Panel offers (it has a `control` in its

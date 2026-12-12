@@ -42,6 +42,12 @@
             "default": 30
         },
         "leaderLineWidth": {
+            "label": "cpanel.tabs.chart.label_line_width",
+            "control": "slider",
+            "controlOptions": {"min": 0.5, "max": 4, "step": 0.5, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.chart",
+            "keywords": ["label", "line"],
             "description": "Width of the leader lines from direct labels to their series, in pixels (6 in low-vision mode)",
             "type": "number",
             "default": 2
