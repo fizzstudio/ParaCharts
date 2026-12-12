@@ -9,7 +9,8 @@
 // description options come. It
 // replaces the old Caption Options and Advanced Caption Options, which
 // opened from the Audio tab. How the caption's text looks (font and
-// spacing) is in Text Options (text_dialog.ts), beside the chart's text.
+// spacing) is in Text Options (text_dialog.ts), beside the chart's text;
+// the Text button, beside Preview caption, opens it.
 //
 // Hosted by the Control Panel (control_panel.ts), not the Captions tab, so
 // the Preview caption button can close the panel and leave this dialog up. The
@@ -62,6 +63,11 @@ export class CaptionDialog extends SettingControlContainer {
     button::first-letter {
       text-transform: capitalize;
     }
+    /* Preview caption and Text, side by side */
+    .content-buttons {
+      display: flex;
+      gap: 0.5rem;
+    }
   `];
 
   connectedCallback() {
@@ -100,12 +106,20 @@ export class CaptionDialog extends SettingControlContainer {
         ${CAPTION_KEYS.map(key => key === 'controlPanel.caption.captionShare'
           ? controls.info(key)?.render({ ...DIALOG_SLIDER_OPTIONS, disabled: !isBarBeside })
           : controls.info(key)?.render())}
-        <!-- Closes the Control Panel, leaving the chart, its caption and
-             this dialog, so changes can be seen (see
-             ParaControlPanel.previewCaption) -->
-        <button @click=${() => this.dispatchEvent(new CustomEvent('preview-caption'))}>
-          ${l10n.localize('cpanel.tabs.audio.captions_dialog.preview')}
-        </button>
+        <div class="content-buttons">
+          <!-- Closes the Control Panel, leaving the chart, its caption and
+               this dialog, so changes can be seen (see
+               ParaControlPanel.previewCaption) -->
+          <button @click=${() => this.dispatchEvent(new CustomEvent('preview-caption'))}>
+            ${l10n.localize('cpanel.tabs.audio.captions_dialog.preview')}
+          </button>
+          <!-- Opens Text Options (the caption's font and spacing) over this
+               dialog, which stays open beneath it; the Control Panel hosts
+               both, so it opens it (ParaControlPanel.showTextDialog) -->
+          <button @click=${() => this.dispatchEvent(new CustomEvent('show-text-dialog'))}>
+            ${l10n.localize('cpanel.tabs.chart.text')}
+          </button>
+        </div>
       </fizz-dialog>
     `;
   }

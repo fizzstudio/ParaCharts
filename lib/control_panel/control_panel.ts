@@ -733,6 +733,7 @@ export class ParaControlPanel extends ParaComponent {
         id="caption-dialog"
         .globalState=${this._globalState}
         @preview-caption=${() => this.previewCaption()}
+        @show-text-dialog=${() => this.showTextDialog()}
       ></para-caption-dialog>
       <!-- VOICE SELECTION: .parachart gives the dialog the chart's Voicing,
            for the voice preview and the speech language -->
