@@ -11,33 +11,35 @@ import type { ConfigSetting } from '../config/config_types';
 export interface MinimalGroup {
   /** The dialog, by the name ParaControlPanel.openSettingsDialog() takes */
   dialog: string;
-  /** The dialog's title, a localization key */
+  /** The dialog's title, a localization key, as its Open button names it */
   title: string;
+  /** The group's short name, without "Options", a localization key */
+  name: string;
   /** Minimal mode's own settings, under ui.minimal, in the order listed */
   own: readonly string[];
 }
 
 export const MINIMAL_GROUPS: readonly MinimalGroup[] = [
-  { dialog: 'chartType', title: 'cpanel.tabs.chart.chart_type_dialog.title',
+  { dialog: 'chartType', name: 'cpanel.tabs.chart.minimal_dialog.group_chart_type', title: 'cpanel.tabs.chart.chart_type_dialog.title',
     own: ['lineWidth', 'leaderLineWidth'] },
-  { dialog: 'symbols', title: 'cpanel.tabs.chart.symbols_dialog.title',
+  { dialog: 'symbols', name: 'cpanel.tabs.chart.minimal_dialog.group_symbols', title: 'cpanel.tabs.chart.symbols_dialog.title',
     own: ['symbolRadius', 'symbolFill', 'symbolStrokeWidth'] },
-  { dialog: 'highlight', title: 'cpanel.tabs.colors.highlight_dialog.title',
+  { dialog: 'highlight', name: 'cpanel.tabs.chart.minimal_dialog.group_highlight', title: 'cpanel.tabs.colors.highlight_dialog.title',
     own: ['visitedStyle', 'haloOpacity', 'isDimOtherSeries', 'isHideSystemFocusRing'] },
-  { dialog: 'colorPrefs', title: 'cpanel.tabs.chart.minimal_dialog.color_prefs_title',
+  { dialog: 'colorPrefs', name: 'cpanel.tabs.chart.minimal_dialog.group_color_prefs', title: 'cpanel.tabs.chart.minimal_dialog.color_prefs_title',
     own: ['isMutedPalette'] },
-  { dialog: 'axes', title: 'cpanel.tabs.chart.axes_dialog.title',
+  { dialog: 'axes', name: 'cpanel.tabs.chart.minimal_dialog.group_axes', title: 'cpanel.tabs.chart.axes_dialog.title',
     own: ['isDrawAxisLines', 'tickLength', 'tickGap', 'horizGridlineWidth', 'vertGridlineWidth'] },
-  { dialog: 'text', title: 'cpanel.tabs.chart.text_dialog.title',
+  { dialog: 'text', name: 'cpanel.tabs.chart.minimal_dialog.group_text', title: 'cpanel.tabs.chart.text_dialog.title',
     own: ['fontFamily', 'fontSize', 'fontWeight'] },
-  { dialog: 'spacing', title: 'cpanel.tabs.chart.spacing_dialog.title',
+  { dialog: 'spacing', name: 'cpanel.tabs.chart.minimal_dialog.group_spacing', title: 'cpanel.tabs.chart.spacing_dialog.title',
     own: ['padding', 'titleGap', 'axisTitleGap'] },
-  { dialog: 'controlPanel', title: 'cpanel.tabs.controls.control_panel_dialog.title',
+  { dialog: 'controlPanel', name: 'cpanel.tabs.chart.minimal_dialog.group_control_panel', title: 'cpanel.tabs.controls.control_panel_dialog.title',
     own: ['isPlainTabs'] },
-  { dialog: 'popup', title: 'cpanel.tabs.chart.minimal_dialog.popup_title',
+  { dialog: 'popup', name: 'cpanel.tabs.chart.minimal_dialog.group_popups', title: 'cpanel.tabs.chart.minimal_dialog.popup_title',
     own: ['isShowPopups', 'popupActivation', 'popupShape', 'popupFill', 'popupFontSize',
       'popupOpacity', 'popupMargin', 'popupPadding'] },
-  { dialog: 'caption', title: 'cpanel.tabs.chart.caption_dialog.title',
+  { dialog: 'caption', name: 'cpanel.tabs.chart.minimal_dialog.group_captions', title: 'cpanel.tabs.chart.caption_dialog.title',
     own: ['captionFormat', 'isExplorationBarVisible'] },
 ];
 
