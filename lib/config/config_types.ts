@@ -756,7 +756,7 @@ export interface MarkerConfig extends ConfigGroup {
  * @public
  */
 export interface PopupConfig extends ConfigGroup {
-  /** Background opacity (0-1) */
+  /** Opacity of the popup's fill, 0 to 1 */
   opacity: number;
   /** Left padding inside popup */
   leftPadding: number;
@@ -766,7 +766,7 @@ export interface PopupConfig extends ConfigGroup {
   upPadding: number;
   /** Bottom padding inside popup */
   downPadding: number;
-  /** Margin around popup */
+  /** Distance from the popup to its target (the point or other thing it describes), in px */
   margin: number;
   /** Maximum width before text wraps */
   maxWidth: number;
