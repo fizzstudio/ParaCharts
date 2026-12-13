@@ -358,6 +358,147 @@
                 "weight"
             ]
         },
+        "letterSpacing": {
+            "description": "Minimal mode: the chart's letter spacing, in em (chart.letterSpacing)",
+            "type": "number",
+            "default": 0,
+            "label": "cpanel.tabs.chart.text_dialog.chart_letter_spacing",
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 0.3,
+                "step": 0.01,
+                "showValue": true
+            },
+            "panel": "chart",
+            "keywords": [
+                "minimal",
+                "font",
+                "spacing"
+            ]
+        },
+        "wordSpacing": {
+            "description": "Minimal mode: the chart's word spacing, in em (chart.wordSpacing)",
+            "type": "number",
+            "default": 0.1,
+            "label": "cpanel.tabs.chart.text_dialog.chart_word_spacing",
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 1,
+                "step": 0.05,
+                "showValue": true
+            },
+            "panel": "chart",
+            "keywords": [
+                "minimal",
+                "font",
+                "spacing"
+            ]
+        },
+        "lineHeight": {
+            "description": "Minimal mode: the chart's line spacing, a multiple of the font size (chart.lineHeight)",
+            "type": "number",
+            "default": 1.5,
+            "label": "cpanel.tabs.chart.text_dialog.chart_line_spacing",
+            "control": "slider",
+            "controlOptions": {
+                "min": 1,
+                "max": 3,
+                "step": 0.1,
+                "showValue": true
+            },
+            "panel": "chart",
+            "keywords": [
+                "minimal",
+                "font",
+                "spacing"
+            ]
+        },
+        "isFontSameAsChart": {
+            "description": "Minimal mode: the caption takes the chart's font (controlPanel.caption.isFontSameAsChart)",
+            "type": "boolean",
+            "default": true,
+            "label": "cpanel.tabs.chart.text_dialog.same_font",
+            "control": "checkbox",
+            "panel": "chart",
+            "keywords": [
+                "minimal",
+                "caption",
+                "same",
+                "chart"
+            ]
+        },
+        "isSizeSameAsChart": {
+            "description": "Minimal mode: the caption takes the chart's text size base (controlPanel.caption.isSizeSameAsChart)",
+            "type": "boolean",
+            "default": true,
+            "label": "cpanel.tabs.chart.text_dialog.same_size",
+            "control": "checkbox",
+            "panel": "chart",
+            "keywords": [
+                "minimal",
+                "caption",
+                "same",
+                "chart"
+            ]
+        },
+        "isWeightSameAsChart": {
+            "description": "Minimal mode: the caption takes the chart's text weight (controlPanel.caption.isWeightSameAsChart)",
+            "type": "boolean",
+            "default": true,
+            "label": "cpanel.tabs.chart.text_dialog.same_weight",
+            "control": "checkbox",
+            "panel": "chart",
+            "keywords": [
+                "minimal",
+                "caption",
+                "same",
+                "chart"
+            ]
+        },
+        "isLetterSpacingSameAsChart": {
+            "description": "Minimal mode: the caption takes the chart's letter spacing (controlPanel.caption.isLetterSpacingSameAsChart)",
+            "type": "boolean",
+            "default": true,
+            "label": "cpanel.tabs.chart.text_dialog.same_letter_spacing",
+            "control": "checkbox",
+            "panel": "chart",
+            "keywords": [
+                "minimal",
+                "caption",
+                "same",
+                "chart"
+            ]
+        },
+        "isWordSpacingSameAsChart": {
+            "description": "Minimal mode: the caption takes the chart's word spacing (controlPanel.caption.isWordSpacingSameAsChart)",
+            "type": "boolean",
+            "default": true,
+            "label": "cpanel.tabs.chart.text_dialog.same_word_spacing",
+            "control": "checkbox",
+            "panel": "chart",
+            "keywords": [
+                "minimal",
+                "caption",
+                "same",
+                "chart"
+            ]
+        },
+        "isLineHeightSameAsChart": {
+            "description": "Minimal mode: the caption takes the chart's line spacing (controlPanel.caption.isLineHeightSameAsChart)",
+            "type": "boolean",
+            "default": true,
+            "label": "cpanel.tabs.chart.text_dialog.same_line_spacing",
+            "control": "checkbox",
+            "panel": "chart",
+            "keywords": [
+                "minimal",
+                "caption",
+                "same",
+                "chart"
+            ]
+        },
         "padding": {
             "description": "Minimal mode: padding around the chart, as chart.padding: vertical then horizontal, in pixels",
             "type": "string",

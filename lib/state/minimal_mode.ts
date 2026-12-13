@@ -58,6 +58,17 @@ export const MINIMAL_LINKS: readonly MinimalLink[] = [
   { path: 'chart.fontSize', own: 'fontSize' },
   // A number in the mode's slider; chart.fontWeight is a CSS weight string
   { path: 'chart.fontWeight', own: 'fontWeight', toTarget: String, fromTarget: Number },
+  { path: 'chart.letterSpacing', own: 'letterSpacing' },
+  { path: 'chart.wordSpacing', own: 'wordSpacing' },
+  { path: 'chart.lineHeight', own: 'lineHeight' },
+  // The caption in the chart's text, each property linked (Text Options'
+  // "same as chart")
+  { path: 'controlPanel.caption.isFontSameAsChart', own: 'isFontSameAsChart' },
+  { path: 'controlPanel.caption.isSizeSameAsChart', own: 'isSizeSameAsChart' },
+  { path: 'controlPanel.caption.isWeightSameAsChart', own: 'isWeightSameAsChart' },
+  { path: 'controlPanel.caption.isLetterSpacingSameAsChart', own: 'isLetterSpacingSameAsChart' },
+  { path: 'controlPanel.caption.isWordSpacingSameAsChart', own: 'isWordSpacingSameAsChart' },
+  { path: 'controlPanel.caption.isLineHeightSameAsChart', own: 'isLineHeightSameAsChart' },
   { path: 'chart.padding', own: 'padding' },
   { path: 'chart.title.margin', own: 'titleGap' },
   { path: 'axis.horiz.title.gap', own: 'axisTitleGap' },

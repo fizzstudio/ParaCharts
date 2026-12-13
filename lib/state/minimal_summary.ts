@@ -75,9 +75,20 @@ export const MINIMAL_GROUPS: readonly MinimalGroup[] = [
     ] },
   { dialog: 'text', name: 'cpanel.tabs.chart.minimal_dialog.group_text',
     title: 'cpanel.tabs.chart.text_dialog.title', items: [
+      // Row by row, as the dialog shows them: the chart's control, then
+      // the caption's link to it
       { paths: ['chart.fontFamily'] },
+      { paths: ['controlPanel.caption.isFontSameAsChart'] },
       { paths: ['chart.fontSize'] },
+      { paths: ['controlPanel.caption.isSizeSameAsChart'] },
       { paths: ['chart.fontWeight'] },
+      { paths: ['controlPanel.caption.isWeightSameAsChart'] },
+      { paths: ['chart.letterSpacing'] },
+      { paths: ['controlPanel.caption.isLetterSpacingSameAsChart'] },
+      { paths: ['chart.wordSpacing'] },
+      { paths: ['controlPanel.caption.isWordSpacingSameAsChart'] },
+      { paths: ['chart.lineHeight'] },
+      { paths: ['controlPanel.caption.isLineHeightSameAsChart'] },
     ] },
   { dialog: 'spacing', name: 'cpanel.tabs.chart.minimal_dialog.group_spacing',
     title: 'cpanel.tabs.chart.spacing_dialog.title', items: [

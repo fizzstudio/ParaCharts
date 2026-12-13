@@ -647,7 +647,6 @@
                         "same_letter_spacing": "same letter spacing as chart",
                         "same_word_spacing": "same word spacing as chart",
                         "same_line_spacing": "same line spacing as chart",
-                        "same_as_chart": "caption same as chart",
                         "row_font": "font",
                         "row_size": "text size base",
                         "row_weight": "text weight",

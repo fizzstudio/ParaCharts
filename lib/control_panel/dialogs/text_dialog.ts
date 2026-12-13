@@ -1,5 +1,5 @@
-// TEXT OPTIONS: how the chart's text and the caption's text look, as a
-// table, opened by the Text button on the Chart tab and the Text Options
+// TEXT OPTIONS: how the chart's text and the caption's text look, in a
+// grid, opened by the Text button on the Chart tab and the Text Options
 // button in Captions & Descriptions Options. Each row is one property of the
 // text: its name, the chart's control, a "same as chart" link checkbox, and
 // the caption's control:
@@ -18,10 +18,12 @@
 // caption's own setting is kept for when the link is turned off. The
 // caption's CSS custom properties take the chart's values (parachart.ts).
 //
-// The table's headers show what each control is, so the controls show no
-// label of their own (hideLabel); each is still named in full by aria-label
-// (its setting's label: "chart font", "caption font", "same font as
-// chart"), so a screen reader needn't rely on the table's headers.
+// A CSS grid, not a table. The column headings (Chart, the link icon,
+// Caption) and each row's name show what each control is, so the controls
+// show no label of their own (hideLabel); each is named in full by
+// aria-label (its setting's label: chart font, same font as chart, caption
+// font), so the headings are hidden from screen readers, and each row is a
+// group named for its property, such as Font.
 //
 // Hosted by the Control Panel (control_panel.ts), not the Chart tab, so the
 // Preview caption button can close the panel and leave this dialog up.
@@ -40,7 +42,7 @@ import { ref, createRef } from 'lit/directives/ref.js';
 const CHART_VIEW = 'controlPanel.tabs.chart.text.dialog.chart';
 const CAPTION_VIEW = 'controlPanel.tabs.chart.text.dialog.caption';
 
-/** One row of the table: its name, the chart's setting, the caption's, and their link */
+/** One row of the grid: its name, the chart's setting, the caption's, and their link */
 interface TextRow {
   /** The row header's label key, under cpanel.tabs.chart.text_dialog */
   name: string;
@@ -84,49 +86,58 @@ export class TextDialog extends SettingControlContainer {
     fizz-dialog {
       --item-gap: 1rem;
     }
-    /* A row per property, with faint lines between the rows */
-    table {
-      border-collapse: collapse;
-    }
-    th, td {
-      padding: 0.4rem 0.75rem;
-      text-align: start;
-      vertical-align: middle;
-    }
-    tbody tr {
-      border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
-    }
-    /* The sliders' track width: fizz-slider sizes its input from --width,
-       which inherits through the controls' shadow DOM */
-    td {
+    /* A grid, not a table: a row per property (its name, the chart's
+       control, the link, the caption's), with faint lines between the rows.
+       Each row is a group for screen readers, laid out on the grid's
+       columns (subgrid), so the columns line up from row to row. */
+    .text-grid {
+      align-self: stretch;
+      display: grid;
+      grid-template-columns: max-content max-content auto max-content;
+      column-gap: 1.5rem;
+      align-items: center;
+      /* The sliders' track width: fizz-slider sizes its input from
+         --width, which inherits through the controls' shadow DOM */
       --width: 7rem;
     }
-    /* The row headers are names, not headings */
-    tbody th {
-      font-weight: normal;
+    .text-row,
+    .text-head {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: subgrid;
+      align-items: center;
+      padding: 0.4rem 0.75rem;
     }
-    th::first-letter,
+    .text-row {
+      border-block-start: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    }
+    /* The column headings, which only show: each control names its own
+       column */
+    .text-head {
+      font-weight: bold;
+    }
+    .row-name,
+    .text-head span {
+      display: inline-block;
+    }
+    .row-name::first-letter,
+    .text-head span::first-letter,
     button::first-letter {
       text-transform: capitalize;
     }
-    /* The link column: its icon heading, and the checkboxes, centered */
+    /* The link column: its icon heading, and the checkboxes, centered.
+       The checkbox control is inline in its wrapper, which left Minimal
+       Options' highlight a sliver; inline-block, it wraps the checkbox. */
     .link {
-      text-align: center;
-      padding-inline: 0.25rem;
+      justify-self: center;
+    }
+    .link > * {
+      display: inline-block;
     }
     .link svg {
       width: 1.1em;
       height: 1.1em;
       vertical-align: middle;
-    }
-    /* Read by screen readers, not shown */
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
     }
   `];
 
@@ -154,7 +165,7 @@ export class TextDialog extends SettingControlContainer {
     this._paraState.settingControls.insert('controlPanel.caption.isLineHeightSameAsChart');
   }
 
-  // A control in the table, with no visible label (the headers show what
+  // A control in the grid, with no visible label (the headings show what
   // it is; its label names it by aria-label), and `extra` options
   // (disabled, valueKey). Sliders show their value after them.
   protected _renderControl(key: string, extra: Record<string, unknown> = {}) {
@@ -166,13 +177,16 @@ export class TextDialog extends SettingControlContainer {
   protected _renderRow(row: TextRow) {
     const caption = this._paraState.config.controlPanel.caption;
     const isLinked = caption[row.link];
+    const nameId = `text-row-${row.name}`;
+    // The controls are the row's grid items themselves, so they're blocks,
+    // and Minimal Options' highlight background covers each one
     return html`
-      <tr>
-        <th scope="row">${this._globalState.l10n.localize(`cpanel.tabs.chart.text_dialog.${row.name}`)}</th>
-        <td>${this._renderControl(row.chart)}</td>
-        <td class="link">${this._renderControl(`controlPanel.caption.${row.link}`)}</td>
-        <td>${this._renderControl(row.caption, isLinked ? { disabled: true, valueKey: row.chart } : {})}</td>
-      </tr>
+      <div class="text-row" role="group" aria-labelledby=${nameId}>
+        <span class="row-name" id=${nameId}>${this._globalState.l10n.localize(`cpanel.tabs.chart.text_dialog.${row.name}`)}</span>
+        ${this._renderControl(row.chart)}
+        <span class="link">${this._renderControl(`controlPanel.caption.${row.link}`)}</span>
+        ${this._renderControl(row.caption, isLinked ? { disabled: true, valueKey: row.chart } : {})}
+      </div>
     `;
   }
 
@@ -187,27 +201,23 @@ export class TextDialog extends SettingControlContainer {
           { tag: 'ok', text: this.btnText },
         ]}
       >
-        <table>
-          <thead>
-            <tr>
-              <td></td>
-              <th scope="col">${l10n.localize('cpanel.tabs.chart.text_dialog.chart')}</th>
-              <!-- A link icon; the hidden text names the column -->
-              <th scope="col" class="link">
-                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/>
-                  <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
-                </svg>
-                <span class="sr-only">${l10n.localize('cpanel.tabs.chart.text_dialog.same_as_chart')}</span>
-              </th>
-              <th scope="col">${l10n.localize('cpanel.tabs.chart.text_dialog.caption')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${TEXT_ROWS.map(row => this._renderRow(row))}
-          </tbody>
-        </table>
+        <div class="text-grid">
+          <!-- The column headings: shown, but hidden from screen readers,
+               since each control's own name says its column -->
+          <div class="text-head" aria-hidden="true">
+            <span></span>
+            <span>${l10n.localize('cpanel.tabs.chart.text_dialog.chart')}</span>
+            <span class="link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/>
+                <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
+              </svg>
+            </span>
+            <span>${l10n.localize('cpanel.tabs.chart.text_dialog.caption')}</span>
+          </div>
+          ${TEXT_ROWS.map(row => this._renderRow(row))}
+        </div>
         <!-- Closes the Control Panel, leaving the chart, its caption and
              this dialog, so changes can be seen (see
              ParaControlPanel.previewCaption) -->

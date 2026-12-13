@@ -1340,6 +1340,24 @@ export interface UiMinimalConfig extends ConfigGroup {
   fontSize: number;
   /** Minimal mode: chart text weight, 100 (thinnest) to 900 (chart.fontWeight); Inter has every weight */
   fontWeight: number;
+  /** Minimal mode: the chart's letter spacing, in em (chart.letterSpacing) */
+  letterSpacing: number;
+  /** Minimal mode: the chart's word spacing, in em (chart.wordSpacing) */
+  wordSpacing: number;
+  /** Minimal mode: the chart's line spacing, a multiple of the font size (chart.lineHeight) */
+  lineHeight: number;
+  /** Minimal mode: the caption takes the chart's font (controlPanel.caption.isFontSameAsChart) */
+  isFontSameAsChart: boolean;
+  /** Minimal mode: the caption takes the chart's text size base (controlPanel.caption.isSizeSameAsChart) */
+  isSizeSameAsChart: boolean;
+  /** Minimal mode: the caption takes the chart's text weight (controlPanel.caption.isWeightSameAsChart) */
+  isWeightSameAsChart: boolean;
+  /** Minimal mode: the caption takes the chart's letter spacing (controlPanel.caption.isLetterSpacingSameAsChart) */
+  isLetterSpacingSameAsChart: boolean;
+  /** Minimal mode: the caption takes the chart's word spacing (controlPanel.caption.isWordSpacingSameAsChart) */
+  isWordSpacingSameAsChart: boolean;
+  /** Minimal mode: the caption takes the chart's line spacing (controlPanel.caption.isLineHeightSameAsChart) */
+  isLineHeightSameAsChart: boolean;
   /** Minimal mode: padding around the chart, as chart.padding: vertical then horizontal, in pixels */
   padding: string;
   /** Minimal mode: space between the chart title and the chart, in pixels (chart.title.margin) */
