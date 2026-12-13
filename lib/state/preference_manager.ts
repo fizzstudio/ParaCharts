@@ -529,7 +529,9 @@ export const PATH_PREFS = { ...DYSLEXIA_PREFS, ...FOCUS_RING_PREFS, ...CROSSHAIR
 //   mode is, see MODE_PREFS);
 // - ones UserPreferenceManager already saves or derives in its own way (theme,
 //   contrast, dark mode, the panel colors and the PATH_PREFS above).
-const NOT_SAVED: RegExp[] = [
+// The first two kinds of NOT_SAVED (a chart's design and data, and its
+// legends), which isPerChartSetting() also uses
+const PER_CHART: RegExp[] = [
   // The chart's size
   /^chart\.(width|height)$/,
   // Its y-range, under any chart type (type.line.minYValue, …)
@@ -545,6 +547,10 @@ const NOT_SAVED: RegExp[] = [
   // user to every pie.) The exceptions are in CHART_TYPE_PREFS below.
   /^type\./,
   /^legend\./,
+];
+
+const NOT_SAVED: RegExp[] = [
+  ...PER_CHART,
   /^ui\.(isFullscreenEnabled|isTourGuideEnabled|isTourGuidePaused)$/,
   /^ui\.isLowVisionModeEnabled$/,
   /^chart\.isTactileEnabled$/,
@@ -562,6 +568,18 @@ const NOT_SAVED: RegExp[] = [
 // (The label lines' width too, like the line width: how thick lines are)
 const CHART_TYPE_PREFS: readonly string[] = ['type.line.lineWidth', 'type.line.leaderLineWidth',
   'chart.isDrawSymbols'];
+
+/**
+ * Whether the setting at `path` belongs to a particular chart's design or
+ * data (its size, y-range, data columns, chart-type options, and legends)
+ * rather than to how it looks. An author's per-chart settings stay when the
+ * reader switches the author's style off (config_cascade.ts,
+ * readAuthorSettings()). The CHART_TYPE_PREFS are the reader's, so they're
+ * not per-chart.
+ */
+export function isPerChartSetting(path: string): boolean {
+  return !CHART_TYPE_PREFS.includes(path) && PER_CHART.some(re => re.test(path));
+}
 
 /**
  * Every setting the Control Panel offers (it has a `control` in its

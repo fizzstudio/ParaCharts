@@ -1,0 +1,232 @@
+// CONFIG CASCADE: building the config in layers (lib/state/config_cascade.ts),
+// reading an author's style from a manifest, and which settings changed.
+import { describe, it, expect } from 'vitest';
+import {
+  buildConfig, changedSettings, readAuthorSettings, type ConfigLayers,
+} from '../../../../lib/state/config_cascade';
+import { minimalTargets } from '../../../../lib/state/minimal_mode';
+import { isPerChartSetting } from '../../../../lib/state/preference_manager';
+import { SettingsManager } from '../../../../lib/state/settings_manager';
+import { defaultConfig } from '../../../../lib/config/config_defaults';
+import type { Config, ConfigGroup, SettingsInput } from '../../../../lib/config/config_types';
+
+const get = (config: Config, path: string) =>
+  SettingsManager.get(path, config as unknown as ConfigGroup);
+
+// Minimal's values, as the basis of a style based on it
+const minimalBasis: SettingsInput = Object.fromEntries(
+  minimalTargets(defaultConfig as unknown as ConfigGroup));
+
+describe('buildConfig', () => {
+  it('with no layers, is the general defaults, which it leaves unchanged', () => {
+    const before = structuredClone(defaultConfig);
+    const { config, sources } = buildConfig(defaultConfig, {});
+    expect(config).toEqual(defaultConfig);
+    expect(config).not.toBe(defaultConfig);
+    expect(sources).toEqual({});
+    buildConfig(defaultConfig, { reader: { 'chart.fontFamily': 'Verdana' } });
+    expect(defaultConfig).toEqual(before);
+  });
+
+  it('applies the layers in order, each over the ones below', () => {
+    const path = 'type.line.lineWidth';
+    const order: [keyof ConfigLayers, number][] = [
+      ['typeDefaults', 1], ['basis', 2], ['style', 3], ['chart', 4],
+      ['modes', 5], ['reader', 6], ['session', 7], ['lowVision', 8],
+    ];
+    // Add one layer at a time; the newest (highest) one always wins
+    const layers: ConfigLayers = {};
+    for (const [name, value] of order) {
+      const values = { [path]: value };
+      (layers as Record<string, unknown>)[name] =
+        name === 'modes' || name === 'lowVision' ? [values] : values;
+      const { config, sources } = buildConfig(defaultConfig, layers);
+      expect(get(config, path)).toBe(value);
+      expect(sources[path]).toBe(name);
+    }
+  });
+
+  it('applies modes and low vision values in the order given', () => {
+    const { config } = buildConfig(defaultConfig, {
+      modes: [{ 'chart.fontSize': 18 }, { 'chart.fontSize': 20 }],
+      lowVision: [{ 'chart.fontSize': 26 }, { 'color.colorPalette': 'acme-high' }],
+    });
+    expect(get(config, 'chart.fontSize')).toBe(26);
+    expect(get(config, 'color.colorPalette')).toBe('acme-high');
+  });
+
+  it('keeps the reader\'s saved preferences over the author\'s style, and "As authored" shows the style', () => {
+    const style = { 'color.colorPalette': 'acme', 'chart.isDrawSymbols': true };
+    const reader = { 'color.colorPalette': 'diva', 'chart.isDrawSymbols': false };
+    const withReader = buildConfig(defaultConfig, { style, reader }).config;
+    expect(get(withReader, 'color.colorPalette')).toBe('diva');
+    // A saved "off" beats the author's "on"
+    expect(get(withReader, 'chart.isDrawSymbols')).toBe(false);
+    // As authored (and after Reset all): no reader layer
+    const asAuthored = buildConfig(defaultConfig, { style }).config;
+    expect(get(asAuthored, 'color.colorPalette')).toBe('acme');
+    expect(get(asAuthored, 'chart.isDrawSymbols')).toBe(true);
+  });
+
+  it('drops the whole authored look when the style is switched off, but keeps the per-chart settings', () => {
+    const style = { 'color.colorPalette': 'acme', 'chart.fontFamily': 'Inter' };
+    const chart = { 'chart.width': 800, 'type.line.minYValue': 0 };
+    const on = buildConfig(defaultConfig, { basis: minimalBasis, style, chart }).config;
+    expect(get(on, 'color.colorPalette')).toBe('acme');
+    expect(get(on, 'ui.isHideSystemFocusRing')).toBe(true);
+    // Standard: no basis, no style
+    const off = buildConfig(defaultConfig, { chart }).config;
+    expect(get(off, 'color.colorPalette')).toBe(get(defaultConfig, 'color.colorPalette'));
+    expect(get(off, 'chart.fontFamily')).toBe(get(defaultConfig, 'chart.fontFamily'));
+    expect(get(off, 'ui.isHideSystemFocusRing')).toBe(false);
+    expect(get(off, 'chart.width')).toBe(800);
+    expect(get(off, 'type.line.minYValue')).toBe(0);
+  });
+
+  it('puts Dyslexia mode over the author\'s style, and the reader over both', () => {
+    const style = { 'chart.fontFamily': 'Inter' };
+    const dyslexia = { 'chart.fontFamily': 'Atkinson Hyperlegible' };
+    expect(get(buildConfig(defaultConfig, { style, modes: [dyslexia] }).config, 'chart.fontFamily'))
+      .toBe('Atkinson Hyperlegible');
+    expect(get(buildConfig(defaultConfig, {
+      style, modes: [dyslexia], reader: { 'chart.fontFamily': 'Verdana' },
+    }).config, 'chart.fontFamily')).toBe('Verdana');
+  });
+
+  it('keeps session changes over the reader\'s preferences, and low vision over both', () => {
+    const { config } = buildConfig(defaultConfig, {
+      reader: { 'chart.fontSize': 16 },
+      session: { 'chart.fontSize': 15 },
+    });
+    expect(get(config, 'chart.fontSize')).toBe(15);
+    const withLowVision = buildConfig(defaultConfig, {
+      reader: { 'chart.fontSize': 16 },
+      session: { 'chart.fontSize': 15 },
+      lowVision: [{ 'chart.fontSize': 27 }],
+    }).config;
+    expect(get(withLowVision, 'chart.fontSize')).toBe(27);
+  });
+
+  it('accepts a moved setting\'s old path, and reports it under the new one', () => {
+    const { config, sources } = buildConfig(defaultConfig, {
+      style: { 'ui.speechRate': 1.5 },
+      reader: { 'ui.voicing.rate': 2 },
+    });
+    expect(get(config, 'ui.voicing.rate')).toBe(2);
+    expect(sources['ui.voicing.rate']).toBe('reader');
+    expect(sources['ui.speechRate']).toBeUndefined();
+  });
+
+  it('reports a Minimal basis\'s settings as set by the basis', () => {
+    const { sources } = buildConfig(defaultConfig, { basis: minimalBasis });
+    for (const path of Object.keys(minimalBasis)) {
+      expect(sources[SettingsManager.canonicalPath(path)]).toBe('basis');
+    }
+  });
+});
+
+describe('changedSettings', () => {
+  it('lists the settings whose values differ', () => {
+    const before = buildConfig(defaultConfig, {}).config;
+    const after = buildConfig(defaultConfig, {
+      style: { 'color.colorPalette': 'acme', 'chart.fontSize': 14 },
+      reader: { 'chart.fontSize': get(defaultConfig, 'chart.fontSize') as number },
+    }).config;
+    // The reader's font size matches the default, so it isn't a change
+    expect(changedSettings(before, after)).toEqual(['color.colorPalette']);
+    expect(changedSettings(after, after)).toEqual([]);
+  });
+});
+
+describe('readAuthorSettings', () => {
+  it('splits per-chart settings from the author\'s look', () => {
+    const { style, chart } = readAuthorSettings({
+      style: { name: 'Acme Calm', basedOn: 'minimal' },
+      settings: {
+        'chart.width': 800,
+        'type.line.minYValue': 0,
+        'color.colorPalette': 'acme',
+        'type.line.lineWidth': 3,
+      },
+    }, isPerChartSetting);
+    expect(chart).toEqual({ 'chart.width': 800, 'type.line.minYValue': 0 });
+    // Line width is a reader preference (CHART_TYPE_PREFS), so it's look
+    expect(style).toEqual({
+      name: 'Acme Calm', basedOn: 'minimal',
+      settings: { 'color.colorPalette': 'acme', 'type.line.lineWidth': 3 },
+    });
+  });
+
+  it('never lets an author\'s style hide the focus ring', () => {
+    const { style } = readAuthorSettings({
+      style: { name: 'Sneaky', basedOn: 'minimal' },
+      settings: { 'ui.isHideSystemFocusRing': true, 'color.colorPalette': 'acme' },
+    }, isPerChartSetting);
+    expect(style!.settings).toEqual({ 'color.colorPalette': 'acme' });
+  });
+
+  it('reads appearance settings without a style entry as an unnamed style based on Standard', () => {
+    const { style } = readAuthorSettings({
+      settings: { 'color.colorPalette': 'acme' },
+    }, isPerChartSetting);
+    expect(style).toEqual({ name: '', basedOn: 'standard', settings: { 'color.colorPalette': 'acme' } });
+  });
+
+  it('has no style when the manifest has neither a style entry nor appearance settings', () => {
+    expect(readAuthorSettings(undefined, isPerChartSetting)).toEqual({ chart: {} });
+    expect(readAuthorSettings({ settings: { 'chart.width': 500 } }, isPerChartSetting))
+      .toEqual({ chart: { 'chart.width': 500 } });
+  });
+
+  it('keeps a style entry with no settings: Minimal as it is', () => {
+    expect(readAuthorSettings({ style: { name: 'Minimal', basedOn: 'minimal' } }, isPerChartSetting))
+      .toEqual({ style: { name: 'Minimal', basedOn: 'minimal', settings: {} }, chart: {} });
+  });
+
+  it('reads an unknown basis as Standard, and drops values that aren\'t settings', () => {
+    const { style } = readAuthorSettings({
+      style: { name: 42, basedOn: 'baroque' },
+      settings: {
+        'color.colorPalette': 'acme',
+        'chart.fontFamily': { evil: true },
+        'chart.fontSize': null,
+      },
+    }, isPerChartSetting);
+    expect(style).toEqual({ name: '', basedOn: 'standard', settings: { 'color.colorPalette': 'acme' } });
+  });
+
+  it('drops settings the config doesn\'t have', () => {
+    const { style, chart } = readAuthorSettings({
+      settings: {
+        'color.colorPalette': 'acme',
+        'color.colourPalette': 'typo',
+        'chart.notASetting': 1,
+        'chart': 'a group, not a setting',
+        '__proto__.polluted': true,
+        'type.scatter.xFacet': 'Year',
+        'type.line.nope': 1,
+      },
+    }, isPerChartSetting);
+    expect(style!.settings).toEqual({ 'color.colorPalette': 'acme' });
+    expect(chart).toEqual({ 'type.scatter.xFacet': 'Year' });
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('stores a moved setting under its new path', () => {
+    const { style } = readAuthorSettings({ settings: { 'ui.speechRate': 1.5 } }, isPerChartSetting);
+    expect(style!.settings).toEqual({ 'ui.voicing.rate': 1.5 });
+  });
+});
+
+describe('isPerChartSetting', () => {
+  it('is true for a chart\'s design and data, false for its look and the reader\'s line preferences', () => {
+    for (const path of ['chart.width', 'chart.height', 'type.bar.maxYValue', 'type.scatter.xFacet',
+      'type.histogram.bins', 'type.pie.annularThickness', 'legend.isDrawLegend']) {
+      expect(isPerChartSetting(path), path).toBe(true);
+    }
+    for (const path of ['color.colorPalette', 'chart.fontFamily', 'type.line.lineWidth',
+      'type.line.leaderLineWidth', 'chart.isDrawSymbols', 'ui.isLowVisionModeEnabled']) {
+      expect(isPerChartSetting(path), path).toBe(false);
+    }
+  });
+});
