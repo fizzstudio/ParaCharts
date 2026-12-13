@@ -10,8 +10,9 @@
 // - weight (chart.fontWeight, controlPanel.caption.fontWeight);
 // - letter and word spacing (chart.letterSpacing and wordSpacing,
 //   controlPanel.caption.letterSpacing and wordSpacing);
-// - line spacing, the caption's only: the chart's labels are single lines,
-//   so it has no link either.
+// - line spacing (chart.lineHeight, controlPanel.caption.lineHeight), a
+//   multiple of the font size; on the chart it spaces wrapped text, such as
+//   long titles (line_pitch.ts).
 // While a row is "same as chart" (controlPanel.caption.is<Property>SameAsChart),
 // the caption's control is disabled and shows the chart's value; the
 // caption's own setting is kept for when the link is turned off. The
@@ -43,10 +44,10 @@ const CAPTION_VIEW = 'controlPanel.tabs.chart.text.dialog.caption';
 interface TextRow {
   /** The row header's label key, under cpanel.tabs.chart.text_dialog */
   name: string;
-  chart?: string;
+  chart: string;
   caption: string;
-  link?: 'isFontSameAsChart' | 'isSizeSameAsChart' | 'isWeightSameAsChart'
-    | 'isLetterSpacingSameAsChart' | 'isWordSpacingSameAsChart';
+  link: 'isFontSameAsChart' | 'isSizeSameAsChart' | 'isWeightSameAsChart'
+    | 'isLetterSpacingSameAsChart' | 'isWordSpacingSameAsChart' | 'isLineHeightSameAsChart';
 }
 
 const TEXT_ROWS: TextRow[] = [
@@ -60,7 +61,8 @@ const TEXT_ROWS: TextRow[] = [
     caption: 'controlPanel.caption.letterSpacing', link: 'isLetterSpacingSameAsChart' },
   { name: 'row_word_spacing', chart: 'chart.wordSpacing',
     caption: 'controlPanel.caption.wordSpacing', link: 'isWordSpacingSameAsChart' },
-  { name: 'row_line_spacing', caption: 'controlPanel.caption.lineHeight' },
+  { name: 'row_line_spacing', chart: 'chart.lineHeight', caption: 'controlPanel.caption.lineHeight',
+    link: 'isLineHeightSameAsChart' },
 ];
 
 /**
@@ -137,6 +139,7 @@ export class TextDialog extends SettingControlContainer {
     this._paraState.settingControls.insert('chart.fontWeight');
     this._paraState.settingControls.insert('chart.letterSpacing');
     this._paraState.settingControls.insert('chart.wordSpacing');
+    this._paraState.settingControls.insert('chart.lineHeight');
     this._paraState.settingControls.insert('controlPanel.caption.fontFamily');
     this._paraState.settingControls.insert('controlPanel.caption.fontSize');
     this._paraState.settingControls.insert('controlPanel.caption.fontWeight');
@@ -148,6 +151,7 @@ export class TextDialog extends SettingControlContainer {
     this._paraState.settingControls.insert('controlPanel.caption.isWeightSameAsChart');
     this._paraState.settingControls.insert('controlPanel.caption.isLetterSpacingSameAsChart');
     this._paraState.settingControls.insert('controlPanel.caption.isWordSpacingSameAsChart');
+    this._paraState.settingControls.insert('controlPanel.caption.isLineHeightSameAsChart');
   }
 
   // A control in the table, with no visible label (the headers show what
@@ -161,12 +165,12 @@ export class TextDialog extends SettingControlContainer {
 
   protected _renderRow(row: TextRow) {
     const caption = this._paraState.config.controlPanel.caption;
-    const isLinked = row.link ? caption[row.link] : false;
+    const isLinked = caption[row.link];
     return html`
       <tr>
         <th scope="row">${this._globalState.l10n.localize(`cpanel.tabs.chart.text_dialog.${row.name}`)}</th>
-        <td>${row.chart ? this._renderControl(row.chart) : nothing}</td>
-        <td class="link">${row.link ? this._renderControl(`controlPanel.caption.${row.link}`) : nothing}</td>
+        <td>${this._renderControl(row.chart)}</td>
+        <td class="link">${this._renderControl(`controlPanel.caption.${row.link}`)}</td>
         <td>${this._renderControl(row.caption, isLinked ? { disabled: true, valueKey: row.chart } : {})}</td>
       </tr>
     `;

@@ -26,6 +26,7 @@ import { type ViewContext } from './view_context';
 import { SVGNS } from '../common/constants';
 import { Vec2 } from '../common/vector';
 import { ConfigSetting } from '../config/config_types';
+import { linePitch } from '../common/line_pitch';
 
 export type LabelTextAnchor = 'start' | 'middle' | 'end';
 
@@ -374,6 +375,13 @@ export class Label extends View {
     const wrapMode = this.options.wrapWidth !== undefined && width > this.options.wrapWidth;
     const wrapText = this._tactileLabelMode === 'Braille' ? this._text : this._displayText;
     if (wrapMode || wrapText.includes('\n')) {
+      // The distance from one line to the next, from the chart's line
+      // spacing (chart.lineHeight, as in CSS) and this label's font size
+      const lineHeight = this.paraview.paraState.config.chart.lineHeight;
+      const fontSize = parseFloat(getComputedStyle(text).fontSize);
+      const isTactile = this._tactileLabelMode !== undefined;
+      const pitch = (measuredHeight: number) =>
+        linePitch(lineHeight, fontSize, measuredHeight, isTactile, this._lineSpacing);
       text.textContent = '';
       const tspans: SVGTSpanElement[] = [document.createElementNS(SVGNS, 'tspan')];
       const tokens = wrapText.split(wrapMode ? /(\s+)/ : /(\n+)/);
@@ -389,7 +397,7 @@ export class Label extends View {
           tspan.textContent = tok;
           tspan.setAttribute('x', '0');
           const tspanBbox = this._getTextBBox(tspans.at(-2)!);
-          tspan.setAttribute('dy', `${tspanBbox.height + this._lineSpacing}px`);
+          tspan.setAttribute('dy', `${pitch(tspanBbox.height)}px`);
           continue;
         }
         if (!tok.match(/\w/)) {
@@ -407,14 +415,14 @@ export class Label extends View {
             text.append(tspans.at(-1)!);
             tspans.at(-1)!.textContent = tok;
             tspans.at(-1)!.setAttribute('x', '0');
-            tspans.at(-1)!.setAttribute('dy', `${tspanBbox.height + this._lineSpacing}px`);
+            tspans.at(-1)!.setAttribute('dy', `${pitch(tspanBbox.height)}px`);
           }
         } else {
           tspan.textContent = tok;
           const tspanBbox = this._getTextBBox(tspan);
           if (tspans.length > 1) {
             tspans.at(-1)!.setAttribute('x', '0');
-            tspans.at(-1)!.setAttribute('dy', `${tspanBbox.height + this._lineSpacing}px`);
+            tspans.at(-1)!.setAttribute('dy', `${pitch(tspanBbox.height)}px`);
           }
         }
       }
@@ -454,7 +462,8 @@ export class Label extends View {
         });
       }
 
-      this._lineHeight = maxLineHeight || bbox.height;
+      // The rendered tspans' dy is this plus _lineSpacing, as in measuring
+      this._lineHeight = pitch(maxLineHeight || bbox.height) - this._lineSpacing;
       tspans.forEach(t => t.remove());
     } else {
       [width, height] = this._measureOuterBbox(bbox);

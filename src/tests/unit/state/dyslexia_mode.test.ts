@@ -24,6 +24,7 @@ function userConfig(): ConfigGroup {
   set(config, 'chart.fontSize', 20);
   set(config, 'chart.letterSpacing', 0.02);
   set(config, 'chart.wordSpacing', 0.1);
+  set(config, 'chart.lineHeight', 1.5);
   return config;
 }
 
@@ -56,13 +57,14 @@ describe('Dyslexia mode', () => {
     expect(get(config, 'chart.fontSize')).toBe(20);
   });
 
-  it('applies all but the line spacing to the chart', () => {
+  it('applies the same typography to the chart', () => {
     const config = userConfig();
     applyDyslexiaMode(config, new Map(), true, 'chart');
     expect(get(config, 'chart.fontFamily')).toBe(get(config, 'ui.dyslexia.fontFamily'));
     expect(get(config, 'chart.fontSize')).toBe(get(config, 'ui.dyslexia.fontSize'));
     expect(get(config, 'chart.letterSpacing')).toBe(get(config, 'ui.dyslexia.letterSpacing'));
     expect(get(config, 'chart.wordSpacing')).toBe(get(config, 'ui.dyslexia.wordSpacing'));
+    expect(get(config, 'chart.lineHeight')).toBe(get(config, 'ui.dyslexia.lineHeight'));
     expect(get(config, 'controlPanel.caption.fontFamily')).toBe('Georgia');
   });
 

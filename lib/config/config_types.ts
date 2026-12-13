@@ -388,6 +388,8 @@ export interface ChartConfig extends ConfigGroup {
   fontFamily: string;
   /** Letter spacing of the chart's text, in em */
   letterSpacing: number;
+  /** Line spacing of the chart's wrapped text (e.g. long titles), as a multiple of the font size, like CSS line-height; it sets each line's tspan dy. Not for tactile charts, whose labels keep braille line spacing */
+  lineHeight: number;
   /** Word spacing of the chart's text, in em */
   wordSpacing: number;
   /** Font weight for chart text */
@@ -632,6 +634,8 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   isLetterSpacingSameAsChart: boolean;
   /** The caption takes the chart's word spacing instead of its own setting, which is kept for when this is turned off */
   isWordSpacingSameAsChart: boolean;
+  /** The caption takes the chart's line spacing instead of its own setting, which is kept for when this is turned off */
+  isLineHeightSameAsChart: boolean;
   /** Tour Guide phrase highlight color; empty means page CSS --paracharts-caption-phrase-highlight-color, else the light theme color */
   phraseHighlightColor: string;
   /** Tour Guide word highlight color; empty means page CSS --paracharts-caption-word-highlight-color, else the theme color */

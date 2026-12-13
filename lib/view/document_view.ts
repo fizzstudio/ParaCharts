@@ -564,10 +564,11 @@ export class DocumentView extends Container(View) {
     // measured in JS, so a new family needs the same rebuild as a new scale.
     // 'chart.fontWeight' too (Chart Font Options): heavier text is wider.
     // 'chart.letterSpacing' and 'chart.wordSpacing' too (Text Options):
-    // spaced-out text is wider. Low-vision mode, and its scale, too: they
+    // spaced-out text is wider; and the line spacing of wrapped titles
+    // ('chart.lineHeight'). Low-vision mode, and its scale, too: they
     // multiply the chart's text size (--chart-font-scale, ParaChart).
     if (['chart.width', 'chart.height', 'chart.fontSize', 'chart.fontFamily', 'chart.fontWeight',
-      'chart.letterSpacing', 'chart.wordSpacing', 'ui.isLowVisionModeEnabled', 'ui.lowVisionFontScale',
+      'chart.letterSpacing', 'chart.wordSpacing', 'chart.lineHeight', 'ui.isLowVisionModeEnabled', 'ui.lowVisionFontScale',
       'chart.isTactileEnabled',
       'chart.tactileBrailleGrade', 'chart.tactileLabelMode', 'chart.pageSize', 'chart.tactilePageSize',
       'chart.pageMarginLeft', 'chart.pageMarginRight', 'chart.pageMarginTop', 'chart.pageMarginBottom'

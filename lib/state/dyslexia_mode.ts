@@ -11,8 +11,7 @@ export type DyslexiaApplyTo = 'captions' | 'chart' | 'both';
 
 /**
  * The settings Dyslexia mode sets, each from its ui.dyslexia.* setting, for
- * what the mode applies to. The chart takes all but the line spacing: its
- * labels are single lines.
+ * what the mode applies to: the same for the caption and the chart.
  */
 export function dyslexiaTargets(applyTo: DyslexiaApplyTo): [target: string, source: string][] {
   const caption: [string, string][] = [
@@ -27,6 +26,7 @@ export function dyslexiaTargets(applyTo: DyslexiaApplyTo): [target: string, sour
     ['chart.fontSize', 'ui.dyslexia.fontSize'],
     ['chart.letterSpacing', 'ui.dyslexia.letterSpacing'],
     ['chart.wordSpacing', 'ui.dyslexia.wordSpacing'],
+    ['chart.lineHeight', 'ui.dyslexia.lineHeight'],
   ];
   switch (applyTo) {
     case 'captions': return caption;

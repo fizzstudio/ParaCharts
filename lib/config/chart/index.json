@@ -90,6 +90,22 @@
             "parentView": "controlPanel.tabs.chart.text.dialog.chart",
             "keywords": ["font", "spacing", "letter"]
         },
+        "lineHeight": {
+            "label": "cpanel.tabs.chart.text_dialog.chart_line_spacing",
+            "description": "Line spacing of the chart's wrapped text (e.g. long titles), as a multiple of the font size, like CSS line-height; it sets each line's tspan dy. Not for tactile charts, whose labels keep braille line spacing",
+            "type": "number",
+            "default": 1.2,
+            "control": "slider",
+            "controlOptions": {
+                "min": 1,
+                "max": 3,
+                "step": 0.1,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart",
+            "keywords": ["font", "spacing", "line"]
+        },
         "wordSpacing": {
             "label": "cpanel.tabs.chart.text_dialog.chart_word_spacing",
             "description": "Word spacing of the chart's text, in em",

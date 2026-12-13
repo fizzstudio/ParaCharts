@@ -180,6 +180,16 @@
             "parentView": "controlPanel.tabs.chart.text.dialog.caption",
             "keywords": ["caption", "font", "same", "chart"]
         },
+        "isLineHeightSameAsChart": {
+            "label": "cpanel.tabs.chart.text_dialog.same_line_spacing",
+            "description": "The caption takes the chart's line spacing instead of its own setting, which is kept for when this is turned off",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
+            "keywords": ["caption", "font", "same", "chart"]
+        },
         "phraseHighlightColor": {
             "description": "Tour Guide phrase highlight color; empty means page CSS --paracharts-caption-phrase-highlight-color, else the light theme color",
             "type": "string",
