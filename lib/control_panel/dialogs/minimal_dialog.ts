@@ -19,6 +19,7 @@ import { resetSettings } from './dialog_reset';
 import { MINIMAL_GROUPS, minimalHighlights, formatSettingValue, type MinimalGroup,
   type SettingDisplayMeta } from '../../state/minimal_summary';
 import { configMetadata } from '../../config/config_metadata';
+import { gridlineSummary } from '../gridline_choice';
 import type { ConfigGroup, ConfigSetting } from '../../config/config_types';
 import { SettingsManager } from '../../state/settings_manager';
 import type { ParaControlPanel } from '../control_panel';
@@ -97,11 +98,18 @@ export class MinimalDialog extends SettingControlContainer {
     this._paraState.settingControls.insert('ui.isMinimalModeEnabled');
   }
 
-  // One of Minimal mode's values, as its control would show it
+  // One of Minimal mode's values, as its control would show it. The
+  // gridline widths ('0 2': at rest, on hover) as Axes and Grid Options
+  // shows them: hidden, on hover, or always, with the width.
   protected _value(own: string): string {
     const l10n = this._globalState.l10n;
     const value = SettingsManager.get(`ui.minimal.${own}`,
       this._paraState.config as unknown as ConfigGroup) as ConfigSetting;
+    if (own === 'horizGridlineWidth' || own === 'vertGridlineWidth') {
+      const axes = (k: string) => l10n.localize(`cpanel.tabs.chart.axes_dialog.${k}`);
+      return gridlineSummary(String(value),
+        { hidden: axes('hidden'), hover: axes('on_hover'), always: axes('always') });
+    }
     return formatSettingValue(MINIMAL_META[own], value,
       l10n.localize('cpanel.tabs.chart.minimal_dialog.on'),
       l10n.localize('cpanel.tabs.chart.minimal_dialog.off'));

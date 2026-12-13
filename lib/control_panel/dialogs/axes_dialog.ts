@@ -209,8 +209,11 @@ export class AxesDialog extends SettingControlContainer {
     const choices: [GridlineShow, string][] = [
       ['hidden', key('hidden')], ['hover', key('on_hover')], ['always', key('always')],
     ];
+    // Highlighted while opened from Minimal Options, which sets this width
+    // (dialogLayoutStyles); built by hand, so it takes the class itself
+    const isHighlighted = this._paraState.highlightedSettings.has(path);
     return html`
-      <fieldset>
+      <fieldset class=${isHighlighted ? 'highlighted' : ''}>
         <legend>${legend}</legend>
         ${choices.map(([value, label]) => html`
           <label class="choice">

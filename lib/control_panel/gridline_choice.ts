@@ -39,3 +39,17 @@ export function gridlineSetting(show: GridlineShow, width: number, hover = 0): s
   if (show === 'hover') return `0 ${width}`;
   return hover > width ? `${width} ${hover}` : `${width}`;
 }
+
+/**
+ * A width setting in words, as Axes and Grid Options' choice and width show
+ * it (Minimal Options' summary): `hidden`, or `on hover` or `always` with
+ * the width, such as "on hover, 2px". The words come localized from the
+ * caller.
+ */
+export function gridlineSummary(
+  setting: string, words: { hidden: string, hover: string, always: string },
+): string {
+  const { show, width } = gridlineChoice(setting);
+  if (show === 'hidden') return words.hidden;
+  return `${show === 'hover' ? words.hover : words.always}, ${width}px`;
+}

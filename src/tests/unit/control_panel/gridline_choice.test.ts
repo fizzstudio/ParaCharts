@@ -2,7 +2,7 @@
 // them, and back (lib/control_panel/gridline_choice.ts).
 import { describe, it, expect } from 'vitest';
 import {
-  gridlineChoice, gridlineSetting, DEFAULT_GRIDLINE_WIDTH,
+  gridlineChoice, gridlineSetting, gridlineSummary, DEFAULT_GRIDLINE_WIDTH,
 } from '../../../../lib/control_panel/gridline_choice';
 
 describe('gridlineChoice', () => {
@@ -38,5 +38,17 @@ describe('gridlineSetting', () => {
       const { show, width, hover } = gridlineChoice(setting);
       expect(gridlineSetting(show, width, hover)).toBe(setting);
     }
+  });
+});
+
+describe('gridlineSummary', () => {
+  const words = { hidden: 'hidden', hover: 'on hover', always: 'always' };
+
+  it('says when the gridlines show, and how wide', () => {
+    expect(gridlineSummary('0', words)).toBe('hidden');
+    expect(gridlineSummary('0 0', words)).toBe('hidden');
+    expect(gridlineSummary('0 2', words)).toBe('on hover, 2px');
+    expect(gridlineSummary('1', words)).toBe('always, 1px');
+    expect(gridlineSummary('1 3', words)).toBe('always, 1px');
   });
 });
