@@ -1,5 +1,6 @@
 import { LitElement, html, css, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import { type ButtonDescriptor } from '../../ui';
 
 export interface CardDescriptor extends ButtonDescriptor {
@@ -304,7 +305,13 @@ export class CardSelector extends LitElement {
               `;
             }
             // The edit button is beside the label, not in it, so clicking
-            // it doesn't also choose the card
+            // it doesn't also choose the card.
+            // `checked` is set as a property, checked against the radio's
+            // own state (live()), not as the attribute: once a radio has
+            // been clicked, the browser ignores its checked attribute. So
+            // when the choice changed from outside (Reset all putting the
+            // palette back), the old card's radio stayed checked, and
+            // clicking it again sent no change.
             return html`
               <div class="card-cell">
                 <label
@@ -315,7 +322,7 @@ export class CardSelector extends LitElement {
                     type="radio"
                     name="card-selector"
                     .value=${key}
-                    ?checked=${isSelected}
+                    .checked=${live(isSelected)}
                     @change=${() => this._select(key)}
                   >
                   ${contents}
