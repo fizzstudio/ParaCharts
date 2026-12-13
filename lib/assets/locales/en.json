@@ -427,10 +427,11 @@
                     "minimal_mode": "minimal mode",
                     "minimal_dialog": {
                         "title": "Minimal Options",
-                        "intro": "Minimal mode uses these settings. Use a gear to change them in their own options dialog, where they're outlined:",
+                        "intro": "Minimal mode uses these settings. Change them in their own options dialogs, where they're highlighted.",
                         "intro_off": "Minimal mode uses these settings. Turn Minimal mode on to change them in their own options dialogs.",
                         "color_prefs_title": "Color Preference Options",
                         "popup_title": "Popup Options",
+                        "open": "Open",
                         "on": "on",
                         "off": "off",
                         "show_popups": "show popups",
@@ -460,7 +461,7 @@
                         "font_family": "font",
                         "font_scale": "text size",
                         "font_weight": "text weight",
-                        "padding": "padding (vertical horizontal)",
+                        "padding": "padding (vertical, horizontal)",
                         "title_gap": "space below the title",
                         "axis_title_gap": "space beside the axis titles",
                         "plain_tabs": "plain control panel tabs"

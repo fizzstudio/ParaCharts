@@ -14,7 +14,7 @@
 // its gears switch tabs to open other tabs' dialogs over it.
 
 import { SettingControlContainer } from '../setting_control_container';
-import { dialogLayoutStyles, resetButton, gearIcon, gearStyles } from '../../ui';
+import { dialogLayoutStyles, resetButton, gearIcon, panelButtonStyles } from '../../ui';
 import { resetSettings } from './dialog_reset';
 import { MINIMAL_GROUPS, minimalHighlights, formatSettingValue, type MinimalGroup,
   type SettingDisplayMeta } from '../../state/minimal_summary';
@@ -54,40 +54,65 @@ export class MinimalDialog extends SettingControlContainer {
    */
   @property() btnText = 'OK';
 
-  static styles = [dialogLayoutStyles, gearStyles, css`
+  static styles = [dialogLayoutStyles, panelButtonStyles, css`
     fizz-dialog {
-      --item-gap: 1rem;
+      --item-gap: 0.5rem;
     }
     p {
       margin: 0;
     }
-    /* The groups in as many columns as fit */
+    /* One column of disclosures, a faint line under each, closed at
+       first. Wide enough that names and values rarely wrap. */
     .groups {
       align-self: stretch;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-      gap: 1rem 1.5rem;
-    }
-    .group h3 {
+      min-width: 28rem;
       display: flex;
-      align-items: center;
-      gap: 0.3em;
-      margin: 0 0 0.25rem;
-      font-size: 1em;
+      flex-direction: column;
     }
-    .group ul {
-      margin: 0;
-      padding-inline-start: 1.25em;
+    .group {
+      border-block-end: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+      padding-block: 0.3rem;
     }
-    .group li::first-letter {
-      text-transform: capitalize;
-    }
-    /* The values stand out from their names */
-    .value {
+    .group summary {
+      cursor: pointer;
       font-weight: bold;
     }
-    button.gear:disabled {
-      opacity: 0.4;
+    /* Inside, indented under the title: each setting's name and value in
+       two aligned columns, then the button for its dialog */
+    .group-body {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.4rem;
+      margin: 0.3rem 0 0.2rem 1.2rem;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: max-content auto;
+      gap: 0.1rem 1rem;
+      margin: 0;
+      line-height: 1.3;
+    }
+    dt::first-letter {
+      text-transform: capitalize;
+    }
+    dd {
+      margin: 0;
+      font-weight: bold;
+    }
+    /* "Open Spacing Options", with the gear icon before it */
+    button.open-dialog {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35em;
+    }
+    button.open-dialog svg {
+      width: 1.1em;
+      height: 1.1em;
+      color: var(--para-gear-color, var(--fizz-theme-color, navy));
+    }
+    button.open-dialog:disabled {
+      opacity: 0.5;
       cursor: default;
     }
   `];
@@ -119,23 +144,26 @@ export class MinimalDialog extends SettingControlContainer {
     const l10n = this._globalState.l10n;
     const title = l10n.localize(group.title);
     const canOpen = isModeOn && !!this.controlPanel?.hasSettingsDialog(group.dialog);
+    // A disclosure named for the dialog: its settings' names and values,
+    // then a button that opens the dialog. The button is inside, not in the
+    // summary: the summary is itself a button, and a button inside one
+    // doesn't work well with screen readers.
     return html`
-      <section class="group">
-        <h3>
-          ${title}
-          <!-- Opens the dialog with these settings' controls outlined; the
-               name, also its tooltip (gearStyles), is the dialog's title -->
-          <button class="gear" aria-label=${title} ?disabled=${!canOpen}
+      <details class="group">
+        <summary>${title}</summary>
+        <div class="group-body">
+          <dl>
+            ${group.own.map(own => html`
+              <dt>${l10n.localize(MINIMAL_META[own]?.label ?? own)}</dt>
+              <dd>${this._value(own)}</dd>
+            `)}
+          </dl>
+          <!-- Opens the dialog with these settings' controls highlighted -->
+          <button class="open-dialog" ?disabled=${!canOpen}
             @click=${() => this.controlPanel?.openSettingsDialog(group.dialog, minimalHighlights(group.own))}
-          >${gearIcon}</button>
-        </h3>
-        <ul>
-          ${group.own.map(own => html`
-            <li>${l10n.localize(MINIMAL_META[own]?.label ?? own)}:
-              <span class="value">${this._value(own)}</span></li>
-          `)}
-        </ul>
-      </section>
+          >${gearIcon}<span>${l10n.localize('cpanel.tabs.chart.minimal_dialog.open')} ${title}</span></button>
+        </div>
+      </details>
     `;
   }
 
