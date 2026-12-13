@@ -16,25 +16,26 @@
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles, resetButton, gearIcon, panelButtonStyles } from '../../ui';
 import { resetSettings } from './dialog_reset';
-import { MINIMAL_GROUPS, minimalHighlights, formatSettingValue, type MinimalGroup,
+import { MINIMAL_GROUPS, groupHighlights, formatSettingValue, settingMeta, type MinimalGroup,
+  type SummaryItem,
   type SettingDisplayMeta } from '../../state/minimal_summary';
 import { configMetadata } from '../../config/config_metadata';
 import { gridlineSummary } from '../gridline_choice';
+import { paddingParts } from '../padding_sides';
 import type { ConfigGroup, ConfigSetting } from '../../config/config_types';
-import { SettingsManager } from '../../state/settings_manager';
+import { minimalTargets } from '../../state/minimal_mode';
 import type { ParaControlPanel } from '../control_panel';
 
 import * as ui from '../../ui';
 
-import { html, css } from 'lit';
+import { html, css, type TemplateResult } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
-// Minimal mode's own settings' metadata, for their labels and how their
-// values show
-const MINIMAL_META = (configMetadata['ui.minimal'] as unknown as {
-  settings: Record<string, SettingDisplayMeta & { label?: string }>;
-}).settings;
+// The settings' metadata, for the target controls' labels and how their
+// values show; and Minimal mode's own settings, for Reset
+const METADATA = configMetadata as unknown as Record<string, { settings?: Record<string, unknown> }>;
+const MINIMAL_SETTINGS = METADATA['ui.minimal']?.settings ?? {};
 
 /**
  * The Minimal Options dialog: the Minimal mode checkbox, then Minimal mode's
@@ -192,6 +193,25 @@ export class MinimalDialog extends SettingControlContainer {
       margin: 0;
       font-weight: bold;
     }
+    /* A value in parts (the padding's sides): a list inside the value,
+       its rows across both columns of the outer list (subgrid), so each
+       side's name is indented under the padding's and its size sits in
+       the value column with the rest */
+    dd.has-parts {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: subgrid;
+      font-weight: normal;
+    }
+    dl.parts {
+      display: contents;
+    }
+    dl.parts dt {
+      padding-inline-start: 1em;
+    }
+    dl.parts dd {
+      font-weight: bold;
+    }
     /* "Open Spacing Options", with the gear icon before it */
     button.open-dialog {
       display: inline-flex;
@@ -215,21 +235,62 @@ export class MinimalDialog extends SettingControlContainer {
     this._paraState.settingControls.insert('ui.isMinimalModeEnabled');
   }
 
-  // One of Minimal mode's values, as its control would show it. The
-  // gridline widths ('0 2': at rest, on hover) as Axes and Grid Options
-  // shows them: hidden, on hover, or always, with the width.
-  protected _value(own: string): string {
+  // A line's label: its control's own (or the one the dialog shows for a
+  // hand-built control), marked "(both axes)" where one value stands for
+  // the horizontal and vertical axes' controls
+  protected _label(item: SummaryItem): string {
     const l10n = this._globalState.l10n;
-    const value = SettingsManager.get(`ui.minimal.${own}`,
-      this._paraState.config as unknown as ConfigGroup) as ConfigSetting;
-    if (own === 'horizGridlineWidth' || own === 'vertGridlineWidth') {
-      const axes = (k: string) => l10n.localize(`cpanel.tabs.chart.axes_dialog.${k}`);
-      return gridlineSummary(String(value),
-        { hidden: axes('hidden'), hover: axes('on_hover'), always: axes('always') });
+    const meta = settingMeta(METADATA, item.paths[0]);
+    const label = l10n.localize(item.label ?? meta?.label ?? item.paths[0]);
+    return item.bothAxes
+      ? `${label} (${l10n.localize('cpanel.tabs.chart.minimal_dialog.both_axes')})`
+      : label;
+  }
+
+  // A line's value: what Minimal mode sets the control to (minimalTargets()),
+  // as the control shows it: a hand-built one as its dialog does (the
+  // gridlines' choice and width, the padding's sides, the visited point's
+  // style, a palette's name), else from the setting's metadata. A setting
+  // the mode leaves alone (the palettes, when its muted palette is off)
+  // says so.
+  protected _value(item: SummaryItem, targets: Map<string, ConfigSetting>): string | TemplateResult {
+    const l10n = this._globalState.l10n;
+    const minimal = (k: string) => l10n.localize(`cpanel.tabs.chart.minimal_dialog.${k}`);
+    const path = item.paths[0];
+    if (!targets.has(path)) return minimal('not_changed');
+    const value = targets.get(path)!;
+    switch (item.kind) {
+      case 'gridlines': {
+        const axes = (k: string) => l10n.localize(`cpanel.tabs.chart.axes_dialog.${k}`);
+        return gridlineSummary(String(value),
+          { hidden: axes('hidden'), hover: axes('on_hover'), always: axes('always') });
+      }
+      case 'padding': {
+        // Four sides, as popup.upPadding and the rest, or one setting
+        const setting = item.paths.length === 4
+          ? item.paths.map(p => targets.get(p)).join(' ')
+          : String(value);
+        const spacing = (k: string) => l10n.localize(`cpanel.tabs.chart.spacing_dialog.${k}`);
+        const parts = paddingParts(setting, {
+          top: spacing('pad_top'), right: spacing('pad_right'),
+          bottom: spacing('pad_bottom'), left: spacing('pad_left'),
+          topAndBottom: minimal('top_and_bottom'), leftAndRight: minimal('left_and_right'),
+          allSides: minimal('all_sides'),
+        });
+        // Its sides as a list of their own, rows indented under the
+        // padding's name, their sizes in the value column (.parts)
+        return html`<dl class="parts">${parts.map(([name, px]) =>
+          html`<dt>${name}</dt><dd>${px}px</dd>`)}</dl>`;
+      }
+      case 'visitedStyle':
+        return l10n.localize(`cpanel.tabs.colors.highlight_dialog.${value === 'halo' ? 'style_halo' : 'style_color'}`);
+      case 'palette':
+        return value === ''
+          ? l10n.localize('cpanel.tabs.colors.color_dialog.same_as_light')
+          : this._paraState.colors.palettes.find(p => p.key === value)?.title ?? String(value);
+      default:
+        return formatSettingValue(settingMeta(METADATA, path), value, minimal('on'), minimal('off'));
     }
-    return formatSettingValue(MINIMAL_META[own], value,
-      l10n.localize('cpanel.tabs.chart.minimal_dialog.on'),
-      l10n.localize('cpanel.tabs.chart.minimal_dialog.off'));
   }
 
   // A group's content: its settings' names and values, then a button that
@@ -241,16 +302,17 @@ export class MinimalDialog extends SettingControlContainer {
     const l10n = this._globalState.l10n;
     const title = l10n.localize(group.title);
     const canOpen = isModeOn && !!this.controlPanel?.hasSettingsDialog(group.dialog);
+    const targets = new Map(minimalTargets(this._paraState.config as unknown as ConfigGroup));
     return html`
       <div class="group-body ${unchosen ? 'unchosen' : ''}" ?inert=${unchosen}>
         <dl>
-          ${group.own.map(own => html`
-            <dt>${l10n.localize(MINIMAL_META[own]?.label ?? own)}</dt>
-            <dd>${this._value(own)}</dd>
+          ${group.items.map(item => html`
+            <dt>${this._label(item)}</dt>
+            <dd class=${item.kind === 'padding' ? 'has-parts' : ''}>${this._value(item, targets)}</dd>
           `)}
         </dl>
         <button class="open-dialog" ?disabled=${!canOpen}
-          @click=${() => this.controlPanel?.openSettingsDialog(group.dialog, minimalHighlights(group.own))}
+          @click=${() => this.controlPanel?.openSettingsDialog(group.dialog, groupHighlights(group))}
         >${gearIcon}<span>${l10n.localize('cpanel.tabs.chart.minimal_dialog.open')} ${title}</span></button>
       </div>
     `;
@@ -366,7 +428,7 @@ export class MinimalDialog extends SettingControlContainer {
   // Every one of Minimal mode's values back to its default;
   // UserPreferenceManager forgets the saved values
   protected _resetToDefaults() {
-    resetSettings(this._paraState, MINIMAL_GROUPS.flatMap(g => g.own.map(own => `ui.minimal.${own}`)));
+    resetSettings(this._paraState, Object.keys(MINIMAL_SETTINGS).map(own => `ui.minimal.${own}`));
   }
 
   /**

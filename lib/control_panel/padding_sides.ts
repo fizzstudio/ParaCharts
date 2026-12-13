@@ -34,3 +34,28 @@ export function paddingSetting({ top, right, bottom, left }: PaddingSides): stri
   }
   return `${top} ${right} ${bottom} ${left}`;
 }
+
+/** The words paddingParts() uses, localized by the caller */
+export interface PaddingWords {
+  top: string;
+  right: string;
+  bottom: string;
+  left: string;
+  topAndBottom: string;
+  leftAndRight: string;
+  allSides: string;
+}
+
+/**
+ * A padding setting as named sizes, in pixels, for a list (Minimal
+ * Options' summary): all sides, when they match ("all sides", 8); top and
+ * bottom, and left and right, when each pair matches; else each side.
+ */
+export function paddingParts(
+  setting: string | number, words: PaddingWords,
+): [name: string, px: number][] {
+  const { top, right, bottom, left } = paddingSides(setting);
+  if (top === right && top === bottom && top === left) return [[words.allSides, top]];
+  if (top === bottom && left === right) return [[words.topAndBottom, top], [words.leftAndRight, left]];
+  return [[words.top, top], [words.right, right], [words.bottom, bottom], [words.left, left]];
+}

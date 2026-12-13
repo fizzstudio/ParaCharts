@@ -3,33 +3,47 @@
 // lib/state/minimal_mode.ts)
 import { describe, it, expect } from 'vitest';
 import {
-  MINIMAL_GROUPS, minimalHighlights, formatSettingValue,
+  MINIMAL_GROUPS, groupHighlights, formatSettingValue, settingMeta,
 } from '../../../../lib/state/minimal_summary';
-import { MINIMAL_LINKS, minimalWriteBack } from '../../../../lib/state/minimal_mode';
+import { MINIMAL_LINKS, minimalTargets, minimalWriteBack } from '../../../../lib/state/minimal_mode';
 import { configMetadata } from '../../../../lib/config/config_metadata';
+import { defaultConfig } from '../../../../lib/config/config_defaults';
+import type { ConfigGroup } from '../../../../lib/config/config_types';
 
-const minimalSettings = (configMetadata['ui.minimal'] as unknown as { settings: Record<string, unknown> }).settings;
+const METADATA = configMetadata as unknown as Record<string, { settings?: Record<string, unknown> }>;
+const minimalSettings = METADATA['ui.minimal']!.settings!;
 
 describe('MINIMAL_GROUPS', () => {
-  it('lists every one of Minimal mode\'s own settings that has a control, once', () => {
-    const listed = MINIMAL_GROUPS.flatMap(g => g.own);
-    const withControls = Object.entries(minimalSettings)
-      .filter(([, meta]) => (meta as { control?: string }).control)
-      .map(([key]) => key);
-    expect([...listed].sort()).toEqual([...withControls].sort());
-    expect(new Set(listed).size).toBe(listed.length);
+  it('shows every setting Minimal mode sets, in one line', () => {
+    // The muted palette on, so the palettes are among them
+    const config = structuredClone(defaultConfig) as unknown as ConfigGroup;
+    const targets = minimalTargets(config).map(([path]) => path);
+    const shown = MINIMAL_GROUPS.flatMap(g => g.items.flatMap(item => [...item.paths]));
+    expect([...shown].sort()).toEqual([...new Set(targets)].sort());
+    expect(new Set(shown).size).toBe(shown.length);
+  });
+
+  it('labels every line from a control in its dialog', () => {
+    for (const group of MINIMAL_GROUPS) {
+      for (const item of group.items) {
+        const label = item.label ?? settingMeta(METADATA, item.paths[0])?.label;
+        expect(label, item.paths[0]).toBeTruthy();
+      }
+    }
   });
 });
 
-describe('minimalHighlights', () => {
-  it('gives the settings each of the mode\'s own sets, shared ones included', () => {
-    expect(minimalHighlights(['isDrawAxisLines']))
-      .toEqual(['axis.horiz.line.isDrawAxisLine', 'axis.vert.line.isDrawAxisLine']);
-    expect(minimalHighlights(['popupPadding'])).toHaveLength(4);
+describe('groupHighlights', () => {
+  it('gives the settings a group\'s controls show, shared ones included', () => {
+    const axes = MINIMAL_GROUPS.find(g => g.dialog === 'axes')!;
+    expect(groupHighlights(axes)).toContain('axis.vert.line.isDrawAxisLine');
+    const popups = MINIMAL_GROUPS.find(g => g.dialog === 'popup')!;
+    expect(groupHighlights(popups)).toContain('popup.downPadding');
   });
 
-  it('gives both palettes for the muted palette', () => {
-    expect(minimalHighlights(['isMutedPalette'])).toEqual(['color.colorPalette', 'color.darkPalette']);
+  it('gives both palettes for Color Preference Options', () => {
+    const colors = MINIMAL_GROUPS.find(g => g.dialog === 'colorPrefs')!;
+    expect(groupHighlights(colors)).toEqual(['color.colorPalette', 'color.darkPalette']);
   });
 });
 

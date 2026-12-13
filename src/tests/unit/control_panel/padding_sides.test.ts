@@ -1,7 +1,7 @@
 // PADDING SIDES: the chart's padding setting as four sides, and back
 // (lib/control_panel/padding_sides.ts).
 import { describe, it, expect } from 'vitest';
-import { paddingSides, paddingSetting } from '../../../../lib/control_panel/padding_sides';
+import { paddingSides, paddingSetting, paddingParts } from '../../../../lib/control_panel/padding_sides';
 
 describe('paddingSides', () => {
   it('reads one to four numbers in CSS order', () => {
@@ -29,5 +29,26 @@ describe('paddingSetting', () => {
     for (const setting of ['8 30', '16 40', '10 20 30 40']) {
       expect(paddingSetting(paddingSides(setting))).toBe(setting);
     }
+  });
+});
+
+describe('paddingParts', () => {
+  const words = { top: 'top', right: 'right', bottom: 'bottom', left: 'left',
+    topAndBottom: 'top and bottom', leftAndRight: 'left and right', allSides: 'all sides' };
+
+  it('gives all sides when they match', () => {
+    expect(paddingParts('8', words)).toEqual([['all sides', 8]]);
+    expect(paddingParts('8 8 8 8', words)).toEqual([['all sides', 8]]);
+  });
+
+  it('gives the pairs when top matches bottom and left matches right', () => {
+    expect(paddingParts('16 40', words)).toEqual([['top and bottom', 16], ['left and right', 40]]);
+  });
+
+  it('gives each side otherwise', () => {
+    expect(paddingParts('16 40 14 40', words))
+      .toEqual([['top', 16], ['right', 40], ['bottom', 14], ['left', 40]]);
+    expect(paddingParts('10 20 30', words))
+      .toEqual([['top', 10], ['right', 20], ['bottom', 30], ['left', 20]]);
   });
 });

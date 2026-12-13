@@ -11,7 +11,8 @@
                 "min": 1,
                 "max": 6,
                 "step": 0.5,
-                "showValue": true
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "chart",
             "keywords": [
@@ -29,7 +30,8 @@
                 "min": 1,
                 "max": 6,
                 "step": 0.5,
-                "showValue": true
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "chart",
             "keywords": [
@@ -149,7 +151,8 @@
                 "min": 0,
                 "max": 3,
                 "step": 0.5,
-                "showValue": true
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "chart",
             "keywords": [
@@ -167,7 +170,8 @@
                 "min": 0.5,
                 "max": 4,
                 "step": 0.5,
-                "showValue": true
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "chart",
             "keywords": [
@@ -211,7 +215,8 @@
                 "min": 0,
                 "max": 10,
                 "step": 1,
-                "showValue": true
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "chart",
             "keywords": [
@@ -230,7 +235,8 @@
                 "min": 2,
                 "max": 12,
                 "step": 1,
-                "showValue": true
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "chart",
             "keywords": [
@@ -320,12 +326,30 @@
             "description": "Minimal mode: chart text weight, 100 (thinnest) to 900 (chart.fontWeight); Inter has every weight",
             "type": "number",
             "default": 300,
-            "control": "slider",
+            "control": "dropdown",
             "controlOptions": {
-                "min": 100,
-                "max": 900,
-                "step": 100,
-                "showValue": true
+                "options": [
+                    "thin (100)",
+                    "extra light (200)",
+                    "light (300)",
+                    "regular (400)",
+                    "medium (500)",
+                    "semibold (600)",
+                    "bold (700)",
+                    "extra bold (800)",
+                    "black (900)"
+                ],
+                "values": [
+                    100,
+                    200,
+                    300,
+                    400,
+                    500,
+                    600,
+                    700,
+                    800,
+                    900
+                ]
             },
             "panel": "chart",
             "keywords": [
@@ -360,7 +384,8 @@
                 "min": 0,
                 "max": 60,
                 "step": 2,
-                "showValue": true
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "chart",
             "keywords": [
@@ -379,7 +404,8 @@
                 "min": 0,
                 "max": 40,
                 "step": 1,
-                "showValue": true
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "chart",
             "keywords": [
@@ -501,9 +527,24 @@
             "description": "Minimal mode: popup text size, as a CSS font size (popup.fontSize)",
             "type": "string",
             "default": "0.8em",
-            "control": "textfield",
+            "control": "dropdown",
             "controlOptions": {
-                "inputType": "text"
+                "options": [
+                    "80%",
+                    "90%",
+                    "100%",
+                    "110%",
+                    "125%",
+                    "150%"
+                ],
+                "values": [
+                    "0.8em",
+                    "0.9em",
+                    "1em",
+                    "1.1em",
+                    "1.25em",
+                    "1.5em"
+                ]
             },
             "panel": "chart",
             "keywords": [
@@ -540,7 +581,8 @@
                 "min": 0,
                 "max": 40,
                 "step": 1,
-                "showValue": true
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "chart",
             "keywords": [
@@ -559,7 +601,8 @@
                 "min": 0,
                 "max": 10,
                 "step": 1,
-                "showValue": true
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "chart",
             "keywords": [
