@@ -59,7 +59,7 @@ import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import { type BrailleGrade, type BrailleTranslationProvider } from '../braille/braille_translation_provider';
 import { BrailleTranslationService } from '../braille/braille_translation_service';
 // Whether the chart's and the caption's fonts follow each other
-import { linkedFontFamilies } from '../common/font_link';
+import { linkedFontFamilies, effectiveFontLink, captionTextValue } from '../common/font_link';
 
 const NOTICE_COUNTS_CLEAR_TIMEOUT_MS = 1000;
 
@@ -357,6 +357,14 @@ export class ParaChart extends ParaComponent {
     };
     const captionFontOwn = captionVar('fontFamily', 'font-family',
       fontStack(captionDefaults.fontFamily), fontStack);
+    // The font link in effect: "same font as chart" (Text Options) wins over
+    // the deprecated chart.fontLink (font_link.ts)
+    const fontLink = () => effectiveFontLink(this._paraState.config.chart.fontLink,
+      captionConfig().isFontSameAsChart);
+    // A caption text property that can be "same as chart" (Text Options):
+    // the chart's custom property while linked, else its own value
+    const captionLinkedVar = (isSame: () => boolean, own: () => string, chartVar: string) =>
+      () => captionTextValue(isSame(), own(), chartVar);
     const hostDeclarations: Record<string, StyleManagerDeclarationValue> = {
       '--background-color': 'white',
       '--fizz-theme-color': themeVar('themeColor', 'theme-color', 'navy'),
@@ -404,9 +412,14 @@ export class ParaChart extends ParaComponent {
       // --paracharts-chart-font-family applies; otherwise the setting wins.
       // FONT LINK (Chart Font Options): when the chart matches the caption,
       // this points at --caption-font-family instead (linkedFontFamilies())
-      '--chart-font-family': () => linkedFontFamilies(this._paraState.config.chart.fontLink,
+      '--chart-font-family': () => linkedFontFamilies(fontLink(),
         chartFontOwn(), captionFontOwn()).chart,
       '--chart-font-scale': () => this._paraState.config.chart.fontScale,
+      // TEXT OPTIONS: the chart's weight (also set inline on the chart's svg,
+      // ParaView._rootStyle()) and spacing, which the caption can follow
+      '--chart-font-weight': () => this._paraState.config.chart.fontWeight,
+      '--chart-letter-spacing': () => `${this._paraState.config.chart.letterSpacing}em`,
+      '--chart-word-spacing': () => `${this._paraState.config.chart.wordSpacing}em`,
       '--chart-title-font-size': () => this._paraState.config.chart.title.fontSize,
       '--chart-subtitle-font-size': () => this._paraState.config.chart.subtitle.fontSize,
       '--horiz-axis-title-font-size': () => this._paraState.config.axis.horiz.title.fontSize,
@@ -431,11 +444,22 @@ export class ParaChart extends ParaComponent {
       // FONT UNIFICATION (Plan A): stacks now come from lib/common/fonts.ts
       // FONT LINK: when the caption is set to the chart's font, this points
       // at --chart-font-family instead
-      '--caption-font-family': () => linkedFontFamilies(this._paraState.config.chart.fontLink,
+      '--caption-font-family': () => linkedFontFamilies(fontLink(),
         chartFontOwn(), captionFontOwn()).caption,
-      '--caption-font-size': captionVar('fontSize', 'font-size', '1em', value => `${value}em`),
-      '--caption-letter-spacing': captionVar('letterSpacing', 'letter-spacing', 'normal', value => `${value}em`),
-      '--caption-word-spacing': captionVar('wordSpacing', 'word-spacing', 'normal', value => `${value}em`),
+      // TEXT OPTIONS: "same as chart" points each at the chart's. The size
+      // follows the chart's font scale: both are multipliers of their own
+      // default size, shown as percentages
+      '--caption-font-size': captionLinkedVar(() => captionConfig().isSizeSameAsChart,
+        captionVar('fontSize', 'font-size', '1em', value => `${value}em`),
+        'calc(var(--chart-font-scale) * 1em)'),
+      '--caption-font-weight': captionLinkedVar(() => captionConfig().isWeightSameAsChart,
+        captionVar('fontWeight', 'font-weight', 'normal'), 'var(--chart-font-weight)'),
+      '--caption-letter-spacing': captionLinkedVar(() => captionConfig().isLetterSpacingSameAsChart,
+        captionVar('letterSpacing', 'letter-spacing', 'normal', value => `${value}em`),
+        'var(--chart-letter-spacing)'),
+      '--caption-word-spacing': captionLinkedVar(() => captionConfig().isWordSpacingSameAsChart,
+        captionVar('wordSpacing', 'word-spacing', 'normal', value => `${value}em`),
+        'var(--chart-word-spacing)'),
       '--caption-line-height': captionVar('lineHeight', 'line-height', 'normal'),
       '--caption-phrase-highlight-color': captionVar('phraseHighlightColor', 'phrase-highlight-color',
         'var(--fizz-theme-color-light)'),

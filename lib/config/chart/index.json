@@ -56,7 +56,7 @@
             "default": false
         },
         "fontFamily": {
-            "label": "cpanel.tabs.chart.font_dialog.font_family",
+            "label": "cpanel.tabs.chart.text_dialog.chart_font",
             "description": "Font family for all chart text",
             "type": "string",
             "default": "Atkinson Hyperlegible",
@@ -80,25 +80,44 @@
             "parentView": "controlPanel.tabs.chart.text.dialog.chart"
         },
         "fontLink": {
-            "label": "cpanel.tabs.chart.font_dialog.font_link",
-            "description": "Whether the chart's font and the caption's follow each other: 'none', each its own (chart.fontFamily, controlPanel.caption.fontFamily); 'matchCaption', the chart in the caption's font; 'setCaption', the caption in the chart's. Neither font setting is changed",
+            "description": "Deprecated: use controlPanel.caption.isFontSameAsChart. Whether the chart's font and the caption's follow each other: 'none', each its own (chart.fontFamily, controlPanel.caption.fontFamily); 'matchCaption', the chart in the caption's font; 'setCaption', the caption in the chart's. Neither font setting is changed. It has no control now; isFontSameAsChart, when on, wins over it",
             "type": "'none' | 'matchCaption' | 'setCaption'",
-            "default": "none",
-            "control": "radio",
+            "default": "none"
+        },
+        "letterSpacing": {
+            "label": "cpanel.tabs.chart.text_dialog.chart_letter_spacing",
+            "description": "Letter spacing of the chart's text, in em",
+            "type": "number",
+            "default": 0,
+            "control": "slider",
             "controlOptions": {
-                "buttons": {
-                    "none": {"label": "No matching", "title": "The chart and the caption each keep their own font"},
-                    "matchCaption": {"label": "Match caption", "title": "The chart uses the caption's font"},
-                    "setCaption": {"label": "Set caption", "title": "The caption uses the chart's font"}
-                },
-                "layout": "vert"
+                "min": 0,
+                "max": 0.3,
+                "step": 0.01,
+                "showValue": true
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.text.dialog.chart",
-            "keywords": ["font", "caption", "match"]
+            "keywords": ["font", "spacing", "letter"]
+        },
+        "wordSpacing": {
+            "label": "cpanel.tabs.chart.text_dialog.chart_word_spacing",
+            "description": "Word spacing of the chart's text, in em",
+            "type": "number",
+            "default": 0,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 1,
+                "step": 0.05,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart",
+            "keywords": ["font", "spacing", "word"]
         },
         "fontWeight": {
-            "label": "cpanel.tabs.chart.font_dialog.font_weight",
+            "label": "cpanel.tabs.chart.text_dialog.chart_weight",
             "control": "dropdown",
             "controlOptions": {"options": ["thin (100)", "extra light (200)", "light (300)", "regular (400)", "medium (500)", "semibold (600)", "bold (700)", "extra bold (800)", "black (900)"], "values": ["100", "200", "300", "400", "500", "600", "700", "800", "900"]},
             "panel": "chart",
@@ -109,8 +128,8 @@
             "default": "300"
         },
         "fontScale": {
-            "label": "cpanel.tabs.chart.font_dialog.font_scale",
-            "description": "Global font size multiplier",
+            "label": "cpanel.tabs.chart.text_dialog.chart_size",
+            "description": "Global font size multiplier (shown as a percentage)",
             "type": "number",
             "default": 1,
             "control": "slider",
@@ -118,7 +137,8 @@
                 "min": 0.5,
                 "max": 3,
                 "step": 0.1,
-                "showValue": true
+                "showValue": true,
+                "percent": true
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.text.dialog.chart"

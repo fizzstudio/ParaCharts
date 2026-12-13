@@ -87,6 +87,7 @@ export class ParaCaptionBox extends ParaComponent {
       #caption, #exploration-bar-text {
         font-family: var(--caption-font-family);
         font-size: var(--caption-font-size);
+        font-weight: var(--caption-font-weight);
         letter-spacing: var(--caption-letter-spacing);
         word-spacing: var(--caption-word-spacing);
         line-height: var(--caption-line-height);

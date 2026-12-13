@@ -1,7 +1,7 @@
 // FONT LINK: the chart's and the caption's fonts following each other
 // (lib/common/font_link.ts).
 import { describe, it, expect } from 'vitest';
-import { linkedFontFamilies, chartFamilySetting } from '../../../../lib/common/font_link';
+import { linkedFontFamilies, chartFamilySetting, effectiveFontLink, captionTextValue } from '../../../../lib/common/font_link';
 
 describe('linkedFontFamilies', () => {
   it('gives each its own font with no link', () => {
@@ -31,5 +31,26 @@ describe('chartFamilySetting', () => {
     expect(chartFamilySetting('matchCaption', 'Inter', 'Georgia')).toBe('Georgia');
     expect(chartFamilySetting('setCaption', 'Inter', 'Georgia')).toBe('Inter');
     expect(chartFamilySetting('none', 'Inter', 'Georgia')).toBe('Inter');
+  });
+});
+
+// The Text Options grid's "same as chart" links
+describe('effectiveFontLink', () => {
+  it('is the chart setting the caption while "same font as chart" is on', () => {
+    for (const link of ['none', 'matchCaption', 'setCaption'] as const) {
+      expect(effectiveFontLink(link, true)).toBe('setCaption');
+    }
+  });
+
+  it('is the deprecated link while it is off, for manifests that set it', () => {
+    expect(effectiveFontLink('matchCaption', false)).toBe('matchCaption');
+    expect(effectiveFontLink('none', false)).toBe('none');
+  });
+});
+
+describe('captionTextValue', () => {
+  it('is the chart\'s value while linked, else the caption\'s own', () => {
+    expect(captionTextValue(true, '0.1em', 'var(--chart-letter-spacing)')).toBe('var(--chart-letter-spacing)');
+    expect(captionTextValue(false, '0.1em', 'var(--chart-letter-spacing)')).toBe('0.1em');
   });
 });

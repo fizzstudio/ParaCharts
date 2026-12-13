@@ -117,7 +117,7 @@ export class CaptionDialog extends SettingControlContainer {
                dialog, which stays open beneath it; the Control Panel hosts
                both, so it opens it (ParaControlPanel.showTextDialog) -->
           <button @click=${() => this.dispatchEvent(new CustomEvent('show-text-dialog'))}>
-            ${l10n.localize('cpanel.tabs.chart.text')}
+            ${l10n.localize('cpanel.tabs.chart.caption_dialog.text_options')}
           </button>
         </div>
       </fizz-dialog>

@@ -39,7 +39,7 @@ import { isFocusInsideChart } from '../view/layers/focus/focus_layer';
 // The axis gray and the gridlines' color, set as CSS variables (_rootStyles())
 import { axisLineColor, gridColor } from '../view/axis_colors';
 // The chart's font family when it follows the caption's (Chart Font Options)
-import { chartFamilySetting } from '../common/font_link';
+import { chartFamilySetting, effectiveFontLink } from '../common/font_link';
 import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
@@ -157,6 +157,11 @@ export class ParaView extends ParaComponent implements ViewContext {
         /* FONT UNIFICATION (Plan A): chart text family, set on para-chart's
            :host (parachart.ts); was an inline style from _rootStyle() */
         font-family: var(--chart-font-family);
+        /* TEXT OPTIONS: the chart's letter and word spacing (parachart.ts);
+           labels are measured as drawn, so DocumentView rebuilds on a
+           change */
+        letter-spacing: var(--chart-letter-spacing);
+        word-spacing: var(--chart-word-spacing);
       }
       svg.scalable {
         width: 100%;
@@ -817,11 +822,16 @@ export class ParaView extends ParaComponent implements ViewContext {
         // the link changes, or when the caption's font changes while the
         // chart matches it; labels are measured in code, so redraw, once
         // that font has loaded (_redrawInFamily())
-        if (path === 'chart.fontLink' || (path === 'controlPanel.caption.fontFamily'
-          && this._paraState.config.chart.fontLink === 'matchCaption')) {
-          const { fontLink, fontFamily } = this._paraState.config.chart;
-          this._redrawInFamily(chartFamilySetting(fontLink, fontFamily,
-            this._paraState.config.controlPanel.caption.fontFamily));
+        // "Same font as chart" (Text Options) wins over the link, so
+        // turning it on or off can change the chart's font too
+        // (effectiveFontLink())
+        const caption = this._paraState.config.controlPanel.caption;
+        const fontLink = effectiveFontLink(this._paraState.config.chart.fontLink,
+          caption.isFontSameAsChart);
+        if (path === 'chart.fontLink' || path === 'controlPanel.caption.isFontSameAsChart'
+          || (path === 'controlPanel.caption.fontFamily' && fontLink === 'matchCaption')) {
+          this._redrawInFamily(chartFamilySetting(fontLink,
+            this._paraState.config.chart.fontFamily, caption.fontFamily));
         }
         // Likewise, a change to Minimal mode's settings while it's on
         // re-applies it. (Dark mode no longer does: the mode sets dark

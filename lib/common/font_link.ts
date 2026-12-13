@@ -33,3 +33,26 @@ export function linkedFontFamilies(
 export function chartFamilySetting(link: FontLink, chartFamily: string, captionFamily: string): string {
   return link === 'matchCaption' ? captionFamily : chartFamily;
 }
+
+// TEXT OPTIONS GRID: each of the caption's font, size, weight, and letter
+// and word spacing can be "same as chart"
+// (controlPanel.caption.is<Property>SameAsChart). As with the font link, the
+// caption's CSS custom property then points at the chart's, and the
+// caption's own setting is kept for when the link is turned off.
+
+/**
+ * The font link in effect: "same font as chart" (isFontSameAsChart) is the
+ * caption set to the chart's font, and wins over the deprecated
+ * chart.fontLink, so the two can't point at each other.
+ */
+export function effectiveFontLink(link: FontLink, isFontSameAsChart: boolean): FontLink {
+  return isFontSameAsChart ? 'setCaption' : link;
+}
+
+/**
+ * A caption CSS property's value: the chart's (`chartValue`, usually a var())
+ * while it's "same as chart", else its own.
+ */
+export function captionTextValue(isSameAsChart: boolean, own: string, chartValue: string): string {
+  return isSameAsChart ? chartValue : own;
+}

@@ -563,7 +563,10 @@ export class DocumentView extends Container(View) {
     // FONT UNIFICATION (Plan A): 'chart.fontFamily' added. Label sizes are
     // measured in JS, so a new family needs the same rebuild as a new scale.
     // 'chart.fontWeight' too (Chart Font Options): heavier text is wider.
+    // 'chart.letterSpacing' and 'chart.wordSpacing' too (Text Options):
+    // spaced-out text is wider.
     if (['chart.width', 'chart.height', 'chart.fontScale', 'chart.fontFamily', 'chart.fontWeight',
+      'chart.letterSpacing', 'chart.wordSpacing',
       'chart.isTactileEnabled',
       'chart.tactileBrailleGrade', 'chart.tactileLabelMode', 'chart.pageSize', 'chart.tactilePageSize',
       'chart.pageMarginLeft', 'chart.pageMarginRight', 'chart.pageMarginTop', 'chart.pageMarginBottom'

@@ -143,7 +143,11 @@ export class SettingControlManager extends State {
       controlInfo.refresh = metadata.refresh;
       controlInfo.render = (optionsOverride?: Record<string, unknown>) => {
         // use instance-aware getter
-        let value = SettingsManager.getForInstance(key, this._paraState.config, instanceID);
+        // optionsOverride.valueKey shows another setting's value in one place
+        // (e.g. Text Options' caption cells show the chart's while "same as
+        // chart"; they're disabled then, so they never write it)
+        let value = SettingsManager.getForInstance(
+          (optionsOverride?.valueKey as string | undefined) ?? key, this._paraState.config, instanceID);
         if (valueTransformer) value = valueTransformer(value);
         // include instanceID in element id to avoid collisions
         const idSuffix = instanceID ? `.${instanceID}` : '';

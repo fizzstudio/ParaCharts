@@ -388,11 +388,15 @@ export interface ChartConfig extends ConfigGroup {
   isCustomFontEnabled: boolean;
   /** Font family for all chart text */
   fontFamily: string;
-  /** Whether the chart's font and the caption's follow each other: 'none', each its own (chart.fontFamily, controlPanel.caption.fontFamily); 'matchCaption', the chart in the caption's font; 'setCaption', the caption in the chart's. Neither font setting is changed */
+  /** Deprecated: use controlPanel.caption.isFontSameAsChart. Whether the chart's font and the caption's follow each other: 'none', each its own (chart.fontFamily, controlPanel.caption.fontFamily); 'matchCaption', the chart in the caption's font; 'setCaption', the caption in the chart's. Neither font setting is changed. It has no control now; isFontSameAsChart, when on, wins over it */
   fontLink: 'none' | 'matchCaption' | 'setCaption';
+  /** Letter spacing of the chart's text, in em */
+  letterSpacing: number;
+  /** Word spacing of the chart's text, in em */
+  wordSpacing: number;
   /** Font weight for chart text */
   fontWeight: string;
-  /** Global font size multiplier */
+  /** Global font size multiplier (shown as a percentage) */
   fontScale: number;
   /** Enable Tactile Mode */
   isTactileEnabled: boolean;
@@ -614,7 +618,7 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   captionShare: number;
   /** Caption font family; at the default, page CSS --paracharts-caption-font-family applies */
   fontFamily: string;
-  /** Caption font size, in em; at the default, page CSS --paracharts-caption-font-size applies */
+  /** Caption font size, in em (shown as a percentage); at the default, page CSS --paracharts-caption-font-size applies */
   fontSize: number;
   /** Caption letter spacing, in em; at the default, page CSS --paracharts-caption-letter-spacing applies */
   letterSpacing: number;
@@ -622,6 +626,18 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   wordSpacing: number;
   /** Caption line spacing (unitless line height); at the default, page CSS --paracharts-caption-line-height applies */
   lineHeight: number;
+  /** Caption text weight, 100 to 900; at the default, page CSS --paracharts-caption-font-weight applies */
+  fontWeight: string;
+  /** The caption takes the chart's font family instead of its own setting, which is kept for when this is turned off */
+  isFontSameAsChart: boolean;
+  /** The caption takes the chart's font size (as the chart's font scale) instead of its own setting, which is kept for when this is turned off */
+  isSizeSameAsChart: boolean;
+  /** The caption takes the chart's text weight instead of its own setting, which is kept for when this is turned off */
+  isWeightSameAsChart: boolean;
+  /** The caption takes the chart's letter spacing instead of its own setting, which is kept for when this is turned off */
+  isLetterSpacingSameAsChart: boolean;
+  /** The caption takes the chart's word spacing instead of its own setting, which is kept for when this is turned off */
+  isWordSpacingSameAsChart: boolean;
   /** Tour Guide phrase highlight color; empty means page CSS --paracharts-caption-phrase-highlight-color, else the light theme color */
   phraseHighlightColor: string;
   /** Tour Guide word highlight color; empty means page CSS --paracharts-caption-word-highlight-color, else the theme color */

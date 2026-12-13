@@ -608,18 +608,29 @@
                     "text_dialog": {
                         "title": "Text Options",
                         "chart": "chart",
-                        "caption": "caption"
+                        "caption": "caption",
+                        "chart_font": "chart font",
+                        "caption_font": "caption font",
+                        "chart_size": "chart text size",
+                        "caption_size": "caption text size",
+                        "chart_weight": "chart text weight",
+                        "caption_weight": "caption text weight",
+                        "chart_letter_spacing": "chart letter spacing",
+                        "caption_letter_spacing": "caption letter spacing",
+                        "chart_word_spacing": "chart word spacing",
+                        "caption_word_spacing": "caption word spacing",
+                        "caption_line_spacing": "caption line spacing",
+                        "same_font": "same font as chart",
+                        "same_size": "same size as chart",
+                        "same_weight": "same weight as chart",
+                        "same_letter_spacing": "same letter spacing as chart",
+                        "same_word_spacing": "same word spacing as chart"
                     },
                     "caption_dialog": {
                         "title": "Captions & Descriptions Options",
                         "expl_bar_position": "exploration bar position",
-                        "caption_share": "caption width beside the bar (%)"
-                    },
-                    "font_dialog": {
-                        "font_family": "font family",
-                        "font_scale": "font scale",
-                        "font_weight": "text weight",
-                        "font_link": "caption font"
+                        "caption_share": "caption width beside the bar (%)",
+                        "text_options": "Text Options"
                     },
                     "tactile_dialog": {
                         "enabled": "enable tactile mode",
