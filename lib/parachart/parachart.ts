@@ -59,7 +59,6 @@ import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import { type BrailleGrade, type BrailleTranslationProvider } from '../braille/braille_translation_provider';
 import { BrailleTranslationService } from '../braille/braille_translation_service';
 // Whether the chart's and the caption's fonts follow each other
-import { linkedFontFamilies, effectiveFontLink, captionTextValue } from '../common/font_link';
 
 const NOTICE_COUNTS_CLEAR_TIMEOUT_MS = 1000;
 
@@ -347,8 +346,7 @@ export class ParaChart extends ParaComponent {
     };
     // Each font's own value, from its setting: at the default, page CSS
     // (--paracharts-chart-font-family, --paracharts-caption-font-family)
-    // applies; otherwise the setting wins. The font link (font_link.ts) may
-    // point one of the two variables at the other instead.
+    // applies; otherwise the setting wins.
     const chartFontOwn = () => {
       const family = this._paraState.config.chart.fontFamily;
       return family === defaultConfig.chart.fontFamily
@@ -357,14 +355,10 @@ export class ParaChart extends ParaComponent {
     };
     const captionFontOwn = captionVar('fontFamily', 'font-family',
       fontStack(captionDefaults.fontFamily), fontStack);
-    // The font link in effect: "same font as chart" (Text Options) wins over
-    // the deprecated chart.fontLink (font_link.ts)
-    const fontLink = () => effectiveFontLink(this._paraState.config.chart.fontLink,
-      captionConfig().isFontSameAsChart);
-    // A caption text property that can be "same as chart" (Text Options):
-    // the chart's custom property while linked, else its own value
-    const captionLinkedVar = (isSame: () => boolean, own: () => string, chartVar: string) =>
-      () => captionTextValue(isSame(), own(), chartVar);
+    // TEXT OPTIONS: a caption text property that can be "same as chart":
+    // the chart's value while linked, else its own
+    const captionLinkedVar = (isSame: () => boolean, own: () => string, chartValue: () => string) =>
+      () => isSame() ? chartValue() : own();
     const hostDeclarations: Record<string, StyleManagerDeclarationValue> = {
       '--background-color': 'white',
       '--fizz-theme-color': themeVar('themeColor', 'theme-color', 'navy'),
@@ -410,11 +404,14 @@ export class ParaChart extends ParaComponent {
       // inline style from ParaView._rootStyle()). Same precedence as the
       // caption properties: at the default, page CSS
       // --paracharts-chart-font-family applies; otherwise the setting wins.
-      // FONT LINK (Chart Font Options): when the chart matches the caption,
-      // this points at --caption-font-family instead (linkedFontFamilies())
-      '--chart-font-family': () => linkedFontFamilies(fontLink(),
-        chartFontOwn(), captionFontOwn()).chart,
-      '--chart-font-scale': () => this._paraState.config.chart.fontScale,
+      '--chart-font-family': chartFontOwn,
+      // The chart's own text sizes (in pt) are for a 16px base; its text
+      // size base (chart.fontSize, px) scales them all, and low-vision mode
+      // multiplies that by its own scale (ui.lowVisionFontScale)
+      '--chart-font-scale': () => {
+        const { chart, ui } = this._paraState.config;
+        return chart.fontSize / 16 * (ui.isLowVisionModeEnabled ? ui.lowVisionFontScale : 1);
+      },
       // TEXT OPTIONS: the chart's weight (also set inline on the chart's svg,
       // ParaView._rootStyle()) and spacing, which the caption can follow
       '--chart-font-weight': () => this._paraState.config.chart.fontWeight,
@@ -442,26 +439,21 @@ export class ParaChart extends ParaComponent {
       '--waterfall-label-font-size': () => this._paraState.config.type.waterfall.labelFontSize,
       // CAPTIONS DIALOG: consumed by ParaCaptionBox styles (caption.ts)
       // FONT UNIFICATION (Plan A): stacks now come from lib/common/fonts.ts
-      // FONT LINK: when the caption is set to the chart's font, this points
-      // at --chart-font-family instead
-      '--caption-font-family': () => linkedFontFamilies(fontLink(),
-        chartFontOwn(), captionFontOwn()).caption,
-      // TEXT OPTIONS: "same as chart" points each at the chart's. The size
-      // is a multiple of a 16px base, as Text Options shows it (its "text
-      // size base", in pixels); the chart's font scale is the same, so the
-      // linked size is that scale times 16px. At the default it still
-      // defers to page CSS, then 1em of the page's own size
+      // TEXT OPTIONS: "same as chart" (controlPanel.caption.is*SameAsChart)
+      // gives the caption the chart's value; the caption's own is kept
+      '--caption-font-family': captionLinkedVar(() => captionConfig().isFontSameAsChart,
+        captionFontOwn, () => 'var(--chart-font-family)'),
       '--caption-font-size': captionLinkedVar(() => captionConfig().isSizeSameAsChart,
-        captionVar('fontSize', 'font-size', '1em', value => `${value * 16}px`),
-        'calc(var(--chart-font-scale) * 16px)'),
+        captionVar('fontSize', 'font-size', '1em', value => `${value}px`),
+        () => `${this._paraState.config.chart.fontSize}px`),
       '--caption-font-weight': captionLinkedVar(() => captionConfig().isWeightSameAsChart,
-        captionVar('fontWeight', 'font-weight', 'normal'), 'var(--chart-font-weight)'),
+        captionVar('fontWeight', 'font-weight', 'normal'), () => 'var(--chart-font-weight)'),
       '--caption-letter-spacing': captionLinkedVar(() => captionConfig().isLetterSpacingSameAsChart,
         captionVar('letterSpacing', 'letter-spacing', 'normal', value => `${value}em`),
-        'var(--chart-letter-spacing)'),
+        () => 'var(--chart-letter-spacing)'),
       '--caption-word-spacing': captionLinkedVar(() => captionConfig().isWordSpacingSameAsChart,
         captionVar('wordSpacing', 'word-spacing', 'normal', value => `${value}em`),
-        'var(--chart-word-spacing)'),
+        () => 'var(--chart-word-spacing)'),
       '--caption-line-height': captionVar('lineHeight', 'line-height', 'normal'),
       '--caption-phrase-highlight-color': captionVar('phraseHighlightColor', 'phrase-highlight-color',
         'var(--fizz-theme-color-light)'),

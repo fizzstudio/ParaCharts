@@ -11,9 +11,8 @@ export type DyslexiaApplyTo = 'captions' | 'chart' | 'both';
 
 /**
  * The settings Dyslexia mode sets, each from its ui.dyslexia.* setting, for
- * what the mode applies to. The chart takes the font family and size (as its
- * font scale) only: its labels are laid out by measuring their text, and it
- * has no letter or word spacing settings.
+ * what the mode applies to. The chart takes all but the line spacing: its
+ * labels are single lines.
  */
 export function dyslexiaTargets(applyTo: DyslexiaApplyTo): [target: string, source: string][] {
   const caption: [string, string][] = [
@@ -25,7 +24,9 @@ export function dyslexiaTargets(applyTo: DyslexiaApplyTo): [target: string, sour
   ];
   const chart: [string, string][] = [
     ['chart.fontFamily', 'ui.dyslexia.fontFamily'],
-    ['chart.fontScale', 'ui.dyslexia.fontSize'],
+    ['chart.fontSize', 'ui.dyslexia.fontSize'],
+    ['chart.letterSpacing', 'ui.dyslexia.letterSpacing'],
+    ['chart.wordSpacing', 'ui.dyslexia.wordSpacing'],
   ];
   switch (applyTo) {
     case 'captions': return caption;
@@ -52,9 +53,9 @@ export interface ModeSavedValue {
  *   set): leave it, and hand this mode's `previous` to the other mode, so
  *   the user's own value comes back when that mode turns off.
  * - Changed since by the user: leave it; their change wins.
- * Both modes change chart.fontScale, which is why the hand-off is needed:
- * low vision on (1 → 2), Dyslexia on (2 → 1.2), low vision off (keeps 1.2,
- * hands over 1), Dyslexia off (back to 1).
+ * Dyslexia and Minimal mode both change the chart's font and size, which is
+ * why the hand-off is needed: Minimal on (16 → 14), Dyslexia on (14 → 18),
+ * Minimal off (keeps 18, hands over 16), Dyslexia off (back to 16).
  */
 export function restoreModeValue(
   config: ConfigGroup, path: string, saved: ModeSavedValue, other?: Map<string, ModeSavedValue>,
@@ -74,7 +75,7 @@ export function restoreModeValue(
  * Turn Dyslexia mode's settings on or off in `config`. `saved` holds the
  * values the mode replaced and set; any are restored first (see
  * restoreModeValue(), which keeps a change made since by the user or by
- * low-vision mode, `other`), so re-applying (after a dialog change) starts
+ * Minimal mode, `other`), so re-applying (after a dialog change) starts
  * from the user's own values. Then, if on, the current values are saved and
  * the dyslexia values applied.
  */

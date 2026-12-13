@@ -50,11 +50,6 @@
             "type": "string",
             "default": "8 30"
         },
-        "isCustomFontEnabled": {
-            "description": "Unused: the Chart tab's old Custom font checkbox, a placeholder that never had an effect (Text Options' settings always apply). It has no control now, and is kept only so configs that set it stay valid",
-            "type": "boolean",
-            "default": false
-        },
         "fontFamily": {
             "label": "cpanel.tabs.chart.text_dialog.chart_font",
             "description": "Font family for all chart text",
@@ -78,11 +73,6 @@
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.text.dialog.chart"
-        },
-        "fontLink": {
-            "description": "Deprecated: use controlPanel.caption.isFontSameAsChart. Whether the chart's font and the caption's follow each other: 'none', each its own (chart.fontFamily, controlPanel.caption.fontFamily); 'matchCaption', the chart in the caption's font; 'setCaption', the caption in the chart's. Neither font setting is changed. It has no control now; isFontSameAsChart, when on, wins over it",
-            "type": "'none' | 'matchCaption' | 'setCaption'",
-            "default": "none"
         },
         "letterSpacing": {
             "label": "cpanel.tabs.chart.text_dialog.chart_letter_spacing",
@@ -127,18 +117,17 @@
             "type": "string",
             "default": "300"
         },
-        "fontScale": {
+        "fontSize": {
             "label": "cpanel.tabs.chart.text_dialog.chart_size",
-            "description": "Global font size multiplier. Text Options shows it in pixels, as the chart's text size base: 16px is 1, the chart's own sizes (e.g. 10pt tick labels); 8px to 48px, in 1px steps",
+            "description": "The chart's text size base, in pixels: at 16, the chart's own sizes (e.g. 10pt tick labels); all of its text scales with it",
             "type": "number",
-            "default": 1,
+            "default": 16,
             "control": "slider",
             "controlOptions": {
-                "min": 0.5,
-                "max": 3,
-                "step": 0.0625,
+                "min": 8,
+                "max": 48,
+                "step": 1,
                 "showValue": true,
-                "displayScale": 16,
                 "unit": "px"
             },
             "panel": "chart",

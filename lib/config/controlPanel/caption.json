@@ -6,11 +6,6 @@
             "type": "boolean",
             "default": false
         },
-        "isExplorationBarBeside": {
-            "description": "Deprecated: use explorationBarPosition. Place exploration bar beside caption instead of below; read only while explorationBarPosition is at its default, where false means 'bottom'",
-            "type": "boolean",
-            "default": true
-        },
         "explorationBarPosition": {
             "label": "cpanel.tabs.chart.caption_dialog.expl_bar_position",
             "description": "Where the exploration bar sits around the caption: 'left', 'bottom', 'right', or 'top'",
@@ -61,16 +56,15 @@
         },
         "fontSize": {
             "label": "cpanel.tabs.chart.text_dialog.caption_size",
-            "description": "Caption font size, as a multiple of 16px (shown in pixels, 12px to 32px, in 1px steps); at the default, page CSS --paracharts-caption-font-size applies",
+            "description": "Caption text size base, in pixels; at the default, page CSS --paracharts-caption-font-size applies, else the page's own size",
             "type": "number",
-            "default": 1,
+            "default": 16,
             "control": "slider",
             "controlOptions": {
-                "min": 0.75,
-                "max": 2,
-                "step": 0.0625,
+                "min": 12,
+                "max": 32,
+                "step": 1,
                 "showValue": true,
-                "displayScale": 16,
                 "unit": "px"
             },
             "panel": "chart",
@@ -148,7 +142,7 @@
         },
         "isSizeSameAsChart": {
             "label": "cpanel.tabs.chart.text_dialog.same_size",
-            "description": "The caption takes the chart's font size (as the chart's font scale) instead of its own setting, which is kept for when this is turned off",
+            "description": "The caption takes the chart's text size base instead of its own setting, which is kept for when this is turned off",
             "type": "boolean",
             "default": false,
             "control": "checkbox",

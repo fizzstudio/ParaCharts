@@ -384,20 +384,16 @@ export interface ChartConfig extends ConfigGroup {
   orientation: CardinalDirection;
   /** Padding around chart content (CSS format) */
   padding: string;
-  /** Unused: the Chart tab's old Custom font checkbox, a placeholder that never had an effect (Text Options' settings always apply). It has no control now, and is kept only so configs that set it stay valid */
-  isCustomFontEnabled: boolean;
   /** Font family for all chart text */
   fontFamily: string;
-  /** Deprecated: use controlPanel.caption.isFontSameAsChart. Whether the chart's font and the caption's follow each other: 'none', each its own (chart.fontFamily, controlPanel.caption.fontFamily); 'matchCaption', the chart in the caption's font; 'setCaption', the caption in the chart's. Neither font setting is changed. It has no control now; isFontSameAsChart, when on, wins over it */
-  fontLink: 'none' | 'matchCaption' | 'setCaption';
   /** Letter spacing of the chart's text, in em */
   letterSpacing: number;
   /** Word spacing of the chart's text, in em */
   wordSpacing: number;
   /** Font weight for chart text */
   fontWeight: string;
-  /** Global font size multiplier. Text Options shows it in pixels, as the chart's text size base: 16px is 1, the chart's own sizes (e.g. 10pt tick labels); 8px to 48px, in 1px steps */
-  fontScale: number;
+  /** The chart's text size base, in pixels: at 16, the chart's own sizes (e.g. 10pt tick labels); all of its text scales with it */
+  fontSize: number;
   /** Enable Tactile Mode */
   isTactileEnabled: boolean;
   /** Braille grade */
@@ -570,7 +566,7 @@ export interface ControlpanelConfig extends ConfigGroup {
   themeColorLight: string;
   /** Control Panel contrast color: text on the theme color, such as the tab labels. At the default, the page's --paracharts-theme-contrast-color applies */
   themeContrastColor: string;
-  /** Show the caption, under the chart, while the Control Panel is closed. While it's open, the caption always shows, in the Captions tab. (Replaces controlPanel.caption.isCaptionExternalWhenControlPanelClosed, which still works as an alias) */
+  /** Show the caption, under the chart, while the Control Panel is closed. While it's open, the caption always shows, in the Captions tab. */
   isCaptionVisible: boolean;
   /** Show exploration status bar */
   isExplorationBarVisible: boolean;
@@ -610,15 +606,13 @@ export interface ControlpanelConfig extends ConfigGroup {
 export interface ControlpanelCaptionConfig extends ConfigGroup {
   /** Show border around caption box */
   hasBorder: boolean;
-  /** Deprecated: use explorationBarPosition. Place exploration bar beside caption instead of below; read only while explorationBarPosition is at its default, where false means 'bottom' */
-  isExplorationBarBeside: boolean;
   /** Where the exploration bar sits around the caption: 'left', 'bottom', 'right', or 'top' */
   explorationBarPosition: 'left' | 'bottom' | 'right' | 'top';
   /** With the exploration bar beside the caption (left or right), the caption's share of their width, in percent; the bar takes the rest. 25 to 75, so each gets at least a quarter. Above or below the caption, the bar takes the full width */
   captionShare: number;
   /** Caption font family; at the default, page CSS --paracharts-caption-font-family applies */
   fontFamily: string;
-  /** Caption font size, as a multiple of 16px (shown in pixels, 12px to 32px, in 1px steps); at the default, page CSS --paracharts-caption-font-size applies */
+  /** Caption text size base, in pixels; at the default, page CSS --paracharts-caption-font-size applies, else the page's own size */
   fontSize: number;
   /** Caption letter spacing, in em; at the default, page CSS --paracharts-caption-letter-spacing applies */
   letterSpacing: number;
@@ -630,7 +624,7 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   fontWeight: string;
   /** The caption takes the chart's font family instead of its own setting, which is kept for when this is turned off */
   isFontSameAsChart: boolean;
-  /** The caption takes the chart's font size (as the chart's font scale) instead of its own setting, which is kept for when this is turned off */
+  /** The caption takes the chart's text size base instead of its own setting, which is kept for when this is turned off */
   isSizeSameAsChart: boolean;
   /** The caption takes the chart's text weight instead of its own setting, which is kept for when this is turned off */
   isWeightSameAsChart: boolean;
@@ -1250,7 +1244,7 @@ export interface UiConfig extends ConfigGroup {
   isDyslexiaModeEnabled: boolean;
   /** Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Options (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off */
   isMinimalModeEnabled: boolean;
-  /** Font scale multiplier to apply when low-vision mode is enabled */
+  /** Low-vision mode: multiplies the chart's text size base (chart.fontSize) while the mode is on; the setting itself isn't changed */
   lowVisionFontScale: number;
   /** Enable vertical gridlines when low-vision mode is enabled */
   lowVisionIsVertGridlines: boolean;
@@ -1286,7 +1280,7 @@ export interface UiDyslexiaConfig extends ConfigGroup {
   applyTo: 'captions' | 'chart' | 'both';
   /** Dyslexia mode: caption font family */
   fontFamily: string;
-  /** Dyslexia mode: font size for the caption (in em) and the chart (as its font scale) */
+  /** Dyslexia mode: text size base for the caption and the chart, in pixels (controlPanel.caption.fontSize, chart.fontSize) */
   fontSize: number;
   /** Dyslexia mode: caption letter spacing, in em. Default 0.12, WCAG 2.2 text spacing (1.4.12) */
   letterSpacing: number;
@@ -1334,8 +1328,8 @@ export interface UiMinimalConfig extends ConfigGroup {
   vertGridlineWidth: string;
   /** Minimal mode: chart font family (chart.fontFamily) */
   fontFamily: string;
-  /** Minimal mode: chart font size multiplier (chart.fontScale) */
-  fontScale: number;
+  /** Minimal mode: the chart's text size base, in pixels (chart.fontSize) */
+  fontSize: number;
   /** Minimal mode: chart text weight, 100 (thinnest) to 900 (chart.fontWeight); Inter has every weight */
   fontWeight: number;
   /** Minimal mode: padding around the chart, as chart.padding: vertical then horizontal, in pixels */

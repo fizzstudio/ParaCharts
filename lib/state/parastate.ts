@@ -120,7 +120,7 @@ const synchronizedSettings = [
   'ui.isFullscreenEnabled',
   'ui.isLowVisionModeEnabled',
   'color.isDarkModeEnabled',
-  'chart.fontScale',
+  'chart.fontSize',
   'color.colorPalette',
   // Dark mode's own palette (palette_choice.ts), kept alongside the palette
   'color.darkPalette',

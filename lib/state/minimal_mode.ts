@@ -55,7 +55,7 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     ['grid.horizStrokeWidth', own('horizGridlineWidth')],
     ['grid.vertStrokeWidth', own('vertGridlineWidth')],
     ['chart.fontFamily', own('fontFamily')],
-    ['chart.fontScale', own('fontScale')],
+    ['chart.fontSize', own('fontSize')],
     // A number in the mode's slider; chart.fontWeight is a CSS weight string
     ['chart.fontWeight', String(own('fontWeight'))],
     ['chart.padding', own('padding')],

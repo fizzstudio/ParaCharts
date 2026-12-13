@@ -62,7 +62,7 @@
         },
         "settings": {
           "controlPanel.isControlPanelDefaultOpen": false,
-          "controlPanel.caption.isCaptionExternalWhenControlPanelClosed": false,
+          "controlPanel.isCaptionVisible": false,
           "animation.isAnimationEnabled": false
         }
       }

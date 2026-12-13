@@ -3,7 +3,7 @@
 // whether it shows under the chart while the Control Panel is closed (it
 // always shows in the panel while it's open), its format (full or concise),
 // whether the exploration bar shows, and where the bar sits (left, bottom,
-// right, or top; exploration_bar.ts), and, with the bar beside it, the
+// right, or top), and, with the bar beside it, the
 // caption's share of the width (25% to 75%). Named for descriptions too, since the
 // caption format is about the generated description; it may split if more
 // description options come. It
@@ -20,8 +20,6 @@
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles, DIALOG_SLIDER_OPTIONS, resetButton } from '../../ui';
 import { resetViews } from './dialog_reset';
-// Where the exploration bar sits, for whether the caption's share applies
-import { explorationBarPosition } from '../../common/exploration_bar';
 
 import * as ui from '../../ui';
 
@@ -84,12 +82,8 @@ export class CaptionDialog extends SettingControlContainer {
   render() {
     const l10n = this._globalState.l10n;
     const controls = this._paraState.settingControls;
-    // The bar's position as the caption box uses it (with the deprecated
-    // isExplorationBarBeside as a fallback): beside, the caption's share
-    // applies
-    const captionConfig = this._paraState.config.controlPanel.caption;
-    const position = explorationBarPosition(captionConfig.explorationBarPosition,
-      captionConfig.isExplorationBarBeside);
+    // With the bar beside the caption, the caption's share applies
+    const position = this._paraState.config.controlPanel.caption.explorationBarPosition;
     const isBarBeside = position === 'left' || position === 'right';
     return html`
       <fizz-dialog

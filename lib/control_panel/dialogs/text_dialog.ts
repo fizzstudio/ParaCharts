@@ -4,9 +4,9 @@
 // text: its name, the chart's control, a "same as chart" link checkbox, and
 // the caption's control:
 // - font (chart.fontFamily, controlPanel.caption.fontFamily);
-// - text size base, in pixels (chart.fontScale, controlPanel.caption.
-//   fontSize: both multipliers of a 16px base, shown times 16, 1px steps;
-//   the chart's own sizes, e.g. 10pt tick labels, scale with it);
+// - text size base, in pixels (chart.fontSize, controlPanel.caption.
+//   fontSize; the chart's own sizes, e.g. 10pt tick labels, are for a 16px
+//   base and scale with it);
 // - weight (chart.fontWeight, controlPanel.caption.fontWeight);
 // - letter and word spacing (chart.letterSpacing and wordSpacing,
 //   controlPanel.caption.letterSpacing and wordSpacing);
@@ -15,11 +15,7 @@
 // While a row is "same as chart" (controlPanel.caption.is<Property>SameAsChart),
 // the caption's control is disabled and shows the chart's value; the
 // caption's own setting is kept for when the link is turned off. The
-// caption's CSS custom properties point at the chart's (parachart.ts,
-// font_link.ts). The links replace the three-way caption font link
-// (chart.fontLink), now deprecated with no control: a manifest that sets
-// 'matchCaption' still disables the chart's font here, unless "same font as
-// chart" is on, which wins.
+// caption's CSS custom properties take the chart's values (parachart.ts).
 //
 // The table's headers show what each control is, so the controls show no
 // label of their own (hideLabel); each is still named in full by aria-label
@@ -32,7 +28,6 @@
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles, resetButton } from '../../ui';
 import { resetViews } from './dialog_reset';
-import { effectiveFontLink } from '../../common/font_link';
 
 import * as ui from '../../ui';
 
@@ -57,7 +52,7 @@ interface TextRow {
 const TEXT_ROWS: TextRow[] = [
   { name: 'row_font', chart: 'chart.fontFamily', caption: 'controlPanel.caption.fontFamily',
     link: 'isFontSameAsChart' },
-  { name: 'row_size', chart: 'chart.fontScale', caption: 'controlPanel.caption.fontSize',
+  { name: 'row_size', chart: 'chart.fontSize', caption: 'controlPanel.caption.fontSize',
     link: 'isSizeSameAsChart' },
   { name: 'row_weight', chart: 'chart.fontWeight', caption: 'controlPanel.caption.fontWeight',
     link: 'isWeightSameAsChart' },
@@ -102,7 +97,7 @@ export class TextDialog extends SettingControlContainer {
     /* The sliders' track width: fizz-slider sizes its input from --width,
        which inherits through the controls' shadow DOM */
     td {
-      --width: 6rem;
+      --width: 7rem;
     }
     /* The row headers are names, not headings */
     tbody th {
@@ -138,7 +133,7 @@ export class TextDialog extends SettingControlContainer {
     // By name, not from TEXT_ROWS: the inserted-controls test reads each
     // insert() call's key
     this._paraState.settingControls.insert('chart.fontFamily');
-    this._paraState.settingControls.insert('chart.fontScale');
+    this._paraState.settingControls.insert('chart.fontSize');
     this._paraState.settingControls.insert('chart.fontWeight');
     this._paraState.settingControls.insert('chart.letterSpacing');
     this._paraState.settingControls.insert('chart.wordSpacing');
@@ -167,15 +162,10 @@ export class TextDialog extends SettingControlContainer {
   protected _renderRow(row: TextRow) {
     const caption = this._paraState.config.controlPanel.caption;
     const isLinked = row.link ? caption[row.link] : false;
-    // The chart's font is disabled while a manifest's deprecated link has it
-    // match the caption's (and "same font as chart" isn't on)
-    const isChartFontFollowing = row.chart === 'chart.fontFamily'
-      && effectiveFontLink(this._paraState.config.chart.fontLink, caption.isFontSameAsChart)
-        === 'matchCaption';
     return html`
       <tr>
         <th scope="row">${this._globalState.l10n.localize(`cpanel.tabs.chart.text_dialog.${row.name}`)}</th>
-        <td>${row.chart ? this._renderControl(row.chart, { disabled: isChartFontFollowing }) : nothing}</td>
+        <td>${row.chart ? this._renderControl(row.chart) : nothing}</td>
         <td class="link">${row.link ? this._renderControl(`controlPanel.caption.${row.link}`) : nothing}</td>
         <td>${this._renderControl(row.caption, isLinked ? { disabled: true, valueKey: row.chart } : {})}</td>
       </tr>

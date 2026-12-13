@@ -30,7 +30,7 @@ import { AvailableActions } from '../state/action_map';
 import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
-import { applyDyslexiaMode, restoreModeValue, type ModeSavedValue } from '../state/dyslexia_mode';
+import { applyDyslexiaMode, type ModeSavedValue } from '../state/dyslexia_mode';
 import { applyMinimalMode } from '../state/minimal_mode';
 import { primaryFamily } from '../common/fonts';
 // Whether focus is on something inside the chart, which its visited
@@ -39,7 +39,6 @@ import { isFocusInsideChart } from '../view/layers/focus/focus_layer';
 // The axis gray and the gridlines' color, set as CSS variables (_rootStyles())
 import { axisLineColor, gridColor } from '../view/axis_colors';
 // The chart's font family when it follows the caption's (Chart Font Options)
-import { chartFamilySetting, effectiveFontLink } from '../common/font_link';
 import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
@@ -818,20 +817,11 @@ export class ParaView extends ParaComponent implements ViewContext {
           && !this._minimalApplying) {
           this._redrawSoon();
         }
-        // FONT LINK (Chart Font Options): the chart's text changes font when
-        // the link changes, or when the caption's font changes while the
-        // chart matches it; labels are measured in code, so redraw, once
-        // that font has loaded (_redrawInFamily())
-        // "Same font as chart" (Text Options) wins over the link, so
-        // turning it on or off can change the chart's font too
-        // (effectiveFontLink())
-        const caption = this._paraState.config.controlPanel.caption;
-        const fontLink = effectiveFontLink(this._paraState.config.chart.fontLink,
-          caption.isFontSameAsChart);
-        if (path === 'chart.fontLink' || path === 'controlPanel.caption.isFontSameAsChart'
-          || (path === 'controlPanel.caption.fontFamily' && fontLink === 'matchCaption')) {
-          this._redrawInFamily(chartFamilySetting(fontLink,
-            this._paraState.config.chart.fontFamily, caption.fontFamily));
+        // A new chart font: DocumentView rebuilds at once, but labels are
+        // measured in code, so redraw again once the font has loaded, in
+        // case it hadn't (_redrawInFamily())
+        if (path === 'chart.fontFamily') {
+          this._redrawInFamily(this._paraState.config.chart.fontFamily);
         }
         // Likewise, a change to Minimal mode's settings while it's on
         // re-applies it. (Dark mode no longer does: the mode sets dark
@@ -849,13 +839,8 @@ export class ParaView extends ParaComponent implements ViewContext {
   // did and the values it set, so turning it off restores them unless
   // something else has changed them since (restoreModeValue() in
   // dyslexia_mode.ts). Kept apart from low-vision mode's _modeSaved, so
-  // neither mode restores the other's values; chart.fontScale, which both
-  // change, is handed between them (_lowVisionScaleSaved).
+  // neither mode restores the other's values.
   protected _dyslexiaSaved = new Map<string, ModeSavedValue>();
-  // LOW VISION MODE: chart.fontScale's value before the mode and the value
-  // it set, kept like _dyslexiaSaved's (not in _modeSaved) so the two modes
-  // can hand it between them
-  protected _lowVisionScaleSaved = new Map<string, ModeSavedValue>();
   // crosshair.isShown before Dyslexia mode showed the crosshair (null when
   // it hasn't). Kept apart from _dyslexiaSaved, which applyDyslexiaMode
   // replays and clears whenever the typography changes.
@@ -864,14 +849,13 @@ export class ParaView extends ParaComponent implements ViewContext {
   // Turn Dyslexia mode's settings on or off, in one update (see
   // applyDyslexiaMode). The mode's changes aren't saved as the user's
   // preferences.
-  // Both low vision and Minimal mode change chart.fontScale, and Minimal
-  // also the font, but they're never on together, so Dyslexia hands values
-  // to whichever holds them (_fontModeSaved).
+  // Minimal mode also changes the chart's font and size, so Dyslexia hands
+  // values to and from it (_minimalSaved).
   protected _applyDyslexiaMode(on: boolean) {
     this._withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         applyDyslexiaMode(draft as unknown as ConfigGroup, this._dyslexiaSaved, on,
-          draft.ui.dyslexia.applyTo, this._fontModeSaved);
+          draft.ui.dyslexia.applyTo, this._minimalSaved);
       });
     });
   }
@@ -905,12 +889,6 @@ export class ParaView extends ParaComponent implements ViewContext {
         this.createDocumentView();
       }
     });
-  }
-
-  // The saved values of the mode, low vision or Minimal, that Dyslexia mode
-  // hands the chart's font and size to and from: whichever is holding any
-  get _fontModeSaved(): Map<string, ModeSavedValue> {
-    return this._minimalSaved.size ? this._minimalSaved : this._lowVisionScaleSaved;
   }
 
   // Turn Minimal mode's settings on or off, in one update, then redraw the
@@ -1037,7 +1015,6 @@ export class ParaView extends ParaComponent implements ViewContext {
   get modeHeldPaths(): string[] {
     return [...new Set([
       ...this._modeSaved.keys(),
-      ...this._lowVisionScaleSaved.keys(),
       ...this._dyslexiaSaved.keys(),
       ...this._minimalSaved.keys(),
       ...(this._dyslexiaCrosshairSaved !== null ? ['crosshair.isShown'] : []),
@@ -1235,7 +1212,10 @@ export class ParaView extends ParaComponent implements ViewContext {
       }
     }
 
-    // --- Config (updateConfig path: palette, font scale, gridlines, fullscreen) ---
+    // --- Config (updateConfig path: palette, gridlines, fullscreen) ---
+    // (The text size isn't a setting the mode changes: the chart's
+    // --chart-font-scale multiplies by ui.lowVisionFontScale while the mode
+    // is on; ParaChart)
     // The mode's changes aren't saved as the user's preferences
     // Palette, gridlines and the rest are saved settings, so without
     // this, turning the mode on would save its values as the user's own,
@@ -1260,11 +1240,6 @@ export class ParaView extends ParaComponent implements ViewContext {
             this._modeSaved.set('color.darkPalette', draft.color.darkPalette);
             draft.color.darkPalette = '';
           }
-          if (ui.lowVisionFontScale !== 1) {
-            this._lowVisionScaleSaved.set('chart.fontScale',
-              { previous: draft.chart.fontScale, applied: ui.lowVisionFontScale });
-            draft.chart.fontScale = ui.lowVisionFontScale as number;
-          }
           // Vertical gridlines shown: at 1px (low vision draws gridlines at
           // least 3px anyway, AxisRule._gridStrokeWidth())
           if (ui.lowVisionIsVertGridlines) {
@@ -1287,14 +1262,6 @@ export class ParaView extends ParaComponent implements ViewContext {
           if (this._modeSaved.has('color.darkPalette')) {
             draft.color.darkPalette = this._modeSaved.get('color.darkPalette');
             this._modeSaved.delete('color.darkPalette');
-          }
-          // Restored unless changed since: by Dyslexia mode, which then
-          // gets the value back when it turns off, or by the user
-          const scale = this._lowVisionScaleSaved.get('chart.fontScale');
-          if (scale) {
-            restoreModeValue(draft as unknown as ConfigGroup, 'chart.fontScale', scale,
-              this._dyslexiaSaved);
-            this._lowVisionScaleSaved.delete('chart.fontScale');
           }
           // The vertical gridlines' width back as it was (often '0', off)
           if (this._modeSaved.has('grid.vertStrokeWidth')) {

@@ -17,7 +17,7 @@ function userConfig(): ConfigGroup {
   const config = structuredClone(defaultConfig) as unknown as ConfigGroup;
   set(config, 'type.line.lineWidth', 6);
   set(config, 'chart.fontFamily', 'Verdana');
-  set(config, 'chart.fontScale', 1.25);
+  set(config, 'chart.fontSize', 20);
   return config;
 }
 
@@ -67,7 +67,7 @@ describe('Minimal mode', () => {
     expect(get(config, 'controlPanel.isExplorationBarVisible')).toBe(false);
     expect(get(config, 'controlPanel.isPlainTabs')).toBe(true);
     expect(get(config, 'chart.fontFamily')).toBe('Inter');
-    expect(get(config, 'chart.fontScale')).toBe(0.9);
+    expect(get(config, 'chart.fontSize')).toBe(14);
     // A light weight, as the CSS string chart.fontWeight holds
     expect(get(config, 'chart.fontWeight')).toBe('300');
     expect(get(config, 'chart.padding')).toBe('16 40');
@@ -141,11 +141,11 @@ describe('Minimal mode', () => {
     const config = userConfig();
     const saved = new Map<string, ModeSavedValue>();
     applyMinimalMode(config, saved, true);
-    set(config, 'ui.minimal.fontScale', 0.8);
+    set(config, 'ui.minimal.fontSize', 13);
     applyMinimalMode(config, saved, true);
-    expect(get(config, 'chart.fontScale')).toBe(0.8);
+    expect(get(config, 'chart.fontSize')).toBe(13);
     applyMinimalMode(config, saved, false);
-    expect(get(config, 'chart.fontScale')).toBe(1.25);
+    expect(get(config, 'chart.fontSize')).toBe(20);
   });
 
   describe('with Dyslexia mode: the last turned on wins the font and size', () => {
@@ -162,13 +162,13 @@ describe('Minimal mode', () => {
       applyDyslexiaMode(config, dyslexia, true, 'chart', minimal);
       applyMinimalMode(config, minimal, true, dyslexia);
       expect(get(config, 'chart.fontFamily')).toBe('Inter');
-      expect(get(config, 'chart.fontScale')).toBe(0.9);
+      expect(get(config, 'chart.fontSize')).toBe(14);
       applyMinimalMode(config, minimal, false, dyslexia);
       expect(get(config, 'chart.fontFamily')).toBe(dyslexiaFont);
-      expect(get(config, 'chart.fontScale')).toBe(dyslexiaSize);
+      expect(get(config, 'chart.fontSize')).toBe(dyslexiaSize);
       applyDyslexiaMode(config, dyslexia, false, 'chart', minimal);
       expect(get(config, 'chart.fontFamily')).toBe('Verdana');
-      expect(get(config, 'chart.fontScale')).toBe(1.25);
+      expect(get(config, 'chart.fontSize')).toBe(20);
     });
 
     it('Dyslexia on, then Minimal; Dyslexia off first: Minimal\'s stays; Minimal off: the user\'s', () => {
@@ -177,10 +177,10 @@ describe('Minimal mode', () => {
       applyMinimalMode(config, minimal, true, dyslexia);
       applyDyslexiaMode(config, dyslexia, false, 'chart', minimal);
       expect(get(config, 'chart.fontFamily')).toBe('Inter');
-      expect(get(config, 'chart.fontScale')).toBe(0.9);
+      expect(get(config, 'chart.fontSize')).toBe(14);
       applyMinimalMode(config, minimal, false, dyslexia);
       expect(get(config, 'chart.fontFamily')).toBe('Verdana');
-      expect(get(config, 'chart.fontScale')).toBe(1.25);
+      expect(get(config, 'chart.fontSize')).toBe(20);
     });
 
     it('Minimal on, then Dyslexia: Dyslexia\'s; Dyslexia off: Minimal\'s; Minimal off: the user\'s', () => {
@@ -190,10 +190,10 @@ describe('Minimal mode', () => {
       expect(get(config, 'chart.fontFamily')).toBe(dyslexiaFont);
       applyDyslexiaMode(config, dyslexia, false, 'chart', minimal);
       expect(get(config, 'chart.fontFamily')).toBe('Inter');
-      expect(get(config, 'chart.fontScale')).toBe(0.9);
+      expect(get(config, 'chart.fontSize')).toBe(14);
       applyMinimalMode(config, minimal, false, dyslexia);
       expect(get(config, 'chart.fontFamily')).toBe('Verdana');
-      expect(get(config, 'chart.fontScale')).toBe(1.25);
+      expect(get(config, 'chart.fontSize')).toBe(20);
       // The rest of Minimal's values came back too
       expect(get(config, 'type.line.lineWidth')).toBe(6);
     });

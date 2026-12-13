@@ -168,9 +168,9 @@
             "keywords": ["controls", "minimal", "calm", "simple"]
         },
         "lowVisionFontScale": {
-            "description": "Font scale multiplier to apply when low-vision mode is enabled",
+            "description": "Low-vision mode: multiplies the chart's text size base (chart.fontSize) while the mode is on; the setting itself isn't changed",
             "type": "number",
-            "default": 2,
+            "default": 3,
             "advanced": true
         },
         "lowVisionIsVertGridlines": {

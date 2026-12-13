@@ -11,7 +11,6 @@ import { ConfigSetting } from '../config/config_types';
 // WORD HIGHLIGHT: payload type of the 'wordStart' notice
 import { type WordHighlight } from '../components/aria_live/voicing';
 // Where the exploration bar sits around the caption (Caption Options)
-import { explorationBarPosition } from '../common/exploration_bar';
 
 type HoverListener = (event: PointerEvent) => void;
 
@@ -356,9 +355,7 @@ export class ParaCaptionBox extends ParaComponent {
     const isCaptionSolo = !isBarShown;
     // Where the bar goes. With the bar hidden, the caption is solo: one
     // column, the full width.
-    const captionConfig = this._paraState.config.controlPanel.caption;
-    const position = explorationBarPosition(captionConfig.explorationBarPosition,
-      captionConfig.isExplorationBarBeside);
+    const position = this._paraState.config.controlPanel.caption.explorationBarPosition;
     return html`
       <figcaption class=${this.parachart.isControlPanelOpen ? '' : 'external'}>
         <div id="caption-box" class="bar-${position}${isCaptionSolo ? ' solo' : ''}">

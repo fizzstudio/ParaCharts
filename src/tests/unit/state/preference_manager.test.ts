@@ -456,14 +456,14 @@ describe('UserPreferenceManager preferences import', () => {
     const result = manager.importPreferences({
       display: {
         lowVisionFontScale: 1.75,
-        dyslexiaFontSize: 1.4,
+        dyslexiaFontSize: 22,
         settings: { 'ui.voicing.isEnabled': true },
       },
     });
     // A named field, a PATH_PREFS field and a prefs.settings path
     expect(result).toEqual({ ok: true, applied: 3, skipped: 0 });
     expect(state.config.ui.lowVisionFontScale).toBe(1.75);
-    expect(state.config.ui.dyslexia.fontSize).toBe(1.4);
+    expect(state.config.ui.dyslexia.fontSize).toBe(22);
     expect(state.config.ui.voicing.isEnabled).toBe(true);
   });
 
@@ -495,12 +495,12 @@ describe('UserPreferenceManager preferences import', () => {
 
   it('applies nothing, and keeps what was saved, when nothing is recognized', () => {
     // Something saved first, to show it survives the refused import
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.3 } });
+    manager.importPreferences({ display: { dyslexiaFontSize: 20 } });
     const before = localStorage.getItem('paracharts:preferences:v1');
     const result = manager.importPreferences({ display: { bogus: true }, voices: { alsoBogus: 1 } });
     expect(result).toEqual({ ok: false, applied: 0, skipped: 2 });
     expect(localStorage.getItem('paracharts:preferences:v1')).toBe(before);
-    expect(state.config.ui.dyslexia.fontSize).toBe(1.3);
+    expect(state.config.ui.dyslexia.fontSize).toBe(20);
   });
 
   it('rejects anything that isn\'t an object', () => {
@@ -509,11 +509,11 @@ describe('UserPreferenceManager preferences import', () => {
   });
 
   it('replaces: settings the file doesn\'t mention go back to their defaults', () => {
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 2 } });
+    manager.importPreferences({ display: { dyslexiaFontSize: 20, lowVisionFontScale: 2 } });
     manager.importPreferences({ display: { lowVisionFontScale: 1.5 } });
     expect(state.config.ui.lowVisionFontScale).toBe(1.5);
-    // Not in the second file: back to its default (1.1)
-    expect(state.config.ui.dyslexia.fontSize).toBe(1.1);
+    // Not in the second file: back to its default
+    expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
   });
 
   it('reads voice choices, and a bare display store with no sections', () => {
@@ -530,10 +530,10 @@ describe('UserPreferenceManager preferences import', () => {
   });
 
   it('previews every change, including saved preferences that would go back to their defaults', () => {
-    // Saved now: dyslexiaFontSize 1.3 and a speech rate of 1.5
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, settings: { 'ui.voicing.rate': 1.5 } } });
+    // Saved now: dyslexiaFontSize 20 and a speech rate of 1.5
+    manager.importPreferences({ display: { dyslexiaFontSize: 20, settings: { 'ui.voicing.rate': 1.5 } } });
     const preview = manager.previewImport({
-      display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 1.5 },
+      display: { dyslexiaFontSize: 20, lowVisionFontScale: 1.5 },
       voices: { useHostedVoices: true },
     });
     expect(preview.ok).toBe(true);
@@ -551,7 +551,7 @@ describe('UserPreferenceManager preferences import', () => {
   });
 
   it('applies only the chosen changes, keeping the rest as they are', () => {
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, settings: { 'ui.voicing.rate': 1.5 } } });
+    manager.importPreferences({ display: { dyslexiaFontSize: 20, settings: { 'ui.voicing.rate': 1.5 } } });
     const file = { display: { lowVisionFontScale: 1.5, dyslexiaLineHeight: 2 } };
     const result = manager.importPreferences(file, { only: ['display.lowVisionFontScale'] });
     expect(result.ok).toBe(true);
@@ -559,12 +559,12 @@ describe('UserPreferenceManager preferences import', () => {
     // Not chosen: the file's value isn't taken
     expect(state.config.ui.dyslexia.lineHeight).toBe(defaultConfig.ui.dyslexia.lineHeight);
     // Not in the file, and not chosen: kept, not reset
-    expect(state.config.ui.dyslexia.fontSize).toBe(1.3);
+    expect(state.config.ui.dyslexia.fontSize).toBe(20);
     expect(state.config.ui.voicing.rate).toBe(1.5);
   });
 
   it('can apply a chosen change back to a default', () => {
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 1.5 } });
+    manager.importPreferences({ display: { dyslexiaFontSize: 20, lowVisionFontScale: 1.5 } });
     // dyslexiaFontSize isn't in this file, so choosing it means its default
     manager.importPreferences({ display: { lowVisionFontScale: 1.5 } }, { only: ['display.dyslexiaFontSize'] });
     expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
@@ -770,7 +770,7 @@ describe('UserPreferenceManager preferences import', () => {
   });
 
   it('round-trips through export', () => {
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.6, settings: { 'ui.voicing.rate': 2 } } });
+    manager.importPreferences({ display: { dyslexiaFontSize: 24, settings: { 'ui.voicing.rate': 2 } } });
     const file = UserPreferenceManager.exportPreferences();
     expect(file.format).toBe('paracharts-preferences');
     // A fresh device: nothing saved, everything at its default
@@ -778,7 +778,7 @@ describe('UserPreferenceManager preferences import', () => {
     manager.reapplySavedPreferences();
     expect(state.config.ui.voicing.rate).toBe(1);
     expect(manager.importPreferences(file).ok).toBe(true);
-    expect(state.config.ui.dyslexia.fontSize).toBe(1.6);
+    expect(state.config.ui.dyslexia.fontSize).toBe(24);
     expect(state.config.ui.voicing.rate).toBe(2);
   });
 
@@ -790,7 +790,7 @@ describe('UserPreferenceManager preferences import', () => {
     };
 
     it('forgets everything saved, both stores, and puts saved settings back to their defaults', () => {
-      manager.importPreferences({ display: { dyslexiaFontSize: 1.6, settings: { 'ui.voicing.rate': 2 } } });
+      manager.importPreferences({ display: { dyslexiaFontSize: 24, settings: { 'ui.voicing.rate': 2 } } });
       localStorage.setItem('paracharts:voicePreferences:v1', JSON.stringify({ useHostedVoices: true }));
       manager.resetAll([], defaults);
       expect(manager.load()).toEqual({});
@@ -807,8 +807,8 @@ describe('UserPreferenceManager preferences import', () => {
     });
 
     it('takes each value from valueOf, so a chart-type default can win', () => {
-      manager.resetAll(['chart.fontScale'], path => path === 'chart.fontScale' ? 1.25 : defaults(path));
-      expect(state.config.chart.fontScale).toBe(1.25);
+      manager.resetAll(['chart.fontSize'], path => path === 'chart.fontSize' ? 20 : defaults(path));
+      expect(state.config.chart.fontSize).toBe(20);
     });
 
     it('turns low-vision, Dyslexia and Minimal modes off', () => {
@@ -852,10 +852,10 @@ describe('UserPreferenceManager preferences import', () => {
     });
 
     it('leaves out the settings a mode holds', () => {
-      state.updateConfig(draft => { draft.chart.fontScale = 2; });
-      expect(keysOf(manager.previewReset(['chart.fontScale'], defaults))).toContain('chart.fontScale');
-      expect(keysOf(manager.previewReset(['chart.fontScale'], defaults, ['chart.fontScale'])))
-        .not.toContain('chart.fontScale');
+      state.updateConfig(draft => { draft.chart.fontSize = 32; });
+      expect(keysOf(manager.previewReset(['chart.fontSize'], defaults))).toContain('chart.fontSize');
+      expect(keysOf(manager.previewReset(['chart.fontSize'], defaults, ['chart.fontSize'])))
+        .not.toContain('chart.fontSize');
     });
 
     it('lists saved key changes and voice choices as their own entries', () => {
@@ -878,15 +878,15 @@ describe('UserPreferenceManager preferences import', () => {
     });
 
     it('resets only the chosen entries, and forgets only those', () => {
-      manager.importPreferences({ display: { dyslexiaFontSize: 1.6, settings: { 'ui.voicing.rate': 2 } } });
+      manager.importPreferences({ display: { dyslexiaFontSize: 24, settings: { 'ui.voicing.rate': 2 } } });
       manager.applyKeymapPreset('jaws');
       manager.resetSelected(['ui.voicing.rate', 'store:keymap'], defaults);
       expect(state.config.ui.voicing.rate).toBe(1);
       expect(manager.load().settings).toBeUndefined();
       expect(manager.load().keymap).toBeUndefined();
       // Not chosen: kept, and still saved
-      expect(state.config.ui.dyslexia.fontSize).toBe(1.6);
-      expect(manager.load().dyslexiaFontSize).toBe(1.6);
+      expect(state.config.ui.dyslexia.fontSize).toBe(24);
+      expect(manager.load().dyslexiaFontSize).toBe(24);
       expect(keysOf(manager.previewReset([], defaults))).toEqual(['ui.dyslexia.fontSize']);
     });
 

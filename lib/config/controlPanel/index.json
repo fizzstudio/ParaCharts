@@ -67,7 +67,7 @@
         },
         "isCaptionVisible": {
             "label": "cpanel.tabs.controls.advanced_dialog.caption_visible",
-            "description": "Show the caption, under the chart, while the Control Panel is closed. While it's open, the caption always shows, in the Captions tab. (Replaces controlPanel.caption.isCaptionExternalWhenControlPanelClosed, which still works as an alias)",
+            "description": "Show the caption, under the chart, while the Control Panel is closed. While it's open, the caption always shows, in the Captions tab.",
             "type": "boolean",
             "default": true,
             "control": "checkbox",

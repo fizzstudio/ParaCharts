@@ -312,17 +312,18 @@
                 "font"
             ]
         },
-        "fontScale": {
-            "description": "Minimal mode: chart font size multiplier (chart.fontScale)",
+        "fontSize": {
+            "description": "Minimal mode: the chart's text size base, in pixels (chart.fontSize)",
             "type": "number",
-            "default": 0.9,
+            "default": 14,
             "label": "cpanel.tabs.chart.minimal_dialog.font_scale",
             "control": "slider",
             "controlOptions": {
-                "min": 0.5,
-                "max": 1.5,
-                "step": 0.05,
-                "showValue": true
+                "min": 8,
+                "max": 24,
+                "step": 1,
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.minimal.dialog.text",

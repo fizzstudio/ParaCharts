@@ -59,15 +59,16 @@
         },
         "fontSize": {
             "label": "cpanel.tabs.audio.captions_dialog.font_size",
-            "description": "Dyslexia mode: font size for the caption (in em) and the chart (as its font scale)",
+            "description": "Dyslexia mode: text size base for the caption and the chart, in pixels (controlPanel.caption.fontSize, chart.fontSize)",
             "type": "number",
-            "default": 1.1,
+            "default": 18,
             "control": "slider",
             "controlOptions": {
-                "min": 0.75,
-                "max": 2,
-                "step": 0.05,
-                "showValue": true
+                "min": 12,
+                "max": 32,
+                "step": 1,
+                "showValue": true,
+                "unit": "px"
             },
             "panel": "controls",
             "parentView": "controlPanel.tabs.controls.dyslexia.dialog",
