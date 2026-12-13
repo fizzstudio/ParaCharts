@@ -168,9 +168,9 @@
             "keywords": ["controls", "minimal", "calm", "simple"]
         },
         "lowVisionFontScale": {
-            "description": "Low-vision mode: multiplies the chart's text size base (chart.fontSize) while the mode is on; the setting itself isn't changed",
+            "description": "Low-vision mode: multiplies the chart's text size base (chart.fontSize) while the mode is on, 1 to 2.5; the setting itself isn't changed",
             "type": "number",
-            "default": 3,
+            "default": 1.7,
             "advanced": true
         },
         "lowVisionIsVertGridlines": {
@@ -219,7 +219,7 @@
         },
         "focusRingHaloColor": {
             "label": "cpanel.tabs.controls.focus_halo_color",
-            "description": "Color of the wide halo around the focus ring (set in the Low Vision dialog)",
+            "description": "Color of the wide halo around the focus ring outside low-vision mode, when the page turns the ring on (isFocusRingEnabled); low-vision mode has its own (lowVisionFocusRingHaloColor)",
             "type": "string",
             "default": "#ffff00",
             "control": "colorPicker",
@@ -227,10 +227,22 @@
         },
         "focusRingInnerColor": {
             "label": "cpanel.tabs.controls.focus_ring_color",
-            "description": "Color of the thin line inside the focus halo (set in the Low Vision dialog)",
+            "description": "Color of the thin line inside the focus halo outside low-vision mode, when the page turns the ring on (isFocusRingEnabled); low-vision mode has its own (lowVisionFocusRingInnerColor)",
             "type": "string",
             "default": "#000000",
             "control": "colorPicker",
+            "advanced": true
+        },
+        "lowVisionFocusRingHaloColor": {
+            "description": "Low-vision mode: color of the wide halo around the focus ring (set in Low Vision Options)",
+            "type": "string",
+            "default": "#ffff00",
+            "advanced": true
+        },
+        "lowVisionFocusRingInnerColor": {
+            "description": "Low-vision mode: color of the thin line inside the focus halo (set in Low Vision Options)",
+            "type": "string",
+            "default": "#000000",
             "advanced": true
         },
         "navRunTimeoutMs": {

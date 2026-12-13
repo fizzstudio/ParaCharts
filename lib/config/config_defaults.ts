@@ -504,7 +504,7 @@ export const defaultConfig: Config = {
       isLowVisionModeEnabled: false,
       isDyslexiaModeEnabled: false,
       isMinimalModeEnabled: false,
-      lowVisionFontScale: 3,
+      lowVisionFontScale: 1.7,
       lowVisionIsVertGridlines: true,
       lowVisionDisableAnimations: true,
       lowVisionIsFullscreen: true,
@@ -513,6 +513,8 @@ export const defaultConfig: Config = {
       focusRingGap: 10,
       focusRingHaloColor: "#ffff00",
       focusRingInnerColor: "#000000",
+      lowVisionFocusRingHaloColor: "#ffff00",
+      lowVisionFocusRingInnerColor: "#000000",
       navRunTimeoutMs: 125,
       minimal: {
         lineWidth: 2,

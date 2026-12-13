@@ -1248,7 +1248,7 @@ export interface UiConfig extends ConfigGroup {
   isDyslexiaModeEnabled: boolean;
   /** Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Options (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off */
   isMinimalModeEnabled: boolean;
-  /** Low-vision mode: multiplies the chart's text size base (chart.fontSize) while the mode is on; the setting itself isn't changed */
+  /** Low-vision mode: multiplies the chart's text size base (chart.fontSize) while the mode is on, 1 to 2.5; the setting itself isn't changed */
   lowVisionFontScale: number;
   /** Enable vertical gridlines when low-vision mode is enabled */
   lowVisionIsVertGridlines: boolean;
@@ -1262,10 +1262,14 @@ export interface UiConfig extends ConfigGroup {
   isFocusRingEnabled: boolean;
   /** Gap size around focus ring in pixels */
   focusRingGap: number;
-  /** Color of the wide halo around the focus ring (set in the Low Vision dialog) */
+  /** Color of the wide halo around the focus ring outside low-vision mode, when the page turns the ring on (isFocusRingEnabled); low-vision mode has its own (lowVisionFocusRingHaloColor) */
   focusRingHaloColor: string;
-  /** Color of the thin line inside the focus halo (set in the Low Vision dialog) */
+  /** Color of the thin line inside the focus halo outside low-vision mode, when the page turns the ring on (isFocusRingEnabled); low-vision mode has its own (lowVisionFocusRingInnerColor) */
   focusRingInnerColor: string;
+  /** Low-vision mode: color of the wide halo around the focus ring (set in Low Vision Options) */
+  lowVisionFocusRingHaloColor: string;
+  /** Low-vision mode: color of the thin line inside the focus halo (set in Low Vision Options) */
+  lowVisionFocusRingInnerColor: string;
   /** Timeout in milliseconds for navigation runs */
   navRunTimeoutMs: number;
   /** Dyslexia mode: what it applies to, and the typography it applies (saved on the device, like the low-vision defaults). */

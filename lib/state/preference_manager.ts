@@ -440,10 +440,13 @@ interface StoredUserPreferences {
   dyslexiaMode?: boolean;
   // Whether Minimal mode is on, kept across visits the same way
   minimalMode?: boolean;
-  // The focus ring colors from the Low Vision dialog's pickers, saved only
-  // while changed from the default
+  // The focus ring colors, saved only while changed from the default: the
+  // ones for a ring the page turns on, and low-vision mode's own, from the
+  // Low Vision dialog's pickers
   focusRingHaloColor?: string;
   focusRingInnerColor?: string;
+  lowVisionFocusRingHaloColor?: string;
+  lowVisionFocusRingInnerColor?: string;
   // Every other Control Panel setting the user has changed from its
   // default, by setting path (see SAVED_SETTING_PATHS)
   settings?: Record<string, ConfigSetting>;
@@ -480,10 +483,13 @@ const DYSLEXIA_PREFS = {
   'ui.dyslexia.isCrosshairShown': 'dyslexiaCrosshair',
 } as const;
 
-// The focus ring colors from the Low Vision dialog's pickers
+// The focus ring colors: a ring the page turns on, and low-vision mode's own
+// (the Low Vision dialog's pickers)
 const FOCUS_RING_PREFS = {
   'ui.focusRingHaloColor': 'focusRingHaloColor',
   'ui.focusRingInnerColor': 'focusRingInnerColor',
+  'ui.lowVisionFocusRingHaloColor': 'lowVisionFocusRingHaloColor',
+  'ui.lowVisionFocusRingInnerColor': 'lowVisionFocusRingInnerColor',
 } as const;
 
 // The Crosshair Settings dialog's settings. Dyslexia mode's own showing of
