@@ -22,6 +22,16 @@ export const dialogLayoutStyles = css`
   fizz-dialog > para-slider-setting-control {
     align-self: stretch;
   }
+  /* MINIMAL MODE: the controls for the settings Minimal mode sets, outlined
+     while a dialog is opened from Minimal Options' summary (a setting
+     control's highlighted attribute, from ParaState.highlightedSettings;
+     hand-built groups take the class) */
+  [highlighted],
+  .highlighted {
+    outline: 2px solid var(--fizz-theme-color, navy);
+    outline-offset: 0.2rem;
+    border-radius: 0.2em;
+  }
 `;
 
 /** Slider options for these dialogs: label above, track the full width */

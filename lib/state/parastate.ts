@@ -175,6 +175,12 @@ export class ParaState extends BaseState {
   @property() focusPopups: Popup[] = [];
   @property() selectPopups: Popup[] = [];
   @property() crossHairs: Array<{ id: string, popups: Array<PathShape | Popup> }> = [];
+  /**
+   * Settings whose controls are highlighted, by path: those Minimal mode
+   * sets, while a dialog opened from Minimal Options' summary is showing
+   * (ParaControlPanel.openSettingsDialog). Empty otherwise.
+   */
+  @property() highlightedSettings: ReadonlySet<string> = new Set();
 
   /**
    * The chart's preference manager (set by ParaView), so the Control Panel

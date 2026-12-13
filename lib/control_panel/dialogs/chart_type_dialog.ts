@@ -113,6 +113,17 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
   /**
    * Show the dialog
    */
+  /** Whether this chart type draws symbols, so Symbol Options applies */
+  get hasSymbols(): boolean {
+    return this._paraState.settingControls.info(SHOW_SYMBOLS)?.parentView === CHART_TYPE_VIEW
+      || ALWAYS_SYMBOL_TYPES.includes(this._paraState.type);
+  }
+
+  /** Open Symbol Options on its own (from Minimal Options' summary) */
+  showSymbolsDialog() {
+    return this._symbolsDialogRef.value?.show();
+  }
+
   async show() {
     await this._dialogRef.value!.show();
   }

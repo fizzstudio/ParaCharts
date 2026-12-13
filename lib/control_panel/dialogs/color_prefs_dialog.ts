@@ -248,7 +248,9 @@ export class ColorPrefsDialog extends SettingControlContainer {
     const options = (chosen: string) => keys.map((k, i) => html`
       <option value=${k} ?selected=${k === chosen}>${labels[i]}</option>`);
     return html`
-      <fieldset class="palettes">
+      <!-- Outlined while opened from Minimal Options, whose muted colors
+           set both palettes (dialogLayoutStyles) -->
+      <fieldset class="palettes ${this._paraState.highlightedSettings.has('color.colorPalette') ? 'highlighted' : ''}">
         <legend>${key('palettes')}</legend>
         <label>
           <span>${key('light_palette')}</span>

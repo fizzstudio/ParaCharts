@@ -22,6 +22,7 @@ import { Popup } from '../view/popup';
 // tabs (see renderHostedDialogs)
 import { TextDialog } from './dialogs/text_dialog';
 import { CaptionDialog } from './dialogs/caption_dialog';
+import { MinimalDialog } from './dialogs/minimal_dialog';
 import { VoicesDialog } from './dialogs/voices_dialog';
 import { GuideOptionsDialog } from './dialogs/guide_options_dialog';
 import '.';
@@ -61,6 +62,7 @@ export class ParaControlPanel extends ParaComponent {
   protected _dialogRef = createRef<ParaDialog>();
   protected _textDialogRef = createRef<TextDialog>();
   protected _captionDialogRef = createRef<CaptionDialog>();
+  protected _minimalDialogRef = createRef<MinimalDialog>();
   protected _voicesDialogRef = createRef<VoicesDialog>();
   protected _guideOptionsDialogRef = createRef<GuideOptionsDialog>();
   protected _msgDialogRef = createRef<MessageDialog>();
@@ -748,6 +750,14 @@ export class ParaControlPanel extends ParaComponent {
         id="guide-options-dialog"
         .globalState=${this._globalState}
       ></para-guide-options-dialog>
+      <!-- MINIMAL OPTIONS: hosted here, not on the Chart tab, since its
+           gears switch tabs to open other tabs' dialogs over it -->
+      <para-minimal-dialog
+        ${ref(this._minimalDialogRef)}
+        id="minimal-dialog"
+        .globalState=${this._globalState}
+        .controlPanel=${this}
+      ></para-minimal-dialog>
     `;
   }
 
@@ -768,6 +778,68 @@ export class ParaControlPanel extends ParaComponent {
 
   showGuideOptionsDialog() {
     return this._guideOptionsDialogRef.value?.show();
+  }
+
+  showMinimalDialog() {
+    return this._minimalDialogRef.value?.show();
+  }
+
+  // MINIMAL OPTIONS' SUMMARY: the options dialogs its gears open, by name:
+  // hosted here, or on a tab (by its index; see the tab order in render())
+  private static readonly SETTINGS_DIALOG_TABS: Record<string, number> = {
+    highlight: 2, colorPrefs: 2,
+    chartType: 5, symbols: 5, axes: 5, spacing: 5, popup: 5,
+    controlPanel: 6,
+  };
+
+  private _settingsDialogPanel(id: string) {
+    const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
+    return tab === 2 ? this._colorsPanelRef.value
+      : tab === 5 ? this._chartPanelRef.value
+      : tab === 6 ? this._controlsPanelRef.value
+      : undefined;
+  }
+
+  /** Whether this chart has the options dialog named `id` */
+  hasSettingsDialog(id: string): boolean {
+    if (id === 'text' || id === 'caption') return true;
+    // Not on a tab the page hides
+    const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
+    const isTabShown = tab === 2 ? this.config.isColorsTabVisible
+      : tab === 5 ? this.config.isChartTabVisible
+      : tab === 6 ? this.config.isControlsTabVisible
+      : false;
+    return isTabShown && !!this._settingsDialogPanel(id)?.hasDialog(id);
+  }
+
+  /**
+   * Open the options dialog named `id` over Minimal Options, with the
+   * controls for `highlight` (setting paths) outlined
+   * (ParaState.highlightedSettings). A tab's dialog shows only while its
+   * tab does, so that tab is shown meanwhile, and the one before put back
+   * when the dialog closes; the outlines go then too.
+   */
+  async openSettingsDialog(id: string, highlight: readonly string[]): Promise<void> {
+    const paraState = this._paraState;
+    paraState.highlightedSettings = new Set(highlight);
+    const tabs = this._tabsRef.value!;
+    const previousTab = tabs.selectedTab;
+    try {
+      if (id === 'text') {
+        await this.showTextDialog();
+      } else if (id === 'caption') {
+        await this.showCaptionDialog();
+      } else {
+        const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
+        if (tab === undefined) return;
+        if (tab !== previousTab) await this.activateTab(tab);
+        await tabs.updateComplete;
+        await this._settingsDialogPanel(id)?.showDialog(id);
+      }
+    } finally {
+      paraState.highlightedSettings = new Set();
+      if (tabs.selectedTab !== previousTab) await this.activateTab(previousTab);
+    }
   }
 
   private renderDialog() {

@@ -1,13 +1,27 @@
-// MINIMAL SETTINGS: the dialog opened by the gear beside "Minimal mode" on
-// the Controls tab. It sets the values Minimal mode applies (the
-// ui.minimal.* settings), in four groups side by side: lines and symbols,
-// axes and grid, text and spacing, and popups and captions. Changes apply at once while the mode
-// is on (ParaView.settingDidChange re-applies it). The values are saved on
-// the device as the user's preferences, since each has a control.
+// MINIMAL OPTIONS: the dialog opened by the gear beside "Minimal mode" on
+// the Chart tab. A summary of the values Minimal mode applies (its own
+// ui.minimal.* settings), grouped by the options dialog that has the
+// settings they set (minimal_summary.ts): Symbol Options, Popup Options, and
+// so on. Each group has a gear that opens that dialog over this one, with
+// the controls Minimal mode sets outlined (ParaControlPanel.
+// openSettingsDialog). While Minimal mode is on, a change made there is
+// saved as the mode's own value (ParaView._writeBackToMinimal), so the
+// gears work only then; the Minimal mode checkbox is at the top. A gear is
+// also off where the chart has no such dialog (axes on a pie chart, line
+// widths on anything but line charts).
+//
+// Hosted by the Control Panel (control_panel.ts), not the Chart tab, since
+// its gears switch tabs to open other tabs' dialogs over it.
 
 import { SettingControlContainer } from '../setting_control_container';
-import { dialogLayoutStyles, DIALOG_SLIDER_OPTIONS, resetButton } from '../../ui';
-import { resetViews } from './dialog_reset';
+import { dialogLayoutStyles, resetButton, gearIcon, gearStyles } from '../../ui';
+import { resetSettings } from './dialog_reset';
+import { MINIMAL_GROUPS, minimalHighlights, formatSettingValue, type MinimalGroup,
+  type SettingDisplayMeta } from '../../state/minimal_summary';
+import { configMetadata } from '../../config/config_metadata';
+import type { ConfigGroup, ConfigSetting } from '../../config/config_types';
+import { SettingsManager } from '../../state/settings_manager';
+import type { ParaControlPanel } from '../control_panel';
 
 import * as ui from '../../ui';
 
@@ -15,17 +29,15 @@ import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
-const MINIMAL_VIEW = 'controlPanel.tabs.chart.minimal.dialog';
-// The four groups, by their parentView under MINIMAL_VIEW, in the order
-// shown, with their legend's string
-const GROUPS = ['lines', 'axes', 'text', 'popups'] as const;
-// How they're laid out: lines and symbols; axes and grid above text and
-// spacing; popups and captions on the right
-const COLUMNS: (typeof GROUPS[number])[][] = [['lines'], ['axes', 'text'], ['popups']];
+// Minimal mode's own settings' metadata, for their labels and how their
+// values show
+const MINIMAL_META = (configMetadata['ui.minimal'] as unknown as {
+  settings: Record<string, SettingDisplayMeta & { label?: string }>;
+}).settings;
 
 /**
- * The Minimal Settings dialog: an intro line, then the ui.minimal.*
- * controls in four groups, with Reset to defaults.
+ * The Minimal Options dialog: the Minimal mode checkbox, then Minimal mode's
+ * values grouped by options dialog, each with a gear, and Reset to defaults.
  * @public
  */
 @customElement('para-minimal-dialog')
@@ -33,70 +45,95 @@ export class MinimalDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
+  /** The Control Panel, which opens the options dialogs */
+  @property({ attribute: false }) controlPanel?: ParaControlPanel;
+
   /**
    * Close button text.
    */
   @property() btnText = 'OK';
 
-  static styles = [dialogLayoutStyles, css`
+  static styles = [dialogLayoutStyles, gearStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
-    /* The intro line, spaced by the dialog's item gap alone */
     p {
       margin: 0;
     }
-    /* The groups side by side, stacking when there's no room; a wrapping
-       flex row, since the dialog sizes each item to its content
-       (dialogLayoutStyles) */
+    /* The groups in as many columns as fit */
     .groups {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      align-items: flex-start;
+      align-self: stretch;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+      gap: 1rem 1.5rem;
     }
-    /* Each column's groups stacked */
-    .column {
+    .group h3 {
       display: flex;
-      flex-direction: column;
-      gap: 1rem;
+      align-items: center;
+      gap: 0.3em;
+      margin: 0 0 0.25rem;
+      font-size: 1em;
     }
-    /* Framed like Advanced Settings' groups; wide enough for the sliders */
-    fieldset {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 0.75rem;
-      min-width: 13rem;
+    .group ul {
       margin: 0;
-      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-      border-radius: 0.3em;
+      padding-inline-start: 1.25em;
     }
-    legend::first-letter {
+    .group li::first-letter {
       text-transform: capitalize;
+    }
+    /* The values stand out from their names */
+    .value {
+      font-weight: bold;
+    }
+    button.gear:disabled {
+      opacity: 0.4;
+      cursor: default;
     }
   `];
 
   connectedCallback() {
     super.connectedCallback();
-    // Inserted in the order shown within each group
-    for (const key of [
-      // The visited point's halo and its opacity, dimming the other series
-      // on a visit, and hiding the focus ring, with the lines and symbols
-      // (Highlight Options' settings, as the mode sets them)
-      'lineWidth', 'symbolRadius', 'symbolFill', 'symbolStrokeWidth', 'leaderLineWidth', 'visitedStyle', 'haloOpacity', 'isDimOtherSeries', 'isHideSystemFocusRing', 'isMutedPalette',
-      'isDrawAxisLines', 'tickLength', 'tickGap',
-      'horizGridlineWidth', 'vertGridlineWidth',
-      'fontFamily', 'fontSize', 'fontWeight', 'padding', 'titleGap', 'axisTitleGap', 'isPlainTabs',
-      'isShowPopups', 'popupActivation', 'popupShape', 'popupFill', 'popupFontSize', 'popupOpacity', 'popupMargin', 'popupPadding', 'captionFormat',
-      'isExplorationBarVisible',
-    ]) {
-      this._paraState.settingControls.insert(`ui.minimal.${key}`);
-    }
+    // Minimal mode's checkbox, at the top (also on the Chart tab)
+    this._paraState.settingControls.insert('ui.isMinimalModeEnabled');
+  }
+
+  // One of Minimal mode's values, as its control would show it
+  protected _value(own: string): string {
+    const l10n = this._globalState.l10n;
+    const value = SettingsManager.get(`ui.minimal.${own}`,
+      this._paraState.config as unknown as ConfigGroup) as ConfigSetting;
+    return formatSettingValue(MINIMAL_META[own], value,
+      l10n.localize('cpanel.tabs.chart.minimal_dialog.on'),
+      l10n.localize('cpanel.tabs.chart.minimal_dialog.off'));
+  }
+
+  protected _renderGroup(group: MinimalGroup, isModeOn: boolean) {
+    const l10n = this._globalState.l10n;
+    const title = l10n.localize(group.title);
+    const canOpen = isModeOn && !!this.controlPanel?.hasSettingsDialog(group.dialog);
+    return html`
+      <section class="group">
+        <h3>
+          ${title}
+          <!-- Opens the dialog with these settings' controls outlined; the
+               name, also its tooltip (gearStyles), is the dialog's title -->
+          <button class="gear" aria-label=${title} ?disabled=${!canOpen}
+            @click=${() => this.controlPanel?.openSettingsDialog(group.dialog, minimalHighlights(group.own))}
+          >${gearIcon}</button>
+        </h3>
+        <ul>
+          ${group.own.map(own => html`
+            <li>${l10n.localize(MINIMAL_META[own]?.label ?? own)}:
+              <span class="value">${this._value(own)}</span></li>
+          `)}
+        </ul>
+      </section>
+    `;
   }
 
   render() {
     const l10n = this._globalState.l10n;
+    const isModeOn = this._paraState.config.ui.isMinimalModeEnabled;
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
@@ -106,31 +143,21 @@ export class MinimalDialog extends SettingControlContainer {
           { tag: 'ok', text: this.btnText },
         ]}
       >
-        <p>${l10n.localize('cpanel.tabs.chart.minimal_dialog.intro')}</p>
-        <!-- Three columns (COLUMNS); the groups in each stacked -->
+        ${this._paraState.settingControls.info('ui.isMinimalModeEnabled')?.render()}
+        <p>${l10n.localize(isModeOn
+          ? 'cpanel.tabs.chart.minimal_dialog.intro'
+          : 'cpanel.tabs.chart.minimal_dialog.intro_off')}</p>
         <div class="groups">
-          ${COLUMNS.map(column => html`
-            <div class="column">
-              ${column.map(group => html`
-                <fieldset>
-                  <legend>${l10n.localize(`cpanel.tabs.chart.minimal_dialog.${group}`)}</legend>
-                  <!-- Sliders show their label above the track, as in the
-                       Dyslexia dialog (DIALOG_SLIDER_OPTIONS) -->
-                  ${this._paraState.settingControls.getContent(`${MINIMAL_VIEW}.${group}`, [],
-                    { slider: DIALOG_SLIDER_OPTIONS })}
-                </fieldset>
-              `)}
-            </div>
-          `)}
+          ${MINIMAL_GROUPS.map(group => this._renderGroup(group, isModeOn))}
         </div>
       </fizz-dialog>
     `;
   }
 
-  // Back to the defaults, in every group; UserPreferenceManager forgets the
-  // saved values
+  // Every one of Minimal mode's values back to its default;
+  // UserPreferenceManager forgets the saved values
   protected _resetToDefaults() {
-    resetViews(this._paraState, GROUPS.map(group => `${MINIMAL_VIEW}.${group}`));
+    resetSettings(this._paraState, MINIMAL_GROUPS.flatMap(g => g.own.map(own => `ui.minimal.${own}`)));
   }
 
   /**

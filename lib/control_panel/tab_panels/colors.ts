@@ -173,6 +173,20 @@ export class ColorsPanel extends ControlPanelTabPanel {
     return this._lowVisionDialogRef.value?.show();
   }
 
+  // MINIMAL OPTIONS' SUMMARY: this tab's dialogs, by name, for its gears
+  // (ParaControlPanel.openSettingsDialog); the promise settles when it closes
+  hasDialog(id: string): boolean {
+    return id === 'highlight' || id === 'colorPrefs';
+  }
+
+  showDialog(id: string): Promise<void> | undefined {
+    switch (id) {
+      case 'highlight': return this._highlightDialogRef.value?.show();
+      case 'colorPrefs': return this._colorPrefsDialogRef.value?.show();
+      default: return undefined;
+    }
+  }
+
   render() {
     return html`
       <div class="tab-content">

@@ -167,6 +167,7 @@ export class SettingControlManager extends State {
             .info=${info}
             .globalState=${this._paraState.globalState}
             ?hidden=${metadata.hidden}
+            ?highlighted=${this._paraState.highlightedSettings.has(key)}
             id="setting-${strToId(key + idSuffix)}"
           ></${tag}>
       `;

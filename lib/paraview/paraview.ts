@@ -31,7 +31,8 @@ import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
 import { applyDyslexiaMode, type ModeSavedValue } from '../state/dyslexia_mode';
-import { applyMinimalMode } from '../state/minimal_mode';
+import { applyMinimalMode, minimalWriteBack } from '../state/minimal_mode';
+import { SettingsManager } from '../state/settings_manager';
 import { primaryFamily } from '../common/fonts';
 // Whether focus is on something inside the chart, which its visited
 // highlight shows (Minimal mode's chart outline steps aside then)
@@ -649,6 +650,9 @@ export class ParaView extends ParaComponent implements ViewContext {
   connectedCallback() {
     super.connectedCallback();
     this._preferenceManager = new UserPreferenceManager(this._paraState);
+    // While Minimal mode is on, a change to a setting it holds is the
+    // mode's own (_writeBackToMinimal()), not the user's everyday value
+    this._preferenceManager.isModeOwned = path => this._isMinimalOwned(path);
     this._preferenceManager.init();
     // For the Control Panel and the API (exporting and importing preferences)
     this._paraState.preferences = this._preferenceManager;
@@ -731,6 +735,7 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting) {
     this._documentView?.settingDidChange(path, oldValue, newValue);
+    this._writeBackToMinimal(path, newValue);
     switch (path) {
       case 'ui.isFullscreenEnabled':
         this._handleFullscreen(newValue);
@@ -865,6 +870,36 @@ export class ParaView extends ParaComponent implements ViewContext {
   // minimal_mode.ts). The chart's font and size, which Dyslexia mode also
   // sets, are handed between the two.
   protected _minimalSaved = new Map<string, ModeSavedValue>();
+
+  // Whether Minimal mode is on and holds `path` as one of its own settings
+  // (minimalWriteBack()): a change to it while the mode is on is the mode's
+  protected _isMinimalOwned(path: string): boolean {
+    return this._paraState.config.ui.isMinimalModeEnabled && this._minimalSaved.has(path)
+      && minimalWriteBack(path, null as unknown as ConfigSetting) !== undefined;
+  }
+
+  // While Minimal mode is on, a change the user makes to a setting it holds
+  // (in Symbol Options, Popup Options, and the rest, opened from Minimal
+  // Options) is saved to the mode's own setting, so it sticks the next time
+  // the mode turns on; with the mode off, those dialogs change the everyday
+  // settings. The value the mode set is updated first, so re-applying (on
+  // the ui.minimal.* change) still puts back the user's own value from
+  // before the mode, and gives a shared setting's partners (the other axis,
+  // the other popup sides) the new value too.
+  // Only the user's own changes: not a mode's (Dyslexia mode sets the
+  // chart's font and size too) or saved preferences being applied, which
+  // all run as programmatic updates.
+  protected _writeBackToMinimal(path: string, newValue?: ConfigSetting) {
+    if (this._minimalApplying || this._preferenceManager?.isProgrammaticUpdate
+      || !this._isMinimalOwned(path)) return;
+    const saved = this._minimalSaved.get(path)!;
+    if (saved.applied === newValue) return;
+    const [ownPath, ownValue] = minimalWriteBack(path, newValue as ConfigSetting)!;
+    saved.applied = newValue as ConfigSetting;
+    this._paraState.updateConfig(draft => {
+      SettingsManager.set(ownPath, ownValue, draft as unknown as ConfigGroup);
+    });
+  }
   // True while _applyMinimalMode() changes the config, so settingDidChange()
   // leaves the redraw to it (one redraw, not one per setting group). The
   // settings observers run synchronously, inside that update.

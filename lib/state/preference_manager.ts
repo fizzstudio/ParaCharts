@@ -691,6 +691,21 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
   /** True while the manager itself is updating config — suppresses localStorage writes in observers. */
   private _programmaticUpdate = false;
 
+  /**
+   * Whether a mode holds a setting as its own, so a change to it is saved
+   * there and not as the user's own value (Minimal mode, while it's on;
+   * set by ParaView). Such a setting isn't saved here.
+   */
+  isModeOwned: (path: string) => boolean = () => false;
+
+  /**
+   * Whether a change now under way is made by code (a mode applying its
+   * values, or saved preferences being applied), not by the user
+   */
+  get isProgrammaticUpdate(): boolean {
+    return this._programmaticUpdate;
+  }
+
 
   constructor(paraState: ParaState) {
     super(USER_PREFS_KEY);
@@ -1719,7 +1734,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     // user changes it, forgotten at its default
     for (const path of SAVED_SETTING_PATHS) {
       const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
-        if (this._programmaticUpdate) return;
+        if (this._programmaticUpdate || this.isModeOwned(path)) return;
         const fallback = SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
         // save() merges only top-level fields, so the whole settings map is
         // rebuilt from what's stored and written back with this one change

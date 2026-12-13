@@ -9,19 +9,87 @@ import { applyModeValues, type ModeSavedValue } from './dyslexia_mode';
 import type { ConfigGroup, ConfigSetting } from '../config/config_types';
 
 /**
+ * One setting Minimal mode sets (`path`) from one of its own (ui.minimal.
+ * `own`). `toTarget` converts the mode's value to the setting's, and
+ * `fromTarget` back, where their types differ. Several settings can share
+ * one of the mode's values (both axes' lines; all four popup paddings).
+ */
+export interface MinimalLink {
+  path: string;
+  own: string;
+  toTarget?: (value: ConfigSetting) => ConfigSetting;
+  fromTarget?: (value: ConfigSetting) => ConfigSetting;
+}
+
+/**
+ * The settings Minimal mode sets from its own, apart from the palettes:
+ * thin lines, small filled symbols with thin outlines, the visited point
+ * marked with a halo, no axis lines (the ticks, shorter, and their values
+ * stay, a little apart from the axes), horizontal gridlines shown only on
+ * hover, its own font at a smaller size, more room around the chart, its
+ * title and its axis titles, popups as small text close to the point on a
+ * faint backing, and the concise caption. The symbol size is a radius in
+ * pixels, as chart.symbolRadius is.
+ */
+export const MINIMAL_LINKS: readonly MinimalLink[] = [
+  { path: 'type.line.lineWidth', own: 'lineWidth' },
+  { path: 'chart.symbolRadius', own: 'symbolRadius' },
+  { path: 'chart.symbolFill', own: 'symbolFill' },
+  { path: 'chart.symbolStrokeWidth', own: 'symbolStrokeWidth' },
+  // Thinner lines from direct labels to their series
+  { path: 'type.line.leaderLineWidth', own: 'leaderLineWidth' },
+  // The visited point marked with a halo in its series color, not a larger
+  // red point (Highlight Options; visited_style.ts)
+  { path: 'highlight.visitedStyle', own: 'visitedStyle' },
+  { path: 'highlight.haloOpacity', own: 'haloOpacity' },
+  // The other series dimmed while one, or a point on it, is visited
+  { path: 'chart.isDimOtherSeriesOnVisit', own: 'isDimOtherSeries' },
+  // No browser focus ring around the chart
+  { path: 'ui.isHideSystemFocusRing', own: 'isHideSystemFocusRing' },
+  { path: 'axis.horiz.line.isDrawAxisLine', own: 'isDrawAxisLines' },
+  { path: 'axis.vert.line.isDrawAxisLine', own: 'isDrawAxisLines' },
+  { path: 'axis.horiz.ticks.offsetGap', own: 'tickGap' },
+  { path: 'axis.vert.ticks.offsetGap', own: 'tickGap' },
+  { path: 'axis.horiz.ticks.length', own: 'tickLength' },
+  { path: 'axis.vert.ticks.length', own: 'tickLength' },
+  { path: 'grid.horizStrokeWidth', own: 'horizGridlineWidth' },
+  { path: 'grid.vertStrokeWidth', own: 'vertGridlineWidth' },
+  { path: 'chart.fontFamily', own: 'fontFamily' },
+  { path: 'chart.fontSize', own: 'fontSize' },
+  // A number in the mode's slider; chart.fontWeight is a CSS weight string
+  { path: 'chart.fontWeight', own: 'fontWeight', toTarget: String, fromTarget: Number },
+  { path: 'chart.padding', own: 'padding' },
+  { path: 'chart.title.margin', own: 'titleGap' },
+  { path: 'axis.horiz.title.gap', own: 'axisTitleGap' },
+  { path: 'axis.vert.title.gap', own: 'axisTitleGap' },
+  // The Control Panel's plain tabs
+  { path: 'controlPanel.isPlainTabs', own: 'isPlainTabs' },
+  // Popups: shown, on hover; small text close to the point, on a faint
+  // backing of the chart's background color; one padding for all four sides
+  { path: 'chart.isShowPopups', own: 'isShowPopups' },
+  { path: 'popup.activation', own: 'popupActivation' },
+  { path: 'popup.shape', own: 'popupShape' },
+  { path: 'popup.backgroundColor', own: 'popupFill' },
+  { path: 'popup.fontSize', own: 'popupFontSize' },
+  { path: 'popup.opacity', own: 'popupOpacity' },
+  { path: 'popup.margin', own: 'popupMargin' },
+  { path: 'popup.leftPadding', own: 'popupPadding' },
+  { path: 'popup.rightPadding', own: 'popupPadding' },
+  { path: 'popup.upPadding', own: 'popupPadding' },
+  { path: 'popup.downPadding', own: 'popupPadding' },
+  // The concise caption (ParaView remakes the caption when this changes),
+  // and no exploration bar beside it
+  { path: 'description.captionFormat', own: 'captionFormat' },
+  { path: 'controlPanel.isExplorationBarVisible', own: 'isExplorationBarVisible' },
+];
+
+/**
  * The settings Minimal mode sets, and their values, from its own settings
- * in `config`: the muted palettes (Om, and Aum in dark mode), thin lines, small filled symbols with thin outlines, no axis
- * lines (the ticks, shorter, and their values stay, a little apart from the
- * axes), horizontal gridlines shown only on hover, its own font at a
- * smaller size, more room around the chart, its title and its axis
- * titles, popups as small text close to the point on a faint backing, and
- * the concise caption. The symbol size is a radius in pixels, as
- * chart.symbolRadius is. One tick gap, one tick length and one axis title gap
- * serve both axes; one popup padding serves all four sides.
+ * in `config`: the muted palettes (Om, and Aum in dark mode), if its
+ * setting is on, then MINIMAL_LINKS.
  */
 export function minimalTargets(config: ConfigGroup): [path: string, value: ConfigSetting][] {
   const own = (key: string) => SettingsManager.get(`ui.minimal.${key}`, config);
-  const isDrawAxisLines = own('isDrawAxisLines');
   // The muted palettes: Om, and Aum, its dark set, as dark mode's own
   // palette (color.darkPalette), so the chart switches between them by
   // itself as dark mode turns on and off; none if the mode's setting is off
@@ -30,59 +98,23 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     : [];
   return [
     ...palette,
-    ['type.line.lineWidth', own('lineWidth')],
-    ['chart.symbolRadius', own('symbolRadius')],
-    ['chart.symbolFill', own('symbolFill')],
-    ['chart.symbolStrokeWidth', own('symbolStrokeWidth')],
-    // Thinner lines from direct labels to their series
-    ['type.line.leaderLineWidth', own('leaderLineWidth')],
-    // The visited point marked with a halo in its series color, not a
-    // larger red point (Highlight Options; visited_style.ts)
-    ['highlight.visitedStyle', own('visitedStyle')],
-    ['highlight.haloOpacity', own('haloOpacity')],
-    // The other series dimmed while one, or a point on it, is visited (off
-    // by default outside the mode; Highlight Options has the same checkbox)
-    ['chart.isDimOtherSeriesOnVisit', own('isDimOtherSeries')],
-    // No browser focus ring around the chart (off by default outside the
-    // mode; Highlight Options has the same checkbox)
-    ['ui.isHideSystemFocusRing', own('isHideSystemFocusRing')],
-    ['axis.horiz.line.isDrawAxisLine', isDrawAxisLines],
-    ['axis.vert.line.isDrawAxisLine', isDrawAxisLines],
-    ['axis.horiz.ticks.offsetGap', own('tickGap')],
-    ['axis.vert.ticks.offsetGap', own('tickGap')],
-    ['axis.horiz.ticks.length', own('tickLength')],
-    ['axis.vert.ticks.length', own('tickLength')],
-    ['grid.horizStrokeWidth', own('horizGridlineWidth')],
-    ['grid.vertStrokeWidth', own('vertGridlineWidth')],
-    ['chart.fontFamily', own('fontFamily')],
-    ['chart.fontSize', own('fontSize')],
-    // A number in the mode's slider; chart.fontWeight is a CSS weight string
-    ['chart.fontWeight', String(own('fontWeight'))],
-    ['chart.padding', own('padding')],
-    ['chart.title.margin', own('titleGap')],
-    ['axis.horiz.title.gap', own('axisTitleGap')],
-    ['axis.vert.title.gap', own('axisTitleGap')],
-    // The Control Panel's plain tabs
-    ['controlPanel.isPlainTabs', own('isPlainTabs')],
-    // Popups: shown, on hover; small text close to the point, on a faint
-    // backing of the chart's background color; one padding for all four
-    // sides
-    ['chart.isShowPopups', own('isShowPopups')],
-    ['popup.activation', own('popupActivation')],
-    ['popup.shape', own('popupShape')],
-    ['popup.backgroundColor', own('popupFill')],
-    ['popup.fontSize', own('popupFontSize')],
-    ['popup.opacity', own('popupOpacity')],
-    ['popup.margin', own('popupMargin')],
-    ['popup.leftPadding', own('popupPadding')],
-    ['popup.rightPadding', own('popupPadding')],
-    ['popup.upPadding', own('popupPadding')],
-    ['popup.downPadding', own('popupPadding')],
-    // The concise caption (ParaView remakes the caption when this changes),
-    // and no exploration bar beside it
-    ['description.captionFormat', own('captionFormat')],
-    ['controlPanel.isExplorationBarVisible', own('isExplorationBarVisible')],
+    ...MINIMAL_LINKS.map(({ path, own: key, toTarget }): [string, ConfigSetting] =>
+      [path, toTarget ? toTarget(own(key)) : own(key)]),
   ];
+}
+
+/**
+ * For a change the user made to a setting Minimal mode sets, while the mode
+ * is on: the mode's own setting to save it to, and the value, so the change
+ * sticks the next time the mode turns on. Undefined for a setting with no
+ * one own setting behind it (the palettes, set together from a checkbox).
+ */
+export function minimalWriteBack(
+  path: string, value: ConfigSetting,
+): [ownPath: string, value: ConfigSetting] | undefined {
+  const link = MINIMAL_LINKS.find(l => l.path === path);
+  if (!link) return undefined;
+  return [`ui.minimal.${link.own}`, link.fromTarget ? link.fromTarget(value) : value];
 }
 
 /**

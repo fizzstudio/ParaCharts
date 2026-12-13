@@ -172,6 +172,16 @@ export class ControlsPanel extends ControlPanelTabPanel {
     this._keyboardDialogRef.value?.show();
   }
 
+  // MINIMAL OPTIONS' SUMMARY: this tab's dialogs, by name, for its gears
+  // (ParaControlPanel.openSettingsDialog); the promise settles when it closes
+  hasDialog(id: string): boolean {
+    return id === 'controlPanel';
+  }
+
+  showDialog(id: string): Promise<void> | undefined {
+    return id === 'controlPanel' ? this._controlPanelDialogRef.value?.show() : undefined;
+  }
+
   render() {
     return html`
       <!-- Three columns, like the Audio and Chart tabs: the checkboxes

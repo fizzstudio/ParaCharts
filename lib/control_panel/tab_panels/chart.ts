@@ -9,7 +9,7 @@ import { createRef, ref } from 'lit/directives/ref.js';
 // Preview caption button can close the panel; this tab opens it through it
 // The SparkBraille settings are on the Data tab, beside its checkbox, and
 // the Marker settings on the Annotations tab
-import { TactileSettingsDialog, MinimalDialog } from '../dialogs';
+import { TactileSettingsDialog } from '../dialogs';
 // Dyslexia mode's dialog (moved here from the Controls tab)
 import { DyslexiaDialog } from '../dialogs';
 import { settingWithGear, gearStyles } from '../../ui';
@@ -42,7 +42,6 @@ export class ChartPanel extends ControlPanelTabPanel {
   // Dyslexia Settings, opened by Dyslexia mode's gear
   protected _dyslexiaDialogRef = createRef<DyslexiaDialog>();
   protected _tactileDialogRef = createRef<TactileSettingsDialog>();
-  protected _minimalDialogRef = createRef<MinimalDialog>();
   protected _popupDialogRef = createRef<PopupSettingsDialog>();
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
   protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
@@ -210,6 +209,39 @@ export class ChartPanel extends ControlPanelTabPanel {
     `;
   }
 
+  // MINIMAL OPTIONS' SUMMARY: this tab's dialogs, by name, for its gears
+  // (ParaControlPanel.openSettingsDialog). hasDialog() says whether this
+  // chart has the dialog at all: the line widths are in Chart Type Options
+  // for line charts only, symbols only for chart types that draw them, and
+  // axes only for charts with axes.
+  hasDialog(id: string): boolean {
+    switch (id) {
+      case 'chartType':
+        return !!this._paraState.settingControls.info('type.line.lineWidth');
+      case 'symbols':
+        return !!this._chartTypeDialogRef.value?.hasSymbols;
+      case 'axes':
+        return this._paraState.chartInfo instanceof PlaneChartInfo;
+      case 'spacing':
+      case 'popup':
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  // Open one of them; the promise settles when it closes
+  showDialog(id: string): Promise<void> | undefined {
+    switch (id) {
+      case 'chartType': return this._chartTypeDialogRef.value?.show();
+      case 'symbols': return this._chartTypeDialogRef.value?.showSymbolsDialog();
+      case 'axes': return this._axesDialogRef.value?.show();
+      case 'spacing': return this._spacingDialogRef.value?.show();
+      case 'popup': return this._popupDialogRef.value?.show();
+      default: return undefined;
+    }
+  }
+
   render() {
     // This chart type's own controls, only to see whether it has any: they're
     // shown in Chart Type Options, not here
@@ -293,12 +325,13 @@ export class ChartPanel extends ControlPanelTabPanel {
             l10n.localize('cpanel.gear.dyslexia'),
             () => this._dyslexiaDialogRef.value?.show())}
           <!-- Minimal mode, under Dyslexia mode, with a gear for Minimal
-               Options. ParaView applies or restores the mode's settings, and
-               turns low vision off. -->
+               Options (hosted by the Control Panel, since its own gears
+               open dialogs on other tabs). ParaView applies or restores the
+               mode's settings, and turns low vision off. -->
           ${settingWithGear(
             this._paraState.settingControls.info('ui.isMinimalModeEnabled')?.render(),
             l10n.localize('cpanel.gear.minimal'),
-            () => this._minimalDialogRef.value?.show())}
+            () => this.controlPanel.showMinimalDialog())}
           ${settingWithGear(
             // "Tactile mode" here; the Tactile dialog keeps "Enable tactile mode"
             this._paraState.settingControls.info('chart.isTactileEnabled')
@@ -352,13 +385,6 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="tactile-settings-dialog"
         .globalState=${this._globalState}
       ></para-tactile-settings-dialog>
-      <!-- Minimal Settings, opened by Minimal mode's gear (the dialogs
-           column above) -->
-      <para-minimal-dialog
-        ${ref(this._minimalDialogRef)}
-        id="minimal-dialog"
-        .globalState=${this._globalState}
-      ></para-minimal-dialog>
       <para-legend-settings-dialog
         ${ref(this._legendDialogRef)}
         id="legend-settings-dialog"
