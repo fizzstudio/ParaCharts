@@ -1336,11 +1336,19 @@ export interface UiMinimalConfig extends ConfigGroup {
     isDimOtherSeries: boolean;
     isDrawAxisLines: boolean;
     isExplorationBarVisible: boolean;
+    isFontSameAsChart: boolean;
     isHideSystemFocusRing: boolean;
+    isLetterSpacingSameAsChart: boolean;
+    isLineHeightSameAsChart: boolean;
     isMutedPalette: boolean;
     isPlainTabs: boolean;
     isShowPopups: boolean;
+    isSizeSameAsChart: boolean;
+    isWeightSameAsChart: boolean;
+    isWordSpacingSameAsChart: boolean;
     leaderLineWidth: number;
+    letterSpacing: number;
+    lineHeight: number;
     lineWidth: number;
     padding: string;
     popupActivation: 'onHover' | 'onFocus' | 'onSelect';
@@ -1358,6 +1366,7 @@ export interface UiMinimalConfig extends ConfigGroup {
     titleGap: number;
     vertGridlineWidth: string;
     visitedStyle: 'color' | 'halo';
+    wordSpacing: number;
 }
 
 // @public
