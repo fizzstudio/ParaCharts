@@ -1,7 +1,9 @@
 // Vendored from @fizz/ui-components 0.74.1 (fizzstudio/ui-components), 2026-12-05.
 // Changes from upstream: unused imports and commented-out code removed; a
 // `disabled` property, passed to the input (ParaCharts, 2026-12-12, for
-// Captions & Descriptions Options).
+// Captions & Descriptions Options); a `hideLabel` property, which leaves the
+// label out and names the input with aria-label instead (ParaCharts,
+// 2026-12-12, for the Text Options table).
 
 import { styles } from './styles';
 
@@ -36,6 +38,10 @@ export class Slider extends LitElement {
   /** Show the value as text after the slider (or after the label, if compact) */
   @property({type: Boolean})
   showValue = false;
+
+  /** Leave the label out, naming the input by aria-label instead, where a
+   * table's row and column headers show what it is */
+  @property({type: Boolean}) hideLabel = false;
 
   /** Put the label above the slider instead of beside it */
   @property({type: Boolean})
@@ -114,17 +120,20 @@ export class Slider extends LitElement {
       <div
         class=${this.compact ? 'compact' : nothing}
       >
-        <span>
-          <label for=${this.key}>${this.label}:</label>
-          ${this.showValue && this.compact ? html`
-            <output for=${this.key}>
-              ${this.formatLabel()}
-            </output>
-          ` : ''}
-        </span>
+        ${this.hideLabel ? '' : html`
+          <span>
+            <label for=${this.key}>${this.label}:</label>
+            ${this.showValue && this.compact ? html`
+              <output for=${this.key}>
+                ${this.formatLabel()}
+              </output>
+            ` : ''}
+          </span>
+        `}
         <input
           ${ref(this.inputRef)}
           id=${this.key}
+          aria-label=${this.hideLabel ? this.label : nothing}
           type="range"
           min=${this.min} max=${this.max} step=${this.step}
           ?disabled=${this.disabled}
@@ -144,7 +153,7 @@ export class Slider extends LitElement {
             }
           }}
         >
-        ${this.showValue && !this.compact ? html`
+        ${this.showValue && (!this.compact || this.hideLabel) ? html`
             <output for=${this.key}>
               ${this.formatLabel()}
             </output>

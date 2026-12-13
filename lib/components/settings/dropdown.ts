@@ -14,6 +14,8 @@ export interface DropdownSettingControlOptions {
   instanceID?: string;
   /** Show the dropdown disabled, when another setting overrides it */
   disabled?: boolean;
+  /** No visible label; the label names it by aria-label (in a table) */
+  hideLabel?: boolean;
 }
 
 @customElement('para-dropdown-setting-control')
@@ -42,6 +44,7 @@ export class DropdownSettingControl extends SettingControl<'dropdown'> {
         .options=${this.info.options!.options}
         selected=${this.values.indexOf(this._value)}
         ?disabled=${this.info.options?.disabled}
+        ?hidelabel=${this.info.options?.hideLabel}
         @select=${(e: CustomEvent) => {
           const idx = (e.target as Dropdown).selectedIndex;
           this._updateSetting(this.info.key, this.values[idx], this.info.instanceID);

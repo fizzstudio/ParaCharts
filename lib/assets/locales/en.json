@@ -624,7 +624,14 @@
                         "same_size": "same size as chart",
                         "same_weight": "same weight as chart",
                         "same_letter_spacing": "same letter spacing as chart",
-                        "same_word_spacing": "same word spacing as chart"
+                        "same_word_spacing": "same word spacing as chart",
+                        "same_as_chart": "caption same as chart",
+                        "row_font": "font",
+                        "row_size": "text size",
+                        "row_weight": "text weight",
+                        "row_letter_spacing": "letter spacing",
+                        "row_word_spacing": "word spacing",
+                        "row_line_spacing": "line spacing"
                     },
                     "caption_dialog": {
                         "title": "Captions & Descriptions Options",

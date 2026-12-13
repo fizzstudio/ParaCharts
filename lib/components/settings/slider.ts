@@ -22,6 +22,8 @@ export interface SliderSettingControlOptions {
   fullWidth?: boolean;
   /** Shown but not usable, when the setting has no effect for now */
   disabled?: boolean;
+  /** No visible label; the label names it by aria-label (in a table) */
+  hideLabel?: boolean;
   instanceID?: string;
 }
 
@@ -69,6 +71,7 @@ export class SliderSettingControl extends SettingControl<'slider'> {
         ?showvalue=${opts?.showValue}
         ?compact=${opts?.compact}
         ?disabled=${opts?.disabled}
+        ?hidelabel=${opts?.hideLabel}
         @update=${(e: CustomEvent) => this._updateSetting(
           this.info.key, e.detail, this.info.instanceID)}
       ></fizz-slider>

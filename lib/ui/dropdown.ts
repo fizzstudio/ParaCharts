@@ -2,8 +2,10 @@
 // Changes from upstream: unused imports and commented-out code removed; an
 // empty-string placeholder counts as none everywhere (upstream didn't render it but
 // still shifted the option indices by one); a `disabled` property, passed to the
-// select (ParaCharts, 2026-12-12, for Chart Font Options).
-import { LitElement, html, css } from 'lit';
+// select (ParaCharts, 2026-12-12, for Chart Font Options); a `hideLabel`
+// property, which leaves the label text out and names the select with
+// aria-label instead (ParaCharts, 2026-12-12, for the Text Options table).
+import { LitElement, html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
@@ -17,6 +19,11 @@ export class Dropdown extends LitElement {
   /** Text for the associated label element. */
   @property()
   label = 'LABEL';
+
+  /** Leave the label text out, naming the select by aria-label instead,
+   * where a table's row and column headers show what it is */
+  @property({type: Boolean})
+  hideLabel = false;
 
   /** Optional text for the initial descriptive option. */
   @property()
@@ -77,9 +84,10 @@ export class Dropdown extends LitElement {
   render() {
     return html`
       <label>
-        ${this.label}
+        ${this.hideLabel ? '' : this.label}
         <select
           ${ref(this.selectRef)}
+          aria-label=${this.hideLabel ? this.label : nothing}
           autocomplete="off"
           ?disabled=${this.disabled}
           @change=${(e: Event) => {
