@@ -109,6 +109,8 @@ export class ParaView extends ParaComponent implements ViewContext {
   @state() protected _isFullscreen = false;
   protected _hotkeyListener: (e: HotkeyEvent) => void;
   protected _storeChangeUnsub!: Unsubscribe;
+  // Stops _reapplyModes() running on config rebuilds
+  protected _configResetUnsub?: () => void;
 
   protected _modeSaved = new Map<string, any>();
   // Saves the user's preferences on the device and restores them; created
@@ -650,6 +652,10 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   connectedCallback() {
     super.connectedCallback();
+    // Registered before the preference manager's own callback, so on a
+    // rebuild the modes are applied first and the reader's saved
+    // preferences go over them, as in the cascade (modes, then the reader)
+    this._configResetUnsub = this._paraState.onConfigReset(() => this._reapplyModes());
     this._preferenceManager = new UserPreferenceManager(this._paraState);
     // While Minimal mode is on, a change to a setting it holds is the
     // mode's own (_writeBackToMinimal()), not the user's everyday value
@@ -679,6 +685,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._preferenceManager?.destroy();
+    this._configResetUnsub?.();
     this._storeChangeUnsub();
     this._paraState.keymapManager.removeEventListener('hotkeyPress', this._hotkeyListener);
   }
@@ -864,6 +871,24 @@ export class ParaView extends ParaComponent implements ViewContext {
           draft.ui.dyslexia.applyTo, this._minimalSaved);
       });
     });
+  }
+
+  // AFTER A REBUILD (ParaState._createSettings()): the config is new, so it
+  // holds none of the modes' values, and what the modes recorded (the
+  // values they replaced and set) belongs to the old one. Forget that, then
+  // apply the modes that are on in the new config: Minimal, then Dyslexia,
+  // which goes over it, as when both are turned on in that order. This is
+  // how an author's manifest or page starts a chart in a mode; before, a
+  // mode switched on there was set but never applied. A mode the reader's
+  // saved preferences turn on is applied when that change is announced,
+  // as before. Low vision isn't saved or set by authors, and is left as it
+  // was. (Steps 4 and 5 of the chart style plan make the modes layers of
+  // the config, and this goes.)
+  protected _reapplyModes() {
+    this._minimalSaved.clear();
+    this._dyslexiaSaved.clear();
+    if (this._paraState.config.ui.isMinimalModeEnabled) this._applyMinimalMode(true);
+    if (this._paraState.config.ui.isDyslexiaModeEnabled) this._applyDyslexiaMode(true);
   }
 
   // MINIMAL MODE: the settings it overrides, with their values before it

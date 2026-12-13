@@ -1,19 +1,23 @@
-// DIALOG RESET: resetSettings() puts settings back to the chart's own
-// defaults: its chart type's (chartTypeDefaults) where it has one, else
-// ParaCharts' defaultConfig. A stand-in ParaState is enough: resetSettings()
-// reads only its type and edits a config draft.
+// DIALOG RESET: resetSettings() puts settings back to their values as the
+// chart's author made them (ParaState.authoredValue()); for a setting the
+// author's config doesn't have, or before one is built, to the chart type's
+// default (chartTypeDefaults) where it has one, else ParaCharts'
+// defaultConfig. A stand-in ParaState is enough: resetSettings() reads only
+// its type and authored values, and edits a config draft.
 import { describe, it, expect } from 'vitest';
 import { resetSettings, withModeDefaults } from '../../../../lib/control_panel/dialogs/dialog_reset';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import type { ParaState } from '../../../../lib/state/parastate';
 
-// A config, changed by the user, and a stand-in for the chart's state
-function chart(type: string) {
+// A config, changed by the user, and a stand-in for the chart's state, with
+// the author's values (`authored`, by path)
+function chart(type: string, authored: Record<string, string | boolean> = {}) {
   const config = structuredClone(defaultConfig);
   config.legend.position = 'west';
   config.legend.isAlwaysDrawLegend = false;
   const paraState = {
     type,
+    authoredValue: (path: string) => authored[path],
     updateConfig(edit: (draft: typeof config) => void) { edit(config); },
   } as unknown as ParaState;
   return { config, paraState };
@@ -32,6 +36,14 @@ describe('resetSettings', () => {
     resetSettings(paraState, ['legend.position', 'legend.isAlwaysDrawLegend']);
     expect(config.legend.position).toBe(defaultConfig.legend.position);
     expect(config.legend.isAlwaysDrawLegend).toBe(defaultConfig.legend.isAlwaysDrawLegend);
+  });
+
+  it('goes back to the author\'s value where the author set one', () => {
+    const { config, paraState } = chart('scatter', { 'legend.position': 'south' });
+    resetSettings(paraState, ['legend.position', 'legend.isAlwaysDrawLegend']);
+    expect(config.legend.position).toBe('south');
+    // Not set by the author: the chart type's default
+    expect(config.legend.isAlwaysDrawLegend).toBe(true);
   });
 });
 

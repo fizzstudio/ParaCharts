@@ -43,6 +43,8 @@ import { SettingsManager, SETTING_ALIASES } from './settings_manager';
 import { SettingControlManager } from './settings_controls';
 import { chartTypeDefaults } from './settings_defaults';
 import { defaultConfig } from '../config/config_defaults';
+import { buildConfig, readAuthorSettings, splitSettings, type ParachartsExtension } from './config_cascade';
+import { isPerChartSetting } from './preference_manager';
 import { Colors } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
 import { joinStrArray, preciseAdd, preciseMultiply, trendTranslation } from '../common/utils';
@@ -259,6 +261,8 @@ export class ParaState extends BaseState {
   protected _settingControls = new SettingControlManager(this);
   protected _settingObservers: { [path: string]: SettingObserver[] } = {};
   protected _manifest: Manifest | null = null;
+  // The config as the author made it (see authoredConfig)
+  protected _authoredConfig!: Config;
   protected _originalManifest: Manifest | null = null;
   protected _jimerator: Jimerator | null = null;
   protected _model: Model | null = null;
@@ -320,6 +324,28 @@ export class ParaState extends BaseState {
 
   get settingControls() {
     return this._settingControls;
+  }
+
+  /**
+   * The config as the author made it: the general defaults, this chart
+   * type's, then the manifest's and the page's settings, as built by
+   * _createSettings(), before the reader's saved preferences, the modes, or
+   * any change since. Reset goes back to these values (authoredValue()).
+   */
+  get authoredConfig(): Config {
+    return this._authoredConfig;
+  }
+
+  /**
+   * A setting's value as the author made it (authoredConfig): what Reset
+   * puts it back to. Undefined for a path that isn't a chart-wide setting.
+   */
+  authoredValue(path: string): ConfigSetting | undefined {
+    try {
+      return SettingsManager.get(path, this._authoredConfig as unknown as ConfigGroup);
+    } catch {
+      return undefined;
+    }
   }
 
   get type() {
@@ -503,34 +529,40 @@ export class ParaState extends BaseState {
     return () => this._configResetCallbacks.delete(cb);
   }
 
-  protected _createSettings(inputSettings: SettingsInput) {
-    // const hydratedSettings = SettingsManager.hydrateInput(inputSettings);
-    // SettingsManager.suppleteSettings(hydratedSettings, defaults);
-    // this.settings = hydratedSettings as Settings;
+  /**
+   * Build the config from scratch, in the cascade's order
+   * (config_cascade.ts): the general defaults, this chart type's own
+   * defaults (settings_defaults.ts), then the author's settings, from the
+   * manifest's extensions.paracharts (`extension`) and then the page's own
+   * (`inputSettings`: the `config` and the CSS custom properties), each
+   * split into the chart's look and its per-chart settings. Then the
+   * config-reset callbacks run: UserPreferenceManager applies the reader's
+   * saved preferences over all of it and turns saved modes on, and ParaView
+   * re-applies any mode that's on. So the reader's preferences beat the
+   * author's, as the cascade has it.
+   * Settings the config doesn't have, and values that aren't strings,
+   * numbers or booleans, are dropped (splitSettings()); an author's style
+   * can't hide the focus ring (readAuthorSettings()).
+   * Not yet from the builder: the style's basis (Minimal is still a mode),
+   * the reader's layer (still applied by the callbacks, so it's announced),
+   * and the session layer.
+   */
+  protected _createSettings(inputSettings: SettingsInput, extension?: ParachartsExtension) {
     // Clear instance-scoped overrides for any instance IDs owned by this ParaState
     SettingsManager.clearInstanceOverrides();
     this.idList = {};
     SettingsManager.clearMergedCache();
-    const hydratedConfig = SettingsManager.hydrateInput(inputSettings) as Partial<Config>;
-    SettingsManager.suppleteSettings(hydratedConfig, defaultConfig);
-    // This chart type's own defaults (settings_defaults.ts), over the general
-    // ones, before the reset callbacks below apply the user's saved
-    // preferences and turn saved modes on: so a mode records the chart
-    // type's value as the one to put back, and a saved preference wins over
-    // a chart-type default. (They were applied after, in setManifest(): a
-    // mode turned on at load put back the general default when turned off,
-    // e.g. vertical gridlines on a line chart, and saved preferences for
-    // these settings were overwritten on every load.) The input settings
-    // still win over both.
-    const typeDefaults = this._type ? chartTypeDefaults[this._type] : undefined;
-    for (const [path, value] of Object.entries(typeDefaults ?? {})) {
-      SettingsManager.set(path, value, hydratedConfig as ConfigGroup, true);
-    }
-    for (const [path, value] of Object.entries(inputSettings)) {
-      SettingsManager.set(path, value, hydratedConfig as ConfigGroup, true);
-    }
-    this.config = hydratedConfig as Config;
-    // SettingsManager.suppleteSettings(this.settings, this.config as unknown as Settings);
+    const author = readAuthorSettings(extension, isPerChartSetting);
+    const page = splitSettings(inputSettings, isPerChartSetting);
+    const { config } = buildConfig(defaultConfig, {
+      typeDefaults: this._type ? chartTypeDefaults[this._type] : undefined,
+      // The page's settings over the manifest's
+      style: { ...author.style?.settings, ...page.look },
+      chart: { ...author.chart, ...page.chart },
+    });
+    // A copy, kept unchanged whatever happens to the live config
+    this._authoredConfig = structuredClone(config);
+    this.config = config;
     this._configResetCallbacks.forEach(cb => cb());
   }
 
@@ -757,32 +789,43 @@ export class ParaState extends BaseState {
     const dataset = firstDataset(this._manifest);
     this._type = dataset.representation.subtype;
 
+    const extension = manifest.extensions?.paracharts as ParachartsExtension | undefined;
     if (resetSettings) {
-      // Applies this chart type's defaults too (see _createSettings())
-      this._createSettings(this._inputSettings);
-    } else if (chartTypeDefaults[this._type]) {
-      // Settings kept: this chart type's defaults go over them, as before
-      Object.entries(chartTypeDefaults[this._type]!).forEach(([path, value]) => {
+      // The whole config, built in the cascade's order: this chart type's
+      // defaults, the manifest's settings, the page's (the constructor's
+      // and this call's), then the reader's saved preferences over them
+      // (see _createSettings()). Before, the manifest's and the page's
+      // settings were applied after the saved preferences, silently, so an
+      // author's setting replaced the reader's on every load.
+      this._createSettings({ ...this._inputSettings, ...inputSettings }, extension);
+    } else {
+      // Settings kept: this chart type's defaults, then the manifest's and
+      // the page's settings, go over them, as before. Not the cascade:
+      // these replace the reader's preferences too.
+      // KNOWN ISSUE: to move to a rebuild once the reader's preferences
+      // are a layer of their own
+      if (chartTypeDefaults[this._type]) {
+        Object.entries(chartTypeDefaults[this._type]!).forEach(([path, value]) => {
+          this.updateConfig(draft => {
+            SettingsManager.set(path, value, draft);
+          }, true);
+        });
+      }
+      const extSettings = extension?.settings;
+      if (extSettings) {
         this.updateConfig(draft => {
-          SettingsManager.set(path, value, draft);
+          SettingsManager.applySettings(extSettings as ConfigGroup, draft);
         }, true);
-      });
-    }
-
-    const extSettings = manifest.extensions?.paracharts?.settings;
-    if (extSettings) {
-      this.updateConfig(draft => {
-        SettingsManager.applySettings(extSettings as ConfigGroup, draft);
-      }, true);
-      if (this.config.color.colorMap) {
-        this._colors.setColorMap(...this.config.color.colorMap.split(',').map(c => c.trim()));
+      }
+      if (inputSettings) {
+        this.updateConfig(draft => {
+          SettingsManager.applySettings(inputSettings, draft);
+        }, true);
       }
     }
-
-    if (inputSettings) {
-      this.updateConfig(draft => {
-        SettingsManager.applySettings(inputSettings, draft);
-      }, true);
+    // A color map from the manifest or the page (color.colorMap)
+    if (this.config.color.colorMap) {
+      this._colors.setColorMap(...this.config.color.colorMap.split(',').map(c => c.trim()));
     }
 
     this._jimerator = new Jimerator(this._manifest, data);

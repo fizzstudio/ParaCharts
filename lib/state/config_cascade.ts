@@ -121,6 +121,29 @@ function isKnownSetting(path: string): boolean {
   return knownPaths.has(path);
 }
 
+/**
+ * Split settings into the chart's look and its per-chart settings
+ * (`isPerChart`), each by its current path (SETTING_ALIASES). Dropped:
+ * settings the config doesn't have (a typo, or a setting since removed) and
+ * values that aren't strings, numbers or booleans. A value's type isn't
+ * checked against the setting's, since some settings take more than one (a
+ * y-range is a number or "unset").
+ */
+export function splitSettings(
+  settings: Record<string, unknown> | undefined,
+  isPerChart: (path: string) => boolean,
+): { look: SettingsInput; chart: SettingsInput } {
+  const look: SettingsInput = {};
+  const chart: SettingsInput = {};
+  for (const [path, value] of Object.entries(settings ?? {})) {
+    if (!['string', 'number', 'boolean'].includes(typeof value)) continue;
+    const canonical = SettingsManager.canonicalPath(path);
+    if (!isKnownSetting(canonical)) continue;
+    (isPerChart(canonical) ? chart : look)[canonical] = value as ConfigSetting;
+  }
+  return { look, chart };
+}
+
 /** What a manifest's extensions.paracharts holds, as far as styles go */
 export interface ParachartsExtension {
   style?: { name?: unknown; basedOn?: unknown };
@@ -141,28 +164,15 @@ export interface AuthorSettings {
  * design rather than its look (the preference manager's NOT_SAVED list).
  * Everything else in `settings` is the author's style, as differences from
  * its basis; with no `style` entry, the basis is Standard and the name is
- * empty. Dropped: settings the config doesn't have (a typo, or a setting
- * since removed), values that aren't strings, numbers or booleans, and the
- * guarded focus-ring setting; an unknown basis is read as Standard. A
- * value's type isn't checked against the setting's, since some settings take
- * more than one (a y-range is a number or "unset").
+ * empty. Dropped: what splitSettings() drops, and the guarded focus-ring
+ * setting; an unknown basis is read as Standard.
  */
 export function readAuthorSettings(
   extension: ParachartsExtension | undefined,
   isPerChart: (path: string) => boolean,
 ): AuthorSettings {
-  const chart: SettingsInput = {};
-  const look: SettingsInput = {};
-  for (const [path, value] of Object.entries(extension?.settings ?? {})) {
-    if (!['string', 'number', 'boolean'].includes(typeof value)) continue;
-    const canonical = SettingsManager.canonicalPath(path);
-    if (!isKnownSetting(canonical)) continue;
-    if (isPerChart(canonical)) {
-      chart[canonical] = value as ConfigSetting;
-    } else if (!AUTHOR_STYLE_FORBIDDEN.includes(canonical)) {
-      look[canonical] = value as ConfigSetting;
-    }
-  }
+  const { look, chart } = splitSettings(extension?.settings, isPerChart);
+  for (const path of AUTHOR_STYLE_FORBIDDEN) delete look[path];
   const declared = extension?.style;
   if (!declared && !Object.keys(look).length) return { chart };
   const basedOn: BaseStyle = declared?.basedOn === 'minimal' ? 'minimal' : 'standard';

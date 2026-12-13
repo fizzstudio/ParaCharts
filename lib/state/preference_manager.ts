@@ -1260,7 +1260,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    * forgotten (the display and voice stores, so also custom palettes and
    * key changes), every saved setting and every one in `paths` (the
    * Control Panel's controls, and any set with Custom setting) goes back to
-   * `valueOf(path)`, its default for this chart, and the now-empty saved
+   * `valueOf(path)`, its value as the chart's author made it (so a mode the
+   * author started the chart in turns back on), and the now-empty saved
    * preferences are applied as on a first load (default palettes and keys,
    * theme and contrast following the system).
    */
@@ -1351,11 +1352,18 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    * settings go to `valueOf(path)` and are dropped from what's saved, the
    * chosen palettes, keys and voices are forgotten, and what's still saved
    * is applied (which turns Dyslexia mode back on if it's still saved).
-   * Low-vision mode, which isn't saved, goes back on unless it was chosen.
+   * Low-vision mode, which isn't saved, goes back on unless it was chosen,
+   * and so do Dyslexia and Minimal mode when the author started the chart
+   * in them. A chosen setting goes to its author's value (`valueOf`).
    */
   resetSelected(keys: readonly string[], valueOf: (path: string) => ConfigSetting): void {
     const chosen = new Set(keys);
     const wasLowVision = this._paraState.config.ui.isLowVisionModeEnabled;
+    // The modes that were on, to turn back on below unless chosen
+    const wasOn = {
+      isDyslexiaModeEnabled: this._paraState.config.ui.isDyslexiaModeEnabled,
+      isMinimalModeEnabled: this._paraState.config.ui.isMinimalModeEnabled,
+    };
     this.withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = false;
@@ -1401,6 +1409,18 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
         this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
       });
     }
+    // Dyslexia or Minimal mode that was on and wasn't chosen, back on. The
+    // saved preferences turn on a mode the reader saved (above), but not one
+    // the author started the chart in, which isn't saved. Minimal first,
+    // then Dyslexia, which goes over it. A chosen mode went to the author's
+    // value with the other chosen settings.
+    for (const mode of ['isMinimalModeEnabled', 'isDyslexiaModeEnabled'] as const) {
+      if (wasOn[mode] && !chosen.has(`ui.${mode}`) && !this._paraState.config.ui[mode]) {
+        this.withoutSaving(() => {
+          this._paraState.updateConfig(draft => { draft.ui[mode] = true; });
+        });
+      }
+    }
   }
 
   /**
@@ -1433,14 +1453,19 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     });
     const paths = this._savedPaths();
     // One update, without saving: the defaults are a reset, not the user's
-    // choice, and saving them would erase what was just imported. The
-    // chart type's default where it has one (a line chart's vertical
-    // gridlines, '0'), as the chart started with, else the library-wide one
+    // choice, and saving them would erase what was just imported. Each goes
+    // back to its value as the author made it (ParaState.authoredValue():
+    // the general defaults, the chart type's, then the manifest's and the
+    // page's settings), so the import replaces the reader's preferences
+    // only; before a config has been built, the chart type's default where
+    // it has one, else the library-wide one. A mode the author starts in is
+    // turned back on here, and the import can then turn it off or on.
     this.withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         for (const path of paths) {
           SettingsManager.set(path,
-            chartTypeDefault(this._paraState.type, path)
+            this._paraState.authoredValue(path)
+              ?? chartTypeDefault(this._paraState.type, path)
               ?? SettingsManager.get(path, defaultConfig as unknown as ConfigGroup),
             draft as unknown as ConfigGroup);
         }

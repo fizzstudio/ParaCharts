@@ -405,9 +405,9 @@ describe('ParaState', () => {
 describe('chart-type defaults and saved preferences', () => {
   // Sets the chart type and recreates the config, as setManifest() does
   class TypedState extends ParaState {
-    load(type: string, input: Record<string, unknown> = {}) {
+    load(type: string, input: Record<string, unknown> = {}, extension?: Record<string, unknown>) {
       (this as unknown as { _type: string })._type = type;
-      this._createSettings(input as never);
+      this._createSettings(input as never, extension as never);
     }
   }
 
@@ -430,5 +430,82 @@ describe('chart-type defaults and saved preferences', () => {
     const state = new TypedState(new GlobalState({}), {});
     state.load('scatter');
     expect(state.config.grid.vertStrokeWidth).toBe('1');
+  });
+});
+
+// THE CASCADE AT LOAD: _createSettings() builds the config with
+// buildConfig() (config_cascade.ts): chart-type defaults, then the
+// manifest's settings, then the page's; the config-reset callbacks (where
+// the reader's saved preferences are applied) run after, so the reader's
+// preferences beat the author's.
+describe('building the config at load', () => {
+  class TypedState extends ParaState {
+    load(type: string, input: Record<string, unknown> = {}, extension?: Record<string, unknown>) {
+      (this as unknown as { _type: string })._type = type;
+      this._createSettings(input as never, extension as never);
+    }
+  }
+
+  it('has the author\'s settings in place when the reader\'s preferences are applied, so the reader\'s win', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    let seen: string | undefined;
+    // Stands in for UserPreferenceManager applying a saved palette
+    state.onConfigReset(() => {
+      seen = state.config.color.colorPalette;
+      state.updateConfig(draft => { draft.color.colorPalette = 'diva'; }, true);
+    });
+    state.load('line', {}, { settings: { 'color.colorPalette': 'acme' } });
+    expect(seen).toBe('acme');
+    expect(state.config.color.colorPalette).toBe('diva');
+  });
+
+  it('puts the page\'s settings over the manifest\'s, and the manifest\'s over the chart type\'s defaults', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line', { 'chart.fontFamily': 'Georgia' }, {
+      settings: { 'chart.fontFamily': 'Inter', 'grid.vertStrokeWidth': '2', 'chart.width': 800 },
+    });
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+    expect(state.config.grid.vertStrokeWidth).toBe('2');
+    expect(state.config.chart.width).toBe(800);
+  });
+
+  it('drops settings the config doesn\'t have, from the manifest and the page', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line', { 'chart.notASetting': 1 }, { settings: { 'color.colourPalette': 'acme' } });
+    const chart = state.config.chart as unknown as Record<string, unknown>;
+    const color = state.config.color as unknown as Record<string, unknown>;
+    expect(chart.notASetting).toBeUndefined();
+    expect(color.colourPalette).toBeUndefined();
+  });
+
+  it('keeps a manifest from hiding the focus ring, but not the page', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line', {}, { settings: { 'ui.isHideSystemFocusRing': true } });
+    expect(state.config.ui.isHideSystemFocusRing).toBe(false);
+    state.load('line', { 'ui.isHideSystemFocusRing': true });
+    expect(state.config.ui.isHideSystemFocusRing).toBe(true);
+  });
+
+  it('keeps the config as the author made it, before the reader\'s preferences and later changes', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.onConfigReset(() => {
+      state.updateConfig(draft => { draft.color.colorPalette = 'cold'; }, true);
+    });
+    state.load('line', {}, { settings: { 'color.colorPalette': 'warm' } });
+    state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; }, true);
+    expect(state.config.color.colorPalette).toBe('cold');
+    expect(state.authoredValue('color.colorPalette')).toBe('warm');
+    expect(state.authoredValue('chart.fontFamily')).toBe(state.authoredConfig.chart.fontFamily);
+    expect(state.authoredValue('chart.fontFamily')).not.toBe('Verdana');
+    // The chart type's default (a line chart has no vertical gridlines)
+    expect(state.authoredValue('grid.vertStrokeWidth')).toBe('0');
+    expect(state.authoredValue('chart.notASetting')).toBeUndefined();
+  });
+
+  it('starts from the defaults on every load, not from the last config', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line', {}, { settings: { 'color.colorPalette': 'acme' } });
+    state.load('line');
+    expect(state.config.color.colorPalette).toBe('diva');
   });
 });

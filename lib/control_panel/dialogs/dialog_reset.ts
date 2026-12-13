@@ -12,19 +12,17 @@ import type { ParaState } from '../../state/parastate';
 import type { ConfigGroup } from '../../config/config_types';
 
 /**
- * The default value of a setting, by path, for this chart: its chart type's
+ * The value a setting goes back to on Reset, by path: its value as the
+ * chart's author made it (ParaState.authoredValue(): the general defaults,
+ * then the chart type's, then the manifest's and the page's settings), so
+ * Reset undoes the reader's changes, not the author's. Before a config has
+ * been built, or for a path the config doesn't have, the chart type's
  * default (chartTypeDefaults in lib/state/settings_defaults.ts) if it has
- * one, else the library-wide default in defaultConfig. ParaState applies the
- * chart-type defaults over defaultConfig when a chart loads, so this is the
- * value the chart started with, before its manifest: e.g. Reset keeps a
- * scatter chart's legend north, and a horizontal bar chart's south. Values
- * from the chart's manifest are not restored; "default" means ParaCharts'
- * own default.
+ * one, else the library-wide default in defaultConfig.
  */
 function defaultOf(paraState: ParaState, key: string) {
-  // The chart type's (chartTypeDefault(), shared with the preferences'
-  // reset), else the library-wide one
-  return chartTypeDefault(paraState.type, key)
+  return paraState.authoredValue(key)
+    ?? chartTypeDefault(paraState.type, key)
     ?? SettingsManager.get(key, defaultConfig as unknown as ConfigGroup);
 }
 
