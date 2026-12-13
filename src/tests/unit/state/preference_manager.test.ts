@@ -997,3 +997,69 @@ describe('UserPreferenceManager user palettes', () => {
     expect(state.colors.palettes.some(p => p.key === 'user-1')).toBe(true);
   });
 });
+
+// SAVING AGAINST THE AUTHOR: a reader's value is forgotten only when it's
+// both ParaCharts' default and the chart's author's value (_isUnchosen()),
+// and the mode switches are always saved, so the reader's choice beats the
+// author's on the next load.
+describe('UserPreferenceManager saving against the author\'s values', () => {
+  let manager: UserPreferenceManager;
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('matchMedia', stubMatchMedia().impl);
+  });
+
+  afterEach(() => {
+    manager?.destroy();
+    vi.unstubAllGlobals();
+  });
+
+  // A chart whose page sets `authored`, with its preference manager
+  function load(authored: SettingsInput = {}) {
+    manager?.destroy();
+    const state = makeState(authored);
+    manager = new UserPreferenceManager(state);
+    manager.init();
+    return state;
+  }
+
+  it('saves a choice of ParaCharts\' default palette on a chart whose author chose another, and it wins on reload', () => {
+    let state = load({ 'color.colorPalette': 'warm' });
+    state.updateConfig(draft => { draft.color.colorPalette = defaultConfig.color.colorPalette; });
+    expect(manager.load().settings?.['color.colorPalette']).toBe(defaultConfig.color.colorPalette);
+    state = load({ 'color.colorPalette': 'warm' });
+    expect(state.config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
+  });
+
+  it('still forgets a value that\'s both the default and the author\'s', () => {
+    const state = load();
+    state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+    state.updateConfig(draft => { draft.color.colorPalette = defaultConfig.color.colorPalette; });
+    expect(manager.load().settings?.['color.colorPalette']).toBeUndefined();
+  });
+
+  it('saves a value at the author\'s that isn\'t the default, so it follows the reader to other charts', () => {
+    const state = load({ 'color.colorPalette': 'warm' });
+    state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+    state.updateConfig(draft => { draft.color.colorPalette = 'warm'; });
+    expect(manager.load().settings?.['color.colorPalette']).toBe('warm');
+    expect(load().config.color.colorPalette).toBe('warm');
+  });
+
+  it('saves turning a mode off, so it stays off on a chart whose author starts in it', () => {
+    let state = load({ 'ui.isDyslexiaModeEnabled': true });
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);
+    state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = false; });
+    expect(manager.load().dyslexiaMode).toBe(false);
+    state = load({ 'ui.isDyslexiaModeEnabled': true });
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+  });
+
+  it('saves a mode turned off on a chart without an author\'s mode too', () => {
+    const state = load();
+    state.updateConfig(draft => { draft.ui.isMinimalModeEnabled = true; });
+    state.updateConfig(draft => { draft.ui.isMinimalModeEnabled = false; });
+    expect(manager.load().minimalMode).toBe(false);
+  });
+});

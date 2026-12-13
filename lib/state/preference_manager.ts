@@ -1640,6 +1640,23 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
   // Private — setting observers (persist user changes, update source tracking)
   // -------------------------------------------------------------------------
 
+  /**
+   * Whether the reader's new value for `path` can be forgotten rather than
+   * saved: only when it's both ParaCharts' default and this chart's value as
+   * its author made it (ParaState.authoredValue(): the chart type's default,
+   * the manifest's and the page's settings), so nothing differs without it.
+   * A value at ParaCharts' default is still saved on a chart whose author
+   * (or chart type) chose otherwise, so the reader's choice beats the
+   * author's on the next load; and one at the author's value is saved where
+   * it isn't the default, so it follows the reader to other charts.
+   * Forgetting at the default keeps a later change to ParaCharts' default
+   * reaching readers who never chose otherwise.
+   */
+  private _isUnchosen(path: string, value: ConfigSetting): boolean {
+    const fallback = SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
+    return value === fallback && value === (this._paraState.authoredValue(path) ?? fallback);
+  }
+
   private _registerSettingObservers(): void {
     const themeFn = (_old: ConfigSetting, newVal: ConfigSetting) => {
       if (this._programmaticUpdate) {
@@ -1749,25 +1766,29 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       this._settingObservers.push({ path, fn: drawnColorsFn });
     }
 
-    // A user's panel color choice is saved; a color back at its default is
-    // forgotten. undefined removes the field, since save() writes JSON.
+    // A user's panel color choice is saved; a color back at its default
+    // (and the author's, _isUnchosen()) is forgotten. undefined removes the
+    // field, since save() writes JSON.
     for (const [setting, field] of Object.entries(PANEL_COLOR_PREFS)) {
       const key = setting as keyof typeof PANEL_COLOR_PREFS;
       const path = `controlPanel.${key}`;
       const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
         if (this._programmaticUpdate) return;
-        this.save({ [field]: newVal === defaultConfig.controlPanel[key] ? undefined : newVal as string });
+        this.save({ [field]: this._isUnchosen(path, newVal) ? undefined : newVal as string });
       };
       this._paraState.observeSetting(path, fn);
       this._settingObservers.push({ path, fn });
     }
 
-    // The same for the preferences kept by path (PATH_PREFS)
+    // The same for the preferences kept by path (PATH_PREFS), except the
+    // mode switches (MODE_PREFS), which are always saved, "off" included:
+    // the reader's choice to turn a mode off then beats an author who
+    // starts the chart in it, on this chart and every other
     for (const [path, field] of Object.entries(PATH_PREFS)) {
       const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
         if (this._programmaticUpdate) return;
-        const fallback = SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
-        this.save({ [field]: newVal === fallback ? undefined : newVal } as Partial<StoredUserPreferences>);
+        const forget = !(path in MODE_PREFS) && this._isUnchosen(path, newVal);
+        this.save({ [field]: forget ? undefined : newVal } as Partial<StoredUserPreferences>);
       };
       this._paraState.observeSetting(path, fn);
       this._settingObservers.push({ path, fn });
@@ -1778,13 +1799,11 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     for (const path of SAVED_SETTING_PATHS) {
       const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
         if (this._programmaticUpdate || this.isModeOwned(path)) return;
-        const fallback = SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
         // save() merges only top-level fields, so the whole settings map is
         // rebuilt from what's stored and written back with this one change
         const settings = { ...(this.load().settings ?? {}) };
-        // At its default it's removed, so a later change to the default
-        // reaches users who never chose otherwise
-        if (newVal === fallback) {
+        // At its default, and the author's, it's removed (_isUnchosen())
+        if (this._isUnchosen(path, newVal)) {
           delete settings[path];
         } else {
           settings[path] = newVal;
