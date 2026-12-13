@@ -22,14 +22,19 @@ export const dialogLayoutStyles = css`
   fizz-dialog > para-slider-setting-control {
     align-self: stretch;
   }
-  /* MINIMAL MODE: the controls for the settings Minimal mode sets, outlined
-     while a dialog is opened from Minimal Options' summary (a setting
-     control's highlighted attribute, from ParaState.highlightedSettings;
-     hand-built groups take the class) */
+  /* MINIMAL MODE: the controls for the settings Minimal mode sets,
+     highlighted while a dialog is opened from Minimal Options' summary (a
+     setting control's highlighted attribute, from
+     ParaState.highlightedSettings; hand-built groups take the class). The
+     Control Panel's selection highlight, the light theme color behind
+     them, as for changed rows in Keyboard Controls. A box-shadow of the
+     same color pads it outward: unlike padding, a shadow takes no room, so
+     the dialog's layout doesn't move. */
   [highlighted],
   .highlighted {
-    outline: 2px solid var(--fizz-theme-color, navy);
-    outline-offset: 0.2rem;
+    --highlight-color: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
+    background: var(--highlight-color);
+    box-shadow: 0 0 0 0.3rem var(--highlight-color);
     border-radius: 0.2em;
   }
 `;
