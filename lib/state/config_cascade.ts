@@ -4,8 +4,11 @@
 // is unit-tested without a chart. See _ignore/ai/claude/chart-style-dialog-plan.md
 // and chart-styles-design.md for the design.
 //
-// Not wired into ParaState yet: this is step 1 of the plan. ParaState still
-// builds the config in _createSettings() and setManifest().
+// ParaState builds the author's part of the config with buildConfig()
+// (_buildAuthoredConfig()). The reader's saved preferences are still
+// applied over it afterwards, with announcements (UserPreferenceManager's
+// _loadAndApply(), from readerSettings()), not passed in as the `reader`
+// layer; the basis and session layers aren't used yet.
 
 import { SettingsManager } from './settings_manager';
 import { defaultConfig } from '../config/config_defaults';

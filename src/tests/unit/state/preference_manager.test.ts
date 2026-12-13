@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ParaState } from '../../../../lib/state/parastate';
 import { GlobalState } from '../../../../lib/state';
-import { PreferenceManager, UserPreferenceManager, SAVED_SETTING_PATHS } from '../../../../lib/state/preference_manager';
+import {
+  PreferenceManager, UserPreferenceManager, SAVED_SETTING_PATHS, readerSettings, readerLayer,
+} from '../../../../lib/state/preference_manager';
+import { buildConfig } from '../../../../lib/state/config_cascade';
 import type { SettingsInput } from '../../../../lib/config/config_types';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import { chartTypeDefaults } from '../../../../lib/state/settings_defaults';
@@ -1061,5 +1064,78 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     state.updateConfig(draft => { draft.ui.isMinimalModeEnabled = true; });
     state.updateConfig(draft => { draft.ui.isMinimalModeEnabled = false; });
     expect(manager.load().minimalMode).toBe(false);
+  });
+});
+
+// THE READER'S LAYER: the saved preferences as settings (readerSettings(),
+// readerLayer()), which the cascade's reader layer is built from
+describe('readerSettings', () => {
+  it('turns the fields stored by name into settings, with where the theme and contrast came from', () => {
+    const { byName } = readerSettings({
+      theme: 'dark', contrast: 'custom', contrastLevel: 0.8,
+      backgroundColorDark: '#101010', lowVisionFontScale: 2,
+    });
+    expect(byName).toEqual({
+      'color.themeMode': 'dark', 'color.themeSource': 'user',
+      'color.contrastMode': 'custom', 'color.contrastSource': 'user', 'color.contrastLevel': 0.8,
+      'color.backgroundColorDark': '#101010', 'ui.lowVisionFontScale': 2,
+    });
+  });
+
+  it('follows the system for "auto" and "system", and uses a level only with custom contrast', () => {
+    expect(readerSettings({ theme: 'auto', contrast: 'system', contrastLevel: 0.9 }).byName).toEqual({
+      'color.themeMode': 'auto', 'color.themeSource': 'system',
+      'color.contrastMode': 'system', 'color.contrastSource': 'system',
+    });
+    // Custom with no saved level (saved before levels were): the default level
+    expect(readerSettings({ contrast: 'custom' }).byName['color.contrastLevel'])
+      .toBe(defaultConfig.color.contrastLevel);
+  });
+
+  it('puts the preferences kept by path in order, the modes last, and the panel colors by setting', () => {
+    const { byPath, panelColors } = readerSettings({
+      minimalMode: false, dyslexiaMode: true, dyslexiaFontSize: 20, crosshairWidth: 3,
+      panelThemeColor: '#663399',
+    });
+    expect(byPath).toEqual({
+      'ui.dyslexia.fontSize': 20, 'crosshair.width': 3,
+      'ui.isDyslexiaModeEnabled': true, 'ui.isMinimalModeEnabled': false,
+    });
+    expect(Object.keys(byPath).slice(-2)).toEqual(['ui.isDyslexiaModeEnabled', 'ui.isMinimalModeEnabled']);
+    expect(panelColors).toEqual({ 'controlPanel.themeColor': '#663399' });
+  });
+
+  it('keeps only saved settings with values of the right kind, by their current paths', () => {
+    const { settings } = readerSettings({
+      settings: {
+        'color.colorPalette': 'warm',
+        // Not a saved setting: a chart's width is per-chart
+        'chart.width': 900,
+        // The wrong kind of value
+        'chart.isDrawSymbols': 'yes' as never,
+        // Not a setting at all
+        'chart.notASetting': 1,
+      },
+    });
+    expect(settings).toEqual({ 'color.colorPalette': 'warm' });
+  });
+
+  it('is empty for no saved preferences', () => {
+    expect(readerSettings({})).toEqual({ byName: {}, byPath: {}, panelColors: {}, settings: {} });
+    expect(readerLayer({})).toEqual({});
+  });
+
+  it('makes the cascade\'s reader layer: over the author\'s style, and left out for "As authored"', () => {
+    const style = { 'color.colorPalette': 'acme', 'chart.isDrawSymbols': true };
+    const reader = readerLayer({
+      dyslexiaMode: false,
+      settings: { 'color.colorPalette': 'diva', 'chart.isDrawSymbols': false },
+    });
+    const withReader = buildConfig(defaultConfig, { style, reader }).config;
+    expect(withReader.color.colorPalette).toBe('diva');
+    expect(withReader.chart.isDrawSymbols).toBe(false);
+    const asAuthored = buildConfig(defaultConfig, { style }).config;
+    expect(asAuthored.color.colorPalette).toBe('acme');
+    expect(asAuthored.chart.isDrawSymbols).toBe(true);
   });
 });

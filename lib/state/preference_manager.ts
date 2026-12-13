@@ -1,6 +1,8 @@
 import { Logger, getLogger } from '@fizz/logger';
 import { type ParaState } from './parastate';
-import { ConfigSetting, type ColorPrefSource, type ConfigGroup } from '../config/config_types';
+import {
+  ConfigSetting, type ColorPrefSource, type ConfigGroup, type SettingsInput,
+} from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
 import { SettingsManager } from './settings_manager';
 // A setting's default for this chart type, for the reset before re-applying
@@ -398,7 +400,7 @@ function sanitizePalettes(input: unknown) {
 }
 
 /** Shape of what is persisted to localStorage. */
-interface StoredUserPreferences {
+export interface StoredUserPreferences {
   theme?: 'auto' | 'light' | 'dark';
   contrast?: ContrastMode;
   /** Stored only when contrast === 'custom'. */
@@ -651,6 +653,77 @@ export const PANEL_COLOR_PREFS = {
   themeColorLight: 'panelThemeColorLight',
   themeContrastColor: 'panelThemeContrastColor',
 } as const;
+
+/**
+ * The reader's saved preferences as settings, by setting path: the reader's
+ * layer of the config cascade (config_cascade.ts). Pure, so what a set of
+ * saved preferences does to the config is unit-tested without a chart.
+ * In four groups, applied on load in this order (_loadAndApply()):
+ * - `byName`: the fields stored by name (theme, contrast, the background
+ *   colors, the low-vision defaults), with where the theme and contrast came
+ *   from (themeSource, contrastSource);
+ * - `byPath`: the PATH_PREFS, in their order (the modes last);
+ * - `panelColors`: the Control Panel theme colors;
+ * - `settings`: every other saved setting, by its current path
+ *   (SETTING_ALIASES), kept only if it's still saved (SAVED_SETTING_PATHS)
+ *   and its value is of the default's kind, as an import checks.
+ * The palettes and keys aren't settings, so aren't here.
+ */
+export interface ReaderSettings {
+  byName: SettingsInput;
+  byPath: SettingsInput;
+  panelColors: SettingsInput;
+  settings: SettingsInput;
+}
+
+export function readerSettings(prefs: Partial<StoredUserPreferences>): ReaderSettings {
+  const byName: SettingsInput = {};
+  if (prefs.theme !== undefined) {
+    byName['color.themeMode'] = prefs.theme;
+    byName['color.themeSource'] = prefs.theme === 'auto' ? 'system' : 'user';
+  }
+  if (prefs.contrast !== undefined) {
+    byName['color.contrastMode'] = prefs.contrast;
+    byName['color.contrastSource'] = prefs.contrast === 'system' ? 'system' : 'user';
+    // Custom contrast without a saved level (saved before levels were) gets
+    // the default level, not whatever was in effect. A level is used only
+    // with custom contrast; the named ones have their own.
+    if (prefs.contrast === 'custom') {
+      byName['color.contrastLevel'] = prefs.contrastLevel ?? defaultConfig.color.contrastLevel;
+    }
+  }
+  // The other fields stored by name, each straight to its setting
+  for (const [field, path] of Object.entries(DISPLAY_FIELD_PATHS)) {
+    if (['theme', 'contrast', 'contrastLevel'].includes(field)) continue;
+    const value = (prefs as Record<string, unknown>)[field];
+    if (value !== undefined) byName[path] = value as ConfigSetting;
+  }
+  const byPath: SettingsInput = {};
+  for (const [path, field] of Object.entries(PATH_PREFS)) {
+    if (prefs[field] !== undefined) byPath[path] = prefs[field]!;
+  }
+  const panelColors: SettingsInput = {};
+  for (const [setting, field] of Object.entries(PANEL_COLOR_PREFS)) {
+    if (prefs[field] !== undefined) panelColors[`controlPanel.${setting}`] = prefs[field]!;
+  }
+  const settings: SettingsInput = {};
+  for (const [stored, value] of Object.entries(prefs.settings ?? {})) {
+    const path = SettingsManager.canonicalPath(stored);
+    if (SAVED_SETTING_PATHS.includes(path) && typeof value === typeof settingDefault(path)) {
+      settings[path] = value;
+    }
+  }
+  return { byName, byPath, panelColors, settings };
+}
+
+/**
+ * The reader's layer of the config cascade, as one map: readerSettings()'s
+ * groups in the order they're applied
+ */
+export function readerLayer(prefs: Partial<StoredUserPreferences>): SettingsInput {
+  const { byName, byPath, panelColors, settings } = readerSettings(prefs);
+  return { ...byName, ...byPath, ...panelColors, ...settings };
+}
 
 /** Live system media-query state (never persisted). */
 export interface SystemColorState {
@@ -1853,111 +1926,49 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     // The user's palettes first, so a saved choice of one (in the settings
     // below) finds it
     this._applyPalettes(prefs);
-    const hasPrefs = prefs.theme !== undefined || prefs.contrast !== undefined
-      || prefs.forcedColors !== undefined || prefs.invertedColors !== undefined
-      || prefs.backgroundColorLight !== undefined || prefs.backgroundColorDark !== undefined
-      || prefs.lowVisionThemeDefault !== undefined || prefs.lowVisionContrastDefault !== undefined
-      || prefs.lowVisionContrastLevel !== undefined || prefs.lowVisionColorPalette !== undefined
-      || prefs.lowVisionFontScale !== undefined || prefs.lowVisionIsVertGridlines !== undefined
-      || prefs.lowVisionDisableAnimations !== undefined || prefs.lowVisionIsFullscreen !== undefined;
-
-    if (hasPrefs) {
-      // ignoreObservers = true: loading is not a user action; observers must not persist again.
+    // The saved preferences as settings (readerSettings(): the cascade's
+    // reader layer), applied in four steps, in this order
+    const { byName, byPath, panelColors, settings } = readerSettings(prefs);
+    // Set a group's settings in one update, skipping (with a warning) one
+    // that can't be set: SettingsManager.set() throws when the setting's
+    // group no longer exists, and the rest should still apply
+    const apply = (values: SettingsInput, ignoreObservers = false) => {
+      if (!Object.keys(values).length) return;
       this._paraState.updateConfig(draft => {
-        if (prefs.theme !== undefined) {
-          draft.color.themeMode   = prefs.theme;
-          draft.color.themeSource = (prefs.theme === 'auto' ? 'system' : 'user') as ColorPrefSource;
-        }
-        if (prefs.contrast !== undefined) {
-          draft.color.contrastMode   = prefs.contrast;
-          draft.color.contrastSource = (prefs.contrast === 'system' ? 'system' : 'user') as ColorPrefSource;
-          // Custom contrast without a saved level (saved before levels
-          // were) gets the default level, not whatever was in effect
-          if (prefs.contrast === 'custom') {
-            draft.color.contrastLevel = prefs.contrastLevel ?? defaultConfig.color.contrastLevel;
+        for (const [path, value] of Object.entries(values)) {
+          try {
+            SettingsManager.set(path, value, draft as unknown as ConfigGroup);
+          } catch (error) {
+            this._log.warn(`skipped saved preference '${path}'`, error);
           }
         }
-        if (prefs.forcedColors !== undefined)         draft.color.forcedColorsMode         = prefs.forcedColors;
-        if (prefs.invertedColors !== undefined)       draft.color.invertedColorsMode       = prefs.invertedColors;
-        if (prefs.backgroundColorLight !== undefined) draft.color.backgroundColorLight      = prefs.backgroundColorLight;
-        if (prefs.backgroundColorDark  !== undefined) draft.color.backgroundColorDark       = prefs.backgroundColorDark;
-        if (prefs.lowVisionThemeDefault !== undefined)    draft.color.lowVisionThemeDefault    = prefs.lowVisionThemeDefault;
-        if (prefs.lowVisionContrastDefault !== undefined) draft.color.lowVisionContrastDefault = prefs.lowVisionContrastDefault;
-        if (prefs.lowVisionContrastLevel !== undefined)   draft.color.lowVisionContrastLevel   = prefs.lowVisionContrastLevel;
-        if (prefs.lowVisionColorPalette !== undefined)    draft.color.lowVisionColorPalette    = prefs.lowVisionColorPalette;
-        if (prefs.lowVisionFontScale !== undefined)       draft.ui.lowVisionFontScale          = prefs.lowVisionFontScale;
-        if (prefs.lowVisionIsVertGridlines !== undefined) draft.ui.lowVisionIsVertGridlines    = prefs.lowVisionIsVertGridlines;
-        if (prefs.lowVisionDisableAnimations !== undefined) draft.ui.lowVisionDisableAnimations = prefs.lowVisionDisableAnimations;
-        if (prefs.lowVisionIsFullscreen !== undefined)    draft.ui.lowVisionIsFullscreen       = prefs.lowVisionIsFullscreen;
-      }, true /* ignoreObservers */);
-    }
+      }, ignoreObservers);
+    };
+
+    // The fields stored by name, without announcing (ignoreObservers):
+    // loading is not a user action, and observers must not save them again.
+    // _resolve() below works out what they mean for the chart.
+    apply(byName, true);
 
     // The preferences kept by path (Dyslexia mode's typography, the focus
     // ring colors, and Dyslexia mode itself) and the panel colors are applied
     // with observers on, unlike the preferences above: the chart applies
     // Dyslexia mode, and recomputes its theme CSS variables, only when a
-    // setting change is announced. _programmaticUpdate keeps the observers
+    // setting change is announced. withoutSaving() keeps the observers
     // above from saving them again. Saved panel colors win over the manifest
     // and the page's CSS.
-    const savedByPath = Object.entries(PATH_PREFS)
-      .filter(([, field]) => prefs[field] !== undefined);
-    if (savedByPath.length) {
-      this.withoutSaving(() => {
-        this._paraState.updateConfig(draft => {
-          for (const [path, field] of savedByPath) {
-            // Skip a value that can't be set
-            // SettingsManager.set() throws when the setting's group no longer
-            // exists; warn and go on, rather than stop applying the rest
-            try {
-              SettingsManager.set(path, prefs[field]!, draft as unknown as ConfigGroup);
-            } catch (error) {
-              this._log.warn(`skipped saved preference '${path}'`, error);
-            }
-          }
-        });
-      });
-    }
-    const savedPanelColors = Object.entries(PANEL_COLOR_PREFS)
-      .filter(([, field]) => prefs[field] !== undefined);
-    if (savedPanelColors.length) {
-      this.withoutSaving(() => {
-        this._paraState.updateConfig(draft => {
-          for (const [setting, field] of savedPanelColors) {
-            draft.controlPanel[setting as keyof typeof PANEL_COLOR_PREFS] = prefs[field]!;
-          }
-        });
-      });
-    }
+    this.withoutSaving(() => apply(byPath));
+    this.withoutSaving(() => apply(panelColors));
 
     // The other saved Control Panel settings, applied with observers on (so
     // mode switches turn their modes on), and only for settings that still
-    // exist and are still saved (renamed settings are found under their new
-    // names)
-    // "Observers on" means other code's setting observers still run (so
-    // self-voicing or Dyslexia mode reacts as it would to a click); only
-    // this manager's saving is off, since these values are already saved.
-    // Each stored path is mapped to its current name, then kept only if it's
-    // still saved and its value is of the default's kind, the same check
-    // as an import's (_sanitizeDisplay()).
-    const savedSettings = Object.entries(prefs.settings ?? {})
-      .map(([path, value]) => [SettingsManager.canonicalPath(path), value] as const)
-      .filter(([path, value]) => SAVED_SETTING_PATHS.includes(path)
-        && typeof value === typeof settingDefault(path));
-    if (savedSettings.length) {
-      this.withoutSaving(() => {
-        // One update for all of them
-        this._paraState.updateConfig(draft => {
-          for (const [path, value] of savedSettings) {
-            // As above: skip a value that can't be set, with a warning
-            try {
-              SettingsManager.set(path, value, draft as unknown as ConfigGroup);
-            } catch (error) {
-              this._log.warn(`skipped saved preference '${path}'`, error);
-            }
-          }
-        });
-      });
-    }
+    // exist and are still saved (readerSettings() finds renamed settings
+    // under their new names, and checks each value is of the default's
+    // kind, as an import does). "Observers on" means other code's setting
+    // observers still run (so self-voicing or Dyslexia mode reacts as it
+    // would to a click); only this manager's saving is off, since these
+    // values are already saved.
+    this.withoutSaving(() => apply(settings));
 
     // A chosen palette of the user's that isn't here (deleted, or the
     // settings came without it, as in an import of some changes only): back

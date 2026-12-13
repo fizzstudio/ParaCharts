@@ -43,7 +43,9 @@ import { SettingsManager, SETTING_ALIASES } from './settings_manager';
 import { SettingControlManager } from './settings_controls';
 import { chartTypeDefaults } from './settings_defaults';
 import { defaultConfig } from '../config/config_defaults';
-import { buildConfig, readAuthorSettings, splitSettings, type ParachartsExtension } from './config_cascade';
+import {
+  buildConfig, changedSettings, readAuthorSettings, splitSettings, type ParachartsExtension,
+} from './config_cascade';
 import { isPerChartSetting } from './preference_manager';
 import { Colors } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
@@ -535,35 +537,85 @@ export class ParaState extends BaseState {
    * defaults (settings_defaults.ts), then the author's settings, from the
    * manifest's extensions.paracharts (`extension`) and then the page's own
    * (`inputSettings`: the `config` and the CSS custom properties), each
-   * split into the chart's look and its per-chart settings. Then the
-   * config-reset callbacks run: UserPreferenceManager applies the reader's
-   * saved preferences over all of it and turns saved modes on, and ParaView
-   * re-applies any mode that's on. So the reader's preferences beat the
-   * author's, as the cascade has it.
-   * Settings the config doesn't have, and values that aren't strings,
-   * numbers or booleans, are dropped (splitSettings()); an author's style
-   * can't hide the focus ring (readAuthorSettings()).
+   * split into the chart's look and its per-chart settings
+   * (_buildAuthoredConfig()). Then the config-reset callbacks run:
+   * UserPreferenceManager applies the reader's saved preferences over all
+   * of it and turns saved modes on, and ParaView re-applies any mode that's
+   * on. So the reader's preferences beat the author's, as the cascade has
+   * it. Last, low-vision mode goes back on if it was on: it isn't saved or
+   * authored, so the rebuild alone would turn it off. It goes on over the
+   * reader's preferences, as in the cascade.
    * Not yet from the builder: the style's basis (Minimal is still a mode),
    * the reader's layer (still applied by the callbacks, so it's announced),
    * and the session layer.
    */
   protected _createSettings(inputSettings: SettingsInput, extension?: ParachartsExtension) {
+    // Undefined while the constructor builds the first config
+    const wasLowVision = this.config?.ui.isLowVisionModeEnabled ?? false;
+    if (wasLowVision) {
+      // Off first, so the mode puts back the values it held (ParaView keeps
+      // them) before they're thrown away with the old config; otherwise
+      // they'd come back on top of the new config when the mode turns off
+      this.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+    }
     // Clear instance-scoped overrides for any instance IDs owned by this ParaState
     SettingsManager.clearInstanceOverrides();
     this.idList = {};
     SettingsManager.clearMergedCache();
-    const author = readAuthorSettings(extension, isPerChartSetting);
-    const page = splitSettings(inputSettings, isPerChartSetting);
-    const { config } = buildConfig(defaultConfig, {
-      typeDefaults: this._type ? chartTypeDefaults[this._type] : undefined,
-      // The page's settings over the manifest's
-      style: { ...author.style?.settings, ...page.look },
-      chart: { ...author.chart, ...page.chart },
-    });
+    const config = this._buildAuthoredConfig(inputSettings, extension);
     // A copy, kept unchanged whatever happens to the live config
     this._authoredConfig = structuredClone(config);
     this.config = config;
     this._configResetCallbacks.forEach(cb => cb());
+    if (wasLowVision) {
+      this.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+    }
+  }
+
+  /**
+   * The config as the author makes it: the general defaults, this chart
+   * type's, then the manifest's settings and the page's, each split into
+   * the chart's look and its per-chart settings. Settings the config
+   * doesn't have, and values that aren't strings, numbers or booleans, are
+   * dropped (splitSettings()); an author's style can't hide the focus ring
+   * (readAuthorSettings()).
+   */
+  protected _buildAuthoredConfig(inputSettings: SettingsInput, extension?: ParachartsExtension): Config {
+    const author = readAuthorSettings(extension, isPerChartSetting);
+    const page = splitSettings(inputSettings, isPerChartSetting);
+    return buildConfig(defaultConfig, {
+      typeDefaults: this._type ? chartTypeDefaults[this._type] : undefined,
+      // The page's settings over the manifest's
+      style: { ...author.style?.settings, ...page.look },
+      chart: { ...author.chart, ...page.chart },
+    }).config;
+  }
+
+  /**
+   * Rebuild the config for a new manifest or chart type, keeping every
+   * change made since the last build: the reader's saved preferences, the
+   * modes' values, and changes made this page view (the Control Panel, the
+   * API). Those are the settings where the live config differs from the
+   * one the author made (authoredConfig); they go over the new authored
+   * config. So a setting the new manifest sets applies unless the reader
+   * has changed it, and one the reader changed stays. Silent: no setting
+   * is announced, and the modes' saved values stay valid, since what's
+   * under each mode is kept. Used when the chart is reloaded with its
+   * settings kept (setManifest() with resetSettings false): a change of
+   * data columns or histogram bins, the API's addRecord(), the explainer.
+   * (Until the session layer exists, this is how such a reload keeps the
+   * page view's changes.)
+   */
+  protected _rebuildKeepingChanges(inputSettings: SettingsInput, extension?: ParachartsExtension) {
+    const authored = this._buildAuthoredConfig(inputSettings, extension);
+    const current = this.config as unknown as ConfigGroup;
+    const config = structuredClone(authored) as unknown as ConfigGroup;
+    for (const path of changedSettings(this._authoredConfig, this.config)) {
+      SettingsManager.set(path, SettingsManager.get(path, current), config, true);
+    }
+    this._authoredConfig = structuredClone(authored);
+    SettingsManager.clearMergedCache();
+    this.config = config as unknown as Config;
   }
 
   protected _syncPatchesToManifest(patches: Patch[]) {
@@ -799,29 +851,14 @@ export class ParaState extends BaseState {
       // author's setting replaced the reader's on every load.
       this._createSettings({ ...this._inputSettings, ...inputSettings }, extension);
     } else {
-      // Settings kept: this chart type's defaults, then the manifest's and
-      // the page's settings, go over them, as before. Not the cascade:
-      // these replace the reader's preferences too.
-      // KNOWN ISSUE: to move to a rebuild once the reader's preferences
-      // are a layer of their own
-      if (chartTypeDefaults[this._type]) {
-        Object.entries(chartTypeDefaults[this._type]!).forEach(([path, value]) => {
-          this.updateConfig(draft => {
-            SettingsManager.set(path, value, draft);
-          }, true);
-        });
-      }
-      const extSettings = extension?.settings;
-      if (extSettings) {
-        this.updateConfig(draft => {
-          SettingsManager.applySettings(extSettings as ConfigGroup, draft);
-        }, true);
-      }
-      if (inputSettings) {
-        this.updateConfig(draft => {
-          SettingsManager.applySettings(inputSettings, draft);
-        }, true);
-      }
+      // Settings kept: the config is rebuilt for this manifest, with every
+      // change made since the last build kept over it (the reader's
+      // preferences, the modes, this page view's changes). Before, this
+      // chart type's defaults and the manifest's and page's settings went
+      // straight over the live config, so they replaced the reader's
+      // preferences, and could undo the very change that caused the reload
+      // (a histogram's bins, or its y-range).
+      this._rebuildKeepingChanges({ ...this._inputSettings, ...inputSettings }, extension);
     }
     // A color map from the manifest or the page (color.colorMap)
     if (this.config.color.colorMap) {

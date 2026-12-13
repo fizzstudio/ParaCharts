@@ -509,3 +509,100 @@ describe('building the config at load', () => {
     expect(state.config.color.colorPalette).toBe('diva');
   });
 });
+
+// RELOADING WITH SETTINGS KEPT (setManifest() with resetSettings false: a
+// change of data columns or bins, the API's addRecord(), the explainer)
+describe('rebuilding the config with changes kept', () => {
+  class TypedState extends ParaState {
+    load(type: string, input: Record<string, unknown> = {}, extension?: Record<string, unknown>) {
+      (this as unknown as { _type: string })._type = type;
+      this._createSettings(input as never, extension as never);
+    }
+    reload(type: string, input: Record<string, unknown> = {}, extension?: Record<string, unknown>) {
+      (this as unknown as { _type: string })._type = type;
+      this._rebuildKeepingChanges(input as never, extension as never);
+    }
+  }
+
+  it('keeps the reader\'s changes over the author\'s settings', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line', {}, { settings: { 'color.colorPalette': 'warm' } });
+    // The reader chooses Diva (a saved preference, or a change this page view)
+    state.updateConfig(draft => { draft.color.colorPalette = 'diva'; }, true);
+    state.reload('line', {}, { settings: { 'color.colorPalette': 'warm' } });
+    expect(state.config.color.colorPalette).toBe('diva');
+  });
+
+  it('keeps the change that caused the reload, even where the manifest sets it', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    const extension = { settings: { 'type.histogram.bins': 10 } };
+    state.load('histogram', {}, extension);
+    state.updateConfig(draft => { draft.type.histogram.bins = 25; }, true);
+    state.reload('histogram', {}, extension);
+    expect(state.config.type.histogram.bins).toBe(25);
+  });
+
+  it('applies a new manifest\'s settings where the reader hasn\'t changed them', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line', {}, { settings: { 'color.colorPalette': 'warm' } });
+    state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; }, true);
+    state.reload('line', {}, { settings: { 'color.colorPalette': 'cold', 'chart.width': 640 } });
+    expect(state.config.color.colorPalette).toBe('cold');
+    expect(state.config.chart.width).toBe(640);
+    expect(state.config.chart.fontFamily).toBe('Verdana');
+    // The new manifest's settings are now the author's, for Reset
+    expect(state.authoredValue('color.colorPalette')).toBe('cold');
+    expect(state.authoredValue('chart.fontFamily')).not.toBe('Verdana');
+  });
+
+  it('runs no config-reset callbacks and announces nothing', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line');
+    state.updateConfig(draft => { draft.color.colorPalette = 'diva'; }, true);
+    const reset = vi.fn();
+    const changed = vi.spyOn(state, 'settingDidChange');
+    state.onConfigReset(reset);
+    state.reload('line', {}, { settings: { 'chart.width': 640 } });
+    expect(reset).not.toHaveBeenCalled();
+    expect(changed).not.toHaveBeenCalled();
+  });
+});
+
+describe('low vision mode across a rebuild', () => {
+  class TypedState extends ParaState {
+    load(type: string) {
+      (this as unknown as { _type: string })._type = type;
+      this._createSettings({} as never);
+    }
+  }
+
+  it('stays on, turned off before the rebuild and on again after the reader\'s preferences', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line');
+    state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+    const seen: { path: string; value: unknown; duringReset: boolean }[] = [];
+    let duringReset = false;
+    state.onConfigReset(() => {
+      duringReset = true;
+      // The reader's preferences see the mode off, so they go under it
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
+      duringReset = false;
+    });
+    const original = state.settingDidChange.bind(state);
+    state.settingDidChange = (path, oldValue, newValue) => {
+      if (path === 'ui.isLowVisionModeEnabled') seen.push({ path, value: newValue, duringReset });
+      original(path, oldValue, newValue);
+    };
+    state.load('line');
+    expect(state.config.ui.isLowVisionModeEnabled).toBe(true);
+    // Off (announced, so the mode puts back its values), then on again
+    expect(seen.map(s => s.value)).toEqual([false, true]);
+  });
+
+  it('stays off when it was off', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line');
+    state.load('line');
+    expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
+  });
+});
