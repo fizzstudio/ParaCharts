@@ -58,7 +58,6 @@ import interFont from '../assets/Inter-Latin-Variable.woff2';
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import { type BrailleGrade, type BrailleTranslationProvider } from '../braille/braille_translation_provider';
 import { BrailleTranslationService } from '../braille/braille_translation_service';
-// Whether the chart's and the caption's fonts follow each other
 
 const NOTICE_COUNTS_CLEAR_TIMEOUT_MS = 1000;
 
@@ -316,10 +315,10 @@ export class ParaChart extends ParaComponent {
       ...this.shadowRoot!.adoptedStyleSheets,
       this._styleManager.stylesheet
     ];
-    // CAPTIONS DIALOG: caption typography and highlight colors. While a
+    // CAPTION TYPOGRAPHY AND HIGHLIGHT COLORS (Text Options). While a
     // setting is at its default, the property defers to page CSS
     // (--paracharts-caption-<name>) and then to the built-in default; once the
-    // user (Captions dialog) or config changes it, the setting wins over page
+    // user (Text Options) or config changes it, the setting wins over page
     // CSS. NB: choosing the default value again hands control back to CSS.
     const captionConfig = () => this._paraState.config.controlPanel.caption;
     const captionDefaults = defaultConfig.controlPanel.caption;
@@ -437,7 +436,7 @@ export class ParaChart extends ParaComponent {
       '--bar-label-font-size': () => this._paraState.config.type.bar.labelFontSize,
       '--column-label-font-size': () => this._paraState.config.type.column.labelFontSize,
       '--waterfall-label-font-size': () => this._paraState.config.type.waterfall.labelFontSize,
-      // CAPTIONS DIALOG: consumed by ParaCaptionBox styles (caption.ts)
+      // CAPTION: consumed by ParaCaptionBox styles (caption.ts)
       // FONT UNIFICATION (Plan A): stacks now come from lib/common/fonts.ts
       // TEXT OPTIONS: "same as chart" (controlPanel.caption.is*SameAsChart)
       // gives the caption the chart's value; the caption's own is kept

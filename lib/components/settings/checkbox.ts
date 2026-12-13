@@ -5,7 +5,8 @@ import { html, css, nothing } from 'lit';
 
 export interface CheckboxSettingControlOptions {
   instanceID?: string;
-  /** No visible label; the label names it by aria-label (in a table) */
+  /** No visible label; the label names it by aria-label (where headings
+   * around it show what it is, as in Text Options) */
   hideLabel?: boolean;
 }
 

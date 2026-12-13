@@ -31,6 +31,7 @@ import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
 import { applyDyslexiaMode, type ModeSavedValue } from '../state/dyslexia_mode';
+// Minimal mode, and saving a change made while it's on as its own value
 import { applyMinimalMode, minimalWriteBack } from '../state/minimal_mode';
 import { SettingsManager } from '../state/settings_manager';
 import { primaryFamily } from '../common/fonts';
@@ -39,7 +40,7 @@ import { primaryFamily } from '../common/fonts';
 import { isFocusInsideChart } from '../view/layers/focus/focus_layer';
 // The axis gray and the gridlines' color, set as CSS variables (_rootStyles())
 import { axisLineColor, gridColor } from '../view/axis_colors';
-// The chart's font family when it follows the caption's (Chart Font Options)
+// The gridline widths, at rest and on hover ('0 2')
 import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
@@ -854,8 +855,8 @@ export class ParaView extends ParaComponent implements ViewContext {
   // Turn Dyslexia mode's settings on or off, in one update (see
   // applyDyslexiaMode). The mode's changes aren't saved as the user's
   // preferences.
-  // Minimal mode also changes the chart's font and size, so Dyslexia hands
-  // values to and from it (_minimalSaved).
+  // Minimal mode also changes the chart's font, size and spacing, so
+  // Dyslexia hands values to and from it (_minimalSaved).
   protected _applyDyslexiaMode(on: boolean) {
     this._withoutSaving(() => {
       this._paraState.updateConfig(draft => {
@@ -871,8 +872,11 @@ export class ParaView extends ParaComponent implements ViewContext {
   // sets, are handed between the two.
   protected _minimalSaved = new Map<string, ModeSavedValue>();
 
-  // Whether Minimal mode is on and holds `path` as one of its own settings
-  // (minimalWriteBack()): a change to it while the mode is on is the mode's
+  // Whether Minimal mode is on, has set `path`, and has one of its own
+  // settings behind it (not the palettes, set together from one checkbox):
+  // a change to it while the mode is on is then the mode's. Only whether
+  // minimalWriteBack() finds the setting matters here, not the value, so
+  // any value will do.
   protected _isMinimalOwned(path: string): boolean {
     return this._paraState.config.ui.isMinimalModeEnabled && this._minimalSaved.has(path)
       && minimalWriteBack(path, null as unknown as ConfigSetting) !== undefined;
@@ -893,9 +897,12 @@ export class ParaView extends ParaComponent implements ViewContext {
     if (this._minimalApplying || this._preferenceManager?.isProgrammaticUpdate
       || !this._isMinimalOwned(path)) return;
     const saved = this._minimalSaved.get(path)!;
+    // Still what the mode set: nothing to save
     if (saved.applied === newValue) return;
     const [ownPath, ownValue] = minimalWriteBack(path, newValue as ConfigSetting)!;
     saved.applied = newValue as ConfigSetting;
+    // Saved as the user's preference for Minimal mode (not inside
+    // _withoutSaving()); the ui.minimal.* change re-applies the mode
     this._paraState.updateConfig(draft => {
       SettingsManager.set(ownPath, ownValue, draft as unknown as ConfigGroup);
     });
@@ -1294,6 +1301,7 @@ export class ParaView extends ParaComponent implements ViewContext {
             draft.color.colorPalette = this._modeSaved.get('color.colorPalette');
             this._modeSaved.delete('color.colorPalette');
           }
+          // Dark mode's own palette back too, set aside while the mode was on
           if (this._modeSaved.has('color.darkPalette')) {
             draft.color.darkPalette = this._modeSaved.get('color.darkPalette');
             this._modeSaved.delete('color.darkPalette');

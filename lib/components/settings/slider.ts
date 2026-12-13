@@ -22,7 +22,8 @@ export interface SliderSettingControlOptions {
   fullWidth?: boolean;
   /** Shown but not usable, when the setting has no effect for now */
   disabled?: boolean;
-  /** No visible label; the label names it by aria-label (in a table) */
+  /** No visible label; the label names it by aria-label (where headings
+   * around it show what it is, as in Text Options) */
   hideLabel?: boolean;
   /** A unit shown after the value, e.g. 'px' */
   unit?: string;

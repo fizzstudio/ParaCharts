@@ -716,7 +716,8 @@ export class ParaControlPanel extends ParaComponent {
     `;
   }
 
-  // Text Options, Caption Options, Voice Settings, and Tour Guide Options.
+  // Text Options, Captions & Descriptions Options, Voice Settings, Tour
+  // Guide Options, and Minimal Options.
   // A dialog inside a tab panel is hidden whenever another tab is shown
   // (fizz-tabs hides inactive panels with display: none), or when the panel
   // closes, so these live here, where they stay on screen whatever tab is
@@ -751,7 +752,7 @@ export class ParaControlPanel extends ParaComponent {
         .globalState=${this._globalState}
       ></para-guide-options-dialog>
       <!-- MINIMAL OPTIONS: hosted here, not on the Chart tab, since its
-           gears switch tabs to open other tabs' dialogs over it -->
+           Open buttons switch tabs to open other tabs' dialogs over it -->
       <para-minimal-dialog
         ${ref(this._minimalDialogRef)}
         id="minimal-dialog"
@@ -762,7 +763,7 @@ export class ParaControlPanel extends ParaComponent {
   }
 
   // Open the dialogs above, for the Chart and Audio tabs' buttons and
-  // gears. Each returns the dialog's show() promise, or undefined if the
+  // gears, and Minimal Options' Open buttons. Each returns the dialog's show() promise, or undefined if the
   // dialog hasn't rendered yet.
   showTextDialog() {
     return this._textDialogRef.value?.show();
@@ -784,14 +785,19 @@ export class ParaControlPanel extends ParaComponent {
     return this._minimalDialogRef.value?.show();
   }
 
-  // MINIMAL OPTIONS' SUMMARY: the options dialogs its gears open, by name:
-  // hosted here, or on a tab (by its index; see the tab order in render())
+  // MINIMAL OPTIONS' SUMMARY: the options dialogs its Open buttons open,
+  // by name, on the tab each is in (by its index; see the tab order in
+  // render()). Text Options and Captions & Descriptions Options are hosted
+  // here instead, so they're not listed.
+  // KNOWN ISSUE: the indices follow the tab order by hand.
   private static readonly SETTINGS_DIALOG_TABS: Record<string, number> = {
     highlight: 2, colorPrefs: 2,
     chartType: 5, symbols: 5, axes: 5, spacing: 5, popup: 5,
     controlPanel: 6,
   };
 
+  // The tab panel that holds the dialog named `id`, which opens it
+  // (hasDialog(), showDialog() on the Colors, Chart and Controls panels)
   private _settingsDialogPanel(id: string) {
     const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
     return tab === 2 ? this._colorsPanelRef.value
@@ -814,17 +820,20 @@ export class ParaControlPanel extends ParaComponent {
 
   /**
    * Open the options dialog named `id` over Minimal Options, with the
-   * controls for `highlight` (setting paths) outlined
+   * controls for `highlight` (setting paths) highlighted
    * (ParaState.highlightedSettings). A tab's dialog shows only while its
    * tab does, so that tab is shown meanwhile, and the one before put back
-   * when the dialog closes; the outlines go then too.
+   * when the dialog closes; the highlights go then too.
    */
   async openSettingsDialog(id: string, highlight: readonly string[]): Promise<void> {
     const paraState = this._paraState;
+    // Reactive: the dialogs re-render with these controls highlighted
+    // (settings_controls.ts, dialogLayoutStyles)
     paraState.highlightedSettings = new Set(highlight);
     const tabs = this._tabsRef.value!;
     const previousTab = tabs.selectedTab;
     try {
+      // Each show() settles when its dialog closes
       if (id === 'text') {
         await this.showTextDialog();
       } else if (id === 'caption') {
@@ -832,6 +841,8 @@ export class ParaControlPanel extends ParaComponent {
       } else {
         const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
         if (tab === undefined) return;
+        // Show the dialog's tab first, and let it render, so the dialog
+        // isn't inside a hidden panel
         if (tab !== previousTab) await this.activateTab(tab);
         await tabs.updateComplete;
         await this._settingsDialogPanel(id)?.showDialog(id);

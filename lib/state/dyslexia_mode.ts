@@ -21,6 +21,7 @@ export function dyslexiaTargets(applyTo: DyslexiaApplyTo): [target: string, sour
     ['controlPanel.caption.wordSpacing', 'ui.dyslexia.wordSpacing'],
     ['controlPanel.caption.lineHeight', 'ui.dyslexia.lineHeight'],
   ];
+  // The chart's line spacing spaces its wrapped text, such as long titles
   const chart: [string, string][] = [
     ['chart.fontFamily', 'ui.dyslexia.fontFamily'],
     ['chart.fontSize', 'ui.dyslexia.fontSize'],
@@ -53,8 +54,8 @@ export interface ModeSavedValue {
  *   set): leave it, and hand this mode's `previous` to the other mode, so
  *   the user's own value comes back when that mode turns off.
  * - Changed since by the user: leave it; their change wins.
- * Dyslexia and Minimal mode both change the chart's font and size, which is
- * why the hand-off is needed: Minimal on (16 → 14), Dyslexia on (14 → 18),
+ * Dyslexia and Minimal mode both change the chart's font, size and spacing,
+ * which is why the hand-off is needed: Minimal on (16 → 14), Dyslexia on (14 → 18),
  * Minimal off (keeps 18, hands over 16), Dyslexia off (back to 16).
  */
 export function restoreModeValue(

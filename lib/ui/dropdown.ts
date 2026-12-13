@@ -2,7 +2,7 @@
 // Changes from upstream: unused imports and commented-out code removed; an
 // empty-string placeholder counts as none everywhere (upstream didn't render it but
 // still shifted the option indices by one); a `disabled` property, passed to the
-// select (ParaCharts, 2026-12-12, for Chart Font Options); a `hideLabel`
+// select (ParaCharts, 2026-12-12, for Text Options); a `hideLabel`
 // property, which leaves the label text out and names the select with
 // aria-label instead (ParaCharts, 2026-12-12, for the Text Options table).
 import { LitElement, html, css, nothing } from 'lit';
@@ -21,7 +21,7 @@ export class Dropdown extends LitElement {
   label = 'LABEL';
 
   /** Leave the label text out, naming the select by aria-label instead,
-   * where a table's row and column headers show what it is */
+   * where headings around it show what it is (as in Text Options) */
   @property({type: Boolean})
   hideLabel = false;
 

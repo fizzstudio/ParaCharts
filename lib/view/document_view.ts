@@ -562,7 +562,7 @@ export class DocumentView extends Container(View) {
     this.paraview.paraState.chartInfo.settingDidChange(path, oldValue, newValue);
     // FONT UNIFICATION (Plan A): 'chart.fontFamily' added. Label sizes are
     // measured in JS, so a new family needs the same rebuild as a new scale.
-    // 'chart.fontWeight' too (Chart Font Options): heavier text is wider.
+    // 'chart.fontWeight' too (Text Options): heavier text is wider.
     // 'chart.letterSpacing' and 'chart.wordSpacing' too (Text Options):
     // spaced-out text is wider; and the line spacing of wrapped titles
     // ('chart.lineHeight'). Low-vision mode, and its scale, too: they

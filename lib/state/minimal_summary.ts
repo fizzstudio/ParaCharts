@@ -1,8 +1,9 @@
-// MINIMAL OPTIONS' SUMMARY: Minimal mode's own settings (ui.minimal.*),
-// grouped by the options dialog that has the settings they set, so Minimal
-// Options can list each value under its dialog, with a gear that opens that
-// dialog with those controls outlined. Kept apart from the dialog so it can
-// be tested.
+// MINIMAL OPTIONS' SUMMARY: the controls Minimal mode sets, grouped by the
+// options dialog they're in (MINIMAL_GROUPS), so Minimal Options can list
+// each one under its dialog, with the control's own label and its value as
+// the control shows it (settingMeta(), formatSettingValue()), and open the
+// dialog with those controls highlighted (groupHighlights()). Kept apart
+// from the dialog so it can be tested.
 
 import type { ConfigSetting } from '../config/config_types';
 

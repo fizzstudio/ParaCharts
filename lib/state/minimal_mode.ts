@@ -26,12 +26,15 @@ export interface MinimalLink {
  * thin lines, small filled symbols with thin outlines, the visited point
  * marked with a halo, no axis lines (the ticks, shorter, and their values
  * stay, a little apart from the axes), horizontal gridlines shown only on
- * hover, its own font at a smaller size, more room around the chart, its
- * title and its axis titles, popups as small text close to the point on a
- * faint backing, and the concise caption. The symbol size is a radius in
- * pixels, as chart.symbolRadius is.
+ * hover, its own font, smaller and lighter, with a little word spacing and
+ * more line spacing, which the caption follows, more room around the chart,
+ * its title and its axis titles, popups as small text close to the point
+ * on a faint backing, and the concise caption. The symbol size is a radius
+ * in pixels, as chart.symbolRadius is. Also how ParaView saves a change made
+ * while the mode is on back to the mode's own setting (minimalWriteBack()).
  */
 export const MINIMAL_LINKS: readonly MinimalLink[] = [
+  // Lines and symbols (Chart Type Options, Symbol Options)
   { path: 'type.line.lineWidth', own: 'lineWidth' },
   { path: 'chart.symbolRadius', own: 'symbolRadius' },
   { path: 'chart.symbolFill', own: 'symbolFill' },
@@ -46,6 +49,8 @@ export const MINIMAL_LINKS: readonly MinimalLink[] = [
   { path: 'chart.isDimOtherSeriesOnVisit', own: 'isDimOtherSeries' },
   // No browser focus ring around the chart
   { path: 'ui.isHideSystemFocusRing', own: 'isHideSystemFocusRing' },
+  // The axes and gridlines (Axes and Grid Options): one value of the
+  // mode's for both axes
   { path: 'axis.horiz.line.isDrawAxisLine', own: 'isDrawAxisLines' },
   { path: 'axis.vert.line.isDrawAxisLine', own: 'isDrawAxisLines' },
   { path: 'axis.horiz.ticks.offsetGap', own: 'tickGap' },
@@ -54,9 +59,10 @@ export const MINIMAL_LINKS: readonly MinimalLink[] = [
   { path: 'axis.vert.ticks.length', own: 'tickLength' },
   { path: 'grid.horizStrokeWidth', own: 'horizGridlineWidth' },
   { path: 'grid.vertStrokeWidth', own: 'vertGridlineWidth' },
+  // The chart's text (Text Options)
   { path: 'chart.fontFamily', own: 'fontFamily' },
   { path: 'chart.fontSize', own: 'fontSize' },
-  // A number in the mode's slider; chart.fontWeight is a CSS weight string
+  // A number in the mode's setting; chart.fontWeight is a CSS weight string
   { path: 'chart.fontWeight', own: 'fontWeight', toTarget: String, fromTarget: Number },
   { path: 'chart.letterSpacing', own: 'letterSpacing' },
   { path: 'chart.wordSpacing', own: 'wordSpacing' },
@@ -69,6 +75,8 @@ export const MINIMAL_LINKS: readonly MinimalLink[] = [
   { path: 'controlPanel.caption.isLetterSpacingSameAsChart', own: 'isLetterSpacingSameAsChart' },
   { path: 'controlPanel.caption.isWordSpacingSameAsChart', own: 'isWordSpacingSameAsChart' },
   { path: 'controlPanel.caption.isLineHeightSameAsChart', own: 'isLineHeightSameAsChart' },
+  // The room around the chart and its titles (Spacing Options): one value
+  // of the mode's for both axis titles
   { path: 'chart.padding', own: 'padding' },
   { path: 'chart.title.margin', own: 'titleGap' },
   { path: 'axis.horiz.title.gap', own: 'axisTitleGap' },

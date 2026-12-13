@@ -1,20 +1,22 @@
 // CAPTIONS & DESCRIPTIONS OPTIONS: what the caption does, opened by the
 // Captions & Descriptions button on the Captions tab (description.ts):
-// whether it shows under the chart while the Control Panel is closed (it
-// always shows in the panel while it's open), its format (full or concise),
-// whether the exploration bar shows, and where the bar sits (left, bottom,
-// right, or top), and, with the bar beside it, the
-// caption's share of the width (25% to 75%). Named for descriptions too, since the
-// caption format is about the generated description; it may split if more
-// description options come. It
-// replaces the old Caption Options and Advanced Caption Options, which
-// opened from the Audio tab. How the caption's text looks (font and
-// spacing) is in Text Options (text_dialog.ts), beside the chart's text;
-// the Text button, beside Preview caption, opens it.
+// - whether it shows under the chart while the Control Panel is closed (it
+//   always shows in the panel while it's open);
+// - its format (full or concise);
+// - whether the exploration bar shows, and where it sits (left, bottom,
+//   right, or top);
+// - with the bar beside it, the caption's share of the width (25% to 75%),
+//   disabled while the bar is above or below.
+// Named for descriptions too, since the caption format is about the
+// generated description; it may split if more description options come.
+// It replaces the old Caption Options and Advanced Caption Options, which
+// opened from the Audio tab. How the caption's text looks is in Text
+// Options (text_dialog.ts), beside the chart's text; the Text Options
+// button, beside Preview caption, opens it over this dialog.
 //
 // Hosted by the Control Panel (control_panel.ts), not the Captions tab, so
-// the Preview caption button can close the panel and leave this dialog up. The
-// settings' labels keep their older keys (cpanel.tabs.controls.
+// the Preview caption button can close the panel and leave this dialog up.
+// The settings' labels keep their older keys (cpanel.tabs.controls.
 // advanced_dialog.*, cpanel.tabs.chart.caption_format).
 
 import { SettingControlContainer } from '../setting_control_container';
@@ -40,8 +42,8 @@ const CAPTION_KEYS = [
 ];
 
 /**
- * The Caption Options dialog: the caption's settings, with Preview caption
- * and Reset to defaults.
+ * The Captions & Descriptions Options dialog: the caption's settings, with
+ * Preview caption, Text Options, and Reset to defaults.
  * @public
  */
 @customElement('para-caption-dialog')

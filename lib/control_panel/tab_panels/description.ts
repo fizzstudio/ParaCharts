@@ -64,6 +64,9 @@ export class DescriptionPanel extends ControlPanelTabPanel {
   //   return this._ariaLiveRegionRef.value!;
   // }
 
+  // Where the caption box starts: in this tab if the panel starts open, or
+  // if the caption isn't visible (it stays in the closed panel, out of
+  // sight); otherwise outside, under the chart
   positionCaptionBox() {
     if (this._controlPanel.config.isControlPanelDefaultOpen
       || !this._controlPanel.config.isCaptionVisible) {

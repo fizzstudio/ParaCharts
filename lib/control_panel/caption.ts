@@ -10,8 +10,6 @@ import { ParaChart } from '../parachart/parachart';
 import { ConfigSetting } from '../config/config_types';
 // WORD HIGHLIGHT: payload type of the 'wordStart' notice
 import { type WordHighlight } from '../components/aria_live/voicing';
-// Where the exploration bar sits around the caption (Caption Options)
-
 type HoverListener = (event: PointerEvent) => void;
 
 // FONT UNIFICATION (Plan A): CAPTION_FONT_STACKS was here. It moved to
@@ -79,8 +77,9 @@ export class ParaCaptionBox extends ParaComponent {
       #caption-box.solo > * {
         grid-area: auto;
       }
-      /* CAPTIONS DIALOG: caption typography. The --caption-* properties are
-         set on para-chart's :host by ParaChart (from controlPanel.caption.*),
+      /* TEXT OPTIONS: caption typography. The --caption-* properties are
+         set on para-chart's :host by ParaChart (from controlPanel.caption.*,
+         or the chart's values where the caption is "same as chart"),
          deferring to page CSS --paracharts-caption-* while a setting is at
          its default. */
       #caption, #exploration-bar-text {
@@ -109,7 +108,8 @@ export class ParaCaptionBox extends ParaComponent {
         font-style: italic;
       }
       #caption span.highlight {
-        /* CAPTIONS DIALOG: was var(--fizz-theme-color-light); now configurable */
+        /* Configurable (controlPanel.caption.phraseHighlightColor); was
+           var(--fizz-theme-color-light) */
         background-color: var(--caption-phrase-highlight-color, var(--fizz-theme-color-light));
       }
       #exploration-bar span.highlight {
@@ -122,7 +122,7 @@ export class ParaCaptionBox extends ParaComponent {
       /* WORD HIGHLIGHT: per-word Tour Guide mark, drawn with the CSS Custom
          Highlight API. ::highlight() supports only color, background-color,
          text-decoration, text-shadow and a few others.
-         CAPTIONS DIALOG: colors now come from --caption-word-highlight-color
+         The colors come from --caption-word-highlight-color
          and --caption-word-highlight-text-color, set by ParaChart (page CSS:
          --paracharts-caption-word-highlight-color / -text-color). This
          replaces the earlier --paracharts-tour-word-highlight-* names. */
@@ -373,7 +373,10 @@ export class ParaCaptionBox extends ParaComponent {
               id="exploration-bar-text"
               aria-hidden="true"
             >
-              ${!this._isEBarVisible
+              ${
+                // Empty (shown only while the panel is open): the
+                // italic placeholder, until there's something to say
+                !this._isEBarVisible
                 ? html`<span class="placeholder">${this._globalState.l10n.localize('cpanel.tabs.description.exploration_bar')}</span>`
                 : this.renderSummary(this._paraState.announcement, 'statusbar')}
             </div>

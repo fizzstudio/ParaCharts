@@ -1,29 +1,44 @@
 // MINIMAL OPTIONS: the dialog opened by the gear beside "Minimal mode" on
-// the Chart tab. A summary of the values Minimal mode applies (its own
-// ui.minimal.* settings), grouped by the options dialog that has the
-// settings they set (minimal_summary.ts): Symbol Options, Popup Options, and
-// so on. Each group has a gear that opens that dialog over this one, with
-// the controls Minimal mode sets outlined (ParaControlPanel.
+// the Chart tab. The Minimal mode checkbox, then a summary of what the mode
+// sets, grouped by the options dialog that holds those settings (Symbol
+// Options, Popup Options, and so on; minimal_summary.ts). Each line is a
+// control in that dialog, with the control's own label and its value as
+// the control shows it, taken from what the mode actually applies
+// (minimalTargets()).
+//
+// Two views, by the List view checkbox at the top right:
+// - side by side (the default): the groups' names in a column, the chosen
+//   group's content beside it; vertical tabs (the ARIA tabs pattern);
+// - list: a disclosure per group, with Expand all / Collapse all.
+// The choice and the chosen group are component state, not saved.
+//
+// Each group has an Open button for its dialog, which opens over this one
+// with the controls Minimal mode sets highlighted (ParaControlPanel.
 // openSettingsDialog). While Minimal mode is on, a change made there is
 // saved as the mode's own value (ParaView._writeBackToMinimal), so the
-// gears work only then; the Minimal mode checkbox is at the top. A gear is
-// also off where the chart has no such dialog (axes on a pie chart, line
-// widths on anything but line charts).
+// buttons work only then. A button is also off where the chart has no such
+// dialog (axes on a pie chart, line widths on anything but line charts) or
+// the dialog's tab is hidden.
 //
 // Hosted by the Control Panel (control_panel.ts), not the Chart tab, since
-// its gears switch tabs to open other tabs' dialogs over it.
+// its buttons switch tabs to open other tabs' dialogs over it.
 
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles, resetButton, gearIcon, panelButtonStyles } from '../../ui';
 import { resetSettings } from './dialog_reset';
+// The summary's groups and lines, and how each value shows
 import { MINIMAL_GROUPS, groupHighlights, formatSettingValue, settingMeta, type MinimalGroup,
   type SummaryItem,
   type SettingDisplayMeta } from '../../state/minimal_summary';
+// The target controls' labels and options
 import { configMetadata } from '../../config/config_metadata';
+// The hand-built controls' values, in words as their dialogs show them
 import { gridlineSummary } from '../gridline_choice';
 import { paddingParts } from '../padding_sides';
 import type { ConfigGroup, ConfigSetting } from '../../config/config_types';
+// What Minimal mode actually sets, the values shown
 import { minimalTargets } from '../../state/minimal_mode';
+// Type only, so no import cycle: the Control Panel hosts this dialog
 import type { ParaControlPanel } from '../control_panel';
 
 import * as ui from '../../ui';
@@ -417,6 +432,8 @@ export class MinimalDialog extends SettingControlContainer {
             <span>${l10n.localize('cpanel.tabs.chart.minimal_dialog.list_view')}</span>
           </label>
         </div>
+        <!-- With the mode off, the intro says to turn it on to change these
+             (the Open buttons are off then) -->
         <p>${l10n.localize(isModeOn
           ? 'cpanel.tabs.chart.minimal_dialog.intro'
           : 'cpanel.tabs.chart.minimal_dialog.intro_off')}</p>

@@ -40,8 +40,8 @@ export class Slider extends LitElement {
   @property({type: Boolean})
   showValue = false;
 
-  /** Leave the label out, naming the input by aria-label instead, where a
-   * table's row and column headers show what it is */
+  /** Leave the label out, naming the input by aria-label instead, where
+   * headings around it show what it is (as in Text Options) */
   @property({type: Boolean}) hideLabel = false;
 
   /** Put the label above the slider instead of beside it */
@@ -125,6 +125,7 @@ export class Slider extends LitElement {
       <div
         class=${this.compact ? 'compact' : nothing}
       >
+        <!-- No label shown with hideLabel; aria-label on the input names it -->
         ${this.hideLabel ? '' : html`
           <span>
             <label for=${this.key}>${this.label}:</label>

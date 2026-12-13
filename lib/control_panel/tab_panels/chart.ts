@@ -45,6 +45,9 @@ export class ChartPanel extends ControlPanelTabPanel {
   protected _popupDialogRef = createRef<PopupSettingsDialog>();
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
   protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
+  // Axes and Grid Options, Spacing Options, and Chart Type Options (which
+  // opens Symbol Options), opened by this tab's buttons and by Minimal
+  // Options (showDialog())
   protected _axesDialogRef = createRef<AxesDialog>();
   protected _spacingDialogRef = createRef<SpacingDialog>();
   protected _chartTypeDialogRef = createRef<ChartTypeSettingsDialog>();
@@ -325,7 +328,7 @@ export class ChartPanel extends ControlPanelTabPanel {
             l10n.localize('cpanel.gear.dyslexia'),
             () => this._dyslexiaDialogRef.value?.show())}
           <!-- Minimal mode, under Dyslexia mode, with a gear for Minimal
-               Options (hosted by the Control Panel, since its own gears
+               Options (hosted by the Control Panel, since its Open buttons
                open dialogs on other tabs). ParaView applies or restores the
                mode's settings, and turns low vision off. -->
           ${settingWithGear(
