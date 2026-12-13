@@ -61,16 +61,17 @@
         },
         "fontSize": {
             "label": "cpanel.tabs.chart.text_dialog.caption_size",
-            "description": "Caption font size, in em (shown as a percentage); at the default, page CSS --paracharts-caption-font-size applies",
+            "description": "Caption font size, as a multiple of 16px (shown in pixels, 12px to 32px, in 1px steps); at the default, page CSS --paracharts-caption-font-size applies",
             "type": "number",
             "default": 1,
             "control": "slider",
             "controlOptions": {
                 "min": 0.75,
                 "max": 2,
-                "step": 0.05,
+                "step": 0.0625,
                 "showValue": true,
-                "percent": true
+                "displayScale": 16,
+                "unit": "px"
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.text.dialog.caption",

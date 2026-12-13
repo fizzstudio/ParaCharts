@@ -4,8 +4,9 @@
 // text: its name, the chart's control, a "same as chart" link checkbox, and
 // the caption's control:
 // - font (chart.fontFamily, controlPanel.caption.fontFamily);
-// - size, as a percentage of each one's default size (chart.fontScale,
-//   controlPanel.caption.fontSize: both multipliers);
+// - text size base, in pixels (chart.fontScale, controlPanel.caption.
+//   fontSize: both multipliers of a 16px base, shown times 16, 1px steps;
+//   the chart's own sizes, e.g. 10pt tick labels, scale with it);
 // - weight (chart.fontWeight, controlPanel.caption.fontWeight);
 // - letter and word spacing (chart.letterSpacing and wordSpacing,
 //   controlPanel.caption.letterSpacing and wordSpacing);
@@ -101,7 +102,7 @@ export class TextDialog extends SettingControlContainer {
     /* The sliders' track width: fizz-slider sizes its input from --width,
        which inherits through the controls' shadow DOM */
     td {
-      --width: 11rem;
+      --width: 6rem;
     }
     /* The row headers are names, not headings */
     tbody th {

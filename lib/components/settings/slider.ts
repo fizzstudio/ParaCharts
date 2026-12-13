@@ -24,6 +24,15 @@ export interface SliderSettingControlOptions {
   disabled?: boolean;
   /** No visible label; the label names it by aria-label (in a table) */
   hideLabel?: boolean;
+  /**
+   * Show the setting's value times this, e.g. 16 to show a size multiplier
+   * as pixels at a 16px base. min, max, step, and the bounds are in the
+   * setting's own units and scaled the same way; a value the user picks is
+   * divided by it before it's stored.
+   */
+  displayScale?: number;
+  /** A unit shown after the value, e.g. 'px' */
+  unit?: string;
   instanceID?: string;
 }
 
@@ -48,6 +57,9 @@ export class SliderSettingControl extends SettingControl<'slider'> {
 
   protected content() {
     const opts = this.info.options;
+    // Shown units (displayScale): the setting's values times this
+    const k = opts?.displayScale ?? 1;
+    const shown = (value?: number) => value === undefined ? nothing : value * k;
     const sliderRef = createRef<Slider>();
     const styles = opts?.width
       ? {
@@ -61,19 +73,20 @@ export class SliderSettingControl extends SettingControl<'slider'> {
         class=${opts?.fullWidth ? 'full-width' : nothing}
         label=${this.label}
         key=${strToId(this.info.key)}
-        value=${this._value}
-        min=${opts?.min ?? nothing}
-        max=${opts?.max ?? nothing}
-        step=${opts?.step ?? nothing}
-        lowbound=${opts?.lowBound ?? nothing}
-        highbound=${opts?.highBound ?? nothing}
+        value=${this._value * k}
+        min=${shown(opts?.min)}
+        max=${shown(opts?.max)}
+        step=${shown(opts?.step)}
+        lowbound=${shown(opts?.lowBound)}
+        highbound=${shown(opts?.highBound)}
+        unit=${opts?.unit ?? nothing}
         ?percent=${opts?.percent}
         ?showvalue=${opts?.showValue}
         ?compact=${opts?.compact}
         ?disabled=${opts?.disabled}
         ?hidelabel=${opts?.hideLabel}
         @update=${(e: CustomEvent) => this._updateSetting(
-          this.info.key, e.detail, this.info.instanceID)}
+          this.info.key, e.detail / k, this.info.instanceID)}
       ></fizz-slider>
     `;
   }

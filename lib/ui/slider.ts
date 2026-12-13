@@ -3,7 +3,8 @@
 // `disabled` property, passed to the input (ParaCharts, 2026-12-12, for
 // Captions & Descriptions Options); a `hideLabel` property, which leaves the
 // label out and names the input with aria-label instead (ParaCharts,
-// 2026-12-12, for the Text Options table).
+// 2026-12-12, for the Text Options table); a `unit` property, a suffix for
+// the shown value, e.g. 'px' (ParaCharts, 2026-12-12).
 
 import { styles } from './styles';
 
@@ -67,6 +68,10 @@ export class Slider extends LitElement {
   @property({type: Number})
   step = 1;
 
+  /** A unit shown after the value, e.g. 'px' (not with percent) */
+  @property()
+  unit = '';
+
   /** Show the value as a percentage (0.5 shows as 50%) */
   @property({type: Boolean})
   percent = false;
@@ -112,7 +117,7 @@ export class Slider extends LitElement {
 
   private formatLabel() {
     const val = this.value;
-    return this.percent ? `${Math.round(val*100)}%` : `${val}`;
+    return this.percent ? `${Math.round(val*100)}%` : `${val}${this.unit}`;
   }
 
   protected render() {

@@ -129,16 +129,17 @@
         },
         "fontScale": {
             "label": "cpanel.tabs.chart.text_dialog.chart_size",
-            "description": "Global font size multiplier (shown as a percentage)",
+            "description": "Global font size multiplier. Text Options shows it in pixels, as the chart's text size base: 16px is 1, the chart's own sizes (e.g. 10pt tick labels); 8px to 48px, in 1px steps",
             "type": "number",
             "default": 1,
             "control": "slider",
             "controlOptions": {
                 "min": 0.5,
                 "max": 3,
-                "step": 0.1,
+                "step": 0.0625,
                 "showValue": true,
-                "percent": true
+                "displayScale": 16,
+                "unit": "px"
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.text.dialog.chart"

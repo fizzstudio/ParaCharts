@@ -396,7 +396,7 @@ export interface ChartConfig extends ConfigGroup {
   wordSpacing: number;
   /** Font weight for chart text */
   fontWeight: string;
-  /** Global font size multiplier (shown as a percentage) */
+  /** Global font size multiplier. Text Options shows it in pixels, as the chart's text size base: 16px is 1, the chart's own sizes (e.g. 10pt tick labels); 8px to 48px, in 1px steps */
   fontScale: number;
   /** Enable Tactile Mode */
   isTactileEnabled: boolean;
@@ -618,7 +618,7 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   captionShare: number;
   /** Caption font family; at the default, page CSS --paracharts-caption-font-family applies */
   fontFamily: string;
-  /** Caption font size, in em (shown as a percentage); at the default, page CSS --paracharts-caption-font-size applies */
+  /** Caption font size, as a multiple of 16px (shown in pixels, 12px to 32px, in 1px steps); at the default, page CSS --paracharts-caption-font-size applies */
   fontSize: number;
   /** Caption letter spacing, in em; at the default, page CSS --paracharts-caption-letter-spacing applies */
   letterSpacing: number;

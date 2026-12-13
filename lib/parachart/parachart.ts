@@ -447,11 +447,13 @@ export class ParaChart extends ParaComponent {
       '--caption-font-family': () => linkedFontFamilies(fontLink(),
         chartFontOwn(), captionFontOwn()).caption,
       // TEXT OPTIONS: "same as chart" points each at the chart's. The size
-      // follows the chart's font scale: both are multipliers of their own
-      // default size, shown as percentages
+      // is a multiple of a 16px base, as Text Options shows it (its "text
+      // size base", in pixels); the chart's font scale is the same, so the
+      // linked size is that scale times 16px. At the default it still
+      // defers to page CSS, then 1em of the page's own size
       '--caption-font-size': captionLinkedVar(() => captionConfig().isSizeSameAsChart,
-        captionVar('fontSize', 'font-size', '1em', value => `${value}em`),
-        'calc(var(--chart-font-scale) * 1em)'),
+        captionVar('fontSize', 'font-size', '1em', value => `${value * 16}px`),
+        'calc(var(--chart-font-scale) * 16px)'),
       '--caption-font-weight': captionLinkedVar(() => captionConfig().isWeightSameAsChart,
         captionVar('fontWeight', 'font-weight', 'normal'), 'var(--chart-font-weight)'),
       '--caption-letter-spacing': captionLinkedVar(() => captionConfig().isLetterSpacingSameAsChart,
