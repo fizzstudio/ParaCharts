@@ -38,8 +38,19 @@ import cpanelIcon from '../assets/info-icon.svg';
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import warningIcon from '../assets/warning-icon.svg?raw';
 
+/** A Control Panel tab, by name */
+export type ControlPanelTab =
+  'captions' | 'notes' | 'data' | 'colors' | 'audio' | 'chart' | 'controls';
+
 @customElement('para-control-panel')
 export class ParaControlPanel extends ParaComponent {
+  // TAB ORDER: render() draws the tabs in this order, and activateTab() and
+  // isTabActive() find a tab's position here, since <fizz-tabs> selects tabs
+  // by position. To move a tab, move its name; nothing else depends on the
+  // order. A tab the author hides keeps its place.
+  private static readonly TAB_ORDER: readonly ControlPanelTab[] =
+    ['captions', 'notes', 'data', 'colors', 'audio', 'chart', 'controls'];
+
   private log: Logger = getLogger("ParaControlPanel");
   @property() sparkBrailleData!: string;
 
@@ -328,13 +339,21 @@ export class ParaControlPanel extends ParaComponent {
     }
   }
 
-  activateTab(tabIndex: number): Promise<void> {
-    this._tabsRef.value!.selectedTab = tabIndex;
-    return this._tabsRef.value!.activatePromise(tabIndex)!;
+  /** Select the tab named `tab`; settles once it's showing */
+  activateTab(tab: ControlPanelTab): Promise<void> {
+    const i = ParaControlPanel.TAB_ORDER.indexOf(tab);
+    this._tabsRef.value!.selectedTab = i;
+    return this._tabsRef.value!.activatePromise(i)!;
   }
 
-  isTabActive(tabIndex: number): boolean {
-    return this._tabsRef.value!.selectedTab === tabIndex;
+  /** Whether the tab named `tab` is the one selected */
+  isTabActive(tab: ControlPanelTab): boolean {
+    return this._tabsRef.value!.selectedTab === ParaControlPanel.TAB_ORDER.indexOf(tab);
+  }
+
+  // The name of the tab selected now
+  private get _selectedTab(): ControlPanelTab {
+    return ParaControlPanel.TAB_ORDER[this._tabsRef.value!.selectedTab];
   }
 
   externalizeCaptionBox() {
@@ -363,7 +382,7 @@ export class ParaControlPanel extends ParaComponent {
     // (_tabRefs[i].value.focus()). Wait for 'ready', then for the tabs to render.
     await this._tabsReady;
     await tabs.updateComplete;
-    tabs.selectedTab = 2;
+    tabs.selectedTab = ParaControlPanel.TAB_ORDER.indexOf('colors');
     // TEMP FIX (contrast badge): when the panel is closed, FizzTabs doesn't render
     // the sections holding the absorbed panel content, so the dialog is detached.
     // Wait for the tabs (not just this element) to render it before showing it.
@@ -394,29 +413,9 @@ export class ParaControlPanel extends ParaComponent {
     return false;
   }
 
-  /**
-   * Open the panel if it's closed and switch to the Captions tab (index
-   * 0), where the caption is.
-   */
-  async showDescriptionTab() {
-    const tabs = this._tabsRef.value!;
-    if (!this._panelOpen) {
-      tabs.open = true;
-      tabs.dispatchEvent(new CustomEvent('open', { bubbles: true, composed: true }));
-      await this.updateComplete;
-    }
-    // As in openColorPrefsViaAlert(): on first open, wait until the tab
-    // buttons exist before selecting one
-    await this._tabsReady;
-    await tabs.updateComplete;
-    await this.activateTab(0);
-  }
-
-  // Open the panel if it's closed and switch to the Annotations tab (index
-  // 4), the same way as showDescriptionTab(). Does nothing if the author has
-  // hidden that tab.
-  async showAnnotationsTab() {
-    if (!this.config.isAnnotationsTabVisible) return;
+  // Open the panel if it's closed, switch to the tab named `tab`, and let
+  // the tabs render its content, so a control in it can be used or focused
+  private async _showTab(tab: ControlPanelTab) {
     const tabs = this._tabsRef.value!;
     if (!this._panelOpen) {
       // Setting `open` doesn't send the event the panel's own toggle sends;
@@ -430,11 +429,42 @@ export class ParaControlPanel extends ParaComponent {
     // FIX in openColorPrefsViaAlert())
     await this._tabsReady;
     await tabs.updateComplete;
-    // A hidden tab keeps its place, so the index holds whatever tabs the
-    // author hides
-    await this.activateTab(4);
+    await this.activateTab(tab);
     // As in openColorPrefsViaAlert(): let the tabs render the panel content
     await tabs.updateComplete;
+  }
+
+  /**
+   * Open the panel if it's closed and switch to the Captions tab, where the
+   * caption is.
+   */
+  async showDescriptionTab() {
+    await this._showTab('captions');
+  }
+
+  // Open the panel if it's closed and switch to the Notes tab. Does nothing
+  // if the author has hidden that tab.
+  async showAnnotationsTab() {
+    if (!this.config.isAnnotationsTabVisible) return;
+    await this._showTab('notes');
+  }
+
+  /**
+   * The toggleSparkBraille key (B) and ParaAPI action. When SparkBraille is
+   * off, open the panel if it's closed, switch to the Data tab, and turn
+   * SparkBraille on, focused; when it's on, turn it off. Does nothing if the
+   * author has hidden the Data tab or the SparkBraille control.
+   */
+  async toggleSparkBraille() {
+    if (!this.config.isDataTabVisible || !this.config.isSparkBrailleControlVisible) return;
+    const dataPanel = this._dataPanelRef.value!;
+    if (dataPanel.isSparkBrailleVisible) {
+      dataPanel.setSparkBrailleVisible(false);
+      return;
+    }
+    await this._showTab('data');
+    await dataPanel.updateComplete;
+    dataPanel.setSparkBrailleVisible(true);
   }
 
   // PREVIEW CAPTION: close the Control Panel, so just the chart, its caption
@@ -620,87 +650,8 @@ export class ParaControlPanel extends ParaComponent {
             //this.isReady = true;
           }}
         >
-          <!-- Tab order: Description, Data, Colors, Audio, Annotations, Chart,
-               Controls. Some code selects tabs by index: Description is 0
-               (showDescriptionTab), Data is 1 (toggleSparkBraille in
-               paraapi.ts), Colors is 2 (openColorPrefsViaAlert). Moving
-               those tabs means updating the indices too. -->
-          <!-- Annotations is 4 (showAnnotationsTab, for the Add annotation
-               key) -->
-          <fizz-tab-panel
-            tablabel=${this._globalState.l10n.localize('cpanel.tabs.description.title')}
-            icon=${tabDescriptionIcon}
-          >
-            <para-description-panel
-              ${ref(this._descriptionPanelRef)}
-              .controlPanel=${this}
-            ></para-description-panel>
-          </fizz-tab-panel>
-          <fizz-tab-panel
-            tablabel=${this._globalState.l10n.localize('cpanel.tabs.data.title')}
-            icon=${tabDataIcon}
-            ?hidden=${!this.config.isDataTabVisible}
-          >
-            <para-data-panel
-              ${ref(this._dataPanelRef)}
-              .controlPanel=${this}
-              .sparkBrailleData=${this.sparkBrailleData}
-              .isSparkBrailleVisible=${this.config.isSparkBrailleVisible}
-            ></para-data-panel>
-          </fizz-tab-panel>
-          <fizz-tab-panel
-            tablabel=${this._globalState.l10n.localize('cpanel.tabs.colors.title')}
-            icon=${tabColorsIcon}
-            ?hidden=${!this.config.isColorsTabVisible}
-          >
-            <para-colors-panel
-              ${ref(this._colorsPanelRef)}
-              .controlPanel=${this}
-            ></para-colors-panel>
-          </fizz-tab-panel>
-
-          <fizz-tab-panel
-            tablabel=${this._globalState.l10n.localize('cpanel.tabs.audio.title')}
-            icon=${tabAudioIcon}
-            ?hidden=${!this.config.isAudioTabVisible}
-          >
-            <para-audio-panel
-              .controlPanel=${this}
-            ></para-audio-panel>
-          </fizz-tab-panel>
-
-          <fizz-tab-panel
-            tablabel=${this._globalState.l10n.localize('cpanel.tabs.annotations.title')}
-            icon=${tabAnalysisIcon}
-            ?hidden=${!this.config.isAnnotationsTabVisible}
-          >
-            <para-annotation-panel
-              ${ref(this._annotationPanelRef)}
-              .controlPanel=${this}
-            ></para-annotation-panel>
-          </fizz-tab-panel>
-
-          <fizz-tab-panel
-            tablabel=${this._globalState.l10n.localize('cpanel.tabs.chart.title')}
-            icon=${tabChartIcon}
-            ?hidden=${!this.config.isChartTabVisible}
-          >
-            <para-chart-panel
-              ${ref(this._chartPanelRef)}
-              .controlPanel=${this}
-            ></para-chart-panel>
-          </fizz-tab-panel>
-
-          <fizz-tab-panel
-            tablabel=${this._globalState.l10n.localize('cpanel.tabs.controls.title')}
-            icon=${tabControlsIcon}
-            ?hidden=${!this.config.isControlsTabVisible}
-          >
-            <para-controls-panel
-              ${ref(this._controlsPanelRef)}
-              .controlPanel=${this}
-            ></para-controls-panel>
-          </fizz-tab-panel>
+          <!-- One tab per name, in TAB_ORDER's order (see _renderTab()) -->
+          ${ParaControlPanel.TAB_ORDER.map(tab => this._renderTab(tab))}
         </fizz-tabs>
         ${!this._panelOpen && this._paraState.colorContrastWarnings.length > 0 ? html`
           <button
@@ -714,6 +665,103 @@ export class ParaControlPanel extends ParaComponent {
       ${this.renderDialog()}
       ${this.renderHostedDialogs()}
     `;
+  }
+
+  // One tab: its label, icon, whether the author hides it, and its panel
+  private _renderTab(tab: ControlPanelTab) {
+    switch (tab) {
+      case 'captions':
+        return html`
+          <fizz-tab-panel
+            tablabel=${this._globalState.l10n.localize('cpanel.tabs.description.title')}
+            icon=${tabDescriptionIcon}
+          >
+            <para-description-panel
+              ${ref(this._descriptionPanelRef)}
+              .controlPanel=${this}
+            ></para-description-panel>
+          </fizz-tab-panel>
+        `;
+      case 'notes':
+        return html`
+          <fizz-tab-panel
+            tablabel=${this._globalState.l10n.localize('cpanel.tabs.annotations.title')}
+            icon=${tabAnalysisIcon}
+            ?hidden=${!this.config.isAnnotationsTabVisible}
+          >
+            <para-annotation-panel
+              ${ref(this._annotationPanelRef)}
+              .controlPanel=${this}
+            ></para-annotation-panel>
+          </fizz-tab-panel>
+        `;
+      case 'data':
+        return html`
+          <fizz-tab-panel
+            tablabel=${this._globalState.l10n.localize('cpanel.tabs.data.title')}
+            icon=${tabDataIcon}
+            ?hidden=${!this.config.isDataTabVisible}
+          >
+            <para-data-panel
+              ${ref(this._dataPanelRef)}
+              .controlPanel=${this}
+              .sparkBrailleData=${this.sparkBrailleData}
+              .isSparkBrailleVisible=${this.config.isSparkBrailleVisible}
+            ></para-data-panel>
+          </fizz-tab-panel>
+        `;
+      case 'colors':
+        return html`
+          <fizz-tab-panel
+            tablabel=${this._globalState.l10n.localize('cpanel.tabs.colors.title')}
+            icon=${tabColorsIcon}
+            ?hidden=${!this.config.isColorsTabVisible}
+          >
+            <para-colors-panel
+              ${ref(this._colorsPanelRef)}
+              .controlPanel=${this}
+            ></para-colors-panel>
+          </fizz-tab-panel>
+        `;
+      case 'audio':
+        return html`
+          <fizz-tab-panel
+            tablabel=${this._globalState.l10n.localize('cpanel.tabs.audio.title')}
+            icon=${tabAudioIcon}
+            ?hidden=${!this.config.isAudioTabVisible}
+          >
+            <para-audio-panel
+              .controlPanel=${this}
+            ></para-audio-panel>
+          </fizz-tab-panel>
+        `;
+      case 'chart':
+        return html`
+          <fizz-tab-panel
+            tablabel=${this._globalState.l10n.localize('cpanel.tabs.chart.title')}
+            icon=${tabChartIcon}
+            ?hidden=${!this.config.isChartTabVisible}
+          >
+            <para-chart-panel
+              ${ref(this._chartPanelRef)}
+              .controlPanel=${this}
+            ></para-chart-panel>
+          </fizz-tab-panel>
+        `;
+      case 'controls':
+        return html`
+          <fizz-tab-panel
+            tablabel=${this._globalState.l10n.localize('cpanel.tabs.controls.title')}
+            icon=${tabControlsIcon}
+            ?hidden=${!this.config.isControlsTabVisible}
+          >
+            <para-controls-panel
+              ${ref(this._controlsPanelRef)}
+              .controlPanel=${this}
+            ></para-controls-panel>
+          </fizz-tab-panel>
+        `;
+    }
   }
 
   // Text Options, Captions & Descriptions Options, Voice Settings, Tour
@@ -786,23 +834,22 @@ export class ParaControlPanel extends ParaComponent {
   }
 
   // MINIMAL OPTIONS' SUMMARY: the options dialogs its Open buttons open,
-  // by name, on the tab each is in (by its index; see the tab order in
-  // render()). Text Options and Captions & Descriptions Options are hosted
-  // here instead, so they're not listed.
-  // KNOWN ISSUE: the indices follow the tab order by hand.
-  private static readonly SETTINGS_DIALOG_TABS: Record<string, number> = {
-    highlight: 2, colorPrefs: 2,
-    chartType: 5, symbols: 5, axes: 5, spacing: 5, popup: 5,
-    controlPanel: 6,
+  // by name, and the tab each is in. Text Options and Captions &
+  // Descriptions Options are hosted here instead, so they're not listed.
+  private static readonly SETTINGS_DIALOG_TABS: Record<string, ControlPanelTab> = {
+    highlight: 'colors', colorPrefs: 'colors',
+    chartType: 'chart', symbols: 'chart', axes: 'chart', spacing: 'chart',
+    popup: 'chart',
+    controlPanel: 'controls',
   };
 
   // The tab panel that holds the dialog named `id`, which opens it
   // (hasDialog(), showDialog() on the Colors, Chart and Controls panels)
   private _settingsDialogPanel(id: string) {
     const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
-    return tab === 2 ? this._colorsPanelRef.value
-      : tab === 5 ? this._chartPanelRef.value
-      : tab === 6 ? this._controlsPanelRef.value
+    return tab === 'colors' ? this._colorsPanelRef.value
+      : tab === 'chart' ? this._chartPanelRef.value
+      : tab === 'controls' ? this._controlsPanelRef.value
       : undefined;
   }
 
@@ -811,9 +858,9 @@ export class ParaControlPanel extends ParaComponent {
     if (id === 'text' || id === 'caption') return true;
     // Not on a tab the page hides
     const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
-    const isTabShown = tab === 2 ? this.config.isColorsTabVisible
-      : tab === 5 ? this.config.isChartTabVisible
-      : tab === 6 ? this.config.isControlsTabVisible
+    const isTabShown = tab === 'colors' ? this.config.isColorsTabVisible
+      : tab === 'chart' ? this.config.isChartTabVisible
+      : tab === 'controls' ? this.config.isControlsTabVisible
       : false;
     return isTabShown && !!this._settingsDialogPanel(id)?.hasDialog(id);
   }
@@ -831,7 +878,7 @@ export class ParaControlPanel extends ParaComponent {
     // (settings_controls.ts, dialogLayoutStyles)
     paraState.highlightedSettings = new Set(highlight);
     const tabs = this._tabsRef.value!;
-    const previousTab = tabs.selectedTab;
+    const previousTab = this._selectedTab;
     try {
       // Each show() settles when its dialog closes
       if (id === 'text') {
@@ -849,7 +896,7 @@ export class ParaControlPanel extends ParaComponent {
       }
     } finally {
       paraState.highlightedSettings = new Set();
-      if (tabs.selectedTab !== previousTab) await this.activateTab(previousTab);
+      if (this._selectedTab !== previousTab) await this.activateTab(previousTab);
     }
   }
 

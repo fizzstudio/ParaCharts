@@ -94,11 +94,11 @@ describe('Localization', () => {
     expect(l10n.localize('cpanel.tabs.controls.language_dialog.not_available'))
       .toContain('{language}');
     language = 'en';
-    expect(l10n.localize('cpanel.tabs.annotations.title')).toBe('annotations');
+    expect(l10n.localize('cpanel.tabs.annotations.title')).toBe('notes');
   });
 
   it('defaults to English', () => {
-    expect(new Localization().localize('cpanel.tabs.annotations.title')).toBe('annotations');
+    expect(new Localization().localize('cpanel.tabs.annotations.title')).toBe('notes');
   });
 });
 

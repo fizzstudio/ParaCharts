@@ -58,9 +58,9 @@ The Description tab manages captions and AI-generated textual summaries that exp
 - Auto-announce (toggle): control whether descriptions are posted to the ARIA live region automatically.
 - Caption placement (select): choose whether the caption is inside the control panel or external to the chart frame.
 
-## Annotations
+## Notes
 
-The Annotations tab contains tools for adding, editing, and managing notes and callouts on the chart. Annotations help highlight important points or ranges for presentation and collaboration.
+The Notes tab (second, after Captions) contains tools for adding, editing, and managing notes and callouts on the chart. Annotations help highlight important points or ranges for presentation and collaboration.
 
 - Add Annotation (button): add point, range, or free-text annotations to the chart.
 - Annotation List (panel): view and toggle visibility for existing annotations.

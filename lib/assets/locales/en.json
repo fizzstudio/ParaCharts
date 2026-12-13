@@ -689,7 +689,7 @@
                     }
                 },
                 "annotations": {
-                    "title": "annotations",
+                    "title": "notes",
                     "add_hint": "Move to a data point in the chart first, then press Add annotation.",
                     "edit": "edit annotation",
                     "delete": "delete annotation",
