@@ -692,6 +692,16 @@ describe('the CSS settings layer', () => {
     });
   });
 
+  it('keeps the settings CSS ignored, for the Preferences dialog, even when the settings are the same', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    const problem = { property: '--para-chart-font-size', value: '2em', reason: 'unit' as const };
+    state.setCssSettings({ 'chart.fontFamily': 'Georgia' }, [problem]);
+    expect(state.cssProblems).toEqual([problem]);
+    // The same settings, now with nothing ignored (the author fixed the value)
+    expect(state.setCssSettings({ 'chart.fontFamily': 'Georgia' }, [])).toBe(false);
+    expect(state.cssProblems).toEqual([]);
+  });
+
   it('does nothing when the CSS hasn\'t changed', () => {
     const state = new TypedState(new GlobalState({}), {});
     state.setCssSettings({ 'chart.fontFamily': 'Georgia' });

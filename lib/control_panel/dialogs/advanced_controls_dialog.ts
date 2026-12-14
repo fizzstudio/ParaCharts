@@ -14,12 +14,14 @@ import { Logger, getLogger } from '@fizz/logger';
 import { Dialog } from '../../ui';
 import '../../ui';
 
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { UserPreferenceManager } from '../../state/preference_manager';
 // The chart's settings as a file, for debugging, compared against the defaults
 import { chartSettingsFile } from '../../state/chart_settings_export';
 import { defaultConfig } from '../../config/config_defaults';
+// What became of the settings from the page's CSS, for its section
+import { cssSettingsReport, type CssSettingsReport } from '../../state/css_settings';
 // The type for the ref; the bare import registers the element
 import { type ImportPreferencesDialog } from './import_preferences_dialog';
 import './import_preferences_dialog';
@@ -137,6 +139,25 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       min-width: 0;
       font-family: ui-monospace, Menlo, Consolas, monospace;
     }
+    /* Settings from CSS: one setting per line, its property and value in a
+       fixed-width face, what became of it after them */
+    .css-list {
+      margin: 0;
+      padding-inline-start: 1.2em;
+      font-size: 0.9em;
+    }
+    .css-list code {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+    .css-heading {
+      margin: 0;
+      font-size: 0.9em;
+      font-weight: bold;
+    }
+    .css-heading::first-letter {
+      text-transform: capitalize;
+    }
   `];
 
   // No settings controls of its own to insert: the Control Panel's look is
@@ -225,6 +246,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
           </button>
           <p role="status" class="preference-status">${this._chartSettingsStatus}</p>
         </fieldset>
+        ${this._renderCssSettings()}
       </fizz-dialog>
       <!-- Outside fizz-dialog: it's a dialog of its own, opened over this
            one by _importPreferences() -->
@@ -238,6 +260,46 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
         .globalState=${this._globalState}
         stringsKey="reset_dialog"
       ></para-import-preferences-dialog>
+    `;
+  }
+
+  // SETTINGS FROM CSS: what the page's style sheets set for this chart
+  // (css_settings.ts), for the page's author, who can't see console
+  // warnings: each setting with what became of it (used, beaten by the
+  // chart's own settings, or changed since), then the ones ignored and why.
+  // Left out when the page's CSS sets nothing. It updates when the CSS is
+  // read again: cssProblems is reactive, and a change of settings announces
+  // the config changes, which redraw the Control Panel.
+  protected _renderCssSettings() {
+    const state = this._paraState;
+    const report: CssSettingsReport = cssSettingsReport(state.cssSettings, state.cssProblems,
+      state.authoredConfig as unknown as ConfigGroup, state.config as unknown as ConfigGroup);
+    if (!report.settings.length && !report.ignored.length) return nothing;
+    const l10n = this._globalState.l10n;
+    const key = (name: string) => l10n.localize(`cpanel.tabs.controls.advanced_dialog.${name}`);
+    return html`
+      <fieldset id="css-settings" class="panel-group">
+        <legend>${key('css_settings')}</legend>
+        <p class="hint">${key('css_settings_hint')}</p>
+        ${report.settings.length ? html`
+          <ul class="css-list">
+            ${report.settings.map(row => html`
+              <li>
+                <code>${row.property}: ${String(row.value)}</code>${row.status === 'used'
+                  ? nothing : html`: ${key(`css_status_${row.status}`)}`}
+              </li>
+            `)}
+          </ul>
+        ` : nothing}
+        ${report.ignored.length ? html`
+          <p class="css-heading" id="css-ignored">${key('css_ignored')}</p>
+          <ul class="css-list" aria-labelledby="css-ignored">
+            ${report.ignored.map(problem => html`
+              <li><code>${problem.property}: ${problem.value}</code>: ${key(`css_reason_${problem.reason}`)}</li>
+            `)}
+          </ul>
+        ` : nothing}
+      </fieldset>
     `;
   }
 

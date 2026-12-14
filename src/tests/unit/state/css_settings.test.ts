@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   cssPropertyName, parseCssValue, readCssSettings, readCssSeries, describeCssProblem,
+  cssSettingsReport,
 } from '../../../../lib/state/css_settings';
 import { SettingsManager } from '../../../../lib/state/settings_manager';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
@@ -173,5 +174,40 @@ describe('readCssSeries', () => {
 
   it('has neither when CSS sets neither', () => {
     expect(readCssSeries(css({}))).toEqual({ problems: [] });
+  });
+});
+
+describe('cssSettingsReport', () => {
+  // A config with some settings changed from the defaults
+  const configWith = (values: Record<string, string | number | boolean>) => {
+    const config = structuredClone(defaultConfig) as unknown as ConfigGroup;
+    for (const [path, value] of Object.entries(values)) SettingsManager.set(path, value, config);
+    return config;
+  };
+
+  it('marks each setting from CSS as used, beaten by the chart\'s own settings, or changed since', () => {
+    const css = { 'chart.fontFamily': 'Georgia', 'color.colorPalette': 'cold', 'chart.fontSize': 15 };
+    // The manifest chose Warm over CSS's Cold; the reader then chose 20 over CSS's 15
+    const authored = configWith({ 'chart.fontFamily': 'Georgia', 'color.colorPalette': 'warm', 'chart.fontSize': 15 });
+    const now = configWith({ 'chart.fontFamily': 'Georgia', 'color.colorPalette': 'warm', 'chart.fontSize': 20 });
+    expect(cssSettingsReport(css, [], authored, now).settings).toEqual([
+      // Sorted by property
+      { property: '--para-chart-font-family', path: 'chart.fontFamily', value: 'Georgia', status: 'used' },
+      { property: '--para-chart-font-size', path: 'chart.fontSize', value: 15, status: 'reader' },
+      { property: '--para-color-color-palette', path: 'color.colorPalette', value: 'cold', status: 'author' },
+    ]);
+  });
+
+  it('lists the settings ignored, as given', () => {
+    const ignored = [{ property: '--para-chart-font-size', value: '2em', reason: 'unit' as const }];
+    const config = configWith({});
+    const report = cssSettingsReport({}, ignored, config, config);
+    expect(report).toEqual({ settings: [], ignored });
+    expect(report.ignored).not.toBe(ignored);
+  });
+
+  it('is empty when CSS sets nothing, so the dialog leaves the section out', () => {
+    const config = configWith({});
+    expect(cssSettingsReport({}, [], config, config)).toEqual({ settings: [], ignored: [] });
   });
 });

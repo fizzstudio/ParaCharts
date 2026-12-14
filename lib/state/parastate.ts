@@ -46,6 +46,8 @@ import { defaultConfig } from '../config/config_defaults';
 import {
   buildConfig, changedSettings, readAuthorSettings, splitSettings, type ParachartsExtension,
 } from './config_cascade';
+// Settings from CSS that were ignored, for the Preferences dialog
+import { type CssSettingProblem } from './css_settings';
 import { isPerChartSetting } from './preference_manager';
 import { Colors } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
@@ -614,6 +616,14 @@ export class ParaState extends BaseState {
   }
 
   /**
+   * The settings from CSS that were ignored, and why (a value that isn't
+   * valid, a series symbol ParaCharts can't draw), as last read. Reactive,
+   * so the Preferences dialog's "Settings from CSS" section updates when
+   * the CSS is read again.
+   */
+  @property() cssProblems: readonly CssSettingProblem[] = [];
+
+  /**
    * Set the settings the page's CSS sets (readCssSettings()): the lowest of
    * the author's layers, under the manifest's settings. Before a chart has
    * loaded, the config is rebuilt with them silently, and they're kept for
@@ -623,8 +633,13 @@ export class ParaState extends BaseState {
    * every change made since the last build (_rebuildKeepingChanges()), and
    * the settings that changed are announced so the chart redraws, without
    * being saved as the reader's preferences. Returns whether they changed.
+   * `problems` are the ones ignored (cssProblems), kept whether or not the
+   * settings changed.
    */
-  setCssSettings(settings: SettingsInput): boolean {
+  setCssSettings(settings: SettingsInput, problems: readonly CssSettingProblem[] = []): boolean {
+    if (JSON.stringify(problems) !== JSON.stringify(this.cssProblems)) {
+      this.cssProblems = [...problems];
+    }
     const same = (a: SettingsInput, b: SettingsInput) =>
       Object.keys(a).length === Object.keys(b).length
       && Object.entries(a).every(([path, value]) => b[path] === value);

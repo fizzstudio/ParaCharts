@@ -277,3 +277,48 @@ export function readCssSeries(getValue: (property: string) => string): CssSeries
   if (symbols.length) result.symbols = symbols;
   return result;
 }
+
+/** What became of a setting from CSS, for the Preferences dialog */
+export type CssSettingStatus =
+  /** The chart uses it */
+  | 'used'
+  /** The chart's own settings (its manifest or the page's config) set another value, and beat CSS */
+  | 'author'
+  /** Changed since: by the reader in the Control Panel, or by a mode */
+  | 'reader';
+
+/** A setting from CSS, with what became of it */
+export interface CssSettingReportRow {
+  /** The custom property: `--para-chart-font-family` */
+  property: string;
+  path: string;
+  /** The value CSS gave, as read (a number, true or false, or text) */
+  value: ConfigSetting;
+  status: CssSettingStatus;
+}
+
+/** The settings from CSS, as the Preferences dialog's "Settings from CSS" section lists them */
+export interface CssSettingsReport {
+  /** The settings CSS set, sorted by property, each with what became of it */
+  settings: CssSettingReportRow[];
+  /** The CSS settings ignored, and why (bad values, and series symbols) */
+  ignored: CssSettingProblem[];
+}
+
+/**
+ * What became of each setting from CSS: used; beaten by the chart's own
+ * settings (`authored`, the config as the author made it, CSS included,
+ * differs from CSS); or changed since (the config `now` differs from the
+ * authored one: the reader, or a mode). Plus the settings ignored.
+ */
+export function cssSettingsReport(css: SettingsInput, ignored: readonly CssSettingProblem[],
+  authored: ConfigGroup, now: ConfigGroup): CssSettingsReport {
+  const settings = Object.entries(css).map(([path, value]): CssSettingReportRow => {
+    const authoredValue = SettingsManager.get(path, authored);
+    const status: CssSettingStatus = authoredValue !== value ? 'author'
+      : SettingsManager.get(path, now) !== authoredValue ? 'reader'
+      : 'used';
+    return { property: cssPropertyName(path), path, value, status };
+  }).sort((a, b) => a.property.localeCompare(b.property));
+  return { settings, ignored: [...ignored] };
+}

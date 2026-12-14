@@ -231,7 +231,17 @@
                         "chart_settings": "chart settings",
                         "chart_settings_hint": "Export this chart's current settings to a file, to send with a problem report. It's a snapshot for reading, not for importing.",
                         "export_chart_settings": "export chart settings",
-                        "chart_settings_exported": "Chart settings exported."
+                        "chart_settings_exported": "Chart settings exported.",
+                        "css_settings": "settings from CSS",
+                        "css_settings_hint": "This page's style sheets set these settings for the chart. Settings that are set elsewhere too are marked. The ParaCharts docs explain each one, in Styling with CSS.",
+                        "css_status_author": "the chart's own settings use another value",
+                        "css_status_reader": "changed since, in the Control Panel or by a mode",
+                        "css_ignored": "ignored",
+                        "css_reason_type": "the wrong kind of value for this setting: a number, or true or false",
+                        "css_reason_unit": "use a plain number or px, such as 14 or 14px",
+                        "css_reason_choice": "not one of this setting's choices",
+                        "css_reason_forbidden": "this setting can't be set from CSS",
+                        "css_reason_symbol": "use a shape (circle, square, triangle_up, triangle_down, diamond, plus, star, x), then optionally a fill (outline, solid, empty)"
                     },
                     "import_dialog": {
                         "title": "Import Preferences",

@@ -50,7 +50,9 @@ The [Configuration](config.md) pages list every setting, with its CSS property u
 - **A choice from a list:** one of the values listed in the setting's Type column, such as `warm` for the palette. Quotes are optional.
 - **Text:** as written, in quotes or not. Any font name works for the fonts, not just the ones in the Control Panel's list.
 
-A value that isn't valid for its setting is left out, and the browser's console shows a warning naming the property and what's wrong. A misspelled property name can't be caught, so it's simply not used: check the name against the Configuration pages.
+A value that isn't valid for its setting is left out, and the browser's console shows a warning naming the property and what's wrong.
+
+You can also see this without the console: in the chart's Control Panel, open the Controls tab, then Preferences. Under **Settings from CSS**, it lists each setting the chart read from your CSS, and marks the ones set elsewhere too (by the chart's manifest, or changed in the Control Panel). Then it lists the ones it ignored, and why. The section only appears when the page's CSS sets something. A misspelled property name can't be caught, so it's simply not used: check the name against the Configuration pages.
 
 ## It's real CSS
 

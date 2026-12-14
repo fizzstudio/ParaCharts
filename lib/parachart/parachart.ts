@@ -322,7 +322,8 @@ export class ParaChart extends ParaComponent {
     const isNewSeries = series !== this._cssSeries;
     this._cssSeries = series;
     // Warned once, not again on each re-read
-    const warnings = [...problems, ...symbolProblems].map(describeCssProblem);
+    const ignored = [...problems, ...symbolProblems];
+    const warnings = ignored.map(describeCssProblem);
     for (const warning of warnings) {
       if (!this._cssWarned.has(warning)) this.log.warn(warning);
     }
@@ -333,7 +334,7 @@ export class ParaChart extends ParaComponent {
       // ParaState, since addPalette() adds the visit color to it.
       if (isNewSeries && palette) paraState.colors.addPalette(structuredClone(palette));
       if (isNewSeries && symbols) paraState.symbols.types = symbols;
-      paraState.setCssSettings(settings);
+      paraState.setCssSettings(settings, ignored);
     }
   }
 
