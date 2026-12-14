@@ -6,10 +6,13 @@ import { CHART_FAMILY_MAP } from '@fizz/chartsignal-internal';
 import { configMetadata } from '../../lib/config/config_metadata.js';
 import { defaultConfig } from '../../lib/config/config_defaults.js';
 import { chartTypeDefaults } from '../../lib/state/settings_defaults.js';
+import { CSS_FORBIDDEN, cssPropertyName } from '../../lib/state/css_settings.js';
 import { extractSummaryText, loadApiModel } from './apiModelUtils.js';
 
 export interface SettingInfo {
   path: string;
+  /** The custom property that sets it from CSS; empty if CSS can't set it */
+  cssProperty: string;
   description: string;
   defaultValue: string;
   validValues: string;
@@ -192,6 +195,7 @@ export const categories = Array.from(settingsByCategory, ([name, settings]) => {
     const description = escapeTableText(metadata.description || '*Description missing.*');
     return {
       path: settingPath,
+      cssProperty: CSS_FORBIDDEN.includes(settingPath) ? '' : cssPropertyName(settingPath),
       description: metadata.advanced ? `*${description}* †` : description,
       defaultValue: formatValue(value),
       validValues: formatNumericRange(metadata) ?? formatType(metadata.type ?? typeof value, settingPath, glossary)

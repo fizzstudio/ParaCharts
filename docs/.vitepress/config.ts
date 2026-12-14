@@ -55,6 +55,7 @@ export default defineConfig({
           items: [
             { text: 'Custom Elements', link: '/customElements' },
             { text: 'Manifest', link: '/manifest' },
+            { text: 'Styling with CSS', link: '/css' },
             { text: 'Braille Translation Providers', link: '/braille-translation-provider' },
             { text: 'Downloaded Voices', link: '/downloaded-voices' },
             {

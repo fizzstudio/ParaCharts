@@ -4,12 +4,12 @@
 
 {{description}}
 
-Settings marked with † are advanced.
+Settings marked with † are advanced. Under each setting's path is the CSS custom property that sets it ([Styling with CSS]({{cssLink}})).
 
 | Setting Path | Description | Default | Type |
 |---|---|---|---|
 {{#settings}}
-| `{{path}}` | {{description}} | `{{defaultValue}}` | {{validValues}} |
+| `{{path}}`{{#cssProperty}}<br>`{{cssProperty}}`{{/cssProperty}} | {{description}} | `{{defaultValue}}` | {{validValues}} |
 {{/settings}}
 
 {{#hasTypeDefinitions}}

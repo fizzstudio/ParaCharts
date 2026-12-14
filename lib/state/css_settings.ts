@@ -36,10 +36,13 @@ export function cssPropertyName(path: string): string {
   return CSS_PREFIX + path.split('.').map(kebab).join('-');
 }
 
-// Settings CSS can't set, as with an author's manifest: hiding the focus
-// ring is safe only under the conditions Minimal mode guarantees
-// (readAuthorSettings() in config_cascade.ts).
-const CSS_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing'];
+/**
+ * Settings CSS can't set, as with an author's manifest: hiding the focus
+ * ring is safe only under the conditions Minimal mode guarantees
+ * (readAuthorSettings() in config_cascade.ts). The docs leave these out of
+ * the CSS property names they list.
+ */
+export const CSS_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing'];
 
 /** Why a CSS setting was ignored */
 export type CssSettingProblemReason =
