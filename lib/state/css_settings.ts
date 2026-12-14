@@ -18,7 +18,7 @@ import { defaultConfig } from '../config/config_defaults';
 import { configMetadata } from '../config/config_metadata';
 import type { ConfigGroup, ConfigSetting, SettingsInput } from '../config/config_types';
 import type { Palette } from '../common/colors';
-import type { DataSymbolType } from '../view/symbol';
+import type { DataSymbolFillType, DataSymbolShape, DataSymbolType } from '../view/symbol';
 
 /** The prefix every ParaCharts custom property has */
 export const CSS_PREFIX = '--para-';
@@ -53,7 +53,9 @@ export type CssSettingProblemReason =
   /** Not one of the setting's choices */
   | 'choice'
   /** A setting CSS can't set (hiding the focus ring) */
-  | 'forbidden';
+  | 'forbidden'
+  /** A series symbol whose shape or fill isn't one ParaCharts draws */
+  | 'symbol';
 
 /** A CSS setting that was ignored, for warnings an author can act on */
 export interface CssSettingProblem {
@@ -184,6 +186,7 @@ export function describeCssProblem({ property, value, reason }: CssSettingProble
     unit: 'use a plain number or px (14 or 14px)',
     choice: 'the value is not one of this setting\'s choices',
     forbidden: 'this setting cannot be set from CSS',
+    symbol: `use a shape (${SYMBOL_SHAPES.join(', ')}), then optionally a fill (${SYMBOL_FILLS.join(', ')})`,
   };
   return `[ParaCharts] ignored CSS setting ${property}: ${value} (${why[reason]})`;
 }
@@ -196,13 +199,44 @@ export interface CssSeries {
    * otherwise)
    */
   palette?: Palette;
-  /** Symbols from `--para-series-N-symbol: "shape", "fill"` */
+  /**
+   * Symbols from `--para-series-N-symbol: "shape", "fill"`. A series whose
+   * symbol isn't valid has none here, so it gets the default symbol
+   * (DataSymbols.symbolAt()).
+   */
   symbols?: DataSymbolType[];
+  /** The symbols ignored, and why, for warnings as with the settings */
+  problems: CssSettingProblem[];
+}
+
+// The shapes and fills a series symbol can have. Listed here, not imported
+// from the view, so this file stays free of drawing code (the docs build
+// imports it); the checks below keep the lists in step with the types.
+const SYMBOL_SHAPES = ['circle', 'square', 'triangle_up', 'triangle_down', 'diamond',
+  'plus', 'star', 'x'] as const satisfies readonly DataSymbolShape[];
+const SYMBOL_FILLS = ['outline', 'solid', 'empty'] as const satisfies readonly DataSymbolFillType[];
+// Each is `true` only if no shape or fill is missing from its list
+const allShapesListed: [Exclude<DataSymbolShape, typeof SYMBOL_SHAPES[number]>] extends [never] ? true : false = true;
+const allFillsListed: [Exclude<DataSymbolFillType, typeof SYMBOL_FILLS[number]>] extends [never] ? true : false = true;
+void allShapesListed, allFillsListed;
+
+/**
+ * A series symbol from CSS (`"star", "solid"`, or a shape alone), as the
+ * chart's symbol type, or undefined if it isn't valid. A shape with no fill
+ * is drawn in outline, like the default symbol.
+ */
+function parseSymbol(items: string[]): DataSymbolType | undefined {
+  const [shape, fill = 'outline', ...extra] = items;
+  if (extra.length) return undefined;
+  if (!(SYMBOL_SHAPES as readonly string[]).includes(shape)) return undefined;
+  if (!(SYMBOL_FILLS as readonly string[]).includes(fill)) return undefined;
+  return `${shape}.${fill}` as DataSymbolType;
 }
 
 /**
  * Read the series colors and symbols, for N = 0, 1, 2, … until neither is
- * set for N. These aren't settings, so they're kept as they were before
+ * set for N. A symbol that isn't valid (parseSymbol()) is left out and
+ * listed in `problems`. These aren't settings, so they're kept as they were before
  * computed style (Colors.addPalette(), ParaState.symbols); the palette is
  * chosen through the CSS settings (color.colorPalette), so it takes its
  * place in the cascade.
@@ -210,6 +244,7 @@ export interface CssSeries {
 export function readCssSeries(getValue: (property: string) => string): CssSeries {
   const colors: Palette['colors'] = [];
   const symbols: DataSymbolType[] = [];
+  const problems: CssSettingProblem[] = [];
   // A comma-separated list, each item trimmed and unquoted
   const items = (value: string) => value.split(',').map(item => unquote(item.trim()));
   for (let n = 0; ; n++) {
@@ -226,11 +261,15 @@ export function readCssSeries(getValue: (property: string) => string): CssSeries
         : { value: color, name: '' };
     }
     if (symbol) {
-      const [shape, fill] = items(symbol);
-      symbols[n] = (fill ? `${shape}.${fill}` : shape) as DataSymbolType;
+      const type = parseSymbol(items(symbol));
+      if (type) {
+        symbols[n] = type;
+      } else {
+        problems.push({ property: `${CSS_PREFIX}series-${n}-symbol`, value: symbol, reason: 'symbol' });
+      }
     }
   }
-  const result: CssSeries = {};
+  const result: CssSeries = { problems };
   if (colors.length) {
     const [key, title] = items(getValue(`${CSS_PREFIX}palette`).trim() || '');
     result.palette = { key: key || 'custom-0', title: title || 'Custom palette', colors };

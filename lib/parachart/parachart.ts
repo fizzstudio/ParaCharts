@@ -317,12 +317,12 @@ export class ParaChart extends ParaComponent {
     const style = getComputedStyle(this);
     const getValue = (property: string) => style.getPropertyValue(property);
     const { settings, problems } = readCssSettings(getValue);
-    const { palette, symbols } = readCssSeries(getValue);
+    const { palette, symbols, problems: symbolProblems } = readCssSeries(getValue);
     const series = JSON.stringify({ palette, symbols });
     const isNewSeries = series !== this._cssSeries;
     this._cssSeries = series;
     // Warned once, not again on each re-read
-    const warnings = problems.map(describeCssProblem);
+    const warnings = [...problems, ...symbolProblems].map(describeCssProblem);
     for (const warning of warnings) {
       if (!this._cssWarned.has(warning)) this.log.warn(warning);
     }

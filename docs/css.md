@@ -99,7 +99,7 @@ para-chart {
 }
 ```
 
-The shapes are `circle`, `square`, `triangle_up`, `triangle_down`, `diamond`, `plus`, `star`, and `x`; the fills are `outline`, `solid`, and `empty`.
+The shapes are `circle`, `square`, `triangle_up`, `triangle_down`, `diamond`, `plus`, `star`, and `x`; the fills are `outline`, `solid`, and `empty`. The fill is optional: a shape alone is drawn in outline. A symbol with a shape or fill not on these lists is left out, with a warning in the console, and that series gets the default symbol.
 
 ## What wins
 

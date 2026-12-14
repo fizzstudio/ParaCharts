@@ -135,7 +135,43 @@ describe('readCssSeries', () => {
     expect(symbols).toEqual(['circle.solid', 'square.outline']);
   });
 
+  it('draws a shape with no fill in outline, like the default symbol', () => {
+    const { symbols, problems } = readCssSeries(css({ '--para-series-0-symbol': '"star"' }));
+    expect(symbols).toEqual(['star.outline']);
+    expect(problems).toEqual([]);
+  });
+
+  it('leaves out a symbol it can\'t draw, and lists it, so that series gets the default', () => {
+    const { symbols, problems } = readCssSeries(css({
+      '--para-series-0-symbol': '"starr", "solid"',
+      '--para-series-1-symbol': '"diamond", "filled"',
+      '--para-series-2-symbol': '"x", "solid", "big"',
+      '--para-series-3-symbol': '"plus", "solid"',
+    }));
+    // Series 0 to 2 have none (a hole), so DataSymbols.symbolAt() gives them the default
+    expect(symbols).toEqual([undefined, undefined, undefined, 'plus.solid']);
+    expect(0 in symbols!).toBe(false);
+    expect(problems).toEqual([
+      { property: '--para-series-0-symbol', value: '"starr", "solid"', reason: 'symbol' },
+      { property: '--para-series-1-symbol', value: '"diamond", "filled"', reason: 'symbol' },
+      { property: '--para-series-2-symbol', value: '"x", "solid", "big"', reason: 'symbol' },
+    ]);
+  });
+
+  it('has no symbols at all when none is valid', () => {
+    const { symbols, problems } = readCssSeries(css({ '--para-series-0-symbol': 'hexagon' }));
+    expect(symbols).toBeUndefined();
+    expect(problems).toHaveLength(1);
+  });
+
+  it('says which shapes and fills to use in its warning', () => {
+    expect(describeCssProblem({ property: '--para-series-0-symbol', value: 'hexagon', reason: 'symbol' }))
+      .toBe('[ParaCharts] ignored CSS setting --para-series-0-symbol: hexagon (use a shape '
+        + '(circle, square, triangle_up, triangle_down, diamond, plus, star, x), '
+        + 'then optionally a fill (outline, solid, empty))');
+  });
+
   it('has neither when CSS sets neither', () => {
-    expect(readCssSeries(css({}))).toEqual({});
+    expect(readCssSeries(css({}))).toEqual({ problems: [] });
   });
 });
