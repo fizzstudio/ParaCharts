@@ -839,6 +839,16 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    * the manager uses for its own mode defaults. The mode restores the
    * previous values when it turns off.
    */
+  /**
+   * The reader's saved preferences as settings: the cascade's reader layer
+   * (readerLayer()). ParaState puts them back over a rebuild that keeps
+   * changes, since a saved choice that matches the author's value doesn't
+   * show up as a change.
+   */
+  savedSettings(): SettingsInput {
+    return readerLayer(this.load());
+  }
+
   withoutSaving(change: () => void): void {
     // Restores the previous guard state rather than switching it off, since
     // a mode can turn on (and call this) while saved preferences are being

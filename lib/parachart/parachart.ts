@@ -28,7 +28,7 @@ import { type ParaView } from '../paraview';
 import { type ParaControlPanel, type ParaCaptionBox } from '../control_panel';
 import { DataTable } from '../components/data_table';
 import { load, LoadError, LoadErrorCode, type SourceKind } from '../loader/paraloader';
-import { CustomPropertyLoader } from '../state/custom_property_loader';
+import { readCssSettings, readCssSeries, describeCssProblem } from '../state/css_settings';
 import '../components/aria_live';
 import { StyleManager, StyleManagerDeclarationValue } from './style_manager';
 import { ParaAPI } from '../paraapi/paraapi';
@@ -104,13 +104,10 @@ export class ParaChart extends ParaComponent {
 
   constructor() {
     super();
-    const customPropLoader = new CustomPropertyLoader();
-    const cssProps = customPropLoader.processProperties();
-    const globalState = new GlobalState(
-      // XXX config won't get set until connectedCallback()
-      Object.assign(cssProps, this.config),
-      // this._suppleteSettingsWith
-    );
+    // No settings yet: the page's `config` arrives with each load
+    // (runLoader()), and its CSS is read once the chart is in the page
+    // (_readCss(), from connectedCallback())
+    const globalState = new GlobalState({});
     // Create 2 ParaStates: one for the main chart, one for the explainer
     globalState.createParaState();
     globalState.createParaState();
@@ -150,10 +147,6 @@ export class ParaChart extends ParaComponent {
 
     this._tourBus = new TourBus(this._globalState.paraState, this.captionBox);
 
-    customPropLoader.paraState = this.paraState;
-    customPropLoader.registerColors();
-    customPropLoader.registerSymbols();
-
     this._loaderPromise = new Promise((resolve, reject) => {
       this._loaderResolver = resolve;
       this._loaderRejector = reject;
@@ -183,6 +176,7 @@ export class ParaChart extends ParaComponent {
             this.log.info('loaded manifest')
             if (loadresult.result === 'success') {
               await this.paraState.setManifest(loadresult.manifest!);
+              this._afterManifest();
               this._paraState.dataState = 'complete';
               this._controlPanelRef.value?.descriptionPanel.positionCaptionBox();
               this._dataTableRef.value?.init();
@@ -300,10 +294,71 @@ export class ParaChart extends ParaComponent {
     }, this.pollInterval * 1000);
   }
 
+  // CSS SETTINGS (lib/state/css_settings.ts): chart settings set in the
+  // page's CSS as custom properties (--para-chart-font-family), read from
+  // the chart's computed style, so selectors, inheritance from containers,
+  // media queries, inline style, and style sheets from other origins all
+  // work as CSS does. They go to both ParaStates (the chart and the
+  // explainer) as the lowest of the author's layers, under the manifest's
+  // settings (ParaState.setCssSettings()). Ignored values are warned about
+  // in the console, naming the property. Series colors and symbols
+  // (--para-series-N-color, --para-series-N-symbol) aren't settings: the
+  // palette is added to each ParaState's palettes and chosen through the
+  // CSS settings (color.colorPalette), so a manifest or the reader can
+  // still choose another; the symbols replace the series symbols. Read in
+  // connectedCallback(), again when the page's load event fires, and again
+  // once a chart's data has loaded (_afterManifest()); a re-read that finds
+  // nothing changed does nothing.
+  private _cssSeries = '';
+  private _cssWarned = new Set<string>();
+
+  private _readCss() {
+    if (!this.isConnected) return;
+    const style = getComputedStyle(this);
+    const getValue = (property: string) => style.getPropertyValue(property);
+    const { settings, problems } = readCssSettings(getValue);
+    const { palette, symbols } = readCssSeries(getValue);
+    const series = JSON.stringify({ palette, symbols });
+    const isNewSeries = series !== this._cssSeries;
+    this._cssSeries = series;
+    // Warned once, not again on each re-read
+    const warnings = problems.map(describeCssProblem);
+    for (const warning of warnings) {
+      if (!this._cssWarned.has(warning)) this.log.warn(warning);
+    }
+    this._cssWarned = new Set(warnings);
+    if (palette) settings['color.colorPalette'] ??= palette.key;
+    for (const paraState of this._globalState.paraStates) {
+      // Added, or replaced if a re-read found it changed. A copy for each
+      // ParaState, since addPalette() adds the visit color to it.
+      if (isNewSeries && palette) paraState.colors.addPalette(structuredClone(palette));
+      if (isNewSeries && symbols) paraState.symbols.types = symbols;
+      paraState.setCssSettings(settings);
+    }
+  }
+
+  // After a manifest loads: the chart's type, as data-chart-type, so the
+  // page's CSS can style each type (para-chart[data-chart-type="line"]);
+  // the type is known only now, so the CSS is read again. (A
+  // data- attribute, so as not to fight a `type` the page sets itself.)
+  private _afterManifest() {
+    const type = this._paraState.type;
+    if (type && this.dataset.chartType !== type) {
+      this.dataset.chartType = type;
+      this._readCss();
+    }
+  }
+
   connectedCallback() {
     super.connectedCallback();
     this._startPolling();
     if (this._styleManager) return;
+    // The page's CSS settings, first, so the settings read below include
+    // them; again once the page has loaded, in case a style sheet was late
+    this._readCss();
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', () => this._readCss(), { once: true });
+    }
     this._globalState.init();
     this.isControlPanelOpen = this._paraState.config.controlPanel.isControlPanelDefaultOpen;
     this._injectFontFace('Atkinson Hyperlegible', hyperFont);
@@ -606,6 +661,7 @@ export class ParaChart extends ParaComponent {
         this._paraState.clearPopups();
       }
       await this._paraState.setManifest(manifest, data, resetSettings, inputSettings);
+      this._afterManifest();
       // setManifest applies manifest settings without notifying observers,
       // so check the downloaded-voice settings here
       this._offerDownloadedVoicesFromConfig();

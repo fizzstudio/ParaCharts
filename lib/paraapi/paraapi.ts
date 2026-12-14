@@ -23,7 +23,7 @@ import { ORIENTATION_SENTENCES, PASTRY_ORIENTATION_SENTENCES, type BaseChartInfo
 import { type ParaChart } from '../parachart/parachart';
 import { HotkeyEvent, makeSequenceId, SettingsManager } from '../state';
 import { CardinalDirection, Direction, SettingsInput, ConfigSetting, HorizDirection, PlaneDirection } from '../config/config_types';
-import { CustomPropertyLoader } from '../state/custom_property_loader';
+import { readCssSettings } from '../state/css_settings';
 import { ActionArgumentMap, AvailableActions } from '../state/action_map';
 import explainers from '../explainers';
 import { type ConfigGroupMetadata, type ConfigGroupSettingsMetadata, configMetadata } from '../config/config_metadata';
@@ -581,13 +581,17 @@ export class ParaAPI {
 
 
   /**
-   * Return all `--para-*` CSS custom properties found in the page's stylesheets,
-   * as a flat dot-path map (e.g. `{ 'chart.type': 'line', 'type.line.lineWidth': 5 }`).
-   * Useful for debugging and verifying which CSS properties are being picked up.
+   * The settings the page's CSS sets on this chart, read now from the
+   * chart's computed style, as a flat map by setting path (for example
+   * `{ 'chart.fontFamily': 'Georgia', 'type.line.lineWidth': 5 }`). Each
+   * setting's property is named from its path: `--para-chart-font-family`,
+   * `--para-type-line-line-width`. Values that aren't valid for their
+   * setting are left out. Useful for checking which CSS settings a chart
+   * picks up.
    */
   getCustomProperties(): SettingsInput {
-    const loader = new CustomPropertyLoader();
-    return loader.processProperties();
+    const style = getComputedStyle(this._paraChart);
+    return readCssSettings(property => style.getPropertyValue(property)).settings;
   }
 
 

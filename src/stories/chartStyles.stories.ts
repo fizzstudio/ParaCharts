@@ -4,6 +4,7 @@
 // in extensions.paracharts (in chart-styles/), to check that the reader's
 // saved preferences beat the author's, that a mode the author starts in is
 // applied, and that settings that aren't valid are ignored.
+import { html } from 'lit';
 import { Chart, type ChartProps } from './Chart';
 
 import type { Meta, StoryObj } from '@storybook/web-components';
@@ -124,4 +125,102 @@ export const AuthorMinimalMode: Story = {
 export const AuthorInvalidSettings: Story = {
   name: '16. Author settings that should be ignored',
   args: { filename: local('line-multi-128-invalid'), manifestType: 'url' },
+};
+
+// CSS SETTINGS (lib/state/css_settings.ts): settings from the page's CSS,
+// as custom properties named from each setting's path. Each story wraps the
+// chart in a container that sets them, so they're inherited, as from a
+// site's or an organization's style sheet. The CSS is written with
+// `.SCOPE`, which becomes the story's own container class (`name`). A
+// story's <style> applies to the whole page; Storybook shows one story at a
+// time here, so they can't meet now, but the class keeps them apart if
+// several are ever shown together (if Docs pages are turned on).
+
+const withCss = (name: string, css: string, args: ChartProps) => {
+  const scope = `css-settings-${name}`;
+  return html`
+    <style>${css.replaceAll('.SCOPE', `.${scope}`)}</style>
+    <div class=${scope}>${Chart(args)}</div>
+  `;
+};
+
+/**
+ * Georgia, thick lines, and the Cold palette, all from CSS on a container.
+ * The chart should show all three.
+ */
+export const CssOnContainer: Story = {
+  name: '17. CSS: font, line width, palette (inherited)',
+  args: { filename: 'manifests/autogen/line-multi/line-multi-manifest-128.json' },
+  render: (args) => withCss('container', `
+    .SCOPE {
+      --para-chart-font-family: "Georgia";
+      --para-type-line-line-width: 6px;
+      --para-color-color-palette: cold;
+    }`, args),
+};
+
+/**
+ * The manifest beats CSS: CSS asks for Cold, the manifest (story 12's) for
+ * Warm. The chart should be Warm, in Georgia (which only CSS sets).
+ */
+export const CssUnderManifest: Story = {
+  name: '18. CSS under the manifest: Warm wins over CSS Cold',
+  args: { filename: local('line-multi-128-palette'), manifestType: 'url' },
+  render: (args) => withCss('under-manifest', `
+    .SCOPE {
+      --para-color-color-palette: cold;
+      --para-chart-font-family: "Georgia";
+    }`, args),
+};
+
+/**
+ * Series colors and symbols from CSS: orange, green, and purple, with star,
+ * diamond, and plus symbols. "Our colors" should be chosen in the Colors tab.
+ */
+export const CssSeries: Story = {
+  name: '19. CSS: series colors and symbols',
+  args: { filename: 'manifests/autogen/line-multi/line-multi-manifest-128.json' },
+  render: (args) => withCss('series', `
+    .SCOPE {
+      --para-palette: "brand", "Our colors";
+      --para-series-0-color: hsl(38, 96%, 58%), "orange";
+      --para-series-1-color: hsl(82, 77%, 40%), "green";
+      --para-series-2-color: hsl(273, 98%, 60%), "purple";
+      --para-chart-is-draw-symbols: true;
+      --para-series-0-symbol: "star", "outline";
+      --para-series-1-symbol: "diamond", "outline";
+      --para-series-2-symbol: "plus", "outline";
+    }`, args),
+};
+
+/**
+ * CSS for one chart type: line charts get a 20px font, and nothing else
+ * does. The type is known only once the data loads, so this checks the
+ * re-read after load. (The pie in story 5 shouldn't change.)
+ */
+export const CssByChartType: Story = {
+  name: '20. CSS by chart type: line charts at 20px',
+  args: { filename: 'manifests/autogen/line-multi/line-multi-manifest-128.json' },
+  render: (args) => withCss('by-type', `
+    .SCOPE para-chart[data-chart-type="line"] {
+      --para-chart-font-size: 20px;
+    }`, args),
+};
+
+/**
+ * Values that should be ignored, each with a console warning naming the
+ * property: a size in em, a theme that isn't a choice, a true-or-false
+ * setting set to "yes", and hiding the focus ring. The chart should look
+ * like the plain chart (story 3), with the focus ring showing.
+ */
+export const CssInvalid: Story = {
+  name: '21. CSS that should be ignored (see the console)',
+  args: { filename: 'manifests/autogen/line-multi/line-multi-manifest-128.json' },
+  render: (args) => withCss('invalid', `
+    .SCOPE {
+      --para-chart-font-size: 2em;
+      --para-color-theme-mode: purple;
+      --para-chart-is-draw-symbols: yes;
+      --para-ui-is-hide-system-focus-ring: true;
+    }`, args),
 };

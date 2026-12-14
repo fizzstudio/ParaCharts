@@ -24,6 +24,13 @@ import { effectivePaletteKey } from './palette_choice';
 /** The user's own palettes' keys start with this (see UserPreferenceManager) */
 export const USER_PALETTE_PREFIX = 'user-';
 
+/**
+ * The visit color every built-in palette ends with. A palette added without
+ * one gets it (addPalette(), setUserPalettes()), since drawing the chart and
+ * the Highlight dialog look the palette's 'visit' color up and fail without it.
+ */
+export const VISIT_COLOR: Readonly<Color> = { value: 'hsl(0, 100%, 50%)', name: 'visit' };
+
 export interface Palette {
   key: string;
   title: string;
@@ -1013,8 +1020,19 @@ export class Colors {
     }
   }
 
+  /**
+   * Add a palette (from CSS's --para-series-N-color, or the API), replacing
+   * one with the same key (CSS read again after a change). With no 'visit'
+   * color of its own, it gets the one the built-in palettes have
+   * (VISIT_COLOR).
+   */
   addPalette(palette: Palette) {
-    this.palettes.push(palette);
+    if (!palette.colors.some(c => c.name === 'visit')) {
+      palette.colors.push({ ...VISIT_COLOR });
+    }
+    const index = this.indexOfPalette(palette.key);
+    if (index >= 0) this.palettes.splice(index, 1, palette);
+    else this.palettes.push(palette);
   }
 
   /**
@@ -1040,7 +1058,7 @@ export class Colors {
           // preferences
           ...palette.colors.map(c => ({ name: c.name, value: c.value })),
           // The same 'visit' color every built-in palette ends with
-          { value: 'hsl(0, 100%, 50%)', name: 'visit' },
+          { ...VISIT_COLOR },
         ],
       });
     }

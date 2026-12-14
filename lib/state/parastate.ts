@@ -581,14 +581,73 @@ export class ParaState extends BaseState {
    * (readAuthorSettings()).
    */
   protected _buildAuthoredConfig(inputSettings: SettingsInput, extension?: ParachartsExtension): Config {
+    // Kept for a rebuild when the CSS changes (setCssSettings())
+    this._pageSettings = inputSettings;
+    this._extension = extension;
+    const css = splitSettings(this._cssSettings, isPerChartSetting);
     const author = readAuthorSettings(extension, isPerChartSetting);
     const page = splitSettings(inputSettings, isPerChartSetting);
     return buildConfig(defaultConfig, {
       typeDefaults: this._type ? chartTypeDefaults[this._type] : undefined,
-      // The page's settings over the manifest's
-      style: { ...author.style?.settings, ...page.look },
-      chart: { ...author.chart, ...page.chart },
+      // The page's CSS, then the manifest's settings, then the page's own
+      // (its `config`): a chart's own manifest is more specific than a
+      // site-wide or organization style sheet
+      style: { ...css.look, ...author.style?.settings, ...page.look },
+      chart: { ...css.chart, ...author.chart, ...page.chart },
     }).config;
+  }
+
+  // The settings the page's CSS sets (css_settings.ts), read by ParaChart
+  // from the chart's computed style; the page's own settings and the
+  // manifest's extension as last built, for a rebuild when the CSS changes
+  protected _cssSettings: SettingsInput = {};
+  protected _pageSettings: SettingsInput = {};
+  protected _extension?: ParachartsExtension;
+
+  /** The settings the page's CSS sets, as last read */
+  get cssSettings(): Readonly<SettingsInput> {
+    return this._cssSettings;
+  }
+
+  /**
+   * Set the settings the page's CSS sets (readCssSettings()): the lowest of
+   * the author's layers, under the manifest's settings. Before a chart has
+   * loaded, the config is rebuilt with them silently, and they're kept for
+   * the first load's build. After, if they
+   * changed (a style sheet that loaded late, or CSS keyed to the chart's
+   * type, known only once its data loads), the config is rebuilt keeping
+   * every change made since the last build (_rebuildKeepingChanges()), and
+   * the settings that changed are announced so the chart redraws, without
+   * being saved as the reader's preferences. Returns whether they changed.
+   */
+  setCssSettings(settings: SettingsInput): boolean {
+    const same = (a: SettingsInput, b: SettingsInput) =>
+      Object.keys(a).length === Object.keys(b).length
+      && Object.entries(a).every(([path, value]) => b[path] === value);
+    if (same(settings, this._cssSettings)) return false;
+    this._cssSettings = { ...settings };
+    if (!this._manifest) {
+      // No chart yet: rebuilt silently, so settings read before the first
+      // load (whether the Control Panel starts open) include the CSS
+      this._rebuildKeepingChanges(this._pageSettings, this._extension);
+      return true;
+    }
+    const before = this.config;
+    this._rebuildKeepingChanges(this._pageSettings, this._extension);
+    const after = this.config;
+    const changed = changedSettings(before, after);
+    if (!changed.length) return true;
+    // Put the old config back, and make the changes as one announced update
+    this.config = before;
+    const apply = () => this.updateConfig(draft => {
+      for (const path of changed) {
+        SettingsManager.set(path, SettingsManager.get(path, after as unknown as ConfigGroup),
+          draft as unknown as ConfigGroup);
+      }
+    });
+    if (this.preferences) this.preferences.withoutSaving(apply);
+    else apply();
+    return true;
   }
 
   /**
@@ -600,7 +659,8 @@ export class ParaState extends BaseState {
    * config. So a setting the new manifest sets applies unless the reader
    * has changed it, and one the reader changed stays. Silent: no setting
    * is announced, and the modes' saved values stay valid, since what's
-   * under each mode is kept. Used when the chart is reloaded with its
+   * under each mode is kept. The reader's saved preferences go over it
+   * all, as at load. Used when the chart is reloaded with its
    * settings kept (setManifest() with resetSettings false): a change of
    * data columns or histogram bins, the API's addRecord(), the explainer.
    * (Until the session layer exists, this is how such a reload keeps the
@@ -612,6 +672,18 @@ export class ParaState extends BaseState {
     const config = structuredClone(authored) as unknown as ConfigGroup;
     for (const path of changedSettings(this._authoredConfig, this.config)) {
       SettingsManager.set(path, SettingsManager.get(path, current), config, true);
+    }
+    // The reader's saved preferences, over the new authored config: one
+    // that matches the old authored value isn't a change above, but must
+    // still beat a new author value (the default palette chosen, then CSS
+    // that sets another). A change this page view that matches the old
+    // authored value can't be told apart, until there's a session layer.
+    for (const [path, value] of Object.entries(this.preferences?.savedSettings() ?? {})) {
+      try {
+        SettingsManager.set(path, value, config, true);
+      } catch {
+        // A saved setting this config doesn't have; loading skips it too
+      }
     }
     this._authoredConfig = structuredClone(authored);
     SettingsManager.clearMergedCache();

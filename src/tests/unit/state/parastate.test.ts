@@ -606,3 +606,67 @@ describe('low vision mode across a rebuild', () => {
     expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
   });
 });
+
+// CSS SETTINGS (css_settings.ts): the page's CSS as the lowest of the
+// author's layers
+describe('the CSS settings layer', () => {
+  class TypedState extends ParaState {
+    load(type: string, input: Record<string, unknown> = {}, extension?: Record<string, unknown>) {
+      (this as unknown as { _type: string })._type = type;
+      this._createSettings(input as never, extension as never);
+    }
+    loaded() {
+      (this as unknown as { _manifest: object })._manifest = {};
+    }
+  }
+
+  it('puts the manifest\'s settings over the CSS, and the page\'s config over both', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.setCssSettings({ 'chart.fontFamily': 'Georgia', 'color.colorPalette': 'cold', 'chart.fontSize': 15 });
+    state.load('line', { 'chart.fontSize': 17 }, { settings: { 'color.colorPalette': 'warm', 'chart.fontSize': 16 } });
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+    expect(state.config.color.colorPalette).toBe('warm');
+    expect(state.config.chart.fontSize).toBe(17);
+    expect(state.authoredValue('chart.fontFamily')).toBe('Georgia');
+  });
+
+  it('applies CSS read before the first load at once, silently', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    const changed = vi.spyOn(state, 'settingDidChange');
+    state.setCssSettings({ 'controlPanel.isControlPanelDefaultOpen': true });
+    expect(state.config.controlPanel.isControlPanelDefaultOpen).toBe(true);
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it('after a load, applies changed CSS and announces only what changed, keeping the reader\'s changes', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line');
+    state.loaded();
+    // The reader's saved palette is the default (Diva), the same as the
+    // author's here, so only the saved preferences can say it's the reader's
+    state.preferences = {
+      savedSettings: () => ({ 'color.colorPalette': 'diva' }),
+      withoutSaving: (change: () => void) => change(),
+    } as never;
+    const changed: string[] = [];
+    const original = state.settingDidChange.bind(state);
+    state.settingDidChange = (path, oldValue, newValue) => {
+      changed.push(path);
+      original(path, oldValue, newValue);
+    };
+    expect(state.setCssSettings({ 'chart.fontFamily': 'Georgia', 'color.colorPalette': 'cold' })).toBe(true);
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+    expect(state.config.color.colorPalette).toBe('diva');
+    expect(changed).toEqual(['chart.fontFamily']);
+  });
+
+  it('does nothing when the CSS hasn\'t changed', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.setCssSettings({ 'chart.fontFamily': 'Georgia' });
+    state.load('line');
+    state.loaded();
+    const changed = vi.spyOn(state, 'settingDidChange');
+    expect(state.setCssSettings({ 'chart.fontFamily': 'Georgia' })).toBe(false);
+    expect(changed).not.toHaveBeenCalled();
+  });
+});
