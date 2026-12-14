@@ -27,6 +27,7 @@ import { LitElement } from 'lit';
 import { Logger } from '@fizz/logger';
 import { Manifest } from '@fizz/chartsignal-internal';
 import { Model } from '@fizz/chartsignal-internal';
+import { nothing } from 'lit';
 import { Patch } from 'immer';
 import { PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { PlaneModel } from '@fizz/chartsignal-internal';

@@ -138,7 +138,7 @@
   },
   "dependencies": {
     "@elemental/localization": "^1.10.0",
-    "@fizz/chartsignal-internal": "^0.1.16",
+    "@fizz/chartsignal-internal": "^0.1.17",
     "@fizz/dataframe": "^0.27.2",
     "@fizz/logger": "^0.1.0",
     "@lit-app/state": "^1.0.1",
