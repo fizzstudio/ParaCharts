@@ -581,9 +581,13 @@ export class ParaState extends BaseState {
    * (readAuthorSettings()).
    */
   protected _buildAuthoredConfig(inputSettings: SettingsInput, extension?: ParachartsExtension): Config {
-    // Kept for a rebuild when the CSS changes (setCssSettings())
+    // Kept for a rebuild when the CSS changes (setCssSettings()). The
+    // extension is a copy, as the manifest had it when the chart loaded:
+    // every announced change is written into the manifest's own settings
+    // (_syncPatchesToManifest()), so a rebuild from the manifest itself would
+    // take the reader's choices, and CSS that arrived late, as the author's.
     this._pageSettings = inputSettings;
-    this._extension = extension;
+    this._extension = extension && structuredClone(extension);
     const css = splitSettings(this._cssSettings, isPerChartSetting);
     const author = readAuthorSettings(extension, isPerChartSetting);
     const page = splitSettings(inputSettings, isPerChartSetting);

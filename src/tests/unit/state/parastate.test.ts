@@ -660,6 +660,38 @@ describe('the CSS settings layer', () => {
     expect(changed).toEqual(['chart.fontFamily']);
   });
 
+  // Every announced change is written into the manifest's own settings
+  // (_syncPatchesToManifest()); a rebuild for new CSS must still use the
+  // author's settings as the manifest had them at load
+  describe('with author settings in the manifest', () => {
+    class ManifestState extends ParaState {
+      loadFrom(manifest: { extensions: { paracharts: object } }) {
+        (this as unknown as { _type: string })._type = 'line';
+        (this as unknown as { _manifest: object })._manifest = manifest;
+        this._createSettings({} as never, manifest.extensions.paracharts as never);
+      }
+    }
+    const warmManifest = () => ({ extensions: { paracharts: { settings: { 'color.colorPalette': 'warm' } } } });
+
+    it('doesn\'t take the reader\'s choice as the author\'s, so Reset still goes back to the author\'s', () => {
+      const state = new ManifestState(new GlobalState({}), {});
+      state.loadFrom(warmManifest());
+      state.updateConfig(draft => { draft.color.colorPalette = 'diva'; });
+      state.setCssSettings({ 'chart.fontFamily': 'Georgia' });
+      expect(state.authoredValue('color.colorPalette')).toBe('warm');
+      expect(state.config.color.colorPalette).toBe('diva');
+    });
+
+    it('lets a later CSS change replace an earlier one', () => {
+      const state = new ManifestState(new GlobalState({}), {});
+      state.loadFrom(warmManifest());
+      state.setCssSettings({ 'chart.fontFamily': 'Georgia' });
+      state.setCssSettings({ 'chart.fontFamily': 'Verdana' });
+      expect(state.config.chart.fontFamily).toBe('Verdana');
+      expect(state.authoredValue('chart.fontFamily')).toBe('Verdana');
+    });
+  });
+
   it('does nothing when the CSS hasn\'t changed', () => {
     const state = new TypedState(new GlobalState({}), {});
     state.setCssSettings({ 'chart.fontFamily': 'Georgia' });
