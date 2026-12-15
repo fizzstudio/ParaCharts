@@ -220,6 +220,31 @@ export class ParaState extends BaseState {
   isEditingStyle = false;
 
   /**
+   * Whether low vision mode is being turned off and back on to step aside
+   * while the config is rebuilt or preferences are reset or imported under
+   * it (whileLowVisionStepsAside()). ParaView then puts the mode's values
+   * back and applies them again quietly: no announcement, fullscreen left as
+   * it is, and the chart style it replaced kept, so the reader sees and
+   * hears no change.
+   */
+  lowVisionStepsAside = false;
+
+  /**
+   * Run `change`, in which low vision mode is turned off and back on, with
+   * lowVisionStepsAside set, if `quiet` (the mode is on and stays on); it's
+   * cleared after, even if `change` throws.
+   */
+  whileLowVisionStepsAside<T>(quiet: boolean, change: () => T): T {
+    if (!quiet) return change();
+    this.lowVisionStepsAside = true;
+    try {
+      return change();
+    } finally {
+      this.lowVisionStepsAside = false;
+    }
+  }
+
+  /**
    * Bumped when the reader's own styles change (made, renamed, deleted) but
    * the config doesn't, so the Style dropdowns show the new list
    */
@@ -591,6 +616,12 @@ export class ParaState extends BaseState {
   protected _createSettings(inputSettings: SettingsInput, extension?: ParachartsExtension) {
     // Undefined while the constructor builds the first config
     const wasLowVision = this.config?.ui.isLowVisionModeEnabled ?? false;
+    // Low vision steps aside quietly (lowVisionStepsAside)
+    this.whileLowVisionStepsAside(wasLowVision, () => this._buildSettings(inputSettings, extension, wasLowVision));
+  }
+
+  protected _buildSettings(inputSettings: SettingsInput, extension: ParachartsExtension | undefined,
+    wasLowVision: boolean) {
     if (wasLowVision) {
       // Off first, so the mode puts back the values it held (ParaView keeps
       // them) before they're thrown away with the old config; otherwise

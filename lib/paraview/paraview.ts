@@ -736,7 +736,11 @@ export class ParaView extends ParaComponent implements ViewContext {
       case 'ui.isFullscreenEnabled':
         this._handleFullscreen(newValue);
         break;
-      case 'ui.isLowVisionModeEnabled':
+      case 'ui.isLowVisionModeEnabled': {
+        // Stepping aside for a rebuild, a reset, or an import, and coming
+        // back on after (ParaState.lowVisionStepsAside): quietly, keeping
+        // fullscreen and the style it replaced
+        const quiet = this._paraState.lowVisionStepsAside;
         // Low vision and Minimal are opposites. Turning low vision on while
         // the style in effect is Minimal-based (Minimal, or an author's style
         // based on it) sets the chart style to Standard for now, without
@@ -746,13 +750,14 @@ export class ParaView extends ParaComponent implements ViewContext {
           this._styleBeforeLowVision = this._paraState.config.chart.style;
           this._setStyleForLowVision('standard');
         }
-        this._handleLowVisionMode(newValue);
-        if (!newValue && this._styleBeforeLowVision) {
+        this._handleLowVisionMode(newValue, quiet);
+        if (!newValue && !quiet && this._styleBeforeLowVision) {
           const style = this._styleBeforeLowVision;
           this._styleBeforeLowVision = undefined;
           this._setStyleForLowVision(style);
         }
         break;
+      }
       case 'chart.style':
         // Chosen by the reader (not by low vision stepping in): low vision
         // no longer puts a style back, and choosing a Minimal-based style
@@ -1047,12 +1052,15 @@ export class ParaView extends ParaComponent implements ViewContext {
     }
   }
 
-  protected _handleLowVisionMode(newValue?: ConfigSetting) {
+  // `quiet`: stepping aside for a rebuild, a reset, or an import
+  // (ParaState.lowVisionStepsAside): not announced, and fullscreen is left
+  // as it is, with the value it will go back to kept
+  protected _handleLowVisionMode(newValue?: ConfigSetting, quiet = false) {
     const cc = this._paraState.config.color;
     const ui = this._paraState.config.ui;
     // Not announced when the mode is set before the chart has rendered (an
     // author's config turning it on at load), as in _handleVoicing()
-    if (this._ariaLiveRegionRef.value) {
+    if (this._ariaLiveRegionRef.value && !quiet) {
       this._paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
     }
     if (newValue) {
@@ -1111,7 +1119,11 @@ export class ParaView extends ParaComponent implements ViewContext {
             draft.animation.isAnimationEnabled = false;
           }
           if (ui.lowVisionIsFullscreen) {
-            this._modeSaved.set('ui.isFullscreenEnabled', draft.ui.isFullscreenEnabled);
+            // Kept from before it stepped aside, if it did: the value is
+            // now the mode's own
+            if (!this._modeSaved.has('ui.isFullscreenEnabled')) {
+              this._modeSaved.set('ui.isFullscreenEnabled', draft.ui.isFullscreenEnabled);
+            }
             draft.ui.isFullscreenEnabled = true;
           }
           if (cc.lowVisionColorPalette) {
@@ -1133,7 +1145,9 @@ export class ParaView extends ParaComponent implements ViewContext {
             draft.animation.isAnimationEnabled = this._modeSaved.get('animation.isAnimationEnabled');
             this._modeSaved.delete('animation.isAnimationEnabled');
           }
-          if (this._modeSaved.has('ui.isFullscreenEnabled')) {
+          // Stepping aside, fullscreen stays on, and the value it goes back
+          // to is kept for when the mode turns off for real
+          if (this._modeSaved.has('ui.isFullscreenEnabled') && !quiet) {
             draft.ui.isFullscreenEnabled = this._modeSaved.get('ui.isFullscreenEnabled');
             this._modeSaved.delete('ui.isFullscreenEnabled');
           }

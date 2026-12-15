@@ -1253,6 +1253,52 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
   });
 
+  // MUST-FIX 3: low vision steps aside quietly when preferences are reset
+  // or imported under it, or the config is rebuilt (ParaState.
+  // lowVisionStepsAside, which ParaView reads to skip its announcement and
+  // keep fullscreen); turned off for real, it's not quiet
+  describe('low vision stepping aside', () => {
+    // Each change of the mode, and whether it was quiet
+    function watch(state: ParaState) {
+      const changes: [boolean, boolean][] = [];
+      state.observeSetting('ui.isLowVisionModeEnabled',
+        (_old, value) => changes.push([value as boolean, state.lowVisionStepsAside]));
+      return changes;
+    }
+
+    it('is quiet for an import (reapplySavedPreferences())', () => {
+      const state = load();
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+      const changes = watch(state);
+      manager.importPreferences({ display: { settings: { 'chart.fontSize': 20 } } });
+      expect(changes).toEqual([[false, true], [true, true]]);
+      expect(state.lowVisionStepsAside).toBe(false);
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(true);
+    });
+
+    it('is quiet for a reset that leaves it on, and not for one that turns it off', () => {
+      const state = load();
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+      const changes = watch(state);
+      manager.resetSelected(['chart.fontSize'], () => defaultConfig.chart.fontSize);
+      expect(changes).toEqual([[false, true], [true, true]]);
+      changes.length = 0;
+      manager.resetSelected(['ui.isLowVisionModeEnabled'], () => false);
+      expect(changes).toEqual([[false, false]]);
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
+    });
+
+    it('is quiet when the config is rebuilt from scratch, and clears the flag even if that throws', () => {
+      const state = load();
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+      const changes = watch(state);
+      (state as unknown as { _createSettings(input: object): void })._createSettings({});
+      expect(changes).toEqual([[false, true], [true, true]]);
+      expect(() => state.whileLowVisionStepsAside(true, () => { throw new Error('x'); })).toThrow('x');
+      expect(state.lowVisionStepsAside).toBe(false);
+    });
+  });
+
   it('saves turning a mode off, so it stays off on a chart whose author starts in it', () => {
     let state = load({ 'ui.isDyslexiaModeEnabled': true });
     expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);

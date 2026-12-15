@@ -1696,6 +1696,14 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    * in them. A chosen setting goes to its author's value (`valueOf`).
    */
   resetSelected(keys: readonly string[], valueOf: (path: string) => ConfigSetting): void {
+    // Low vision steps aside quietly unless it's one of the chosen
+    // (ParaState.lowVisionStepsAside); chosen, it turns off for real
+    const quiet = this._paraState.config.ui.isLowVisionModeEnabled
+      && !keys.includes('ui.isLowVisionModeEnabled');
+    this._paraState.whileLowVisionStepsAside(quiet, () => this._resetSelected(keys, valueOf));
+  }
+
+  private _resetSelected(keys: readonly string[], valueOf: (path: string) => ConfigSetting): void {
     const chosen = new Set(keys);
     const wasLowVision = this._paraState.config.ui.isLowVisionModeEnabled;
     // The modes that were on, to turn back on below unless chosen
@@ -1783,6 +1791,12 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
   // isn't saved, goes back on if it was on. Dyslexia and Minimal modes are
   // saved, so the import decides them (_loadAndApply()).
   reapplySavedPreferences(): void {
+    // Low vision steps aside quietly (ParaState.lowVisionStepsAside)
+    this._paraState.whileLowVisionStepsAside(this._paraState.config.ui.isLowVisionModeEnabled,
+      () => this._reapplySavedPreferences());
+  }
+
+  private _reapplySavedPreferences(): void {
     const wasLowVision = this._paraState.config.ui.isLowVisionModeEnabled;
     // Without saving: the modes are turned off to step aside, not by the
     // user. Settings observers run synchronously, so each mode has put
