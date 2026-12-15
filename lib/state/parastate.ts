@@ -714,39 +714,37 @@ export class ParaState extends BaseState {
 
   /**
    * The Style dropdown's entries for this chart, as `options` (shown) and
-   * `values` (chart.style). With an author's style: it, by its name and
-   * basis ("Desert (Minimal)"; "Author (Minimal)" when it has no name, or
-   * its name is a built-in style's), Standard, Minimal, the reader's own
-   * styles, and As authored. Without one: Standard, Minimal, and the
-   * reader's own, where Standard is the default ('author', the same look),
-   * so choosing it forgets a saved Standard instead of saving one; but a
-   * Standard saved on another chart shows as chosen. The reader's own are
-   * by name, "Calm (mine)" where the name is the author's style's.
+   * `values` (chart.style). With an author's style: it, by its name
+   * ("Author" when it has none, or its name is a built-in style's),
+   * Standard, Minimal, the reader's own styles, and As authored. Without
+   * one: Standard, Minimal, and the reader's own, where Standard is the
+   * default ('author', the same look), so choosing it forgets a saved
+   * Standard instead of saving one; but a Standard saved on another chart
+   * shows as chosen. A style based on Minimal says so ("Desert (Minimal)");
+   * one of the reader's named like the author's style is marked as theirs
+   * ("Calm (Minimal, mine)").
    */
   styleChoices(localize: (key: string) => string): { options: string[]; values: string[] } {
-    const authorName = this._authorStyle?.name.trim().toLowerCase();
+    // A name with what's in parentheses after it: its basis if it's
+    // Minimal, and "mine"
+    const label = (name: string, basis: 'standard' | 'minimal', mine = false) => {
+      const notes = [...basis === 'minimal' ? ['Minimal'] : [],
+        ...mine ? [localize('cpanel.tabs.chart.style_mine')] : []];
+      return notes.length ? `${name} (${notes.join(', ')})` : name;
+    };
+    const authorName = this._authorStyle ? this.styleName(localize, 'author').toLowerCase() : undefined;
     const custom = Object.entries(this.preferences?.customStyles ?? {});
-    const customOptions = custom.map(([, style]) => authorName && style.name.trim().toLowerCase() === authorName
-      ? localize('cpanel.tabs.chart.style_mine').replace('{name}', style.name) : style.name);
+    const customOptions = custom.map(([, style]) =>
+      label(style.name, style.basis, style.name.trim().toLowerCase() === authorName));
     const customValues = custom.map(([key]) => key);
     if (this._authorStyle) {
-      // A name the same as a built-in style's (an author's copy of Minimal
-      // keeps its name until they rename it) is shown as no name, "Author"
-      const name = this._authorStyle.name.trim();
-      const builtIn = ['standard', 'minimal'].includes(name.toLowerCase());
       // The strings are lowercase, like the others; a dropdown entry is
       // capitalized, like Standard and Minimal
-      const label = (key: string) => {
-        const text = localize(key);
-        return text.charAt(0).toUpperCase() + text.slice(1);
-      };
-      const basis = this._authorBasis === 'minimal' ? 'Minimal' : 'Standard';
+      const asAuthored = localize('cpanel.tabs.chart.style_as_authored');
       return {
         options: [
-          localize('cpanel.tabs.chart.style_author_based')
-            .replace('{name}', name && !builtIn ? name : label('cpanel.tabs.chart.style_author'))
-            .replace('{basis}', basis),
-          'Standard', 'Minimal', ...customOptions, label('cpanel.tabs.chart.style_as_authored'),
+          label(this.styleName(localize, 'author'), this._authorBasis),
+          'Standard', 'Minimal', ...customOptions, asAuthored.charAt(0).toUpperCase() + asAuthored.slice(1),
         ],
         values: ['author', 'standard', 'minimal', ...customValues, 'asAuthored'],
       };
@@ -755,6 +753,30 @@ export class ParaState extends BaseState {
       options: ['Standard', 'Minimal', ...customOptions],
       values: [this.config.chart.style === 'standard' ? 'standard' : 'author', 'minimal', ...customValues],
     };
+  }
+
+  /**
+   * A style's own name, without its basis: the author's ("Author" when it
+   * has none, or its name is a built-in style's, as an author's copy of
+   * Minimal keeps its name until they rename it), Standard, Minimal, or one
+   * of the reader's. For New's copy name. `choice` is a chart.style value;
+   * the style in effect if it's left out.
+   */
+  styleName(localize: (key: string) => string, choice: string = this._choiceInEffect): string {
+    const custom = this._customStyle(choice);
+    if (custom) return custom.name;
+    if (choice === 'standard') return 'Standard';
+    if (choice === 'minimal') return 'Minimal';
+    if (!this._authorStyle) return 'Standard';
+    const name = this._authorStyle.name.trim();
+    if (name && !['standard', 'minimal'].includes(name.toLowerCase())) return name;
+    const author = localize('cpanel.tabs.chart.style_author');
+    return author.charAt(0).toUpperCase() + author.slice(1);
+  }
+
+  /** The built-in style the style in effect is based on */
+  get styleBasis(): 'standard' | 'minimal' {
+    return this.isMinimalChoice(this._choiceInEffect) ? 'minimal' : 'standard';
   }
 
   /** Whether chart.style `choice` would put Minimal's values under the chart */
@@ -957,6 +979,16 @@ export class ParaState extends BaseState {
    */
   newCustomStyle(name: string): string | undefined {
     if (!this.preferences) return undefined;
+    const { basis, settings } = this._styleValues();
+    const key = this.preferences.addCustomStyle({ name, basis, settings });
+    this.customStylesVersion++;
+    this.updateConfig(draft => { draft.chart.style = key; });
+    return key;
+  }
+
+  // The style in effect's basis, and its settings with the reader's changes
+  // to it (not their saved preferences) where they differ from that basis
+  protected _styleValues(): { basis: 'standard' | 'minimal'; settings: Record<string, ConfigSetting> } {
     const basis = this.isMinimalChoice(this._choiceInEffect) ? 'minimal' : 'standard';
     const typeDefaults = this._type ? chartTypeDefaults[this._type] : undefined;
     const plain = buildConfig(defaultConfig, { typeDefaults }).config;
@@ -967,7 +999,41 @@ export class ParaState extends BaseState {
     const settings = Object.fromEntries(this.styleSettings()
       .filter(s => s.from !== 'preference' && s.value !== SettingsManager.get(s.path, basisConfig))
       .map(s => [s.path, s.value]));
-    const key = this.preferences.addCustomStyle({ name, basis, settings });
+    return { basis, settings };
+  }
+
+  /**
+   * The style in effect, for the Chart Style dialog's exports: its name
+   * (the author's, Minimal, or the reader's style's; '' for an unnamed
+   * author's style), its basis, and its settings with the reader's changes
+   * to it, not their saved preferences, where they differ from its basis.
+   * Undefined for Standard, which has no values of its own.
+   */
+  styleDefinition(): { name: string; basis: 'standard' | 'minimal'; settings: Record<string, ConfigSetting> }
+    | undefined {
+    const choice = this._choiceInEffect;
+    const custom = this._customStyle(choice);
+    const name = custom ? custom.name
+      : choice === 'minimal' ? 'Minimal'
+      : (choice === 'author' || choice === 'asAuthored') && this._authorStyle ? this._authorStyle.name
+      : undefined;
+    if (name === undefined) return undefined;
+    return { name, ...this._styleValues() };
+  }
+
+  /**
+   * Add a style the reader imported (a manifest snippet, read by
+   * readStyleSnippet()) as one of their own, and choose it. Settings that
+   * are never part of a style (the modes' switches and their own settings)
+   * are left out. Returns its key, or undefined without a preference
+   * manager.
+   */
+  importCustomStyle(style: { name: string; basis: 'standard' | 'minimal';
+    settings: Record<string, ConfigSetting> }): string | undefined {
+    if (!this.preferences) return undefined;
+    const settings = Object.fromEntries(Object.entries(style.settings)
+      .filter(([path]) => !NOT_STYLE_SETTINGS.test(path)));
+    const key = this.preferences.addCustomStyle({ name: style.name, basis: style.basis, settings });
     this.customStylesVersion++;
     this.updateConfig(draft => { draft.chart.style = key; });
     return key;

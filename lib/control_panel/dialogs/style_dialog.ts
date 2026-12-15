@@ -49,6 +49,9 @@ import type { ConfigSetting } from '../../config/config_types';
 // Values whose controls show them in words of their own
 import { gridlineSummary } from '../gridline_choice';
 import { paddingParts } from '../padding_sides';
+// The style as a manifest snippet or CSS, and back
+import { styleSnippet, styleCss, styleFileName, readStyleSnippet } from '../../state/style_export';
+import { isPerChartSetting } from '../../state/preference_manager';
 // Type only, so no import cycle: the Control Panel hosts this dialog
 import type { ParaControlPanel } from '../control_panel';
 
@@ -76,6 +79,11 @@ export class ChartStyleDialog extends SettingControlContainer {
   protected _confirmRef = createRef<ui.ConfirmDialog>();
   // The name field of the reader's own style, focused after New
   protected _nameRef = createRef<HTMLInputElement>();
+  // The hidden file picker Import opens
+  protected _importRef = createRef<HTMLInputElement>();
+  // What the last export, copy, or import did, in a role="status"
+  // paragraph, so screen readers announce it
+  @state() protected _status = '';
 
   /** The Control Panel, which opens the options dialogs */
   @property({ attribute: false }) controlPanel?: ParaControlPanel;
@@ -119,6 +127,10 @@ export class ChartStyleDialog extends SettingControlContainer {
       align-items: center;
       gap: 0.75rem;
     }
+    /* "Based on Minimal": what the style in effect is based on */
+    p.basis::first-letter {
+      text-transform: capitalize;
+    }
     /* One of the reader's own styles: its name, then Delete */
     .own-style {
       align-self: stretch;
@@ -131,6 +143,18 @@ export class ChartStyleDialog extends SettingControlContainer {
     }
     .own-style span {
       display: inline-block;
+    }
+    /* Export, Copy, Copy as CSS, and Import, then what the last did */
+    .export-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .export-status {
+      margin: 0;
+    }
+    .export-status:empty {
+      display: none;
     }
     .view-toggle {
       display: flex;
@@ -508,6 +532,9 @@ export class ChartStyleDialog extends SettingControlContainer {
             <span>${this._text('list_view')}</span>
           </label>
         </div>
+        <!-- What the style in effect is based on, read-only -->
+        <p class="basis">${this._text('based_on').replace('{basis}',
+          this._paraState.styleBasis === 'minimal' ? 'Minimal' : 'Standard')}</p>
         <!-- One of the reader's own styles: its name, which renames it
              when changed, and Delete -->
         ${own ? html`
@@ -524,9 +551,88 @@ export class ChartStyleDialog extends SettingControlContainer {
              there's no list -->
         ${!groups.length ? html`<p>${this._text('none')}</p>`
           : this._isListView ? this._renderList(groups) : this._renderSideBySide(groups)}
+        ${this._renderExports()}
       </fizz-dialog>
       <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>
     `;
+  }
+
+  // EXPORTS: the style in effect as a manifest snippet file (Export), the
+  // same on the clipboard (Copy), or as CSS custom properties (Copy as CSS),
+  // each with the reader's changes to it but not their saved preferences
+  // (ParaState.styleDefinition()); not for Standard, which has no values of
+  // its own. Import adds a style file as one of the reader's own.
+  protected _renderExports() {
+    const style = this._paraState.styleDefinition();
+    return html`
+      <div class="export-row">
+        ${style ? html`
+          <button @click=${() => this._export()}>${this._text('export')}</button>
+          <button @click=${() => this._copy(JSON.stringify(styleSnippet(style), null, 2), 'copied')}
+          >${this._text('copy')}</button>
+          <button @click=${() => this._copy(styleCss(style), 'copied_css')}>${this._text('copy_css')}</button>
+        ` : nothing}
+        <!-- Opens the hidden file picker below; the import starts when a
+             file is chosen -->
+        <button @click=${() => this._importRef.value?.click()}>${this._text('import')}</button>
+        <input ${ref(this._importRef)} type="file" accept=".json,application/json" hidden
+          @change=${(e: Event) => this._import(e.target as HTMLInputElement)}>
+      </div>
+      <p role="status" class="export-status">${this._status}</p>
+    `;
+  }
+
+  // Download the style as <name>.paracharts-style.json, through a temporary
+  // object URL and an unattached link, as the preferences export does
+  protected _export() {
+    const style = this._paraState.styleDefinition();
+    if (!style) return;
+    const blob = new Blob([JSON.stringify(styleSnippet(style), null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = styleFileName(style);
+    link.click();
+    URL.revokeObjectURL(url);
+    this._status = this._text('exported').replace('{file}', link.download);
+  }
+
+  // Put `text` on the clipboard, and say so (`done`), or that it couldn't
+  // (the page may not allow it)
+  protected async _copy(text: string, done: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      this._status = this._text(done);
+    } catch {
+      this._status = this._text('copy_failed');
+    }
+  }
+
+  // IMPORT: a style file (a manifest snippet, or a whole manifest) added as
+  // one of the reader's own styles and chosen, named as in the file
+  // ("Imported style" if it has none), numbered if one of theirs has that
+  // name. A file that isn't JSON or holds no style says so.
+  protected async _import(input: HTMLInputElement) {
+    const chosen = input.files?.[0];
+    // Clear the picker, so choosing the same file again still fires change
+    input.value = '';
+    if (!chosen) return;
+    let style: ReturnType<typeof readStyleSnippet>;
+    try {
+      style = readStyleSnippet(JSON.parse(await chosen.text()), isPerChartSetting);
+    } catch {
+      style = undefined;
+    }
+    if (!style) {
+      this._status = this._text('import_invalid');
+      return;
+    }
+    const used = new Set(Object.values(this._paraState.preferences?.customStyles ?? {}).map(s => s.name));
+    const base = style.name.trim() || this._text('imported_name');
+    let name = base;
+    for (let n = 2; used.has(name); n++) name = `${base} ${n}`;
+    if (!this._paraState.importCustomStyle({ ...style, name })) return;
+    this._status = this._text('imported').replace('{name}', name);
   }
 
   // NEW: a copy of the style in effect, with the reader's changes to it,
@@ -534,8 +640,8 @@ export class ChartStyleDialog extends SettingControlContainer {
   // field is focused, with the name selected, to type a new one
   protected async _new() {
     const l10n = this._globalState.l10n;
-    const { options, values } = this._paraState.styleChoices(key => l10n.localize(key));
-    const current = options[values.indexOf(this._paraState.config.chart.style)] ?? options[0];
+    // Its own name, without its basis: the copy shows its basis itself
+    const current = this._paraState.styleName(key => l10n.localize(key));
     const used = new Set(Object.values(this._paraState.preferences?.customStyles ?? {}).map(s => s.name));
     const base = this._text('copy_name').replace('{name}', current);
     let name = base;
@@ -587,6 +693,7 @@ export class ChartStyleDialog extends SettingControlContainer {
    * Show the dialog
    */
   async show() {
+    this._status = '';
     await this._dialogRef.value!.show();
   }
 }

@@ -1156,6 +1156,11 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     expect(style.settings).toEqual({ 'color.colorPalette': 'warm', 'chart.symbolRadius': 9 });
     expect(state.config.chart.style).toBe(key);
     expect(manager.load().chartStyle).toBe(key);
+    // Its own name, for New's copy name, and its basis, for the dialog;
+    // the dropdown shows the basis since it's Minimal
+    expect(state.styleName(k => k)).toBe('Warm copy');
+    expect(state.styleBasis).toBe('minimal');
+    expect(state.styleChoices(k => k).options).toContain('Warm copy (Minimal)');
     // On a chart without an author's style, too
     state = load();
     expect(state.config.chart.style).toBe(key);
@@ -1195,7 +1200,7 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     expect(manager.customStyles[key].name).toBe('Calm');
     state = load({ 'color.colorPalette': 'warm' });
     // (The page's author's style here is unnamed, so no clash)
-    expect(state.styleChoices(k => k === 'cpanel.tabs.chart.style_mine' ? '{name} (mine)' : k).options)
+    expect(state.styleChoices(k => k === 'cpanel.tabs.chart.style_mine' ? 'mine' : k).options)
       .toContain('Calm');
     state.deleteCustomStyle(key);
     expect(manager.customStyles).toEqual({});
@@ -1222,6 +1227,30 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     expect(manager.customStyles).toEqual({
       'user-style-1': { name: 'Mine', basis: 'minimal', settings: { 'chart.fontSize': 20 } },
     });
+  });
+
+  // STEP 6, PART 4: what the Chart Style dialog exports, and importing a
+  // style file as one of the reader's own
+  it('exports the style in effect with the reader\'s changes but not their saved preferences, and nothing for Standard', () => {
+    let state = load();
+    state.updateConfig(draft => { draft.chart.fontSize = 20; });
+    expect(state.styleDefinition()).toBeUndefined();
+    state = load({ 'color.colorPalette': 'warm', 'chart.fontFamily': 'Georgia' });
+    state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+    expect(state.styleDefinition()).toEqual({
+      name: '', basis: 'standard', settings: { 'color.colorPalette': 'cold', 'chart.fontFamily': 'Georgia' },
+    });
+  });
+
+  it('imports a style as one of the reader\'s own, without mode switches, and chooses it', () => {
+    const state = load();
+    const key = state.importCustomStyle({ name: 'Desert', basis: 'minimal',
+      settings: { 'color.colorPalette': 'warm', 'ui.isDyslexiaModeEnabled': true } })!;
+    expect(manager.customStyles[key]).toEqual({ name: 'Desert', basis: 'minimal',
+      settings: { 'color.colorPalette': 'warm' } });
+    expect(state.config.chart.style).toBe(key);
+    expect(state.config.color.colorPalette).toBe('warm');
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
   });
 
   it('saves turning a mode off, so it stays off on a chart whose author starts in it', () => {

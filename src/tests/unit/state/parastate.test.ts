@@ -1019,7 +1019,6 @@ describe('the chart style', () => {
   it('lists the author\'s style by name and basis, and As authored, only when there is one', () => {
     const strings: Record<string, string> = {
       'cpanel.tabs.chart.style_author': 'author',
-      'cpanel.tabs.chart.style_author_based': '{name} ({basis})',
       'cpanel.tabs.chart.style_as_authored': 'as authored',
     };
     const localize = (key: string) => strings[key] ?? key;
@@ -1029,10 +1028,11 @@ describe('the chart style', () => {
       options: ['Calm (Minimal)', 'Standard', 'Minimal', 'As authored'],
       values: ['author', 'standard', 'minimal', 'asAuthored'],
     });
-    // No name: "Author", capitalized like Standard and Minimal; on Standard
+    // No name: "Author", capitalized like Standard and Minimal; on
+    // Standard, so no basis shown
     const unnamed = new StyledState(new GlobalState({}), {});
     unnamed.load({}, { settings: { 'chart.fontFamily': 'Georgia' } });
-    expect(unnamed.styleChoices(localize).options[0]).toBe('Author (Standard)');
+    expect(unnamed.styleChoices(localize).options[0]).toBe('Author');
     // A built-in style's name is shown as no name
     const copy = new StyledState(new GlobalState({}), {});
     copy.load({}, { style: { name: 'Minimal', basedOn: 'minimal' } });
@@ -1057,10 +1057,11 @@ describe('the chart style', () => {
         'user-style-2': { name: 'Bright', basis: 'standard', settings: {} },
       },
     } as never;
-    const localize = (key: string) => key === 'cpanel.tabs.chart.style_mine' ? '{name} (mine)'
-      : key === 'cpanel.tabs.chart.style_author_based' ? '{name} ({basis})' : key;
+    const localize = (key: string) => key === 'cpanel.tabs.chart.style_mine' ? 'mine' : key;
+    // The basis shown where it's Minimal, for the reader's styles too
+    state.preferences!.customStyles['user-style-2'].basis = 'minimal';
     expect(state.styleChoices(localize)).toEqual({
-      options: ['Calm (Minimal)', 'Standard', 'Minimal', 'calm (mine)', 'Bright', 'Cpanel.tabs.chart.style_as_authored'],
+      options: ['Calm (Minimal)', 'Standard', 'Minimal', 'calm (mine)', 'Bright (Minimal)', 'Cpanel.tabs.chart.style_as_authored'],
       values: ['author', 'standard', 'minimal', 'user-style-1', 'user-style-2', 'asAuthored'],
     });
   });
