@@ -802,7 +802,7 @@ describe('the chart style', () => {
     const state = new StyledState(new GlobalState({}), {});
     state.load();
     // Dyslexia mode holds the font, as ParaView reports it
-    state.updateConfig(draft => { draft.chart.fontFamily = 'OpenDyslexic'; });
+    state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; });
     const retarget = vi.fn();
     const reapply = vi.fn();
     state.modeHolder = { heldPaths: () => ['chart.fontFamily'], retarget, reapply };
@@ -823,11 +823,11 @@ describe('the chart style', () => {
     state.load();
     choose(state, 'minimal');
     // Dyslexia mode, turned on now, holds the font
-    state.updateConfig(draft => { draft.chart.fontFamily = 'OpenDyslexic'; });
+    state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; });
     const retarget = vi.fn();
     state.modeHolder = { heldPaths: () => ['chart.fontFamily'], retarget, reapply: vi.fn() };
     choose(state, 'standard');
-    expect(state.config.chart.fontFamily).toBe('OpenDyslexic');
+    expect(state.config.chart.fontFamily).toBe('Verdana');
     expect(retarget).toHaveBeenCalledWith('chart.fontFamily', 'Inter', standardFont);
   });
 

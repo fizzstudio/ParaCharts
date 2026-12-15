@@ -1332,16 +1332,10 @@ export interface UiMinimalConfig extends ConfigGroup {
   tickLength: number;
   /** Minimal mode: horizontal gridline width, at rest and while hovered (grid.horizStrokeWidth): '0 2' shows them only on hover, '0' hides them */
   horizGridlineWidth: string;
-  /** Minimal mode: vertical gridline width, at rest and while hovered (grid.vertStrokeWidth): '0' hides them */
-  vertGridlineWidth: string;
   /** Minimal mode: chart font family (chart.fontFamily) */
   fontFamily: string;
   /** Minimal mode: the chart's text size base, in pixels (chart.fontSize) */
   fontSize: number;
-  /** Minimal mode: chart text weight, 100 (thinnest) to 900 (chart.fontWeight); Inter has every weight */
-  fontWeight: number;
-  /** Minimal mode: the chart's letter spacing, in em (chart.letterSpacing) */
-  letterSpacing: number;
   /** Minimal mode: the chart's word spacing, in em (chart.wordSpacing) */
   wordSpacing: number;
   /** Minimal mode: the chart's line spacing, a multiple of the font size (chart.lineHeight) */
@@ -1368,8 +1362,6 @@ export interface UiMinimalConfig extends ConfigGroup {
   isPlainTabs: boolean;
   /** Minimal mode: show popups (chart.isShowPopups) */
   isShowPopups: boolean;
-  /** Minimal mode: when popups appear (popup.activation) */
-  popupActivation: 'onHover' | 'onFocus' | 'onSelect';
   /** Minimal mode: popup shape (popup.shape): 'text', the text alone, with no outline, arrow or shadow */
   popupShape: 'box' | 'boxWithArrow' | 'text';
   /** Minimal mode: popup fill (popup.backgroundColor): 'background', the chart's own background color */

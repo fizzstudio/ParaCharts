@@ -260,21 +260,6 @@
                 "grid"
             ]
         },
-        "vertGridlineWidth": {
-            "label": "cpanel.tabs.chart.minimal_dialog.vert_gridline_width",
-            "description": "Minimal mode: vertical gridline width, at rest and while hovered (grid.vertStrokeWidth): '0' hides them",
-            "type": "string",
-            "default": "0",
-            "control": "textfield",
-            "controlOptions": {
-                "inputType": "text"
-            },
-            "panel": "chart",
-            "keywords": [
-                "minimal",
-                "grid"
-            ]
-        },
         "fontFamily": {
             "description": "Minimal mode: chart font family (chart.fontFamily)",
             "type": "string",
@@ -319,62 +304,6 @@
             "keywords": [
                 "minimal",
                 "font"
-            ]
-        },
-        "fontWeight": {
-            "label": "cpanel.tabs.chart.minimal_dialog.font_weight",
-            "description": "Minimal mode: chart text weight, 100 (thinnest) to 900 (chart.fontWeight); Inter has every weight",
-            "type": "number",
-            "default": 300,
-            "control": "dropdown",
-            "controlOptions": {
-                "options": [
-                    "thin (100)",
-                    "extra light (200)",
-                    "light (300)",
-                    "regular (400)",
-                    "medium (500)",
-                    "semibold (600)",
-                    "bold (700)",
-                    "extra bold (800)",
-                    "black (900)"
-                ],
-                "values": [
-                    100,
-                    200,
-                    300,
-                    400,
-                    500,
-                    600,
-                    700,
-                    800,
-                    900
-                ]
-            },
-            "panel": "chart",
-            "keywords": [
-                "minimal",
-                "font",
-                "weight"
-            ]
-        },
-        "letterSpacing": {
-            "description": "Minimal mode: the chart's letter spacing, in em (chart.letterSpacing)",
-            "type": "number",
-            "default": 0,
-            "label": "cpanel.tabs.chart.text_dialog.chart_letter_spacing",
-            "control": "slider",
-            "controlOptions": {
-                "min": 0,
-                "max": 0.3,
-                "step": 0.01,
-                "showValue": true
-            },
-            "panel": "chart",
-            "keywords": [
-                "minimal",
-                "font",
-                "spacing"
             ]
         },
         "wordSpacing": {
@@ -575,30 +504,6 @@
             "type": "boolean",
             "default": true,
             "control": "checkbox",
-            "panel": "chart",
-            "keywords": [
-                "minimal",
-                "popup"
-            ]
-        },
-        "popupActivation": {
-            "label": "cpanel.tabs.chart.minimal_dialog.popup_activation",
-            "description": "Minimal mode: when popups appear (popup.activation)",
-            "type": "'onHover' | 'onFocus' | 'onSelect'",
-            "default": "onHover",
-            "control": "dropdown",
-            "controlOptions": {
-                "options": [
-                    "hover",
-                    "focus",
-                    "selection"
-                ],
-                "values": [
-                    "onHover",
-                    "onFocus",
-                    "onSelect"
-                ]
-            },
             "panel": "chart",
             "keywords": [
                 "minimal",

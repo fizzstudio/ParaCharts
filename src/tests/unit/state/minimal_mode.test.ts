@@ -48,7 +48,6 @@ describe('the Minimal style', () => {
     expect(get(config, 'axis.vert.ticks.length')).toBe(4);
     // Horizontal gridlines only, shown on hover
     expect(get(config, 'grid.horizStrokeWidth')).toBe('0 2');
-    expect(get(config, 'grid.vertStrokeWidth')).toBe('0');
     expect(get(config, 'chart.title.margin')).toBe(40);
     expect(get(config, 'axis.horiz.title.gap')).toBe(20);
     expect(get(config, 'axis.vert.title.gap')).toBe(20);
@@ -62,7 +61,6 @@ describe('the Minimal style', () => {
     expect(get(config, 'ui.isHideSystemFocusRing')).toBe(true);
     // Popups as small text close to the point, on a faint backing
     expect(get(config, 'chart.isShowPopups')).toBe(true);
-    expect(get(config, 'popup.activation')).toBe('onHover');
     expect(get(config, 'popup.shape')).toBe('text');
     expect(get(config, 'popup.backgroundColor')).toBe('background');
     expect(get(config, 'popup.fontSize')).toBe('0.8em');
@@ -76,8 +74,6 @@ describe('the Minimal style', () => {
     expect(get(config, 'controlPanel.isPlainTabs')).toBe(true);
     expect(get(config, 'chart.fontFamily')).toBe('Inter');
     expect(get(config, 'chart.fontSize')).toBe(14);
-    // A light weight, as the CSS string chart.fontWeight holds
-    expect(get(config, 'chart.fontWeight')).toBe('300');
     expect(get(config, 'chart.padding')).toBe('16 40');
   });
 
@@ -111,12 +107,12 @@ describe('the Minimal style', () => {
     const config = userConfig();
     set(config, 'ui.minimal.lineWidth', 1.5);
     set(config, 'ui.minimal.symbolRadius', 4);
-    set(config, 'ui.minimal.vertGridlineWidth', '1');
+    set(config, 'ui.minimal.horizGridlineWidth', '1');
     set(config, 'ui.minimal.fontFamily', 'Georgia');
     applyMinimal(config);
     expect(get(config, 'type.line.lineWidth')).toBe(1.5);
     expect(get(config, 'chart.symbolRadius')).toBe(4);
-    expect(get(config, 'grid.vertStrokeWidth')).toBe('1');
+    expect(get(config, 'grid.horizStrokeWidth')).toBe('1');
     expect(get(config, 'chart.fontFamily')).toBe('Georgia');
   });
 });

@@ -13,16 +13,15 @@ import type { ConfigGroup, ConfigSetting } from '../config/config_types';
 
 /**
  * One setting Minimal sets (`path`) from one of its own (ui.minimal.
- * `own`). `toTarget` converts Minimal's value to the setting's, where their
- * types differ. Several settings can share one of Minimal's values (both
- * axes' lines; all four popup paddings).
+ * `own`). Several settings can share one of Minimal's values (both axes'
+ * lines; all four popup paddings). Only settings where Minimal differs from
+ * Standard are linked: where they'd be the same (the font weight, letter
+ * spacing, vertical gridlines, and when popups appear), Minimal leaves the
+ * setting alone.
  */
 export interface MinimalLink {
   path: string;
   own: string;
-  toTarget?: (value: ConfigSetting) => ConfigSetting;
-  /** The other way, for writing a change back (minimalWriteBack()) */
-  fromTarget?: (value: ConfigSetting) => ConfigSetting;
 }
 
 /**
@@ -30,7 +29,7 @@ export interface MinimalLink {
  * thin lines, small filled symbols with thin outlines, the visited point
  * marked with a halo, no axis lines (the ticks, shorter, and their values
  * stay, a little apart from the axes), horizontal gridlines shown only on
- * hover, its own font, smaller and lighter, with a little word spacing and
+ * hover, its own font, smaller, with a little word spacing and
  * more line spacing, which the caption follows, more room around the chart,
  * its title and its axis titles, popups as small text close to the point
  * on a faint backing, and the concise caption. The symbol size is a radius
@@ -61,13 +60,9 @@ export const MINIMAL_LINKS: readonly MinimalLink[] = [
   { path: 'axis.horiz.ticks.length', own: 'tickLength' },
   { path: 'axis.vert.ticks.length', own: 'tickLength' },
   { path: 'grid.horizStrokeWidth', own: 'horizGridlineWidth' },
-  { path: 'grid.vertStrokeWidth', own: 'vertGridlineWidth' },
   // The chart's text (Text Options)
   { path: 'chart.fontFamily', own: 'fontFamily' },
   { path: 'chart.fontSize', own: 'fontSize' },
-  // A number in the mode's setting; chart.fontWeight is a CSS weight string
-  { path: 'chart.fontWeight', own: 'fontWeight', toTarget: String, fromTarget: Number },
-  { path: 'chart.letterSpacing', own: 'letterSpacing' },
   { path: 'chart.wordSpacing', own: 'wordSpacing' },
   { path: 'chart.lineHeight', own: 'lineHeight' },
   // The caption in the chart's text, each property linked (Text Options'
@@ -86,10 +81,9 @@ export const MINIMAL_LINKS: readonly MinimalLink[] = [
   { path: 'axis.vert.title.gap', own: 'axisTitleGap' },
   // The Control Panel's plain tabs
   { path: 'controlPanel.isPlainTabs', own: 'isPlainTabs' },
-  // Popups: shown, on hover; small text close to the point, on a faint
+  // Popups: shown (on hover, as in Standard); small text close to the point, on a faint
   // backing of the chart's background color; one padding for all four sides
   { path: 'chart.isShowPopups', own: 'isShowPopups' },
-  { path: 'popup.activation', own: 'popupActivation' },
   { path: 'popup.shape', own: 'popupShape' },
   { path: 'popup.backgroundColor', own: 'popupFill' },
   { path: 'popup.fontSize', own: 'popupFontSize' },
@@ -120,8 +114,7 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
     : [];
   return [
     ...palette,
-    ...MINIMAL_LINKS.map(({ path, own: key, toTarget }): [string, ConfigSetting] =>
-      [path, toTarget ? toTarget(own(key)) : own(key)]),
+    ...MINIMAL_LINKS.map(({ path, own: key }): [string, ConfigSetting] => [path, own(key)]),
   ];
 }
 
@@ -141,5 +134,5 @@ export function minimalWriteBack(
 ): [ownPath: string, ownValue: ConfigSetting] | undefined {
   const link = MINIMAL_LINKS.find(link => link.path === path);
   if (!link) return undefined;
-  return [`ui.minimal.${link.own}`, link.fromTarget ? link.fromTarget(value) : value];
+  return [`ui.minimal.${link.own}`, value];
 }

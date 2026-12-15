@@ -71,8 +71,6 @@ export const MINIMAL_GROUPS: readonly MinimalGroup[] = [
       { paths: AXES('ticks.offsetGap'), bothAxes: true },
       { paths: ['grid.horizStrokeWidth'], label: 'cpanel.tabs.chart.axes_dialog.horiz_gridlines',
         kind: 'gridlines' },
-      { paths: ['grid.vertStrokeWidth'], label: 'cpanel.tabs.chart.axes_dialog.vert_gridlines',
-        kind: 'gridlines' },
     ] },
   { dialog: 'text', name: 'cpanel.tabs.chart.minimal_dialog.group_text',
     title: 'cpanel.tabs.chart.text_dialog.title', items: [
@@ -82,9 +80,7 @@ export const MINIMAL_GROUPS: readonly MinimalGroup[] = [
       { paths: ['controlPanel.caption.isFontSameAsChart'] },
       { paths: ['chart.fontSize'] },
       { paths: ['controlPanel.caption.isSizeSameAsChart'] },
-      { paths: ['chart.fontWeight'] },
       { paths: ['controlPanel.caption.isWeightSameAsChart'] },
-      { paths: ['chart.letterSpacing'] },
       { paths: ['controlPanel.caption.isLetterSpacingSameAsChart'] },
       { paths: ['chart.wordSpacing'] },
       { paths: ['controlPanel.caption.isWordSpacingSameAsChart'] },
@@ -107,7 +103,6 @@ export const MINIMAL_GROUPS: readonly MinimalGroup[] = [
       // The Chart tab's checkbox, which names it "popups"
       { paths: ['chart.isShowPopups'], label: 'cpanel.tabs.chart.popups' },
       { paths: ['popup.shape'] },
-      { paths: ['popup.activation'] },
       { paths: ['popup.opacity'] },
       { paths: ['popup.backgroundColor'] },
       { paths: ['popup.fontSize'] },
