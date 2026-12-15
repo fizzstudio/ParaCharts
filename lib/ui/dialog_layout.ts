@@ -22,8 +22,8 @@ export const dialogLayoutStyles = css`
   fizz-dialog > para-slider-setting-control {
     align-self: stretch;
   }
-  /* MINIMAL MODE: the controls for the settings Minimal mode sets,
-     highlighted while a dialog is opened from Minimal Options' summary (a
+  /* CHART STYLE: the controls for the settings the chart style sets,
+     highlighted while a dialog is opened from the Chart Style dialog (a
      setting control's highlighted attribute, from
      ParaState.highlightedSettings; hand-built groups take the class). The
      Control Panel's selection highlight, the light theme color behind

@@ -168,8 +168,8 @@ export class SettingControlManager extends State {
             .globalState=${this._paraState.globalState}
             ?hidden=${metadata.hidden}
             ?highlighted=${
-              // Highlighted while its dialog is opened from Minimal Options,
-              // which sets it (ParaState.highlightedSettings; the look is in
+              // Highlighted while its dialog is opened from the Chart Style
+              // dialog, where the style sets it (ParaState.highlightedSettings; the look is in
               // dialogLayoutStyles)
               this._paraState.highlightedSettings.has(key)}
             id="setting-${strToId(key + idSuffix)}"

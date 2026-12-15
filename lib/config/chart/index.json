@@ -14,7 +14,7 @@
             "default": "author",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["Author's style", "Standard", "Minimal", "As authored"],
+                "options": ["Author", "Standard", "Minimal", "As authored"],
                 "values": ["author", "standard", "minimal", "asAuthored"]
             },
             "advanced": false,

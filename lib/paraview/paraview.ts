@@ -650,9 +650,9 @@ export class ParaView extends ParaComponent implements ViewContext {
       heldPaths: () => [...this._modeSaved.keys()],
       retarget: (path, from, to) => this._retargetModeSaved(path, from, to),
     };
+    // init() also gives it to the state, as paraState.preferences, for the
+    // Control Panel and the API (exporting and importing preferences)
     this._preferenceManager.init();
-    // For the Control Panel and the API (exporting and importing preferences)
-    this._paraState.preferences = this._preferenceManager;
     // create a default view box so the SVG element can have a size
     // while any data is loading
     this._controller ??= new ParaViewController(this._paraState);
@@ -767,10 +767,13 @@ export class ParaView extends ParaComponent implements ViewContext {
         // ParaState rebuilds the config for the new style once the settings
         // observers have run (its _restyleIfNeeded()), announcing what it
         // changes, so each change is handled below as usual. One redraw
-        // after all of them. Not announced when a saved style is restored
-        // before the chart has rendered, as with Dyslexia mode below.
+        // after all of them. Announced only when the reader chooses it: not
+        // when a saved style is applied as the chart loads (or after Reset
+        // or an import), which the preference manager does as a
+        // programmatic update, nor when low vision steps in.
         // By the name the Style dropdown shows ("Acme Calm", "Minimal")
-        if (this._ariaLiveRegionRef.value && !this._lowVisionSettingStyle) {
+        if (this._ariaLiveRegionRef.value && !this._lowVisionSettingStyle
+          && !this._preferenceManager?.isProgrammaticUpdate) {
           const l10n = this._globalState.l10n;
           const { options, values } = this._paraState.styleChoices(key => l10n.localize(key));
           const name = options[values.indexOf(newValue as string)] ?? options[0];

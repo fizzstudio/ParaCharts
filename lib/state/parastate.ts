@@ -51,7 +51,7 @@ import { type CssSettingProblem } from './css_settings';
 // Minimal's values, the basis of the config when it's the chart style
 import { minimalTargets, minimalWriteBack, MINIMAL_PATHS } from './minimal_mode';
 import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR } from './dyslexia_mode';
-import { isPerChartSetting } from './preference_manager';
+import { isPerChartSetting, RESOLVED_PATHS } from './preference_manager';
 import { Colors } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
 import { joinStrArray, preciseAdd, preciseMultiply, trendTranslation } from '../common/utils';
@@ -73,6 +73,26 @@ import { resolveLanguages, browserLanguages, type ResolvedLanguages } from '../l
 import { isSeriesDimmed as isSeriesDimmedBy } from './series_dimming';
 
 export type DataState = 'initial' | 'pending' | 'complete' | 'error';
+
+// Settings an author may set that are never part of their style's overlay
+// (ParaState._authorLookPaths): the mode and feature switches, Minimal's and
+// Dyslexia mode's own settings, and the style choice and basis
+const NOT_STYLE_SETTINGS = /^(ui\.is\w+Enabled|chart\.isTactileEnabled|chart\.style(Basis)?)$|^ui\.(minimal|dyslexia)\./;
+
+/** What sets a setting over the authored config: the chart style (Minimal, the author's style) or Dyslexia mode */
+export type OverlayOwner = 'minimal' | 'author' | 'dyslexia';
+
+/** A setting the chart style sets (ParaState.styleSettings()) */
+export interface StyleSetting {
+  path: string;
+  value: ConfigSetting;
+  /**
+   * Where the value comes from: the style itself; the reader's change to
+   * the style (which the Chart Style dialog's Reset forgets); or the
+   * reader's saved preference, which applies on every chart
+   */
+  from: 'style' | 'change' | 'preference';
+}
 
 export type AnnounceTarget = 'all' | 'sr' | 'sv' | 'voice' | 'explorationbar';
 
@@ -185,8 +205,8 @@ export class ParaState extends BaseState {
   @property() selectPopups: Popup[] = [];
   @property() crossHairs: Array<{ id: string, popups: Array<PathShape | Popup> }> = [];
   /**
-   * Settings whose controls are highlighted, by path: those Minimal mode
-   * sets, while a dialog opened from Minimal Options' summary is showing
+   * Settings whose controls are highlighted, by path: those the chart style
+   * sets, while a dialog opened from the Chart Style dialog is showing
    * (ParaControlPanel.openSettingsDialog). Empty otherwise.
    */
   @property() highlightedSettings: ReadonlySet<string> = new Set();
@@ -624,6 +644,11 @@ export class ParaState extends BaseState {
     const look = { ...css.look, ...author.style?.settings, ...page.look };
     this._authorStyle = author.style || Object.keys(look).length
       ? { name: author.style?.name ?? '' } : undefined;
+    // What the author's style sets: its overlay's settings, with Minimal's
+    // when it's based on Minimal (_overlays()). Not the modes' switches or
+    // their own settings, nor the style choice: those are saved as they
+    // always are, not as changes to the style
+    this._authorLookPaths = Object.keys(look).filter(path => !NOT_STYLE_SETTINGS.test(path));
     this._authorBasis = look['chart.styleBasis'] === 'minimal' ? 'minimal' : 'standard';
     const dropLook = choice === 'standard' || choice === 'minimal';
     const layers = {
@@ -650,6 +675,7 @@ export class ParaState extends BaseState {
   // the config was last built for
   protected _authorStyle?: { name: string };
   protected _authorBasis: 'standard' | 'minimal' = 'standard';
+  protected _authorLookPaths: string[] = [];
   protected _choiceInEffect = 'author';
 
   /** The author's style, if the chart has one, with its name ('' if unnamed) */
@@ -664,9 +690,10 @@ export class ParaState extends BaseState {
 
   /**
    * The Style dropdown's entries for this chart, as `options` (shown) and
-   * `values` (chart.style). With an author's style: it, by its name (or
-   * "Author's style"; "Minimal (author's style)" where its name is a
-   * built-in style's), Standard, Minimal, and As authored. Without one:
+   * `values` (chart.style). With an author's style: it, by its name and
+   * basis ("Desert (Minimal)"; "Author (Minimal)" when it has no name, or
+   * its name is a built-in style's), Standard, Minimal, and As authored.
+   * Without one:
    * Standard and Minimal, where Standard is the default ('author', the same
    * look), so choosing it forgets a saved Standard instead of saving one;
    * but a Standard saved on another chart shows as chosen.
@@ -674,20 +701,21 @@ export class ParaState extends BaseState {
   styleChoices(localize: (key: string) => string): { options: string[]; values: string[] } {
     if (this._authorStyle) {
       // A name the same as a built-in style's (an author's copy of Minimal
-      // keeps its name until they rename it) is marked as the author's
-      const name = this._authorStyle.name;
-      const builtIn = ['standard', 'minimal'].includes(name.trim().toLowerCase());
+      // keeps its name until they rename it) is shown as no name, "Author"
+      const name = this._authorStyle.name.trim();
+      const builtIn = ['standard', 'minimal'].includes(name.toLowerCase());
       // The strings are lowercase, like the others; a dropdown entry is
       // capitalized, like Standard and Minimal
       const label = (key: string) => {
         const text = localize(key);
         return text.charAt(0).toUpperCase() + text.slice(1);
       };
+      const basis = this._authorBasis === 'minimal' ? 'Minimal' : 'Standard';
       return {
         options: [
-          !name ? label('cpanel.tabs.chart.style_author')
-            : builtIn ? localize('cpanel.tabs.chart.style_author_named').replace('{name}', name)
-            : name,
+          localize('cpanel.tabs.chart.style_author_based')
+            .replace('{name}', name && !builtIn ? name : label('cpanel.tabs.chart.style_author'))
+            .replace('{basis}', basis),
           'Standard', 'Minimal', label('cpanel.tabs.chart.style_as_authored'),
         ],
         values: ['author', 'standard', 'minimal', 'asAuthored'],
@@ -712,7 +740,7 @@ export class ParaState extends BaseState {
   // what's on the chart if nothing has changed them since
   protected _styleInEffect = 'standard';
   protected _overlayValues = new Map<string, ConfigSetting>();
-  protected _overlayOwners = new Map<string, 'minimal' | 'dyslexia'>();
+  protected _overlayOwners = new Map<string, OverlayOwner>();
 
   /** The chart style the config is built for: the reader's choice, else the author's */
   get styleInEffect(): string {
@@ -732,25 +760,38 @@ export class ParaState extends BaseState {
   }
 
   /**
-   * Whether Minimal or Dyslexia mode sets `path` now, so a saved value for
-   * it (the reader's for Standard) isn't applied over theirs
+   * Whether the chart style (Minimal, or the author's style) or Dyslexia
+   * mode sets `path` now, so a saved value for it (the reader's for
+   * Standard) isn't applied over theirs
    */
   overlayOwns(path: string): boolean {
     return this._overlayOwners.has(path);
   }
 
   /**
-   * A change the reader makes to a setting Minimal or Dyslexia mode sets is
-   * theirs for that style or mode: it's written back to the style's or the
-   * mode's own setting (ui.minimal.*, ui.dyslexia.*), saved as their
-   * preference, and the config is rebuilt with it, so it stays while the
-   * style or mode is on, and Standard keeps its own value. Where both set a
+   * A change the reader makes to a setting the chart style (Minimal, or the
+   * author's style) or Dyslexia mode sets is theirs for that style or mode:
+   * it's written back to Minimal's or the mode's own setting (ui.minimal.*,
+   * ui.dyslexia.*), and the config is rebuilt with it; or, for an author's
+   * style, saved as the reader's change to that style, by its name
+   * (UserPreferenceManager.saveStyleEdit()). So it stays while the style or
+   * mode is on, and Standard keeps its own value. Where both set a
    * setting, it goes to the one whose value shows. Returns whether it was
    * written back; if not, the change is an ordinary preference. Called by
    * the preference manager when it would save the change.
    */
   writeBackToOverlay(path: string, value: ConfigSetting): boolean {
     const owner = this._overlayOwners.get(path);
+    if (owner === 'author') {
+      // Saved as the reader's change to this author's style, by its name;
+      // at the author's own value, forgotten
+      if (!this.preferences || !this._authorStyle) return false;
+      const without = this._authorStyleValues(this._authoredConfig as unknown as ConfigGroup,
+        this._savedValues(), false).get(path);
+      this.preferences.saveStyleEdit(this._authorStyle.name, path, value === without ? undefined : value);
+      this._overlayValues.set(path, value);
+      return true;
+    }
     const back = owner === 'minimal' ? minimalWriteBack(path, value)
       : owner === 'dyslexia' ? dyslexiaWriteBack(path, value)
       : undefined;
@@ -762,6 +803,124 @@ export class ParaState extends BaseState {
       });
     }
     return true;
+  }
+
+  /**
+   * The values the author's style sets, by path, without the reader's
+   * changes to it (`withEdits` false) or with them. For each setting the
+   * author set: the reader's change to this style
+   * (UserPreferenceManager.styleEdits()), else their saved preference
+   * (`savedValues`), which beats the author's as everywhere, else the
+   * author's value. For each of Minimal's settings the author didn't set,
+   * when the style is based on Minimal: the reader's change to this style,
+   * else Minimal's (in the authored config), as under Minimal itself.
+   */
+  protected _authorStyleValues(authored: ConfigGroup, savedValues: ReadonlyMap<string, ConfigSetting>,
+    withEdits = true): Map<string, ConfigSetting> {
+    const values = new Map<string, ConfigSetting>();
+    if (!this._authorStyle) return values;
+    const edits = withEdits ? this.preferences?.styleEdits(this._authorStyle.name) ?? {} : {};
+    const own = new Set(this._authorLookPaths);
+    const paths = this._authorBasis === 'minimal' ? new Set([...own, ...MINIMAL_PATHS]) : own;
+    for (const path of paths) {
+      values.set(path, path in edits ? edits[path]
+        : own.has(path) && savedValues.has(path) ? savedValues.get(path)!
+        : SettingsManager.get(path, authored));
+    }
+    return values;
+  }
+
+  // The reader's saved preferences, by setting path
+  protected _savedValues(): Map<string, ConfigSetting> {
+    return new Map(Object.entries(this.preferences?.savedSettings() ?? {})
+      .map(([path, value]) => [SettingsManager.canonicalPath(path), value as ConfigSetting]));
+  }
+
+  /**
+   * Put the reader's saved changes to the author's style in, or take out
+   * ones forgotten, if it's the chart style: called by the preference
+   * manager once it has applied the saved preferences (on load, Reset, or
+   * an import), since the first build may come before it's there.
+   */
+  applyStyleEdits() {
+    if (!this._authoredConfig || this._choiceInEffect !== 'author' || !this._authorStyle) return;
+    this._rebuildKeepingChanges(this._pageSettings, this._extension, true);
+  }
+
+  /**
+   * Which of the reader's styles the Chart Style dialog's Reset puts back:
+   * 'minimal' (their changes to Minimal, its ui.minimal.* settings),
+   * 'author' (their changes to the author's style), or undefined, where
+   * there's nothing of the style's own to reset (Standard, As authored)
+   */
+  get resettableStyle(): 'minimal' | 'author' | undefined {
+    if (this._choiceInEffect === 'minimal') return 'minimal';
+    if (this._choiceInEffect === 'author' && this._authorStyle) return 'author';
+    return undefined;
+  }
+
+  /**
+   * Forget the reader's changes to the author's style, back to the
+   * author's look (the Chart Style dialog's Reset)
+   */
+  resetAuthorStyleEdits() {
+    if (!this._authorStyle || !this.preferences) return;
+    this.preferences.clearStyleEdits(this._authorStyle.name);
+    this.applyStyleEdits();
+  }
+
+  /**
+   * What the chart style sets, for the Chart Style dialog: each setting
+   * where it differs from the ParaCharts defaults (with this chart type's),
+   * its value, and whether that's the reader's change, in the settings'
+   * order. Minimal: its values, with the reader's changes to it. The
+   * author's style: its values (Minimal's too, if based on it), with the
+   * reader's changes to it. As authored: the author's style as the author
+   * made it. Standard: the reader's own saved preferences, which apply
+   * under every style where the style doesn't set the setting.
+   */
+  styleSettings(): StyleSetting[] {
+    const get = SettingsManager.get;
+    const live = this.config as unknown as ConfigGroup;
+    const authored = this._authoredConfig as unknown as ConfigGroup;
+    const defaults = buildConfig(defaultConfig, {
+      typeDefaults: this._type ? chartTypeDefaults[this._type] : undefined,
+    }).config as unknown as ConfigGroup;
+    const found = new Map<string, { value: ConfigSetting; from: StyleSetting['from'] }>();
+    const choice = this._choiceInEffect;
+    if (choice === 'minimal') {
+      for (const [path, value] of minimalTargets(live)) {
+        const own = minimalWriteBack(path, value)?.[0];
+        const isChange = !!own && get(own, live) !== get(own, defaultConfig as unknown as ConfigGroup);
+        found.set(path, { value, from: isChange ? 'change' : 'style' });
+      }
+    } else if ((choice === 'author' || choice === 'asAuthored') && this._authorStyle) {
+      // As authored: the author's own values; else with the reader's
+      const asAuthored = choice === 'asAuthored';
+      const saved = asAuthored ? new Map<string, ConfigSetting>() : this._savedValues();
+      const values = this._authorStyleValues(authored, saved, !asAuthored);
+      const withoutEdits = this._authorStyleValues(authored, saved, false);
+      const authors = this._authorStyleValues(authored, new Map(), false);
+      for (const [path, value] of values) {
+        found.set(path, { value, from: value !== withoutEdits.get(path) ? 'change'
+          : value !== authors.get(path) ? 'preference' : 'style' });
+      }
+    } else if (choice !== 'asAuthored') {
+      // Standard: the reader's own, not the modes' and styles' own
+      // settings, nor the style choice, nor values worked out rather than
+      // chosen (where the theme came from, say)
+      for (const [rawPath, value] of Object.entries(this.preferences?.savedSettings() ?? {})) {
+        const path = SettingsManager.canonicalPath(rawPath);
+        if (/^(ui\.(minimal|dyslexia)\.|chart\.style)/.test(path)) continue;
+        if (RESOLVED_PATHS.includes(path)) continue;
+        if (/^ui\.is\w+ModeEnabled$/.test(path)) continue;
+        found.set(path, { value: value as ConfigSetting, from: 'preference' });
+      }
+    }
+    const order = Object.keys(SettingsManager.getAllSettings(defaults));
+    return order
+      .filter(path => found.has(path) && found.get(path)!.value !== get(path, defaults))
+      .map(path => ({ path, ...found.get(path)! }));
   }
 
   // The settings the page's CSS sets (css_settings.ts), read by ParaChart
@@ -848,19 +1007,28 @@ export class ParaState extends BaseState {
     const get = SettingsManager.get;
     const oldAuthored = this._authoredConfig as unknown as ConfigGroup;
     const live = this.config as unknown as ConfigGroup;
-    const savedValues = new Map(Object.entries(this.preferences?.savedSettings() ?? {})
-      .map(([path, value]) => [SettingsManager.canonicalPath(path), value as ConfigSetting]));
+    const savedValues = this._savedValues();
     const isReaders = (path: string) => savedValues.has(path) || get(path, live) !== get(path, oldAuthored);
     const authored = this._buildAuthoredConfig(inputSettings, extension,
       this.config.chart.style) as unknown as ConfigGroup;
     const { values, owners } = this._overlays(authored, live, savedValues, isReaders);
-    const overlaid = this._overlayOwners.size > 0 || owners.size > 0;
+    // Every setting an overlay sets, or set as of the last build
+    const overlayPaths = new Set([...this._overlayValues.keys(), ...values.keys()]);
     const held = new Set(this.modeHolder?.heldPaths() ?? []);
     const updates: [string, ConfigSetting][] = [];
     const paths = new Set(changedSettings(oldAuthored as unknown as Config, authored as unknown as Config));
-    if (overlaid) [...MINIMAL_PATHS, ...DYSLEXIA_PATHS].forEach(path => paths.add(path));
+    overlayPaths.forEach(path => paths.add(path));
     for (const path of paths) {
-      if (overlaid && (MINIMAL_PATHS.has(path) || DYSLEXIA_PATHS.has(path))) {
+      if (overlayPaths.has(path)) {
+        // Changed this page view since the last build, under the same
+        // overlay, and not written back to it (not saved: through the API,
+        // say): kept, as the session's
+        const owner = owners.get(path);
+        if (owner && owner === this._overlayOwners.get(path) && !held.has(path)
+          && this._overlayValues.has(path) && get(path, live) !== this._overlayValues.get(path)) {
+          values.set(path, get(path, live));
+          continue;
+        }
         const to = values.has(path) ? values.get(path)!
           : savedValues.has(path) ? savedValues.get(path)! : get(path, authored);
         if (held.has(path)) {
@@ -902,24 +1070,31 @@ export class ParaState extends BaseState {
   }
 
   /**
-   * The values Minimal and Dyslexia mode set now, by path, and which of the
-   * two sets each. Minimal (when it's the style in effect): the reader's
-   * own Minimal value (a ui.minimal.* setting that's theirs), else the
-   * authored one, which has Minimal's under the author's. Dyslexia mode
-   * (when it's on): its own values (ui.dyslexia.*), over Minimal's where
-   * both set a setting, unless Minimal was chosen after the mode was turned
-   * on (ui.dyslexia.isOverMinimal); and the crosshair's starting target and
+   * The values the chart style and Dyslexia mode set now, by path, and
+   * which sets each. Minimal (when it's the reader's choice): the reader's
+   * own Minimal value (a ui.minimal.* setting that's theirs), else
+   * Minimal's. The author's style (when it's the chart style):
+   * _authorStyleValues(); the reader's changes to Minimal itself don't
+   * show in it. Dyslexia mode (when it's on): its own
+   * values (ui.dyslexia.*), over the style's where both set a setting,
+   * unless a Minimal-based style was chosen after the mode was turned on
+   * (ui.dyslexia.isOverMinimal); and the crosshair's starting target and
    * width, where the reader hasn't saved their own.
    */
   protected _overlays(authored: ConfigGroup, live: ConfigGroup,
     savedValues: ReadonlyMap<string, ConfigSetting>, isReaders: (path: string) => boolean) {
     const get = SettingsManager.get;
     const values = new Map<string, ConfigSetting>();
-    const owners = new Map<string, 'minimal' | 'dyslexia'>();
+    const owners = new Map<string, OverlayOwner>();
     // As authored: none of the reader's, so no overlays (Minimal's values,
     // if the author's style is based on it, are in the authored config)
     if (this._choiceInEffect === 'asAuthored') return { values, owners };
-    if (this._styleInEffect === 'minimal') {
+    if (this._choiceInEffect === 'author' && this._authorStyle) {
+      for (const [path, value] of this._authorStyleValues(authored, savedValues)) {
+        values.set(path, value);
+        owners.set(path, 'author');
+      }
+    } else if (this._choiceInEffect === 'minimal') {
       const readers = new Map(minimalTargets(live).filter(([path]) => {
         const back = minimalWriteBack(path, null as unknown as ConfigSetting);
         return back !== undefined && isReaders(back[0]);
@@ -930,9 +1105,11 @@ export class ParaState extends BaseState {
       }
     }
     if (get('ui.isDyslexiaModeEnabled', live)) {
-      const overMinimal = !!get('ui.dyslexia.isOverMinimal', live);
+      // A Minimal-based style chosen after the mode was turned on wins
+      const styleWins = !get('ui.dyslexia.isOverMinimal', live)
+        && this.isMinimalChoice(this._choiceInEffect);
       for (const [path, value] of dyslexiaValues(live)) {
-        if (owners.get(path) === 'minimal' && !overMinimal) continue;
+        if (owners.has(path) && styleWins) continue;
         values.set(path, value);
         owners.set(path, 'dyslexia');
       }
@@ -974,7 +1151,7 @@ export class ParaState extends BaseState {
     const restyle = paths.includes('chart.style')
       || paths.includes('ui.isDyslexiaModeEnabled')
       || (dyslexia && paths.some(path => path.startsWith('ui.dyslexia.')))
-      || (this._styleInEffect === 'minimal' && paths.some(path => path.startsWith('ui.minimal.')));
+      || (this._choiceInEffect === 'minimal' && paths.some(path => path.startsWith('ui.minimal.')));
     if (!restyle) return;
     const choice = this.config.chart.style;
     if (!this.preferences?.isProgrammaticUpdate) {

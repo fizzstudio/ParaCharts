@@ -111,8 +111,10 @@ export const AuthorDyslexiaMode: Story = {
 
 /**
  * The author's style based on Minimal (style.basedOn): thin lines, light
- * text, popups on hover. The Style dropdown lists the author's style (by
- * its name, or "Author's style"), Standard, Minimal, and As authored.
+ * text, popups on hover. The Style dropdown lists the author's style by
+ * its name and basis; this one is named Minimal, a built-in style's name,
+ * so it shows as "Author (Minimal)". Then Standard, Minimal, and As
+ * authored.
  */
 export const AuthorMinimalMode: Story = {
   name: '15. Author style based on Minimal',

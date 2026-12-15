@@ -1036,10 +1036,12 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     return state;
   }
 
-  it('saves a choice of ParaCharts\' default palette on a chart whose author chose another, and it wins on reload', () => {
+  it('saves a choice of ParaCharts\' default palette under an author\'s style as a change to that style, and it wins on reload', () => {
     let state = load({ 'color.colorPalette': 'warm' });
     state.updateConfig(draft => { draft.color.colorPalette = defaultConfig.color.colorPalette; });
-    expect(manager.load().settings?.['color.colorPalette']).toBe(defaultConfig.color.colorPalette);
+    // The author's style is unnamed here ('')
+    expect(manager.load().styleEdits?.['']?.['color.colorPalette']).toBe(defaultConfig.color.colorPalette);
+    expect(manager.load().settings?.['color.colorPalette']).toBeUndefined();
     state = load({ 'color.colorPalette': 'warm' });
     expect(state.config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
   });
@@ -1051,12 +1053,94 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     expect(manager.load().settings?.['color.colorPalette']).toBeUndefined();
   });
 
-  it('saves a value at the author\'s that isn\'t the default, so it follows the reader to other charts', () => {
-    const state = load({ 'color.colorPalette': 'warm' });
+  it('keeps a change under an author\'s style with that style, and forgets it back at the author\'s value', () => {
+    let state = load({ 'color.colorPalette': 'warm' });
     state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+    // Not on a chart without that style
+    expect(load().config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
+    state = load({ 'color.colorPalette': 'warm' });
+    expect(state.config.color.colorPalette).toBe('cold');
     state.updateConfig(draft => { draft.color.colorPalette = 'warm'; });
-    expect(manager.load().settings?.['color.colorPalette']).toBe('warm');
-    expect(load().config.color.colorPalette).toBe('warm');
+    expect(manager.load().styleEdits).toBeUndefined();
+  });
+
+  it('applies a saved preference over the author\'s style, under the reader\'s change to the style', () => {
+    let state = load();
+    state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+    state = load({ 'color.colorPalette': 'warm' });
+    expect(state.config.color.colorPalette).toBe('cold');
+    state.updateConfig(draft => { draft.color.colorPalette = 'diva'; });
+    expect(manager.load().styleEdits?.['']?.['color.colorPalette']).toBe('diva');
+    expect(load({ 'color.colorPalette': 'warm' }).config.color.colorPalette).toBe('diva');
+    // Elsewhere, the saved preference
+    expect(load().config.color.colorPalette).toBe('cold');
+  });
+
+  // STEP 6, PART 2: the Chart Style dialog's list (ParaState.styleSettings())
+  // and its Reset, and the reader's changes to an author's style, saved by
+  // the style's name (styleEdits)
+  it('lists what the author\'s style sets, marking the reader\'s changes and preferences, and Reset forgets the changes', () => {
+    let state = load();
+    state.updateConfig(draft => { draft.chart.fontSize = 20; });
+    state = load({ 'color.colorPalette': 'warm', 'chart.fontFamily': 'Georgia', 'chart.fontSize': 18 });
+    state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+    const list = new Map(state.styleSettings().map(s => [s.path, s]));
+    expect(list.get('color.colorPalette')).toMatchObject({ value: 'cold', from: 'change' });
+    expect(list.get('chart.fontFamily')).toMatchObject({ value: 'Georgia', from: 'style' });
+    // A saved preference beats the author's, and isn't the style's to reset
+    expect(list.get('chart.fontSize')).toMatchObject({ value: 20, from: 'preference' });
+    expect(state.resettableStyle).toBe('author');
+    state.resetAuthorStyleEdits();
+    expect(state.config.color.colorPalette).toBe('warm');
+    expect(state.config.chart.fontSize).toBe(20);
+    expect(manager.load().styleEdits).toBeUndefined();
+  });
+
+  it('keeps the reader\'s changes to Minimal out of an author\'s style based on it, and theirs out of Minimal', () => {
+    const state = load({ 'chart.styleBasis': 'minimal', 'color.colorPalette': 'warm' });
+    const minimalRadius = defaultConfig.ui.minimal.symbolRadius;
+    expect(state.config.chart.symbolRadius).toBe(minimalRadius);
+    state.updateConfig(draft => { draft.chart.symbolRadius = 9; });
+    expect(manager.load().styleEdits?.['']?.['chart.symbolRadius']).toBe(9);
+    expect(state.config.ui.minimal.symbolRadius).toBe(minimalRadius);
+    state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+    expect(state.config.chart.symbolRadius).toBe(minimalRadius);
+    state.updateConfig(draft => { draft.chart.symbolRadius = 7; });
+    expect(state.config.ui.minimal.symbolRadius).toBe(7);
+    expect(state.styleSettings().find(s => s.path === 'chart.symbolRadius'))
+      .toMatchObject({ value: 7, from: 'change' });
+    state.updateConfig(draft => { draft.chart.style = 'author'; });
+    expect(state.config.chart.symbolRadius).toBe(9);
+  });
+
+  it('lists the reader\'s saved preferences for Standard, with nothing to reset', () => {
+    const state = load();
+    state.updateConfig(draft => { draft.chart.fontFamily = 'Georgia'; });
+    expect(state.styleSettings()).toEqual([{ path: 'chart.fontFamily', value: 'Georgia', from: 'preference' }]);
+    expect(state.resettableStyle).toBeUndefined();
+  });
+
+  it('leaves values worked out rather than chosen out of Standard\'s list, such as where the theme came from', () => {
+    const state = load();
+    state.updateConfig(draft => { draft.color.themeMode = 'dark'; });
+    const paths = state.styleSettings().map(s => s.path);
+    expect(paths).toContain('color.themeMode');
+    expect(paths).not.toContain('color.themeSource');
+    expect(paths).not.toContain('color.isDarkModeEnabled');
+  });
+
+  it('imports the reader\'s changes to authors\' styles, each style as one preference, and drops what can\'t be used', () => {
+    load();
+    const file ={ display: { styleEdits: {
+      Calm: { 'color.colorPalette': 'cold', 'chart.style': 'minimal', 'no.such.setting': 1 },
+      Empty: { 'chart.fontSize': 'big' },
+    } } };
+    const preview = manager.previewImport(file);
+    expect(preview.changes.map(c => c.key)).toEqual(['styleEdits.Calm']);
+    const result = manager.importPreferences(file);
+    expect(result).toMatchObject({ ok: true, applied: 1, skipped: 1 });
+    expect(manager.styleEdits('Calm')).toEqual({ 'color.colorPalette': 'cold' });
+    expect(manager.styleEdits('Empty')).toEqual({});
   });
 
   it('saves turning a mode off, so it stays off on a chart whose author starts in it', () => {

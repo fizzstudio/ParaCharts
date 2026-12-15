@@ -647,6 +647,7 @@ describe('the CSS settings layer', () => {
     // author's here, so only the saved preferences can say it's the reader's
     state.preferences = {
       savedSettings: () => ({ 'color.colorPalette': 'diva' }),
+      styleEdits: () => ({}),
       withoutSaving: (change: () => void) => change(),
     } as never;
     const changed: string[] = [];
@@ -751,6 +752,7 @@ describe('the chart style', () => {
     state.load();
     state.preferences = {
       savedSettings: () => ({ 'chart.fontSize': 20 }),
+      styleEdits: () => ({}),
       withoutSaving: (change: () => void) => change(),
     } as never;
     state.updateConfig(draft => { draft.chart.fontSize = 20; });
@@ -766,6 +768,7 @@ describe('the chart style', () => {
     state.load();
     state.preferences = {
       savedSettings: () => ({ 'chart.isDrawSymbols': false }),
+      styleEdits: () => ({}),
       withoutSaving: (change: () => void) => change(),
     } as never;
     state.updateConfig(draft => { draft.chart.isDrawSymbols = false; });
@@ -779,6 +782,7 @@ describe('the chart style', () => {
     let saved: Record<string, unknown> = {};
     state.preferences = {
       savedSettings: () => saved,
+      styleEdits: () => ({}),
       withoutSaving: (change: () => void) => change(),
     } as never;
     choose(state, 'minimal');
@@ -842,6 +846,7 @@ describe('the chart style', () => {
     const state = dyslexiaState();
     state.preferences = {
       savedSettings: () => ({ 'crosshair.width': 4 }),
+      styleEdits: () => ({}),
       withoutSaving: (change: () => void) => change(),
     } as never;
     state.updateConfig(draft => { draft.crosshair.width = 4; });
@@ -888,6 +893,7 @@ describe('the chart style', () => {
     let programmatic = false;
     state.preferences = {
       savedSettings: () => ({}),
+      styleEdits: () => ({}),
       withoutSaving: (change: () => void) => change(),
       get isProgrammaticUpdate() { return programmatic; },
     } as never;
@@ -929,7 +935,7 @@ describe('the chart style', () => {
     const state = new StyledState(new GlobalState({}), {});
     state.load();
     const withoutSaving = vi.fn((change: () => void) => change());
-    state.preferences = { savedSettings: () => ({}), withoutSaving } as never;
+    state.preferences = { savedSettings: () => ({}), styleEdits: () => ({}), withoutSaving } as never;
     const changed: string[] = [];
     const original = state.settingDidChange.bind(state);
     state.settingDidChange = (path, oldValue, newValue) => {
@@ -1010,23 +1016,27 @@ describe('the chart style', () => {
     expect(state.config.highlight.visitedStyle).toBe('halo');
   });
 
-  it('lists the author\'s style by name, and As authored, only when there is one', () => {
-    const localize = (key: string) => key.split('.').at(-1)!;
+  it('lists the author\'s style by name and basis, and As authored, only when there is one', () => {
+    const strings: Record<string, string> = {
+      'cpanel.tabs.chart.style_author': 'author',
+      'cpanel.tabs.chart.style_author_based': '{name} ({basis})',
+      'cpanel.tabs.chart.style_as_authored': 'as authored',
+    };
+    const localize = (key: string) => strings[key] ?? key;
     const named = new StyledState(new GlobalState({}), {});
     named.load({}, calm);
     expect(named.styleChoices(localize)).toEqual({
-      options: ['Calm', 'Standard', 'Minimal', 'Style_as_authored'],
+      options: ['Calm (Minimal)', 'Standard', 'Minimal', 'As authored'],
       values: ['author', 'standard', 'minimal', 'asAuthored'],
     });
+    // No name: "Author", capitalized like Standard and Minimal; on Standard
     const unnamed = new StyledState(new GlobalState({}), {});
     unnamed.load({}, { settings: { 'chart.fontFamily': 'Georgia' } });
-    // Capitalized, like Standard and Minimal
-    expect(unnamed.styleChoices(localize).options[0]).toBe('Style_author');
-    // A built-in style's name is marked as the author's
+    expect(unnamed.styleChoices(localize).options[0]).toBe('Author (Standard)');
+    // A built-in style's name is shown as no name
     const copy = new StyledState(new GlobalState({}), {});
     copy.load({}, { style: { name: 'Minimal', basedOn: 'minimal' } });
-    expect(copy.styleChoices(key => key === 'cpanel.tabs.chart.style_author_named' ? '{name} (theirs)' : key)
-      .options[0]).toBe('Minimal (theirs)');
+    expect(copy.styleChoices(localize).options[0]).toBe('Author (Minimal)');
     // Without one, Standard is the default, unless Standard was saved
     const plain = new StyledState(new GlobalState({}), {});
     plain.load();
@@ -1045,6 +1055,7 @@ describe('the chart style', () => {
     const reapply = vi.fn(() => state.updateConfig(draft => { draft.color.colorPalette = 'cold'; }));
     state.preferences = {
       savedSettings: () => saved,
+      styleEdits: () => ({}),
       withoutSaving: (change: () => void) => change(),
       reapplySavedPreferences: reapply,
     } as never;

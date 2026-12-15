@@ -338,18 +338,17 @@ export class ChartPanel extends ControlPanelTabPanel {
               ?.render({ labelKey: 'cpanel.tabs.chart.tactile_mode' }),
             l10n.localize('cpanel.gear.tactile'),
             () => this._tactileDialogRef.value?.show())}
-          <!-- The chart style (Standard or Minimal), under Tactile mode,
-               with a gear for Minimal Options (hosted by the Control Panel,
-               since its Open buttons open dialogs on other tabs). Choosing a
-               style rebuilds the config (ParaState._restyleIfNeeded()). The
-               Chart Style dialog replaces Minimal Options in step 6. -->
+          <!-- The chart style, under Tactile mode, with a gear for the Chart
+               Style dialog (hosted by the Control Panel, since its Open
+               buttons open dialogs on other tabs). Choosing a style rebuilds
+               the config (ParaState._restyleIfNeeded()). -->
           ${settingWithGear(
             // This chart's choices: its author's style by name, and As
             // authored, where it has one (ParaState.styleChoices())
             this._paraState.settingControls.info('chart.style')
               ?.render(this._paraState.styleChoices(key => l10n.localize(key))),
-            l10n.localize('cpanel.gear.minimal'),
-            () => this.controlPanel.showMinimalDialog())}
+            l10n.localize('cpanel.gear.style'),
+            () => this.controlPanel.showStyleDialog())}
           <!-- Text Options: the chart's and the caption's text. It replaces
                the Custom font checkbox, a placeholder with no effect that
                was only there to carry the gear. -->

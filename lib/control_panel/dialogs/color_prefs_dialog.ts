@@ -248,8 +248,8 @@ export class ColorPrefsDialog extends SettingControlContainer {
     const options = (chosen: string) => keys.map((k, i) => html`
       <option value=${k} ?selected=${k === chosen}>${labels[i]}</option>`);
     return html`
-      <!-- Highlighted while opened from Minimal Options, whose muted colors
-           set both palettes (dialogLayoutStyles) -->
+      <!-- Highlighted while opened from the Chart Style dialog, where the
+           style sets a palette (dialogLayoutStyles) -->
       <fieldset class="palettes ${this._paraState.highlightedSettings.has('color.colorPalette') ? 'highlighted' : ''}">
         <legend>${key('palettes')}</legend>
         <label>

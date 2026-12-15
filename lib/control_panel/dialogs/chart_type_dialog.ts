@@ -138,7 +138,7 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
       || ALWAYS_SYMBOL_TYPES.includes(this._paraState.type);
   }
 
-  /** Open Symbol Options on its own (from Minimal Options' summary) */
+  /** Open Symbol Options on its own (from the Chart Style dialog) */
   showSymbolsDialog() {
     return this._symbolsDialogRef.value?.show();
   }

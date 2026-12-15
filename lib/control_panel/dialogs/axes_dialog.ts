@@ -3,8 +3,9 @@
 // each axis's line and its title ("axis title") side by side, then its
 // tick length, gap between the axis and its ticks, and gap between the
 // ticks and their labels (axis.horiz.*, axis.vert.*); and
-// beside them when the horizontal and vertical gridlines show and how wide
-// (grid.horizStrokeWidth, grid.vertStrokeWidth), then the gridlines' color
+// beside them the horizontal and vertical gridlines' widths, at rest and
+// on hover, 0 hiding them (grid.horizStrokeWidth, grid.vertStrokeWidth),
+// then the gridlines' color
 // and opacity (grid.color, grid.opacity). ParaView redraws the chart when
 // the axes or the gridlines' widths change, since they're built when it's
 // drawn; the color and opacity are CSS variables it follows. Before this dialog, only
@@ -14,8 +15,8 @@
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles, DIALOG_SLIDER_OPTIONS, resetButton } from '../../ui';
 import { resetViews, resetSettings } from './dialog_reset';
-// A gridline width setting as hidden, on hover or always, and a width
-import { gridlineChoice, gridlineSetting, type GridlineShow } from '../gridline_choice';
+// A gridline width setting as two widths, at rest and on hover
+import { gridlineWidths, gridlineSetting } from '../gridline_choice';
 // The gridlines' color in effect, to show in the color picker
 import { gridColor } from '../../view/axis_colors';
 import { cssColorToHex } from '../../common/contrast';
@@ -87,25 +88,12 @@ export class AxesDialog extends SettingControlContainer {
       align-self: stretch;
     }
     legend::first-letter,
-    .choice span::first-letter,
     .width span::first-letter {
       text-transform: capitalize;
     }
-    /* A gridline choice: its radio buttons, one under another, then its
-       width slider */
-    .choice {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.25em;
-      white-space: nowrap;
-    }
-    /* No browser start margin, so the buttons line up with the legend (as
-       vertical radio lists do elsewhere) */
-    .choice input {
-      margin-inline-start: 0;
-    }
+    /* A gridline width: its label, its slider, and the width (or
+       "hidden") */
     /* ::first-letter only applies to block containers */
-    .choice span,
     .width span {
       display: inline-block;
     }
@@ -115,7 +103,7 @@ export class AxesDialog extends SettingControlContainer {
       gap: 0.5rem;
     }
     .width output {
-      min-width: 1.5rem;
+      min-width: 3.5rem;
     }
     /* The gridline color: its label, then the picker */
     .grid-color {
@@ -198,40 +186,28 @@ export class AxesDialog extends SettingControlContainer {
     `;
   }
 
-  // GRIDLINES: one kind's choice, three radio buttons (hidden, on hover,
-  // always), sharing a name so they're one group to the keyboard and to
-  // screen readers, named by the fieldset's legend; then its width, a
-  // slider that stays shown, and is disabled while they're hidden. One
-  // width setting holds both (gridline_choice.ts).
+  // GRIDLINES: one kind's two widths, at rest and on hover, each a slider
+  // from 0 (hidden) to 4px, in a fieldset named by its legend. One width
+  // setting holds both (gridline_choice.ts): '1', '0', '1 3', '0 3'.
   protected _gridlines(path: GridlinePath, legend: string, key: (k: string) => string) {
-    const { show, width } = gridlineChoice(this._setting(path));
-    const name = path.replace('.', '-');
-    const choices: [GridlineShow, string][] = [
-      ['hidden', key('hidden')], ['hover', key('on_hover')], ['always', key('always')],
-    ];
-    // Highlighted while opened from Minimal Options, which sets this width
+    const { width, hover } = gridlineWidths(this._setting(path));
+    const slider = (which: 'width' | 'hover', label: string, value: number) => html`
+      <label class="width">
+        <span>${label}</span>
+        <input type="range" min="0" max="4" step="0.5"
+          .value=${String(value)}
+          @input=${(e: Event) => this._setGridlines(path, which, +(e.target as HTMLInputElement).value)}>
+        <output>${value === 0 ? key('hidden') : `${value}px`}</output>
+      </label>
+    `;
+    // Highlighted while opened from the Chart Style dialog, where the style sets this width
     // (dialogLayoutStyles); built by hand, so it takes the class itself
     const isHighlighted = this._paraState.highlightedSettings.has(path);
     return html`
       <fieldset class=${isHighlighted ? 'highlighted' : ''}>
         <legend>${legend}</legend>
-        ${choices.map(([value, label]) => html`
-          <label class="choice">
-            <input type="radio" name=${name} value=${value}
-              .checked=${show === value}
-              @change=${() => this._setGridlines(path, value, width)}>
-            <span>${label}</span>
-          </label>
-        `)}
-        <label class="width">
-          <span>${key('width')}</span>
-          <input type="range" min="1" max="4" step="0.5"
-            .value=${String(width)}
-            ?disabled=${show === 'hidden'}
-            @input=${(e: Event) => this._setGridlines(path, show,
-              +(e.target as HTMLInputElement).value)}>
-          <output>${width}</output>
-        </label>
+        ${slider('width', key('width'), width)}
+        ${slider('hover', key('hover_width'), hover)}
       </fieldset>
     `;
   }
@@ -269,12 +245,12 @@ export class AxesDialog extends SettingControlContainer {
     return this._paraState.config.grid[path === 'grid.horizStrokeWidth' ? 'horizStrokeWidth' : 'vertStrokeWidth'];
   }
 
-  // A gridline choice made: saved as the reader's preference, like any
-  // control's. A wider hover width the setting had (an author's '1 3') is
-  // kept while they're always shown (gridlineSetting()).
-  protected _setGridlines(path: GridlinePath, show: GridlineShow, width: number) {
-    const { hover } = gridlineChoice(this._setting(path));
-    const value = gridlineSetting(show, width, hover);
+  // A gridline width changed: saved as the reader's preference, like any
+  // control's. Each width is set on its own.
+  protected _setGridlines(path: GridlinePath, which: 'width' | 'hover', width: number) {
+    const widths = gridlineWidths(this._setting(path));
+    widths[which] = width;
+    const value = gridlineSetting(widths.width, widths.hover);
     this._paraState.updateConfig(draft => {
       if (path === 'grid.horizStrokeWidth') draft.grid.horizStrokeWidth = value;
       else draft.grid.vertStrokeWidth = value;

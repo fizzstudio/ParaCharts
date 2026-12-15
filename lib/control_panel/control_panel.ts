@@ -22,7 +22,7 @@ import { Popup } from '../view/popup';
 // tabs (see renderHostedDialogs)
 import { TextDialog } from './dialogs/text_dialog';
 import { CaptionDialog } from './dialogs/caption_dialog';
-import { MinimalDialog } from './dialogs/minimal_dialog';
+import { ChartStyleDialog } from './dialogs/style_dialog';
 import { VoicesDialog } from './dialogs/voices_dialog';
 import { GuideOptionsDialog } from './dialogs/guide_options_dialog';
 import '.';
@@ -73,7 +73,7 @@ export class ParaControlPanel extends ParaComponent {
   protected _dialogRef = createRef<ParaDialog>();
   protected _textDialogRef = createRef<TextDialog>();
   protected _captionDialogRef = createRef<CaptionDialog>();
-  protected _minimalDialogRef = createRef<MinimalDialog>();
+  protected _styleDialogRef = createRef<ChartStyleDialog>();
   protected _voicesDialogRef = createRef<VoicesDialog>();
   protected _guideOptionsDialogRef = createRef<GuideOptionsDialog>();
   protected _msgDialogRef = createRef<MessageDialog>();
@@ -765,7 +765,7 @@ export class ParaControlPanel extends ParaComponent {
   }
 
   // Text Options, Captions & Descriptions Options, Voice Settings, Tour
-  // Guide Options, and Minimal Options.
+  // Guide Options, and the Chart Style dialog.
   // A dialog inside a tab panel is hidden whenever another tab is shown
   // (fizz-tabs hides inactive panels with display: none), or when the panel
   // closes, so these live here, where they stay on screen whatever tab is
@@ -799,19 +799,19 @@ export class ParaControlPanel extends ParaComponent {
         id="guide-options-dialog"
         .globalState=${this._globalState}
       ></para-guide-options-dialog>
-      <!-- MINIMAL OPTIONS: hosted here, not on the Chart tab, since its
-           Open buttons switch tabs to open other tabs' dialogs over it -->
-      <para-minimal-dialog
-        ${ref(this._minimalDialogRef)}
-        id="minimal-dialog"
+      <!-- CHART STYLE: hosted here, not on the Chart tab, since its Open
+           buttons switch tabs to open other tabs' dialogs over it -->
+      <para-style-dialog
+        ${ref(this._styleDialogRef)}
+        id="style-dialog"
         .globalState=${this._globalState}
         .controlPanel=${this}
-      ></para-minimal-dialog>
+      ></para-style-dialog>
     `;
   }
 
   // Open the dialogs above, for the Chart and Audio tabs' buttons and
-  // gears, and Minimal Options' Open buttons. Each returns the dialog's show() promise, or undefined if the
+  // gears, and the Chart Style dialog's Open buttons. Each returns the dialog's show() promise, or undefined if the
   // dialog hasn't rendered yet.
   showTextDialog() {
     return this._textDialogRef.value?.show();
@@ -829,11 +829,11 @@ export class ParaControlPanel extends ParaComponent {
     return this._guideOptionsDialogRef.value?.show();
   }
 
-  showMinimalDialog() {
-    return this._minimalDialogRef.value?.show();
+  showStyleDialog() {
+    return this._styleDialogRef.value?.show();
   }
 
-  // MINIMAL OPTIONS' SUMMARY: the options dialogs its Open buttons open,
+  // THE CHART STYLE DIALOG: the options dialogs its Open buttons open,
   // by name, and the tab each is in. Text Options and Captions &
   // Descriptions Options are hosted here instead, so they're not listed.
   private static readonly SETTINGS_DIALOG_TABS: Record<string, ControlPanelTab> = {
@@ -866,7 +866,7 @@ export class ParaControlPanel extends ParaComponent {
   }
 
   /**
-   * Open the options dialog named `id` over Minimal Options, with the
+   * Open the options dialog named `id` over the Chart Style dialog, with the
    * controls for `highlight` (setting paths) highlighted
    * (ParaState.highlightedSettings). A tab's dialog shows only while its
    * tab does, so that tab is shown meanwhile, and the one before put back

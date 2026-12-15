@@ -179,7 +179,7 @@ export class TextDialog extends SettingControlContainer {
     const isLinked = caption[row.link];
     const nameId = `text-row-${row.name}`;
     // The controls are the row's grid items themselves, so they're blocks,
-    // and Minimal Options' highlight background covers each one
+    // and the Chart Style dialog's highlight background covers each one
     return html`
       <div class="text-row" role="group" aria-labelledby=${nameId}>
         <span class="row-name" id=${nameId}>${this._globalState.l10n.localize(`cpanel.tabs.chart.text_dialog.${row.name}`)}</span>

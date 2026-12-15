@@ -142,7 +142,7 @@ export class SpacingDialog extends SettingControlContainer {
             @change=${(e: Event) => this._setPadding(side, (e.target as HTMLInputElement).value)}>
         </label>
       </div>`;
-    // Highlighted while opened from Minimal Options, which sets the padding
+    // Highlighted while opened from the Chart Style dialog, where the style sets the padding
     // (dialogLayoutStyles); built by hand, so it takes the class itself
     const isHighlighted = this._paraState.highlightedSettings.has('chart.padding');
     return html`

@@ -19,7 +19,6 @@
                 "legend": "凡例のオプション",
                 "animation": "アニメーションのオプション",
                 "dyslexia": "ディスレクシアのオプション",
-                "minimal": "ミニマルモードのオプション",
                 "low_vision": "ロービジョンのオプション",
                 "sparkbraille": "SparkBrailleのオプション"
             },
@@ -141,10 +140,8 @@
                 "chart": {
                     "title": "図表",
                     "minimal_mode": "ミニマルモード",
-                    "minimal_dialog": {
-                        "title": "ミニマル設定",
-                        "intro": "ミニマルモードがオンのときの設定："
-                    },
+                    "minimal_dialog": {},
+                    "style_dialog": {},
                     "tactile_mode": "触図モード",
                     "custom_font": "カスタムフォント",
                     "show_legend": "凡例を表示",

@@ -129,8 +129,8 @@ export class HighlightDialog extends ParaComponent {
         heading=${l10n.localize('cpanel.tabs.colors.highlight_dialog.title')}
         .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), {tag: 'ok', text: this.btnText}]}
       >
-        <!-- Highlighted while opened from Minimal Options, which sets the
-             visited style (dialogLayoutStyles) -->
+        <!-- Highlighted while opened from the Chart Style dialog, where the
+             style sets the visited style (dialogLayoutStyles) -->
         <fieldset id="visited"
           class=${this._paraState.highlightedSettings.has('highlight.visitedStyle') ? 'highlighted' : ''}>
           <legend>${key('visited')}</legend>
