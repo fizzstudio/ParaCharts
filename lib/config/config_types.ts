@@ -1296,8 +1296,10 @@ export interface UiDyslexiaConfig extends ConfigGroup {
   wordSpacing: number;
   /** Dyslexia mode: caption line spacing (unitless line height). Default 1.5, WCAG 2.2 text spacing (1.4.12) */
   lineHeight: number;
-  /** Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Options */
+  /** Dyslexia mode: show the crosshair while the mode is on, starting at the closest datapoint with 2.5px lines where the reader hasn't chosen their own target and width; turning the mode off puts back the reader's own crosshair settings. Hiding the crosshair while the mode is on turns this off. Its gear opens Crosshair Options */
   isCrosshairShown: boolean;
+  /** Where Dyslexia mode and the Minimal style set the same setting (the chart's font, size, word spacing, and line spacing), whether Dyslexia's value wins: whichever the reader turned on last wins, and this keeps that order for the next page view. Set by ParaState, not a control */
+  isOverMinimal: boolean;
 }
 /**
  * Minimal mode: the values it applies (saved on the device, like the Dyslexia settings).

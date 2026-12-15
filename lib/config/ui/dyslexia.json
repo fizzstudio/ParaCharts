@@ -136,12 +136,17 @@
         },
         "isCrosshairShown": {
             "label": "cpanel.tabs.controls.dyslexia_dialog.crosshair",
-            "description": "Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Options",
+            "description": "Dyslexia mode: show the crosshair while the mode is on, starting at the closest datapoint with 2.5px lines where the reader hasn't chosen their own target and width; turning the mode off puts back the reader's own crosshair settings. Hiding the crosshair while the mode is on turns this off. Its gear opens Crosshair Options",
             "type": "boolean",
             "default": true,
             "control": "checkbox",
             "panel": "controls",
             "parentView": "controlPanel.tabs.controls.dyslexia.dialog"
+        },
+        "isOverMinimal": {
+            "description": "Where Dyslexia mode and the Minimal style set the same setting (the chart's font, size, word spacing, and line spacing), whether Dyslexia's value wins: whichever the reader turned on last wins, and this keeps that order for the next page view. Set by ParaState, not a control",
+            "type": "boolean",
+            "default": true
         }
     }
 }

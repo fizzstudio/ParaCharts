@@ -784,7 +784,7 @@ describe('the chart style', () => {
     choose(state, 'minimal');
     // As the preference manager does when the reader changes the font
     state.updateConfig(draft => { draft.chart.fontFamily = 'Georgia'; });
-    expect(state.writeBackToMinimal('chart.fontFamily', 'Georgia')).toBe(true);
+    expect(state.writeBackToOverlay('chart.fontFamily', 'Georgia')).toBe(true);
     saved = { 'ui.minimal.fontFamily': 'Georgia' };
     expect(state.config.ui.minimal.fontFamily).toBe('Georgia');
     choose(state, 'standard');
@@ -793,42 +793,136 @@ describe('the chart style', () => {
     expect(state.config.chart.fontFamily).toBe('Georgia');
     // Not under Standard, and not for a setting Minimal doesn't set
     choose(state, 'standard');
-    expect(state.writeBackToMinimal('chart.fontFamily', 'Verdana')).toBe(false);
+    expect(state.writeBackToOverlay('chart.fontFamily', 'Verdana')).toBe(false);
     choose(state, 'minimal');
-    expect(state.writeBackToMinimal('chart.isDrawSymbols', false)).toBe(false);
+    expect(state.writeBackToOverlay('chart.isDrawSymbols', false)).toBe(false);
   });
 
-  it('wins over a mode when chosen after it, and gives the mode back when left', () => {
+  // DYSLEXIA MODE: its values go over the style's while it's on
+  // (_overlays()); where it and Minimal both set a setting, the one turned
+  // on last wins (ui.dyslexia.isOverMinimal). Step 5 of the chart style plan.
+  const dyslexia = (state: ParaState, on: boolean) =>
+    state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = on; });
+  const dyslexiaState = () => {
     const state = new StyledState(new GlobalState({}), {});
     state.load();
-    // Dyslexia mode holds the font, as ParaView reports it
-    state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; });
-    const retarget = vi.fn();
-    const reapply = vi.fn();
-    state.modeHolder = { heldPaths: () => ['chart.fontFamily'], retarget, reapply };
-    choose(state, 'minimal');
-    // Minimal's font, and the mode puts Minimal's back when it turns off
-    expect(state.config.chart.fontFamily).toBe('Inter');
-    expect(retarget).toHaveBeenCalledWith('chart.fontFamily', undefined, 'Inter');
-    expect(reapply).not.toHaveBeenCalled();
-    retarget.mockClear();
-    choose(state, 'standard');
+    state.updateConfig(draft => { draft.ui.dyslexia.fontFamily = 'Verdana'; });
+    return state;
+  };
+  const { fontSize: dyslexiaSize, letterSpacing: dyslexiaLetters } = defaultConfig.ui.dyslexia;
+
+  it('sets Dyslexia mode\'s values while it\'s on, and puts back what\'s under them', () => {
+    const state = dyslexiaState();
+    dyslexia(state, true);
+    expect(state.config.chart.fontFamily).toBe('Verdana');
+    expect(state.config.controlPanel.caption.fontSize).toBe(dyslexiaSize);
+    expect(state.config.crosshair.isShown).toBe(true);
+    expect(state.config.crosshair.target).toBe('closestDatapoint');
+    expect(state.dyslexiaPaths).toContain('chart.fontFamily');
+    expect(state.dyslexiaPaths).toContain('crosshair.width');
+    dyslexia(state, false);
     expect(state.config.chart.fontFamily).toBe(standardFont);
-    expect(retarget).toHaveBeenCalledWith('chart.fontFamily', undefined, standardFont);
-    expect(reapply).toHaveBeenCalledTimes(1);
+    expect(state.config.controlPanel.caption.fontSize).toBe(defaultConfig.controlPanel.caption.fontSize);
+    expect(state.config.crosshair.isShown).toBe(defaultConfig.crosshair.isShown);
+    expect(state.config.crosshair.target).toBe(defaultConfig.crosshair.target);
+    expect(state.dyslexiaPaths).toEqual([]);
   });
 
-  it('leaves a mode turned on after Minimal on top, and has it put back the new style\'s value', () => {
-    const state = new StyledState(new GlobalState({}), {});
-    state.load();
+  it('follows a change to its own settings while it\'s on', () => {
+    const state = dyslexiaState();
+    dyslexia(state, true);
+    state.updateConfig(draft => { draft.ui.dyslexia.applyTo = 'captions'; });
+    expect(state.config.chart.fontFamily).toBe(standardFont);
+    expect(state.config.controlPanel.caption.fontFamily).toBe('Verdana');
+    state.updateConfig(draft => { draft.ui.dyslexia.isCrosshairShown = false; });
+    expect(state.config.crosshair.isShown).toBe(defaultConfig.crosshair.isShown);
+  });
+
+  it('keeps the reader\'s own crosshair target and width over its starting ones', () => {
+    const state = dyslexiaState();
+    state.preferences = {
+      savedSettings: () => ({ 'crosshair.width': 4 }),
+      withoutSaving: (change: () => void) => change(),
+    } as never;
+    state.updateConfig(draft => { draft.crosshair.width = 4; });
+    dyslexia(state, true);
+    expect(state.config.crosshair.width).toBe(4);
+    expect(state.config.crosshair.target).toBe('closestDatapoint');
+  });
+
+  it('gives Minimal the overlap when Minimal is chosen after Dyslexia mode', () => {
+    const state = dyslexiaState();
+    dyslexia(state, true);
     choose(state, 'minimal');
-    // Dyslexia mode, turned on now, holds the font
-    state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; });
-    const retarget = vi.fn();
-    state.modeHolder = { heldPaths: () => ['chart.fontFamily'], retarget, reapply: vi.fn() };
+    expect(state.config.ui.dyslexia.isOverMinimal).toBe(false);
+    // The overlap is Minimal's; the rest is still Dyslexia mode's
+    expect(state.config.chart.fontFamily).toBe('Inter');
+    expect(state.config.chart.letterSpacing).toBe(dyslexiaLetters);
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);
+    // Off: Minimal's values stay
+    dyslexia(state, false);
+    expect(state.config.chart.fontFamily).toBe('Inter');
+    expect(state.config.chart.letterSpacing).toBe(defaultConfig.chart.letterSpacing);
+    // On again: now Dyslexia mode is last
+    dyslexia(state, true);
+    expect(state.config.ui.dyslexia.isOverMinimal).toBe(true);
+    expect(state.config.chart.fontFamily).toBe('Verdana');
+  });
+
+  it('gives Dyslexia mode the overlap when it\'s turned on after Minimal, and over Standard', () => {
+    const state = dyslexiaState();
+    choose(state, 'minimal');
+    dyslexia(state, true);
+    expect(state.config.chart.fontFamily).toBe('Verdana');
+    // Minimal's own, which Dyslexia mode doesn't set, stay
+    expect(state.config.type.line.lineWidth).toBe(2);
     choose(state, 'standard');
     expect(state.config.chart.fontFamily).toBe('Verdana');
-    expect(retarget).toHaveBeenCalledWith('chart.fontFamily', 'Inter', standardFont);
+    expect(state.config.type.line.lineWidth).toBe(defaultConfig.type.line.lineWidth);
+    dyslexia(state, false);
+    expect(state.config.chart.fontFamily).toBe(standardFont);
+  });
+
+  it('keeps the order when the change isn\'t the reader\'s', () => {
+    const state = dyslexiaState();
+    let programmatic = false;
+    state.preferences = {
+      savedSettings: () => ({}),
+      withoutSaving: (change: () => void) => change(),
+      get isProgrammaticUpdate() { return programmatic; },
+    } as never;
+    dyslexia(state, true);
+    // A saved Minimal applied at load, say
+    programmatic = true;
+    choose(state, 'minimal');
+    programmatic = false;
+    expect(state.config.ui.dyslexia.isOverMinimal).toBe(true);
+    expect(state.config.chart.fontFamily).toBe('Verdana');
+  });
+
+  it('writes a change made while Dyslexia mode is on back to it, so Standard keeps its own', () => {
+    const state = dyslexiaState();
+    dyslexia(state, true);
+    // As the preference manager does when the reader changes the size
+    state.updateConfig(draft => { draft.chart.fontSize = 24; });
+    expect(state.writeBackToOverlay('chart.fontSize', 24)).toBe(true);
+    expect(state.config.ui.dyslexia.fontSize).toBe(24);
+    expect(state.config.controlPanel.caption.fontSize).toBe(24);
+    dyslexia(state, false);
+    expect(state.config.chart.fontSize).toBe(defaultConfig.chart.fontSize);
+    // Hiding the crosshair turns off the mode's Show crosshair
+    dyslexia(state, true);
+    expect(state.writeBackToOverlay('crosshair.isShown', false)).toBe(true);
+    expect(state.config.ui.dyslexia.isCrosshairShown).toBe(false);
+    // The crosshair's width is the reader's own
+    expect(state.writeBackToOverlay('crosshair.width', 4)).toBe(false);
+  });
+
+  it('starts in Dyslexia mode when the author does', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.load({ 'ui.isDyslexiaModeEnabled': true });
+    expect(state.config.controlPanel.caption.fontSize).toBe(dyslexiaSize);
+    expect(state.config.crosshair.isShown).toBe(true);
   });
 
   it('announces what the style changes, without saving it as the reader\'s', () => {

@@ -7,7 +7,6 @@ import { defaultConfig } from '../config/config_defaults';
 import { SettingsManager } from './settings_manager';
 // A setting's default for this chart type, for the reset before re-applying
 import { chartTypeDefault } from './settings_defaults';
-import { MINIMAL_PATHS } from './minimal_mode';
 import { configMetadata } from '../config/config_metadata';
 import { hexToOklch, formatOklch } from '../common/color_space';
 import { USER_PALETTE_PREFIX } from '../common/colors';
@@ -438,6 +437,9 @@ export interface StoredUserPreferences {
   dyslexiaLineHeight?: number;
   // Whether Dyslexia mode shows the crosshair
   dyslexiaCrosshair?: boolean;
+  // Whether Dyslexia mode's values win over Minimal's where both set a
+  // setting: whichever the reader turned on last
+  dyslexiaOverMinimal?: boolean;
   // Whether Dyslexia mode is on, so it stays on for a dyslexic user across
   // visits
   dyslexiaMode?: boolean;
@@ -510,6 +512,9 @@ const CROSSHAIR_PREFS = {
 // crosshair options are in place before the mode turns on (it only fills in
 // crosshair options still at their defaults).
 const MODE_PREFS = {
+  // Which of Dyslexia mode and Minimal wins where both set a setting,
+  // whichever the reader turned on last (ParaState._restyleIfNeeded())
+  'ui.dyslexia.isOverMinimal': 'dyslexiaOverMinimal',
   'ui.isDyslexiaModeEnabled': 'dyslexiaMode',
   // The chart style, saved like Dyslexia mode, "standard" included, so a
   // reader who leaves Minimal keeps the plain look on a chart authored in
@@ -1864,6 +1869,9 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     for (const [path, field] of Object.entries(PATH_PREFS)) {
       const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
         if (this._programmaticUpdate) return;
+        // Hiding the crosshair while Dyslexia mode shows it turns off the
+        // mode's Show crosshair (ParaState.writeBackToOverlay())
+        if (this._paraState.writeBackToOverlay(path, newVal)) return;
         const forget = !(path in MODE_PREFS) && this._isUnchosen(path, newVal);
         this.save({ [field]: forget ? undefined : newVal } as Partial<StoredUserPreferences>);
       };
@@ -1876,10 +1884,11 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     for (const path of SAVED_SETTING_PATHS) {
       const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
         if (this._programmaticUpdate) return;
-        // While Minimal is the chart style, a change to a setting it sets
-        // is the reader's for Minimal: written back to its ui.minimal.*
-        // setting, which is saved, instead of saved here
-        if (this._paraState.writeBackToMinimal(path, newVal)) return;
+        // While Minimal is the chart style or Dyslexia mode is on, a change
+        // to a setting it sets is the reader's for that style or mode:
+        // written back to its own setting (ui.minimal.*, ui.dyslexia.*),
+        // which is saved, instead of saved here
+        if (this._paraState.writeBackToOverlay(path, newVal)) return;
         // save() merges only top-level fields, so the whole settings map is
         // rebuilt from what's stored and written back with this one change
         const settings = { ...(this.load().settings ?? {}) };
@@ -1976,14 +1985,12 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     // observers still run (so self-voicing or Dyslexia mode reacts as it
     // would to a click); only this manager's saving is off, since these
     // values are already saved.
-    // Under Minimal, not the settings it sets (MINIMAL_PATHS): the saved
-    // ones are the reader's for Standard, put back when it's chosen
-    // (ParaState._rebuildKeepingChanges()); their Minimal values are the
-    // ui.minimal.* ones, applied here
-    const underMinimal = this._paraState.styleInEffect === 'minimal';
-    this.withoutSaving(() => apply(underMinimal
-      ? Object.fromEntries(Object.entries(settings).filter(([path]) => !MINIMAL_PATHS.has(path)))
-      : settings));
+    // Not the settings Minimal or Dyslexia mode sets now: the saved ones are
+    // the reader's for Standard, put back when the style or mode is off
+    // (ParaState._rebuildKeepingChanges()); the style's and mode's own
+    // values are their ui.minimal.* and ui.dyslexia.* settings
+    this.withoutSaving(() => apply(Object.fromEntries(Object.entries(settings)
+      .filter(([path]) => !this._paraState.overlayOwns(path)))));
 
     // A chosen palette of the user's that isn't here (deleted, or the
     // settings came without it, as in an import of some changes only): back

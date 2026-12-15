@@ -15,7 +15,6 @@ import { SettingsManager } from '../../../../lib/state/settings_manager';
 import { configMetadata } from '../../../../lib/config/config_metadata';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import { chartTypeDefault } from '../../../../lib/state/settings_defaults';
-import { minimalTargets, MINIMAL_PATHS } from '../../../../lib/state/minimal_mode';
 import type { ConfigGroup } from '../../../../lib/config/config_types';
 
 /** One saved preference: where it's stored, its setting, and two non-default values (or one, for a boolean) */
@@ -163,17 +162,17 @@ describe('every saved preference through import', () => {
   function mismatches(expected: Map<Entry, unknown>): string[] {
     const saved = manager.load() as Record<string, unknown> & { settings?: Record<string, unknown> };
     const out: string[] = [];
-    // Under Minimal, the settings it sets show the reader's Minimal values
-    // (ui.minimal.*, checked as entries of their own); a saved value for one
-    // of them is the reader's for Standard
-    const minimal = state.styleInEffect === 'minimal'
-      ? new Map(minimalTargets(state.config as unknown as ConfigGroup)) : undefined;
+    // The settings Minimal or Dyslexia mode sets show their values (from
+    // ui.minimal.* and ui.dyslexia.*, checked as entries of their own); a
+    // saved value for one of them is the reader's for Standard. The files
+    // here keep Dyslexia mode on (BACKGROUND).
+    const overlay = (state as unknown as { _overlayValues: Map<string, unknown> })._overlayValues;
     for (const [entry, value] of expected) {
       const inConfig = SettingsManager.get(entry.path, state.config as unknown as ConfigGroup);
       // Not saved: the value as authored, which is the default here unless
       // Minimal is the chart style, whose values sit under the reader's
       // (ParaState._buildAuthoredConfig())
-      const want = minimal?.has(entry.path) && MINIMAL_PATHS.has(entry.path) ? minimal.get(entry.path)
+      const want = overlay.has(entry.path) ? overlay.get(entry.path)
         : value === undefined ? state.authoredValue(entry.path) ?? defaultOf(entry.path) : value;
       // The live contrast level is the saved one only for custom contrast;
       // other contrast modes set it themselves
@@ -238,6 +237,24 @@ describe('every saved preference through import', () => {
     expect(state.config.chart.fontFamily).toBe(defaultOf('chart.fontFamily'));
     state.updateConfig(draft => { draft.chart.style = 'minimal'; });
     expect(state.config.chart.fontFamily).toBe('Georgia');
+  });
+
+  // The same for Dyslexia mode, with the order of it and Minimal saved
+  it('saves a change made in Dyslexia mode as the mode\'s, and which of it and Minimal was last', () => {
+    state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = true; });
+    state.updateConfig(draft => { draft.chart.fontSize = 24; });
+    let saved = manager.load() as { settings?: Record<string, unknown>; dyslexiaFontSize?: number; dyslexiaOverMinimal?: boolean };
+    expect(saved.dyslexiaFontSize).toBe(24);
+    expect(saved.settings?.['chart.fontSize']).toBeUndefined();
+    state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+    saved = manager.load() as typeof saved;
+    expect(saved.dyslexiaOverMinimal).toBe(false);
+    expect(state.config.chart.fontSize).toBe(defaultConfig.ui.minimal.fontSize);
+    state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = false; });
+    state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = true; });
+    saved = manager.load() as typeof saved;
+    expect(saved.dyslexiaOverMinimal).toBe(true);
+    expect(state.config.chart.fontSize).toBe(24);
   });
 
   it('covers every saved preference, each with a value to choose', () => {

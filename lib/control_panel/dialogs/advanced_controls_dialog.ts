@@ -4,7 +4,7 @@ import { ParaComponent } from '../../components';
 // (No Reset button: the settings it reset, the Control Panel's look, moved
 // to Control Panel Settings, control_panel_dialog.ts)
 import { dialogLayoutStyles, panelButtonStyles } from '../../ui';
-import { resetAll, previewResetAll, resetChosen, withModeDefaults } from './dialog_reset';
+import { resetAll, previewResetAll, resetChosen } from './dialog_reset';
 // Reading the Custom setting field's `path: value`
 import { parseCustomSetting } from '../custom_setting';
 import { SettingsManager } from '../../state/settings_manager';
@@ -70,13 +70,6 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
    * the Controls tab; Reset all's list leaves them out
    */
   @property({ attribute: false }) modeHeldPaths?: () => string[];
-
-  /**
-   * Each mode's own starting values (ParaView.modeDefaults), by the setting
-   * that turns it on, set by the Controls tab. Reset all doesn't list them,
-   * and resets them along with their mode.
-   */
-  @property({ attribute: false }) modeDefaults?: () => Record<string, string[]>;
 
   // RESET ALL: its confirmation dialog, the Import Preferences dialog with
   // Reset all's strings
@@ -427,8 +420,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
   // only the checked ones are reset (resetChosen()). Then the chart redraws.
   protected async _resetAll() {
     const key = (k: string) => this._globalState.l10n.localize(`cpanel.tabs.controls.advanced_dialog.${k}`);
-    const modeDefaults = this.modeDefaults?.() ?? {};
-    const exclude = [...(this.modeHeldPaths?.() ?? []), ...Object.values(modeDefaults).flat()];
+    const exclude = this.modeHeldPaths?.() ?? [];
     const changes = previewResetAll(this._paraState, [...this._customPaths], exclude);
     if (!changes.length) {
       this._resetStatus = key('reset_all_nothing');
@@ -443,8 +435,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       resetAll(this._paraState, [...this._customPaths]);
       this._customPaths.clear();
     } else {
-      // A mode chosen brings its own starting values with it
-      resetChosen(this._paraState, withModeDefaults(chosen, modeDefaults));
+      resetChosen(this._paraState, chosen);
       for (const path of chosen) this._customPaths.delete(path);
     }
     this._customStatus = '';

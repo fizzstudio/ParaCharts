@@ -81,15 +81,6 @@ export function previewResetAll(paraState: ParaState, extraPaths: string[], excl
 }
 
 /**
- * The chosen entries of Reset all's list, plus the starting values of any
- * mode among them (ParaView.modeDefaults, by the setting that turns the mode
- * on), which aren't listed on their own: resetting a mode resets them too.
- */
-export function withModeDefaults(chosen: readonly string[], modeDefaults: Record<string, readonly string[]>): string[] {
-  return [...new Set([...chosen, ...chosen.flatMap(key => modeDefaults[key] ?? [])])];
-}
-
-/**
  * Reset only the chosen entries of previewResetAll() (their keys), to this
  * chart's defaults (UserPreferenceManager.resetSelected()).
  */

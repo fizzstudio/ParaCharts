@@ -1319,6 +1319,7 @@ export interface UiDyslexiaConfig extends ConfigGroup {
     fontFamily: string;
     fontSize: number;
     isCrosshairShown: boolean;
+    isOverMinimal: boolean;
     letterSpacing: number;
     lineHeight: number;
     wordSpacing: number;
@@ -1330,7 +1331,6 @@ export interface UiMinimalConfig extends ConfigGroup {
     captionFormat: 'full' | 'concise';
     fontFamily: string;
     fontSize: number;
-    fontWeight: number;
     haloOpacity: number;
     horizGridlineWidth: string;
     isDimOtherSeries: boolean;
@@ -1347,11 +1347,9 @@ export interface UiMinimalConfig extends ConfigGroup {
     isWeightSameAsChart: boolean;
     isWordSpacingSameAsChart: boolean;
     leaderLineWidth: number;
-    letterSpacing: number;
     lineHeight: number;
     lineWidth: number;
     padding: string;
-    popupActivation: 'onHover' | 'onFocus' | 'onSelect';
     popupFill: 'dark' | 'light' | 'background';
     popupFontSize: string;
     popupMargin: number;
@@ -1364,7 +1362,6 @@ export interface UiMinimalConfig extends ConfigGroup {
     tickGap: number;
     tickLength: number;
     titleGap: number;
-    vertGridlineWidth: string;
     visitedStyle: 'color' | 'halo';
     wordSpacing: number;
 }

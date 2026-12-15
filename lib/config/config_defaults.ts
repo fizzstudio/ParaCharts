@@ -489,6 +489,7 @@ export const defaultConfig: Config = {
         wordSpacing: 0.16,
         lineHeight: 1.5,
         isCrosshairShown: true,
+        isOverMinimal: true,
       },
       isTourGuideEnabled: false,
       isTourGuidePaused: false,

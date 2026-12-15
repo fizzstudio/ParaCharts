@@ -243,16 +243,14 @@ export class ControlsPanel extends ControlPanelTabPanel {
       <!-- Preferences (was Advanced Settings; the element keeps that name).
            What it needs from the chart: a redraw after
            Custom setting and Reset all, and, for Reset all's list, the
-           settings the modes hold for now and each mode's own starting
-           values, which it leaves out (ParaView.modeHeldPaths,
-           ParaView.modeDefaults) -->
+           settings the modes set for now, which it leaves out
+           (ParaView.modeHeldPaths) -->
       <para-advanced-control-settings-dialog
         ${ref(this._advancedControlDialogRef)}
         id="advanced-control-settings-dialog"
         .globalState=${this._globalState}
         .rebuildChart=${() => { this.controlPanel.paraChart.paraView.createDocumentView(); }}
         .modeHeldPaths=${() => this.controlPanel.paraChart.paraView.modeHeldPaths}
-        .modeDefaults=${() => this.controlPanel.paraChart.paraView.modeDefaults}
       ></para-advanced-control-settings-dialog>
       <para-keyboard-controls-dialog
         ${ref(this._keyboardDialogRef)}

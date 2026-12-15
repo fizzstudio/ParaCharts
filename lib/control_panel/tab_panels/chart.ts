@@ -324,7 +324,8 @@ export class ChartPanel extends ControlPanelTabPanel {
              for their dialogs, then the Text button -->
         <section id="dialogs">
           <!-- Dyslexia mode (also the P key) with a gear for Dyslexia
-               Settings. ParaView applies or restores the mode's settings. -->
+               Settings. ParaState puts the mode's values over the style's
+               while it's on (_overlays()). -->
           ${settingWithGear(
             this._paraState.settingControls.info('ui.isDyslexiaModeEnabled')?.render(),
             l10n.localize('cpanel.gear.dyslexia'),

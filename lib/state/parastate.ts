@@ -50,6 +50,7 @@ import {
 import { type CssSettingProblem } from './css_settings';
 // Minimal's values, the basis of the config when it's the chart style
 import { minimalTargets, minimalWriteBack, MINIMAL_PATHS } from './minimal_mode';
+import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR } from './dyslexia_mode';
 import { isPerChartSetting } from './preference_manager';
 import { Colors } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
@@ -544,14 +545,14 @@ export class ParaState extends BaseState {
    * split into the chart's look and its per-chart settings
    * (_buildAuthoredConfig()). Then the config-reset callbacks run:
    * UserPreferenceManager applies the reader's saved preferences over all
-   * of it and turns saved modes on, and ParaView re-applies any mode that's
-   * on. So the reader's preferences beat the author's, as the cascade has
-   * it. Last, low-vision mode goes back on if it was on: it isn't saved or
+   * of it and turns saved modes on. So the reader's preferences beat the
+   * author's, as the cascade has it. Minimal and Dyslexia mode, if the
+   * author starts the chart in them, are worked out before the callbacks
+   * (_rebuildKeepingChanges()). Last, low-vision mode goes back on if it was on: it isn't saved or
    * authored, so the rebuild alone would turn it off. It goes on over the
    * reader's preferences, as in the cascade.
-   * Not yet from the builder: the style's basis (Minimal is still a mode),
-   * the reader's layer (still applied by the callbacks, so it's announced),
-   * and the session layer.
+   * Not yet from the builder: the reader's layer (still applied by the
+   * callbacks, so it's announced), and the session layer.
    */
   protected _createSettings(inputSettings: SettingsInput, extension?: ParachartsExtension) {
     // Undefined while the constructor builds the first config
@@ -567,10 +568,14 @@ export class ParaState extends BaseState {
     this.idList = {};
     SettingsManager.clearMergedCache();
     const config = this._buildAuthoredConfig(inputSettings, extension);
-    this._styleTargets.clear();
+    this._overlayValues.clear();
+    this._overlayOwners.clear();
     // A copy, kept unchanged whatever happens to the live config
     this._authoredConfig = structuredClone(config);
     this.config = config;
+    // Dyslexia mode, if the author starts the chart in it, and Minimal's
+    // own settings: a silent rebuild works out the overlays
+    this._rebuildKeepingChanges(inputSettings, extension);
     this._configResetCallbacks.forEach(cb => cb());
     if (wasLowVision) {
       this.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
@@ -626,11 +631,12 @@ export class ParaState extends BaseState {
   }
 
   // The chart style the config was last built for (the reader's choice,
-  // else the author's), and the values the last rebuild gave the settings
-  // Minimal sets (MINIMAL_PATHS), while Minimal was involved: what's on
-  // the chart if nothing has changed them since
+  // else the author's); and the settings Minimal and Dyslexia mode set (the
+  // overlays) as the last rebuild set them, with which of the two set each:
+  // what's on the chart if nothing has changed them since
   protected _styleInEffect = 'standard';
-  protected _styleTargets = new Map<string, ConfigSetting>();
+  protected _overlayValues = new Map<string, ConfigSetting>();
+  protected _overlayOwners = new Map<string, 'minimal' | 'dyslexia'>();
 
   /** The chart style the config is built for: the reader's choice, else the author's */
   get styleInEffect(): string {
@@ -638,17 +644,40 @@ export class ParaState extends BaseState {
   }
 
   /**
-   * While Minimal is the chart style, a change the reader makes to one of
-   * the settings it sets is theirs for Minimal: it's written back to
-   * Minimal's own setting (ui.minimal.*), saved as their preference, and
-   * the style is rebuilt with it, so it stays while Minimal is chosen and
-   * Standard keeps its own value. Returns whether it was written back; if
-   * not, the change is an ordinary preference. Called by the preference
-   * manager when it would save the change.
+   * The settings Dyslexia mode sets now, and won't put back when it turns
+   * off (their values are the mode's, not the reader's). Advanced Settings'
+   * Reset all leaves them off its list.
    */
-  writeBackToMinimal(path: string, value: ConfigSetting): boolean {
-    if (this._styleInEffect !== 'minimal') return false;
-    const back = minimalWriteBack(path, value);
+  get dyslexiaPaths(): string[] {
+    // Its own settings, and the crosshair's starting target and width,
+    // which are the only overlay values with no owner
+    return [...this._overlayValues.keys()].filter(path =>
+      this._overlayOwners.get(path) === 'dyslexia' || !this._overlayOwners.has(path));
+  }
+
+  /**
+   * Whether Minimal or Dyslexia mode sets `path` now, so a saved value for
+   * it (the reader's for Standard) isn't applied over theirs
+   */
+  overlayOwns(path: string): boolean {
+    return this._overlayOwners.has(path);
+  }
+
+  /**
+   * A change the reader makes to a setting Minimal or Dyslexia mode sets is
+   * theirs for that style or mode: it's written back to the style's or the
+   * mode's own setting (ui.minimal.*, ui.dyslexia.*), saved as their
+   * preference, and the config is rebuilt with it, so it stays while the
+   * style or mode is on, and Standard keeps its own value. Where both set a
+   * setting, it goes to the one whose value shows. Returns whether it was
+   * written back; if not, the change is an ordinary preference. Called by
+   * the preference manager when it would save the change.
+   */
+  writeBackToOverlay(path: string, value: ConfigSetting): boolean {
+    const owner = this._overlayOwners.get(path);
+    const back = owner === 'minimal' ? minimalWriteBack(path, value)
+      : owner === 'dyslexia' ? dyslexiaWriteBack(path, value)
+      : undefined;
     if (!back) return false;
     const [ownPath, ownValue] = back;
     if (SettingsManager.get(ownPath, this.config as unknown as ConfigGroup) !== ownValue) {
@@ -710,37 +739,33 @@ export class ParaState extends BaseState {
 
   /**
    * Rebuild the config for new author settings (a new manifest or chart
-   * type, CSS that changed) or a new chart style, keeping everything that
-   * isn't the author's. Only the settings whose authored value changes are
-   * touched, each one:
-   * - held by a mode that's on (Dyslexia, low vision; modeHolder): left as
-   *   the mode set it, and the value the mode will put back when it turns
-   *   off becomes the new authored one, if it was the old authored one. So
-   *   the mode stays on top, with nothing turned off and on again;
-   * - the reader's (saved as a preference, or changed this page view, so
-   *   it differs from the old authored value): left as it is;
+   * type, CSS that changed), a new chart style, or Dyslexia mode turning on
+   * or off, keeping everything that isn't the author's. The chart style in
+   * effect is the reader's, if they've chosen one.
+   *
+   * The settings Minimal and Dyslexia mode set (the overlays: MINIMAL_PATHS,
+   * DYSLEXIA_PATHS) are worked out from scratch, while either is or was on
+   * (_overlays()): the overlay's value where one sets the setting, else the
+   * reader's saved value, else the authored one. So a change made under a
+   * style or mode stays with it (writeBackToOverlay()), and turning one off
+   * puts back what's under it, with nothing to remember or restore.
+   *
+   * Any other setting is touched only if its authored value changes:
+   * - held by low vision or fullscreen (modeHolder): left as the mode set
+   *   it, and the value the mode will put back when it turns off becomes
+   *   the new authored one, if it was the old authored one;
+   * - the reader's (saved as a preference, or changed this page view, so it
+   *   differs from the old authored value): left as it is;
    * - otherwise: the new authored value.
-   * The chart style in effect is the reader's, if they've chosen one.
    *
-   * While Minimal is, or was, the style, the settings it sets
-   * (MINIMAL_PATHS) follow the style instead: under Minimal, the reader's
-   * own Minimal value (ui.minimal.*, written back by writeBackToMinimal()),
-   * else Minimal's as the author's settings leave it; under Standard, the
-   * reader's saved preference, else the authored value. So a change made
-   * under one style stays with it. A mode that holds one of them (Dyslexia)
-   * gives way to the style that's chosen last: choosing Minimal sets
-   * Minimal's value, and the mode puts that back when it turns off; leaving
-   * Minimal re-applies the mode (modeHolder.reapply()), on the new style's
-   * values. Low vision and Minimal never meet: ParaView turns one off for
-   * the other.
-   *
-   * Silent unless `announce`: the reload paths (setManifest() with
-   * resetSettings false: a change of data columns or histogram bins, the
-   * API's addRecord(), the explainer) redraw everything anyway. Announced
-   * (CSS after load, a new chart style), the changes go out in one update,
-   * without being saved as the reader's preferences. A change this page
-   * view that matches the old authored value can't be told from the
-   * author's own, until there's a session layer.
+   * Silent unless `announce`: the first build and the reload paths
+   * (setManifest() with resetSettings false: a change of data columns or
+   * histogram bins, the API's addRecord(), the explainer) redraw
+   * everything anyway. Announced (CSS after load, a new style, a mode
+   * turning on or off), the changes go out in one update, without being
+   * saved as the reader's preferences. A change this page view that
+   * matches the old authored value can't be told from the author's own,
+   * until there's a session layer.
    */
   protected _rebuildKeepingChanges(inputSettings: SettingsInput, extension?: ParachartsExtension,
     announce = false) {
@@ -748,44 +773,22 @@ export class ParaState extends BaseState {
     const oldAuthored = this._authoredConfig as unknown as ConfigGroup;
     const live = this.config as unknown as ConfigGroup;
     const savedValues = new Map(Object.entries(this.preferences?.savedSettings() ?? {})
-      .map(([path, value]) => [SettingsManager.canonicalPath(path), value]));
+      .map(([path, value]) => [SettingsManager.canonicalPath(path), value as ConfigSetting]));
     const isReaders = (path: string) => savedValues.has(path) || get(path, live) !== get(path, oldAuthored);
-    const oldStyle = this._styleInEffect;
     const authored = this._buildAuthoredConfig(inputSettings, extension,
       isReaders('chart.style') ? this.config.chart.style : undefined) as unknown as ConfigGroup;
-    const newStyle = this._styleInEffect;
-    const switched = oldStyle !== newStyle;
-    const styled = oldStyle === 'minimal' || newStyle === 'minimal';
-    // Under Minimal, the reader's own Minimal values, from the ui.minimal.*
-    // settings that are theirs
-    const readersMinimal = new Map(newStyle === 'minimal'
-      ? minimalTargets(live).filter(([path]) => {
-          const back = minimalWriteBack(path, null as unknown as ConfigSetting);
-          return back !== undefined && isReaders(back[0]);
-        })
-      : []);
-    const styleValue = (path: string) => newStyle === 'minimal'
-      ? (readersMinimal.has(path) ? readersMinimal.get(path)! : get(path, authored))
-      : (savedValues.has(path) ? savedValues.get(path)! as ConfigSetting : get(path, authored));
+    const { values, owners } = this._overlays(authored, live, savedValues, isReaders);
+    const overlaid = this._overlayOwners.size > 0 || owners.size > 0;
     const held = new Set(this.modeHolder?.heldPaths() ?? []);
     const updates: [string, ConfigSetting][] = [];
-    const styleTargets = new Map<string, ConfigSetting>();
     const paths = new Set(changedSettings(oldAuthored as unknown as Config, authored as unknown as Config));
-    if (styled) MINIMAL_PATHS.forEach(path => paths.add(path));
+    if (overlaid) [...MINIMAL_PATHS, ...DYSLEXIA_PATHS].forEach(path => paths.add(path));
     for (const path of paths) {
-      if (styled && MINIMAL_PATHS.has(path)) {
-        const to = styleValue(path);
-        const from = this._styleTargets.has(path) ? this._styleTargets.get(path)! : get(path, oldAuthored);
-        styleTargets.set(path, to);
+      if (overlaid && (MINIMAL_PATHS.has(path) || DYSLEXIA_PATHS.has(path))) {
+        const to = values.has(path) ? values.get(path)!
+          : savedValues.has(path) ? savedValues.get(path)! : get(path, authored);
         if (held.has(path)) {
-          // Minimal chosen last wins over the mode; otherwise the mode stays
-          // on top, unless the style was showing (it had won before)
-          if ((switched && newStyle === 'minimal') || get(path, live) === from) {
-            if (get(path, live) !== to) updates.push([path, to]);
-            this.modeHolder!.retarget(path, undefined, to);
-          } else {
-            this.modeHolder!.retarget(path, from, to);
-          }
+          this.modeHolder!.retarget(path, undefined, to);
         } else if (get(path, live) !== to) {
           updates.push([path, to]);
         }
@@ -798,13 +801,11 @@ export class ParaState extends BaseState {
         updates.push([path, value]);
       }
     }
-    this._styleTargets = styleTargets;
+    this._overlayValues = values;
+    this._overlayOwners = owners;
     this._authoredConfig = structuredClone(authored) as unknown as Config;
     SettingsManager.clearMergedCache();
-    if (!updates.length) {
-      if (switched && oldStyle === 'minimal') this.modeHolder?.reapply?.();
-      return;
-    }
+    if (!updates.length) return;
     const set = (draft: Config) => {
       for (const [path, value] of updates) {
         SettingsManager.set(path, value, draft as unknown as ConfigGroup, true);
@@ -814,7 +815,6 @@ export class ParaState extends BaseState {
       const config = structuredClone(this.config);
       set(config);
       this.config = config;
-      if (switched && oldStyle === 'minimal') this.modeHolder?.reapply?.();
       return;
     }
     const apply = () => this.updateConfig(set);
@@ -823,34 +823,90 @@ export class ParaState extends BaseState {
     // The caption is made again only when its own control changes its
     // format, so a style that changes it remakes it here
     if (updates.some(([path]) => path === 'description.captionFormat')) this.setCaption();
-    if (switched && oldStyle === 'minimal') this.modeHolder?.reapply?.();
   }
 
   /**
-   * The modes that hold settings while they're on (Dyslexia, low vision,
-   * fullscreen), set by ParaView, so a rebuild leaves their values on top
+   * The values Minimal and Dyslexia mode set now, by path, and which of the
+   * two sets each. Minimal (when it's the style in effect): the reader's
+   * own Minimal value (a ui.minimal.* setting that's theirs), else the
+   * authored one, which has Minimal's under the author's. Dyslexia mode
+   * (when it's on): its own values (ui.dyslexia.*), over Minimal's where
+   * both set a setting, unless Minimal was chosen after the mode was turned
+   * on (ui.dyslexia.isOverMinimal); and the crosshair's starting target and
+   * width, where the reader hasn't saved their own.
+   */
+  protected _overlays(authored: ConfigGroup, live: ConfigGroup,
+    savedValues: ReadonlyMap<string, ConfigSetting>, isReaders: (path: string) => boolean) {
+    const get = SettingsManager.get;
+    const values = new Map<string, ConfigSetting>();
+    const owners = new Map<string, 'minimal' | 'dyslexia'>();
+    if (this._styleInEffect === 'minimal') {
+      const readers = new Map(minimalTargets(live).filter(([path]) => {
+        const back = minimalWriteBack(path, null as unknown as ConfigSetting);
+        return back !== undefined && isReaders(back[0]);
+      }));
+      for (const path of MINIMAL_PATHS) {
+        values.set(path, readers.has(path) ? readers.get(path)! : get(path, authored));
+        owners.set(path, 'minimal');
+      }
+    }
+    if (get('ui.isDyslexiaModeEnabled', live)) {
+      const overMinimal = !!get('ui.dyslexia.isOverMinimal', live);
+      for (const [path, value] of dyslexiaValues(live)) {
+        if (owners.get(path) === 'minimal' && !overMinimal) continue;
+        values.set(path, value);
+        owners.set(path, 'dyslexia');
+      }
+      if (get('ui.dyslexia.isCrosshairShown', live)) {
+        for (const [key, value] of Object.entries(DYSLEXIA_CROSSHAIR)) {
+          const path = `crosshair.${key}`;
+          if (!savedValues.has(path)) values.set(path, value);
+        }
+      }
+    }
+    return { values, owners };
+  }
+
+  /**
+   * The modes that hold settings while they're on (low vision, fullscreen),
+   * set by ParaView, so a rebuild leaves their values on top
    * (_rebuildKeepingChanges()): `heldPaths()` are the settings they hold
    * now; `retarget(path, from, to)` changes the value a mode will put back
    * for `path` from `from` to `to`, if it's `from` (whatever it is, if
-   * `from` is undefined); `reapply()` applies the modes that are on again,
-   * over the config as it is now (after leaving Minimal).
+   * `from` is undefined).
    */
   modeHolder?: {
     heldPaths(): string[];
     retarget(path: string, from: ConfigSetting | undefined, to: ConfigSetting): void;
-    reapply?(): void;
   };
 
-  // A new chart style, or a change to Minimal's own values while it's the
-  // style (Minimal Options), rebuilds the config with the new style
-  // (_rebuildKeepingChanges()), announcing what changes. Called after the
-  // settings observers have seen the change, so the preference manager has
-  // saved the reader's choice first.
+  // A new chart style, Dyslexia mode turning on or off, or a change to
+  // Minimal's or Dyslexia mode's own values while it's on (their options
+  // dialogs) rebuilds the config (_rebuildKeepingChanges()), announcing what
+  // changes. Called after the settings observers have seen the change, so
+  // the preference manager has saved the reader's choice first. The reader
+  // turning Dyslexia mode on, or choosing Minimal, also records which of
+  // the two was last (ui.dyslexia.isOverMinimal), saved for the next page
+  // view; a change that isn't the reader's (a saved preference applied,
+  // low vision setting the style) doesn't.
   protected _restyleIfNeeded(paths: readonly string[]) {
     if (!this._authoredConfig) return;
+    const dyslexia = this.config.ui.isDyslexiaModeEnabled;
     const restyle = paths.includes('chart.style')
+      || paths.includes('ui.isDyslexiaModeEnabled')
+      || (dyslexia && paths.some(path => path.startsWith('ui.dyslexia.')))
       || (this._styleInEffect === 'minimal' && paths.some(path => path.startsWith('ui.minimal.')));
-    if (restyle) this._rebuildKeepingChanges(this._pageSettings, this._extension, true);
+    if (!restyle) return;
+    if (!this.preferences?.isProgrammaticUpdate) {
+      const over = paths.includes('ui.isDyslexiaModeEnabled') && dyslexia ? true
+        : paths.includes('chart.style') && this.config.chart.style === 'minimal' ? false
+        : undefined;
+      if (over !== undefined && over !== this.config.ui.dyslexia.isOverMinimal) {
+        // Its own update, saved as the reader's; the rebuild below sees it
+        this.updateConfig(draft => { draft.ui.dyslexia.isOverMinimal = over; });
+      }
+    }
+    this._rebuildKeepingChanges(this._pageSettings, this._extension, true);
   }
 
   protected _syncPatchesToManifest(patches: Patch[]) {

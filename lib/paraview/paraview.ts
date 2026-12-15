@@ -30,7 +30,6 @@ import { AvailableActions } from '../state/action_map';
 import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
-import { applyDyslexiaMode, type ModeSavedValue } from '../state/dyslexia_mode';
 import { primaryFamily } from '../common/fonts';
 // Whether focus is on something inside the chart, which its visited
 // highlight shows (Minimal mode's chart outline steps aside then)
@@ -63,10 +62,6 @@ export interface SVGView {
   width: number;
   height: number;
 }
-
-// DYSLEXIA MODE: the crosshair it starts, where the user hasn't changed
-// these (ParaView._showDyslexiaCrosshair())
-const DYSLEXIA_CROSSHAIR = { target: 'closestDatapoint', width: 2.5 } as const;
 
 @customElement('para-view')
 export class ParaView extends ParaComponent implements ViewContext {
@@ -106,8 +101,6 @@ export class ParaView extends ParaComponent implements ViewContext {
   @state() protected _isFullscreen = false;
   protected _hotkeyListener: (e: HotkeyEvent) => void;
   protected _storeChangeUnsub!: Unsubscribe;
-  // Stops _reapplyModes() running on config rebuilds
-  protected _configResetUnsub?: () => void;
 
   protected _modeSaved = new Map<string, any>();
   // Saves the user's preferences on the device and restores them; created
@@ -649,20 +642,13 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   connectedCallback() {
     super.connectedCallback();
-    // Registered before the preference manager's own callback, so on a
-    // rebuild the modes are applied first and the reader's saved
-    // preferences go over them, as in the cascade (modes, then the reader)
-    this._configResetUnsub = this._paraState.onConfigReset(() => this._reapplyModes());
     this._preferenceManager = new UserPreferenceManager(this._paraState);
-    // The modes' held settings, so a rebuild for a new chart style or new
-    // CSS leaves them on top (ParaState._rebuildKeepingChanges())
+    // Low vision's and fullscreen's held settings, so a rebuild for a new
+    // chart style or new CSS leaves them on top
+    // (ParaState._rebuildKeepingChanges())
     this._paraState.modeHolder = {
-      heldPaths: () => this.modeHeldPaths,
+      heldPaths: () => [...this._modeSaved.keys()],
       retarget: (path, from, to) => this._retargetModeSaved(path, from, to),
-      // Leaving Minimal: Dyslexia mode goes back on top of the new style
-      reapply: () => {
-        if (this._paraState.config.ui.isDyslexiaModeEnabled) this._applyDyslexiaMode(true);
-      },
     };
     this._preferenceManager.init();
     // For the Control Panel and the API (exporting and importing preferences)
@@ -689,7 +675,6 @@ export class ParaView extends ParaComponent implements ViewContext {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._preferenceManager?.destroy();
-    this._configResetUnsub?.();
     this._storeChangeUnsub();
     this._paraState.keymapManager.removeEventListener('hotkeyPress', this._hotkeyListener);
   }
@@ -804,22 +789,19 @@ export class ParaView extends ParaComponent implements ViewContext {
         if (this._ariaLiveRegionRef.value) {
           this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
         }
-        this._applyDyslexiaMode(!!newValue);
-        // Turning the mode on shows the crosshair, if the Dyslexia dialog's
-        // Show crosshair is on; turning it off puts crosshair.isShown back
-        this._showDyslexiaCrosshair(!!newValue && this._paraState.config.ui.dyslexia.isCrosshairShown);
+        // ParaState rebuilds the config with or without the mode's values
+        // once the settings observers have run (its _restyleIfNeeded()),
+        // announcing what changes, so each change is handled as usual
+        break;
+      case 'crosshair.isShown':
+        // A crosshair that's hidden (as when Dyslexia mode turns off) goes
+        // at once, not on the next pointer move
+        if (!newValue) {
+          this._paraState.clearCrosshairs();
+          this.requestUpdate();
+        }
         break;
       default:
-        // While Dyslexia mode is on, a change in the Dyslexia dialog applies
-        // at once: its Show crosshair shows or hides the crosshair; anything
-        // else (what it applies to, or its typography) re-applies the mode
-        if (path.startsWith('ui.dyslexia.') && this._paraState.config.ui.isDyslexiaModeEnabled) {
-          if (path === 'ui.dyslexia.isCrosshairShown') {
-            this._showDyslexiaCrosshair(!!newValue);
-          } else {
-            this._applyDyslexiaMode(true);
-          }
-        }
         // Highlight Options (highlight.*, and dimming the other series on a
         // visit): the visited style changes the data points' classes,
         // symbols and halos, and the dimming the series', so redraw the chart. Only
@@ -854,44 +836,6 @@ export class ParaView extends ParaComponent implements ViewContext {
     }
   }
 
-  // DYSLEXIA MODE: the settings it overrides, with their values before it
-  // did and the values it set, so turning it off restores them unless
-  // something else has changed them since (restoreModeValue() in
-  // dyslexia_mode.ts). Kept apart from low-vision mode's _modeSaved, so
-  // neither mode restores the other's values.
-  protected _dyslexiaSaved = new Map<string, ModeSavedValue>();
-  // crosshair.isShown before Dyslexia mode showed the crosshair (null when
-  // it hasn't). Kept apart from _dyslexiaSaved, which applyDyslexiaMode
-  // replays and clears whenever the typography changes.
-  protected _dyslexiaCrosshairSaved: boolean | null = null;
-
-  // Turn Dyslexia mode's settings on or off, in one update (see
-  // applyDyslexiaMode). The mode's changes aren't saved as the user's
-  // preferences.
-  protected _applyDyslexiaMode(on: boolean) {
-    this._withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        applyDyslexiaMode(draft as unknown as ConfigGroup, this._dyslexiaSaved, on,
-          draft.ui.dyslexia.applyTo);
-      });
-    });
-  }
-
-  // AFTER A REBUILD (ParaState._createSettings()): the config is new, so it
-  // holds none of Dyslexia mode's values, and what it recorded (the values
-  // it replaced and set) belongs to the old one. Forget that, then apply it
-  // if it's on in the new config. This is how an author's manifest or page
-  // starts a chart in Dyslexia mode; before, the switch was set but the
-  // mode never applied. A mode the reader's saved preferences turn on is
-  // applied when that change is announced, as before. Low vision isn't
-  // saved or set by authors, and is left as it was. (The chart style,
-  // Minimal included, is part of the config itself. Step 5 of the chart
-  // style plan makes Dyslexia a layer of the config, and this goes.)
-  protected _reapplyModes() {
-    this._dyslexiaSaved.clear();
-    if (this._paraState.config.ui.isDyslexiaModeEnabled) this._applyDyslexiaMode(true);
-  }
-
   // The chart style low vision mode turned off (Minimal), to put back when
   // it turns off; and whether low vision is setting the style now, so the
   // change isn't announced or taken as the reader's choice
@@ -911,22 +855,16 @@ export class ParaView extends ParaComponent implements ViewContext {
     }
   }
 
-  // A rebuild changed the value a mode would put back for `path` from
-  // `from` to `to` (ParaState._rebuildKeepingChanges()): if the mode holds
-  // it and would put back `from` (or whatever it would put back, when
-  // `from` is undefined: Minimal, chosen after the mode, wins), it puts
-  // back `to` instead, so turning the mode off lands on the new chart
-  // style or CSS, not the old one.
+  // A rebuild changed the value low vision or fullscreen would put back
+  // for `path` from `from` to `to` (ParaState._rebuildKeepingChanges()): if
+  // the mode holds it and would put back `from` (or whatever it would put
+  // back, when `from` is undefined: a style or Dyslexia mode now sets it),
+  // it puts back `to` instead, so turning the mode off lands on the new
+  // chart style or CSS, not the old one.
   protected _retargetModeSaved(path: string, from: ConfigSetting | undefined, to: ConfigSetting) {
     const matches = (value: ConfigSetting) => from === undefined || value === from;
     if (this._modeSaved.has(path) && matches(this._modeSaved.get(path)!)) {
       this._modeSaved.set(path, to);
-    }
-    const dyslexia = this._dyslexiaSaved.get(path);
-    if (dyslexia && matches(dyslexia.previous)) dyslexia.previous = to;
-    if (path === 'crosshair.isShown' && this._dyslexiaCrosshairSaved !== null
-      && matches(this._dyslexiaCrosshairSaved)) {
-      this._dyslexiaCrosshairSaved = to as boolean;
     }
   }
 
@@ -966,82 +904,14 @@ export class ParaView extends ParaComponent implements ViewContext {
       .finally(() => this.createDocumentView());
   }
 
-  // Dyslexia mode shows the crosshair the way low-vision mode changes its
-  // settings (_modeSaved): the previous crosshair.isShown is kept in
-  // _dyslexiaCrosshairSaved and put back when the mode (or its Show
-  // crosshair checkbox) turns off, so the Chart tab's checkbox shows the
-  // truth. The mode's change isn't saved as the user's preference, so a
-  // reload doesn't keep it. Showing also starts the crosshair at the closest
-  // datapoint with 2.5px lines where the user hasn't already changed those;
-  // those, and any change the user makes, are saved as usual and stay when
-  // the mode turns off. crosshair.isShown too: if the user has hidden the
-  // crosshair themselves while the mode was on, turning the mode off leaves
-  // it hidden.
-  protected _showDyslexiaCrosshair(show: boolean) {
-    if (show) {
-      if (this._dyslexiaCrosshairSaved === null) {
-        this._dyslexiaCrosshairSaved = this._paraState.config.crosshair.isShown;
-      }
-      this._withoutSaving(() => {
-        this._paraState.updateConfig(draft => { draft.crosshair.isShown = true; });
-      });
-      this._paraState.updateConfig(draft => {
-        if (draft.crosshair.target === defaultConfig.crosshair.target) {
-          draft.crosshair.target = DYSLEXIA_CROSSHAIR.target;
-        }
-        if (draft.crosshair.width === defaultConfig.crosshair.width) {
-          draft.crosshair.width = DYSLEXIA_CROSSHAIR.width;
-        }
-      });
-    } else if (this._dyslexiaCrosshairSaved !== null) {
-      const previous = this._dyslexiaCrosshairSaved;
-      this._dyslexiaCrosshairSaved = null;
-      // Shown is what the mode set; anything else is the user's own choice
-      if (!this._paraState.config.crosshair.isShown) return;
-      this._withoutSaving(() => {
-        this._paraState.updateConfig(draft => { draft.crosshair.isShown = previous; });
-      });
-      if (!previous) {
-        // A crosshair the mode was showing goes at once, not on the next
-        // pointer move
-        this._paraState.clearCrosshairs();
-        this.requestUpdate();
-      }
-    }
-  }
-
   /**
-   * The settings the modes (low vision, Dyslexia, fullscreen) have changed
-   * for now and will put back when they turn off. Advanced Settings' Reset
-   * all leaves them off its list, since their current values aren't the
-   * user's own.
+   * The settings the modes have set for now: low vision's and fullscreen's,
+   * which they put back when they turn off, and Dyslexia mode's
+   * (ParaState.dyslexiaPaths). Advanced Settings' Reset all leaves them off
+   * its list, since their current values aren't the user's own.
    */
   get modeHeldPaths(): string[] {
-    return [...new Set([
-      ...this._modeSaved.keys(),
-      ...this._dyslexiaSaved.keys(),
-      ...(this._dyslexiaCrosshairSaved !== null ? ['crosshair.isShown'] : []),
-    ])];
-  }
-
-  /**
-   * The settings that are a mode's own starting values, by the setting
-   * that turns the mode on, while the mode is on: Dyslexia mode's crosshair
-   * target and width, while they're still the values it starts them at.
-   * Unlike modeHeldPaths these are saved as the user's (so they stay when
-   * the mode turns off), but Reset all treats them as part of the mode: it
-   * doesn't list them, and resets them with the mode.
-   */
-  get modeDefaults(): Record<string, string[]> {
-    const out: Record<string, string[]> = {};
-    if (this._dyslexiaCrosshairSaved !== null) {
-      const crosshair = this._paraState.config.crosshair;
-      out['ui.isDyslexiaModeEnabled'] = [
-        ...(crosshair.target === DYSLEXIA_CROSSHAIR.target ? ['crosshair.target'] : []),
-        ...(crosshair.width === DYSLEXIA_CROSSHAIR.width ? ['crosshair.width'] : []),
-      ];
-    }
-    return out;
+    return [...new Set([...this._modeSaved.keys(), ...this._paraState.dyslexiaPaths])];
   }
 
   // GRIDLINE HOVER, in the plot: the gridlines the pointer is near, by id,
