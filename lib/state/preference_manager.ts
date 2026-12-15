@@ -219,6 +219,9 @@ function flattenPrefs(display: Record<string, unknown>, voices: Record<string, u
     } else if (field === 'styleEdits' && isPlainObject(value)) {
       // Each style's changes are one preference, by the style's name
       for (const [name, v] of Object.entries(value)) out.set(`styleEdits.${name}`, v);
+    } else if (field === 'styles' && isPlainObject(value)) {
+      // Each of the reader's styles is one preference, as palettes are
+      for (const [key, v] of Object.entries(value)) out.set(`styles.${key}`, v);
     } else if (field === 'keymapPreset') {
       // Which preset the keys came from: not a change of its own
 
@@ -268,6 +271,11 @@ function setFlatPref(display: Record<string, unknown>, voices: Record<string, un
     const edits = isPlainObject(display.styleEdits) ? { ...display.styleEdits } : {};
     put(edits, rest.join('.'));
     if (Object.keys(edits).length) display.styleEdits = edits; else delete display.styleEdits;
+  } else if (section === 'styles') {
+    // One of the reader's styles, by its key
+    const styles = isPlainObject(display.styles) ? { ...display.styles } : {};
+    put(styles, rest.join('.'));
+    if (Object.keys(styles).length) display.styles = styles; else delete display.styles;
   } else if (section === 'display') {
     put(display, rest.join('.'));
   } else if (section === 'voices' && rest.length > 1 && VOICE_MAP_FIELDS.includes(rest[0])) {
@@ -437,6 +445,55 @@ function sanitizeStyleEdits(input: unknown) {
   return { styleEdits, applied, skipped };
 }
 
+/** A chart style the reader made (New in the Chart Style dialog), as saved */
+export interface StoredStyle {
+  /** Its name, shown in the Style dropdown */
+  name: string;
+  /** The built-in style it's based on, under its settings */
+  basis: 'standard' | 'minimal';
+  /** Its settings, by setting path: where it differs from its basis */
+  settings: Record<string, ConfigSetting>;
+}
+
+/** The keys of the reader's own styles (chart.style) start with this, as their palettes' do */
+export const USER_STYLE_PREFIX = 'user-style-';
+
+// A style's settings that can be used: settings that exist, with a value of
+// the setting's kind, and not the style choice itself (as for styleEdits)
+function sanitizeStyleSettings(input: unknown): Record<string, ConfigSetting> {
+  const kept: Record<string, ConfigSetting> = {};
+  if (!isPlainObject(input)) return kept;
+  for (const [rawPath, value] of Object.entries(input)) {
+    const path = SettingsManager.canonicalPath(rawPath);
+    const fallback = settingDefault(path);
+    if (fallback !== undefined && typeof value === typeof fallback
+      && !['chart.style', 'chart.styleBasis'].includes(path)) {
+      kept[path] = value as ConfigSetting;
+    }
+  }
+  return kept;
+}
+
+// The reader's own styles in an imported or stored set that can be used:
+// keys with the user prefix (so an import can't replace a built-in style),
+// a name, and a basis of Standard or Minimal. Each style counts as one
+// preference.
+function sanitizeStyles(input: unknown) {
+  const styles: Record<string, StoredStyle> = {};
+  let applied = 0, skipped = 0;
+  if (!isPlainObject(input)) return { styles, applied, skipped: input === undefined ? 0 : 1 };
+  for (const [key, value] of Object.entries(input)) {
+    if (key.startsWith(USER_STYLE_PREFIX) && isPlainObject(value) && typeof value.name === 'string'
+      && (value.basis === 'standard' || value.basis === 'minimal')) {
+      styles[key] = { name: value.name, basis: value.basis, settings: sanitizeStyleSettings(value.settings) };
+      applied++;
+    } else {
+      skipped++;
+    }
+  }
+  return { styles, applied, skipped };
+}
+
 /** Shape of what is persisted to localStorage. */
 export interface StoredUserPreferences {
   theme?: 'auto' | 'light' | 'dark';
@@ -481,10 +538,11 @@ export interface StoredUserPreferences {
   // Whether Dyslexia mode is on, so it stays on for a dyslexic user across
   // visits
   dyslexiaMode?: boolean;
-  // The chart style chosen, kept across visits the same way: Standard or
-  // Minimal, used on every chart in place of its author's style. Not saved
-  // for the default (each chart's author's style) or As authored
-  chartStyle?: 'standard' | 'minimal';
+  // The chart style chosen, kept across visits the same way: Standard,
+  // Minimal, or one of the reader's own (a key in styles), used on every
+  // chart in place of its author's style. Not saved for the default (each
+  // chart's author's style) or As authored
+  chartStyle?: string;
   // The focus ring colors, saved only while changed from the default: the
   // ones for a ring the page turns on, and low-vision mode's own, from the
   // Low Vision dialog's pickers
@@ -520,6 +578,9 @@ export interface StoredUserPreferences {
   // chart style (ParaState's author's-style overlay). Minimal's are its
   // ui.minimal.* settings instead.
   styleEdits?: Record<string, Record<string, ConfigSetting>>;
+  // The chart styles the reader made, by key (USER_STYLE_PREFIX and a
+  // number), in the order made. Which one is chosen is chartStyle.
+  styles?: Record<string, StoredStyle>;
 }
 
 // Setting path -> stored field, for the preferences saved while different
@@ -698,7 +759,9 @@ export const RESET_KEYS = 'store:keymap';
 export const RESET_VOICES = 'store:voices';
 /** The reader's changes to authors' styles (styleEdits) */
 export const RESET_STYLE_EDITS = 'store:styleEdits';
-const STORE_RESETS: readonly string[] = [RESET_PALETTES, RESET_KEYS, RESET_VOICES, RESET_STYLE_EDITS];
+/** The reader's own styles */
+export const RESET_STYLES = 'store:styles';
+const STORE_RESETS: readonly string[] = [RESET_PALETTES, RESET_KEYS, RESET_VOICES, RESET_STYLE_EDITS, RESET_STYLES];
 // Values the manager or the system works out, never the user's choice, so
 // Reset all doesn't list them
 /** @internal Also left out of the Chart Style dialog's list (ParaState.styleSettings()) */
@@ -759,7 +822,13 @@ export function readerSettings(prefs: Partial<StoredUserPreferences>): ReaderSet
   }
   const byPath: SettingsInput = {};
   for (const [path, field] of Object.entries(PATH_PREFS)) {
-    if (prefs[field] !== undefined) byPath[path] = prefs[field]!;
+    if (prefs[field] === undefined) continue;
+    // A chosen style of the reader's that's gone (deleted, or not in an
+    // import of some changes only): the default, each chart's author's
+    // style. Not saved, so the choice comes back if the style does.
+    if (path === 'chart.style' && String(prefs[field]).startsWith(USER_STYLE_PREFIX)
+      && !sanitizeStyles(prefs.styles).styles[String(prefs[field])]) continue;
+    byPath[path] = prefs[field]!;
   }
   const panelColors: SettingsInput = {};
   for (const [setting, field] of Object.entries(PANEL_COLOR_PREFS)) {
@@ -966,6 +1035,71 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     if (!(name in all)) return;
     delete all[name];
     this.save({ styleEdits: Object.keys(all).length ? all : undefined });
+  }
+
+  /** The chart styles the reader has made, by key, in the order made */
+  get customStyles(): Record<string, StoredStyle> {
+    return sanitizeStyles(this.load().styles).styles;
+  }
+
+  /**
+   * Save a new style the reader made. Returns its key (for chart.style):
+   * the lowest free number, as for palettes.
+   */
+  addCustomStyle(style: StoredStyle): string {
+    const styles = this.customStyles;
+    let n = 1;
+    while (`${USER_STYLE_PREFIX}${n}` in styles) n++;
+    const key = `${USER_STYLE_PREFIX}${n}`;
+    styles[key] = style;
+    this.save({ styles });
+    return key;
+  }
+
+  /** Rename one of the reader's styles */
+  renameCustomStyle(key: string, name: string): void {
+    const styles = this.customStyles;
+    if (!(key in styles)) return;
+    styles[key] = { ...styles[key], name };
+    this.save({ styles });
+  }
+
+  /**
+   * Set one setting of one of the reader's styles; `undefined` takes it
+   * out (its basis's value again)
+   */
+  setCustomStyleSetting(key: string, path: string, value: ConfigSetting | undefined): void {
+    const styles = this.customStyles;
+    if (!(key in styles)) return;
+    const settings = { ...styles[key].settings };
+    if (value === undefined) delete settings[path]; else settings[path] = value;
+    styles[key] = { ...styles[key], settings };
+    this.save({ styles });
+  }
+
+  /** Take every setting out of one of the reader's styles, back to its basis */
+  clearCustomStyle(key: string): void {
+    const styles = this.customStyles;
+    if (!(key in styles)) return;
+    styles[key] = { ...styles[key], settings: {} };
+    this.save({ styles });
+  }
+
+  /**
+   * Delete one of the reader's styles. If it's the chart style, the chart
+   * goes back to the default, its author's style (which forgets the saved
+   * choice).
+   */
+  deleteCustomStyle(key: string): void {
+    const styles = this.customStyles;
+    if (!(key in styles)) return;
+    delete styles[key];
+    this.save({ styles: Object.keys(styles).length ? styles : undefined });
+    if (this._paraState.config.chart.style === key) {
+      this._paraState.updateConfig(draft => { draft.chart.style = 'author'; });
+    } else if (this.load().chartStyle === key) {
+      this.save({ chartStyle: undefined });
+    }
   }
 
   /** The palettes the user has made, by palette key, in the order made */
@@ -1259,6 +1393,15 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       const describe = (edits: unknown) => edits === undefined ? undefined
         : Object.keys(edits as object).map(p => this._settingLabel(p)).join(', ');
       return { key, label, from: describe(from), to: describe(to) };
+    } else if (section === 'styles') {
+      // One of the reader's styles: labeled with its name (the new one's,
+      // if it changes), shown as the settings it changes
+      const named = (to ?? from) as StoredStyle | undefined;
+      label = this._localize('cpanel.tabs.chart.style_dialog.import_style_label')
+        .replace('{name}', named?.name ?? rest.join('.'));
+      const describe = (style: unknown) => style === undefined ? undefined
+        : Object.keys((style as StoredStyle).settings ?? {}).map(p => this._settingLabel(p)).join(', ');
+      return { key, label, from: describe(from), to: describe(to) };
     } else if (section === 'display') {
       path = DISPLAY_FIELD_PATHS[rest[0]] ?? pathToField.get(rest[0]);
       label = path ? this._settingLabel(path) : rest[0];
@@ -1373,6 +1516,11 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       } else if (field === 'styleEdits') {
         const { styleEdits, applied: a, skipped: k } = sanitizeStyleEdits(value);
         if (Object.keys(styleEdits).length) prefs.styleEdits = styleEdits;
+        applied += a;
+        skipped += k;
+      } else if (field === 'styles') {
+        const { styles, applied: a, skipped: k } = sanitizeStyles(value);
+        if (Object.keys(styles).length) prefs.styles = styles;
         applied += a;
         skipped += k;
       } else if (fieldToPath.has(field)) {
@@ -1519,9 +1667,14 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       changes.push({ key: RESET_KEYS, label: this._localize('cpanel.tabs.controls.reset_dialog.keys'),
         from: keys, to: none });
     }
-    const styles = Object.keys(this.load().styleEdits ?? {}).length;
-    if (styles) {
+    const edited = Object.keys(this.load().styleEdits ?? {}).length;
+    if (edited) {
       changes.push({ key: RESET_STYLE_EDITS, label: this._localize('cpanel.tabs.controls.reset_dialog.style_edits'),
+        from: edited, to: none });
+    }
+    const styles = Object.keys(this.customStyles).length;
+    if (styles) {
+      changes.push({ key: RESET_STYLES, label: this._localize('cpanel.tabs.controls.reset_dialog.styles'),
         from: styles, to: none });
     }
     if (Object.keys(new PreferenceManager<object>(VOICE_PREFS_KEY).load()).length) {
@@ -1588,6 +1741,10 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     if (chosen.has(RESET_KEYS)) this.resetAllKeys();
     if (chosen.has(RESET_VOICES)) new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
     if (chosen.has(RESET_STYLE_EDITS)) this.save({ styleEdits: undefined });
+    if (chosen.has(RESET_STYLES)) {
+      // One by one, so a style in use goes back to the author's
+      for (const key of Object.keys(this.customStyles)) this.deleteCustomStyle(key);
+    }
     this._loadAndApply();
     if (wasLowVision && !chosen.has('ui.isLowVisionModeEnabled')) {
       this.withoutSaving(() => {

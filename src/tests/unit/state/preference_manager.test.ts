@@ -1143,6 +1143,87 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     expect(manager.styleEdits('Empty')).toEqual({});
   });
 
+  // STEP 6, PART 3: the reader's own styles (New, rename, Delete), saved
+  // like palettes, and chosen like Standard or Minimal
+  it('makes a new style as a copy of the one in effect, with the reader\'s changes, and chooses it on every chart', () => {
+    let state = load({ 'chart.styleBasis': 'minimal', 'color.colorPalette': 'warm' });
+    state.updateConfig(draft => { draft.chart.symbolRadius = 9; });
+    const key = state.newCustomStyle('Warm copy')!;
+    expect(key).toBe('user-style-1');
+    const style = manager.customStyles[key];
+    expect(style).toMatchObject({ name: 'Warm copy', basis: 'minimal' });
+    // Where it differs from Minimal, its basis
+    expect(style.settings).toEqual({ 'color.colorPalette': 'warm', 'chart.symbolRadius': 9 });
+    expect(state.config.chart.style).toBe(key);
+    expect(manager.load().chartStyle).toBe(key);
+    // On a chart without an author's style, too
+    state = load();
+    expect(state.config.chart.style).toBe(key);
+    expect(state.config.color.colorPalette).toBe('warm');
+    expect(state.config.chart.symbolRadius).toBe(9);
+    expect(state.styleChoices(k => k).values).toContain(key);
+  });
+
+  it('takes changes to its settings, and others only from a dialog the Chart Style dialog opened', () => {
+    const state = load();
+    const key = state.newCustomStyle('Mine')!;
+    expect(manager.customStyles[key].settings).toEqual({});
+    // Not one it sets, and not from the Chart Style dialog: a preference
+    state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; });
+    expect(manager.load().settings?.['chart.fontFamily']).toBe('Verdana');
+    expect(manager.customStyles[key].settings).toEqual({});
+    // From the Chart Style dialog: into the style
+    state.isEditingStyle = true;
+    state.updateConfig(draft => { draft.chart.fontSize = 22; });
+    state.isEditingStyle = false;
+    expect(manager.customStyles[key].settings).toEqual({ 'chart.fontSize': 22 });
+    // Now it sets it, so a change anywhere goes into it
+    state.updateConfig(draft => { draft.chart.fontSize = 24; });
+    expect(manager.customStyles[key].settings).toEqual({ 'chart.fontSize': 24 });
+    expect(state.styleSettings()).toContainEqual({ path: 'chart.fontSize', value: 24, from: 'style' });
+    // Reset: back to its basis
+    expect(state.resettableStyle).toBe('custom');
+    state.resetCustomStyle();
+    expect(manager.customStyles[key].settings).toEqual({});
+    expect(state.config.chart.fontSize).toBe(defaultConfig.chart.fontSize);
+  });
+
+  it('renames a style, marks one named like the author\'s, and deleting the one in use goes back to the author\'s', () => {
+    let state = load({ 'color.colorPalette': 'warm' });
+    const key = state.newCustomStyle('Copy')!;
+    state.renameCustomStyle(key, 'Calm');
+    expect(manager.customStyles[key].name).toBe('Calm');
+    state = load({ 'color.colorPalette': 'warm' });
+    // (The page's author's style here is unnamed, so no clash)
+    expect(state.styleChoices(k => k === 'cpanel.tabs.chart.style_mine' ? '{name} (mine)' : k).options)
+      .toContain('Calm');
+    state.deleteCustomStyle(key);
+    expect(manager.customStyles).toEqual({});
+    expect(state.config.chart.style).toBe('author');
+    expect(manager.load().chartStyle).toBeUndefined();
+  });
+
+  it('goes to the author\'s style when the chosen style of the reader\'s is missing', () => {
+    manager?.destroy();
+    localStorage.setItem('paracharts:preferences:v1', JSON.stringify({ chartStyle: 'user-style-7' }));
+    const state = load({ 'color.colorPalette': 'warm' });
+    expect(state.config.chart.style).toBe('author');
+    expect(state.config.color.colorPalette).toBe('warm');
+  });
+
+  it('imports the reader\'s styles, each as one preference, and drops ones that can\'t be used', () => {
+    load();
+    const result = manager.importPreferences({ display: { styles: {
+      'user-style-1': { name: 'Mine', basis: 'minimal', settings: { 'chart.fontSize': 20, 'chart.style': 'minimal' } },
+      'minimal': { name: 'Not mine', basis: 'standard', settings: {} },
+      'user-style-2': { name: 'No basis', settings: {} },
+    } } });
+    expect(result).toMatchObject({ ok: true, applied: 1, skipped: 2 });
+    expect(manager.customStyles).toEqual({
+      'user-style-1': { name: 'Mine', basis: 'minimal', settings: { 'chart.fontSize': 20 } },
+    });
+  });
+
   it('saves turning a mode off, so it stays off on a chart whose author starts in it', () => {
     let state = load({ 'ui.isDyslexiaModeEnabled': true });
     expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);

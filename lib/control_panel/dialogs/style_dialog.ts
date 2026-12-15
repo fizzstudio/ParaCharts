@@ -23,6 +23,15 @@
 // authored (which has none of the reader's). The buttons are off for As
 // authored, and where the chart has no such dialog or its tab is hidden.
 //
+// THE READER'S OWN STYLES: New (beside the dropdown) makes a copy of the
+// style in effect, with the reader's changes to it, named "<style> copy",
+// and chooses it (ParaState.newCustomStyle()). While one of theirs is the
+// chart style, the dialog shows its name, which renames it when changed,
+// and Delete, which asks first; every dialog the Open buttons can open is
+// listed, with or without settings, since any change made in a dialog
+// opened from here goes into the style (ParaState.isEditingStyle); and
+// Reset takes every setting out of it, back to its basis.
+//
 // Hosted by the Control Panel (control_panel.ts), not the Chart tab, since
 // its buttons switch tabs to open other tabs' dialogs over it.
 
@@ -31,7 +40,7 @@ import { dialogLayoutStyles, resetButton, gearIcon, panelButtonStyles } from '..
 import { resetSettings } from './dialog_reset';
 // The list's groups, and how each value shows
 import {
-  groupStyleSettings, settingMeta, formatSettingValue, axisOf,
+  groupStyleSettings, settingMeta, formatSettingValue, axisOf, STYLE_DIALOGS,
   type StyleGroup, type StyleSummarySetting,
 } from '../../state/style_summary';
 // The settings' labels and how their values show
@@ -63,6 +72,10 @@ const MINIMAL_SETTINGS = METADATA['ui.minimal']?.settings ?? {};
 export class ChartStyleDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
+  // Asks before one of the reader's own styles is deleted
+  protected _confirmRef = createRef<ui.ConfirmDialog>();
+  // The name field of the reader's own style, focused after New
+  protected _nameRef = createRef<HTMLInputElement>();
 
   /** The Control Panel, which opens the options dialogs */
   @property({ attribute: false }) controlPanel?: ParaControlPanel;
@@ -99,6 +112,25 @@ export class ChartStyleDialog extends SettingControlContainer {
       justify-content: space-between;
       align-items: center;
       gap: 1rem;
+    }
+    /* The Style dropdown, then New */
+    .style-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    /* One of the reader's own styles: its name, then Delete */
+    .own-style {
+      align-self: stretch;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .own-style span::first-letter {
+      text-transform: capitalize;
+    }
+    .own-style span {
+      display: inline-block;
     }
     .view-toggle {
       display: flex;
@@ -445,7 +477,14 @@ export class ChartStyleDialog extends SettingControlContainer {
   render() {
     const l10n = this._globalState.l10n;
     const settings = this._paraState.styleSettings();
-    const groups = groupStyleSettings(settings, path => settingMeta(METADATA, path));
+    const own = this._paraState.customStyleInEffect;
+    const listed = groupStyleSettings(settings, path => settingMeta(METADATA, path));
+    // One of the reader's own: every dialog it can open, in order, with or
+    // without settings, since that's how settings get into it
+    const groups = own
+      ? [...STYLE_DIALOGS.map(dialog => listed.find(g => g.dialog === dialog) ?? { dialog, settings: [] }),
+        ...listed.filter(g => !g.dialog)]
+      : listed;
     const reset = this._paraState.resettableStyle;
     return html`
       <fizz-dialog
@@ -456,30 +495,88 @@ export class ChartStyleDialog extends SettingControlContainer {
           { tag: 'ok', text: this.btnText },
         ]}
       >
-        <!-- The Style dropdown on the left; List view on the right -->
+        <!-- The Style dropdown and New on the left; List view on the right -->
         <div class="top-row">
-          ${this._paraState.settingControls.info('chart.style')
-            ?.render(this._paraState.styleChoices(key => l10n.localize(key)))}
+          <div class="style-row">
+            ${this._paraState.settingControls.info('chart.style')
+              ?.render(this._paraState.styleChoices(key => l10n.localize(key)))}
+            <button @click=${() => this._new()}>${this._text('new')}</button>
+          </div>
           <label class="view-toggle">
             <input type="checkbox" .checked=${this._isListView}
               @change=${(e: Event) => { this._isListView = (e.target as HTMLInputElement).checked; }}>
             <span>${this._text('list_view')}</span>
           </label>
         </div>
+        <!-- One of the reader's own styles: its name, which renames it
+             when changed, and Delete -->
+        ${own ? html`
+          <div class="own-style">
+            <label>
+              <span>${this._text('name')}</span>
+              <input type="text" ${ref(this._nameRef)} .value=${own.style.name}
+                @change=${(e: Event) => this._rename(own.key, e.target as HTMLInputElement)}>
+            </label>
+            <button @click=${() => this._delete(own.key, own.style.name)}>${this._text('delete')}</button>
+          </div>
+        ` : nothing}
         <!-- No intro, so there's nothing extra to read: only a line when
              there's no list -->
         ${!groups.length ? html`<p>${this._text('none')}</p>`
           : this._isListView ? this._renderList(groups) : this._renderSideBySide(groups)}
       </fizz-dialog>
+      <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>
     `;
+  }
+
+  // NEW: a copy of the style in effect, with the reader's changes to it,
+  // named "<style> copy" (numbered if that's taken), chosen; then its name
+  // field is focused, with the name selected, to type a new one
+  protected async _new() {
+    const l10n = this._globalState.l10n;
+    const { options, values } = this._paraState.styleChoices(key => l10n.localize(key));
+    const current = options[values.indexOf(this._paraState.config.chart.style)] ?? options[0];
+    const used = new Set(Object.values(this._paraState.preferences?.customStyles ?? {}).map(s => s.name));
+    const base = this._text('copy_name').replace('{name}', current);
+    let name = base;
+    for (let n = 2; used.has(name); n++) name = `${base} ${n}`;
+    if (!this._paraState.newCustomStyle(name)) return;
+    await this.updateComplete;
+    this._nameRef.value?.focus();
+    this._nameRef.value?.select();
+  }
+
+  // A new name typed (and the field left, or Enter): an empty one keeps the
+  // old name
+  protected _rename(key: string, input: HTMLInputElement) {
+    const name = input.value.trim();
+    const old = this._paraState.preferences?.customStyles[key]?.name ?? '';
+    if (!name) {
+      input.value = old;
+      return;
+    }
+    if (name !== old) this._paraState.renameCustomStyle(key, name);
+  }
+
+  // DELETE: asks first ("Delete the style <name>?"); the chart goes back to
+  // its author's style
+  protected async _delete(key: string, name: string) {
+    // Split around the placeholder so the name can be bold
+    const [before, after = ''] = this._text('confirm_delete').split('{name}');
+    const ok = await this._confirmRef.value!.show(
+      html`${before}<strong>${name}</strong>${after}`, this._text('cancel'), this._text('delete'));
+    if (ok) this._paraState.deleteCustomStyle(key);
   }
 
   // The reader's changes to the style forgotten: Minimal's own settings
   // back to their defaults (UserPreferenceManager forgets the saved
   // values), or their changes to the author's style
   protected _reset() {
-    if (this._paraState.resettableStyle === 'minimal') {
+    const reset = this._paraState.resettableStyle;
+    if (reset === 'minimal') {
       resetSettings(this._paraState, Object.keys(MINIMAL_SETTINGS).map(own => `ui.minimal.${own}`));
+    } else if (reset === 'custom') {
+      this._paraState.resetCustomStyle();
     } else {
       this._paraState.resetAuthorStyleEdits();
     }

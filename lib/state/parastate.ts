@@ -51,7 +51,7 @@ import { type CssSettingProblem } from './css_settings';
 // Minimal's values, the basis of the config when it's the chart style
 import { minimalTargets, minimalWriteBack, MINIMAL_PATHS } from './minimal_mode';
 import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR } from './dyslexia_mode';
-import { isPerChartSetting, RESOLVED_PATHS } from './preference_manager';
+import { isPerChartSetting, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
 import { Colors } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
 import { joinStrArray, preciseAdd, preciseMultiply, trendTranslation } from '../common/utils';
@@ -79,8 +79,8 @@ export type DataState = 'initial' | 'pending' | 'complete' | 'error';
 // Dyslexia mode's own settings, and the style choice and basis
 const NOT_STYLE_SETTINGS = /^(ui\.is\w+Enabled|chart\.isTactileEnabled|chart\.style(Basis)?)$|^ui\.(minimal|dyslexia)\./;
 
-/** What sets a setting over the authored config: the chart style (Minimal, the author's style) or Dyslexia mode */
-export type OverlayOwner = 'minimal' | 'author' | 'dyslexia';
+/** What sets a setting over the authored config: the chart style (Minimal, the author's style, one of the reader's own) or Dyslexia mode */
+export type OverlayOwner = 'minimal' | 'author' | 'custom' | 'dyslexia';
 
 /** A setting the chart style sets (ParaState.styleSettings()) */
 export interface StyleSetting {
@@ -210,6 +210,20 @@ export class ParaState extends BaseState {
    * (ParaControlPanel.openSettingsDialog). Empty otherwise.
    */
   @property() highlightedSettings: ReadonlySet<string> = new Set();
+
+  /**
+   * Whether a dialog opened from the Chart Style dialog is showing
+   * (ParaControlPanel.openSettingsDialog): while one of the reader's own
+   * styles is the chart style, every change made there goes into it
+   * (writeBackToOverlay())
+   */
+  isEditingStyle = false;
+
+  /**
+   * Bumped when the reader's own styles change (made, renamed, deleted) but
+   * the config doesn't, so the Style dropdowns show the new list
+   */
+  @property() customStylesVersion = 0;
 
   /**
    * The chart's preference manager (set by ParaView), so the Control Panel
@@ -650,7 +664,10 @@ export class ParaState extends BaseState {
     // always are, not as changes to the style
     this._authorLookPaths = Object.keys(look).filter(path => !NOT_STYLE_SETTINGS.test(path));
     this._authorBasis = look['chart.styleBasis'] === 'minimal' ? 'minimal' : 'standard';
-    const dropLook = choice === 'standard' || choice === 'minimal';
+    // One of the reader's own styles that's gone (deleted, say): the default
+    const custom = this._customStyle(choice);
+    if (choice?.startsWith(USER_STYLE_PREFIX) && !custom) choice = 'author';
+    const dropLook = choice === 'standard' || choice === 'minimal' || !!custom;
     const layers = {
       typeDefaults: this._type ? chartTypeDefaults[this._type] : undefined,
       style: dropLook ? {} : look,
@@ -661,7 +678,7 @@ export class ParaState extends BaseState {
     // author set, if Minimal is the style in effect
     const plain = buildConfig(defaultConfig, layers).config;
     this._choiceInEffect = choice ?? 'author';
-    this._styleInEffect = dropLook ? choice : this._authorBasis;
+    this._styleInEffect = custom ? custom.basis : dropLook ? choice! : this._authorBasis;
     if (this._styleInEffect !== 'minimal') return plain;
     return buildConfig(defaultConfig, {
       ...layers,
@@ -683,6 +700,13 @@ export class ParaState extends BaseState {
     return this._authorStyle;
   }
 
+  // One of the reader's own styles, by its key (chart.style), if it's that
+  // and it exists
+  protected _customStyle(choice: string | undefined): StoredStyle | undefined {
+    if (!choice?.startsWith(USER_STYLE_PREFIX)) return undefined;
+    return this.preferences?.customStyles[choice];
+  }
+
   /** Whether the chart has an author's style, so Standard and Minimal drop a look */
   get hasAuthorStyle(): boolean {
     return !!this._authorStyle;
@@ -692,13 +716,19 @@ export class ParaState extends BaseState {
    * The Style dropdown's entries for this chart, as `options` (shown) and
    * `values` (chart.style). With an author's style: it, by its name and
    * basis ("Desert (Minimal)"; "Author (Minimal)" when it has no name, or
-   * its name is a built-in style's), Standard, Minimal, and As authored.
-   * Without one:
-   * Standard and Minimal, where Standard is the default ('author', the same
-   * look), so choosing it forgets a saved Standard instead of saving one;
-   * but a Standard saved on another chart shows as chosen.
+   * its name is a built-in style's), Standard, Minimal, the reader's own
+   * styles, and As authored. Without one: Standard, Minimal, and the
+   * reader's own, where Standard is the default ('author', the same look),
+   * so choosing it forgets a saved Standard instead of saving one; but a
+   * Standard saved on another chart shows as chosen. The reader's own are
+   * by name, "Calm (mine)" where the name is the author's style's.
    */
   styleChoices(localize: (key: string) => string): { options: string[]; values: string[] } {
+    const authorName = this._authorStyle?.name.trim().toLowerCase();
+    const custom = Object.entries(this.preferences?.customStyles ?? {});
+    const customOptions = custom.map(([, style]) => authorName && style.name.trim().toLowerCase() === authorName
+      ? localize('cpanel.tabs.chart.style_mine').replace('{name}', style.name) : style.name);
+    const customValues = custom.map(([key]) => key);
     if (this._authorStyle) {
       // A name the same as a built-in style's (an author's copy of Minimal
       // keeps its name until they rename it) is shown as no name, "Author"
@@ -716,14 +746,14 @@ export class ParaState extends BaseState {
           localize('cpanel.tabs.chart.style_author_based')
             .replace('{name}', name && !builtIn ? name : label('cpanel.tabs.chart.style_author'))
             .replace('{basis}', basis),
-          'Standard', 'Minimal', label('cpanel.tabs.chart.style_as_authored'),
+          'Standard', 'Minimal', ...customOptions, label('cpanel.tabs.chart.style_as_authored'),
         ],
-        values: ['author', 'standard', 'minimal', 'asAuthored'],
+        values: ['author', 'standard', 'minimal', ...customValues, 'asAuthored'],
       };
     }
     return {
-      options: ['Standard', 'Minimal'],
-      values: [this.config.chart.style === 'standard' ? 'standard' : 'author', 'minimal'],
+      options: ['Standard', 'Minimal', ...customOptions],
+      values: [this.config.chart.style === 'standard' ? 'standard' : 'author', 'minimal', ...customValues],
     };
   }
 
@@ -731,6 +761,8 @@ export class ParaState extends BaseState {
   isMinimalChoice(choice: string): boolean {
     if (choice === 'minimal') return true;
     if (choice === 'standard') return false;
+    const custom = this._customStyle(choice);
+    if (custom) return custom.basis === 'minimal';
     return this._authorBasis === 'minimal';
   }
 
@@ -782,6 +814,19 @@ export class ParaState extends BaseState {
    */
   writeBackToOverlay(path: string, value: ConfigSetting): boolean {
     const owner = this._overlayOwners.get(path);
+    const custom = this._customStyle(this._choiceInEffect);
+    // One of the reader's own styles: a change to a setting it sets, or any
+    // change made in a dialog opened from the Chart Style dialog (except the
+    // modes', the style choice, per-chart settings, and values worked out
+    // rather than chosen), goes into it; at its basis's value, out of it
+    if (custom && this.preferences && (owner === 'custom' || (!owner && this.isEditingStyle
+      && !NOT_STYLE_SETTINGS.test(path) && !isPerChartSetting(path) && !RESOLVED_PATHS.includes(path)))) {
+      const basis = SettingsManager.get(path, this._authoredConfig as unknown as ConfigGroup);
+      this.preferences.setCustomStyleSetting(this._choiceInEffect, path, value === basis ? undefined : value);
+      this._overlayValues.set(path, value);
+      this._overlayOwners.set(path, 'custom');
+      return true;
+    }
     if (owner === 'author') {
       // Saved as the reader's change to this author's style, by its name;
       // at the author's own value, forgotten
@@ -830,6 +875,25 @@ export class ParaState extends BaseState {
     return values;
   }
 
+  // The values the reader's own style in effect sets, by path: its own
+  // settings, and Minimal's values (in the authored config) where it's
+  // based on Minimal and doesn't set them
+  protected _customStyleValues(authored: ConfigGroup): Map<string, ConfigSetting> {
+    const values = new Map<string, ConfigSetting>();
+    const style = this._customStyle(this._choiceInEffect);
+    if (!style) return values;
+    const paths = new Set([...Object.keys(style.settings),
+      ...style.basis === 'minimal' ? MINIMAL_PATHS : []]);
+    for (const path of paths) {
+      try {
+        values.set(path, path in style.settings ? style.settings[path] : SettingsManager.get(path, authored));
+      } catch {
+        // A setting for another chart type, say
+      }
+    }
+    return values;
+  }
+
   // The reader's saved preferences, by setting path
   protected _savedValues(): Map<string, ConfigSetting> {
     return new Map(Object.entries(this.preferences?.savedSettings() ?? {})
@@ -843,7 +907,14 @@ export class ParaState extends BaseState {
    * an import), since the first build may come before it's there.
    */
   applyStyleEdits() {
-    if (!this._authoredConfig || this._choiceInEffect !== 'author' || !this._authorStyle) return;
+    if (!this._authoredConfig) return;
+    const chosen = this.config.chart.style;
+    // One of the reader's own: the style may have arrived (or gone) with the
+    // preferences, after the first build
+    const custom = chosen.startsWith(USER_STYLE_PREFIX)
+      && (chosen !== this._choiceInEffect || !this._customStyle(chosen));
+    if (!custom && !this._customStyle(this._choiceInEffect)
+      && (this._choiceInEffect !== 'author' || !this._authorStyle)) return;
     this._rebuildKeepingChanges(this._pageSettings, this._extension, true);
   }
 
@@ -853,10 +924,65 @@ export class ParaState extends BaseState {
    * 'author' (their changes to the author's style), or undefined, where
    * there's nothing of the style's own to reset (Standard, As authored)
    */
-  get resettableStyle(): 'minimal' | 'author' | undefined {
+  get resettableStyle(): 'minimal' | 'author' | 'custom' | undefined {
     if (this._choiceInEffect === 'minimal') return 'minimal';
     if (this._choiceInEffect === 'author' && this._authorStyle) return 'author';
+    if (this._customStyle(this._choiceInEffect)) return 'custom';
     return undefined;
+  }
+
+  /** The reader's own style in effect, with its key, if it's one of theirs */
+  get customStyleInEffect(): { key: string; style: StoredStyle } | undefined {
+    const style = this._customStyle(this._choiceInEffect);
+    return style && { key: this._choiceInEffect, style };
+  }
+
+  /**
+   * Take every setting out of the reader's own style in effect, back to
+   * its basis (the Chart Style dialog's Reset)
+   */
+  resetCustomStyle() {
+    const custom = this.customStyleInEffect;
+    if (!custom || !this.preferences) return;
+    this.preferences.clearCustomStyle(custom.key);
+    this._rebuildKeepingChanges(this._pageSettings, this._extension, true);
+  }
+
+  /**
+   * Make a new style of the reader's, named `name`, as a copy of the style
+   * in effect with the reader's changes to it (not their saved
+   * preferences), on the same basis, and choose it (saved, as a choice of
+   * style is). Its settings are where it differs from its basis. Returns
+   * its key, or undefined without a preference manager.
+   */
+  newCustomStyle(name: string): string | undefined {
+    if (!this.preferences) return undefined;
+    const basis = this.isMinimalChoice(this._choiceInEffect) ? 'minimal' : 'standard';
+    const typeDefaults = this._type ? chartTypeDefaults[this._type] : undefined;
+    const plain = buildConfig(defaultConfig, { typeDefaults }).config;
+    const basisConfig = (basis === 'minimal'
+      ? buildConfig(defaultConfig, { typeDefaults,
+        basis: Object.fromEntries(minimalTargets(plain as unknown as ConfigGroup)) }).config
+      : plain) as unknown as ConfigGroup;
+    const settings = Object.fromEntries(this.styleSettings()
+      .filter(s => s.from !== 'preference' && s.value !== SettingsManager.get(s.path, basisConfig))
+      .map(s => [s.path, s.value]));
+    const key = this.preferences.addCustomStyle({ name, basis, settings });
+    this.customStylesVersion++;
+    this.updateConfig(draft => { draft.chart.style = key; });
+    return key;
+  }
+
+  /** Rename one of the reader's own styles */
+  renameCustomStyle(key: string, name: string) {
+    this.preferences?.renameCustomStyle(key, name);
+    this.customStylesVersion++;
+  }
+
+  /** Delete one of the reader's own styles; if it's the chart style, back to the author's */
+  deleteCustomStyle(key: string) {
+    this.preferences?.deleteCustomStyle(key);
+    this.customStylesVersion++;
   }
 
   /**
@@ -904,6 +1030,11 @@ export class ParaState extends BaseState {
       for (const [path, value] of values) {
         found.set(path, { value, from: value !== withoutEdits.get(path) ? 'change'
           : value !== authors.get(path) ? 'preference' : 'style' });
+      }
+    } else if (this._customStyle(choice)) {
+      // One of the reader's own: its settings, over its basis
+      for (const [path, value] of this._customStyleValues(authored)) {
+        found.set(path, { value, from: 'style' });
       }
     } else if (choice !== 'asAuthored') {
       // Standard: the reader's own, not the modes' and styles' own
@@ -1093,6 +1224,11 @@ export class ParaState extends BaseState {
       for (const [path, value] of this._authorStyleValues(authored, savedValues)) {
         values.set(path, value);
         owners.set(path, 'author');
+      }
+    } else if (this._customStyle(this._choiceInEffect)) {
+      for (const [path, value] of this._customStyleValues(authored)) {
+        values.set(path, value);
+        owners.set(path, 'custom');
       }
     } else if (this._choiceInEffect === 'minimal') {
       const readers = new Map(minimalTargets(live).filter(([path]) => {

@@ -1046,6 +1046,25 @@ describe('the chart style', () => {
     expect(plain.styleChoices(localize).values).toEqual(['standard', 'minimal']);
   });
 
+  it('lists the reader\'s own styles after Minimal, marking one named like the author\'s', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.load({}, calm);
+    state.preferences = {
+      savedSettings: () => ({}),
+      styleEdits: () => ({}),
+      customStyles: {
+        'user-style-1': { name: 'calm', basis: 'standard', settings: {} },
+        'user-style-2': { name: 'Bright', basis: 'standard', settings: {} },
+      },
+    } as never;
+    const localize = (key: string) => key === 'cpanel.tabs.chart.style_mine' ? '{name} (mine)'
+      : key === 'cpanel.tabs.chart.style_author_based' ? '{name} ({basis})' : key;
+    expect(state.styleChoices(localize)).toEqual({
+      options: ['Calm (Minimal)', 'Standard', 'Minimal', 'calm (mine)', 'Bright', 'Cpanel.tabs.chart.style_as_authored'],
+      values: ['author', 'standard', 'minimal', 'user-style-1', 'user-style-2', 'asAuthored'],
+    });
+  });
+
   it('shows the chart as authored, then puts back the reader\'s preferences and this page view\'s changes', () => {
     const state = new StyledState(new GlobalState({}), {});
     state.load({}, calm);

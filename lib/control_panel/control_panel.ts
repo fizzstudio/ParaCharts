@@ -877,6 +877,9 @@ export class ParaControlPanel extends ParaComponent {
     // Reactive: the dialogs re-render with these controls highlighted
     // (settings_controls.ts, dialogLayoutStyles)
     paraState.highlightedSettings = new Set(highlight);
+    // While it shows, a change goes into the reader's own style, if that's
+    // the chart style (ParaState.writeBackToOverlay())
+    paraState.isEditingStyle = true;
     const tabs = this._tabsRef.value!;
     const previousTab = this._selectedTab;
     try {
@@ -895,6 +898,7 @@ export class ParaControlPanel extends ParaComponent {
         await this._settingsDialogPanel(id)?.showDialog(id);
       }
     } finally {
+      paraState.isEditingStyle = false;
       paraState.highlightedSettings = new Set();
       if (this._selectedTab !== previousTab) await this.activateTab(previousTab);
     }

@@ -269,7 +269,8 @@
                         "palettes": "your own palettes",
                         "keys": "your key changes",
                         "voices": "your voice choices",
-                        "style_edits": "your changes to authors' styles"
+                        "style_edits": "your changes to authors' styles",
+                        "styles": "your styles"
                     },
                     "keys_dialog": {
                         "title": "Keyboard controls",
@@ -439,6 +440,7 @@
                     "style_author": "author",
                     "style_author_based": "{name} ({basis})",
                     "style_as_authored": "as authored",
+                    "style_mine": "{name} (mine)",
                     "minimal_dialog": {
                         "show_popups": "show popups",
                         "popup_shape": "popup shape",
@@ -496,7 +498,14 @@
                         "open": "Open",
                         "your_change": "your change",
                         "your_preference": "your preference",
-                        "import_label": "your changes to the {name} style"
+                        "import_label": "your changes to the {name} style",
+                        "new": "New",
+                        "name": "name",
+                        "delete": "Delete",
+                        "cancel": "Cancel",
+                        "confirm_delete": "Delete the style {name}?",
+                        "copy_name": "{name} copy",
+                        "import_style_label": "your style {name}"
                     },
                     "tactile_mode": "tactile mode",
                     "text": "text",
