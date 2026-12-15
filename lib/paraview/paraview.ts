@@ -737,11 +737,13 @@ export class ParaView extends ParaComponent implements ViewContext {
         this._handleFullscreen(newValue);
         break;
       case 'ui.isLowVisionModeEnabled':
-        // Low vision and Minimal are opposites. Turning low vision on sets
-        // the chart style to Standard for now, without saving it, before
-        // the mode applies; turning it off puts Minimal back.
+        // Low vision and Minimal are opposites. Turning low vision on while
+        // the style in effect is Minimal-based (Minimal, or an author's style
+        // based on it) sets the chart style to Standard for now, without
+        // saving it, before the mode applies; turning it off puts the style
+        // back.
         if (newValue && this._paraState.styleInEffect === 'minimal') {
-          this._styleBeforeLowVision = 'minimal';
+          this._styleBeforeLowVision = this._paraState.config.chart.style;
           this._setStyleForLowVision('standard');
         }
         this._handleLowVisionMode(newValue);
@@ -753,11 +755,12 @@ export class ParaView extends ParaComponent implements ViewContext {
         break;
       case 'chart.style':
         // Chosen by the reader (not by low vision stepping in): low vision
-        // no longer puts a style back, and choosing Minimal turns it off,
-        // putting back its values before the style's rebuild
+        // no longer puts a style back, and choosing a Minimal-based style
+        // turns it off, putting back its values before the style's rebuild
         if (!this._lowVisionSettingStyle) {
           this._styleBeforeLowVision = undefined;
-          if (newValue === 'minimal' && this._paraState.config.ui.isLowVisionModeEnabled) {
+          if (this._paraState.isMinimalChoice(newValue as string)
+            && this._paraState.config.ui.isLowVisionModeEnabled) {
             this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
           }
         }
@@ -766,9 +769,12 @@ export class ParaView extends ParaComponent implements ViewContext {
         // changes, so each change is handled below as usual. One redraw
         // after all of them. Not announced when a saved style is restored
         // before the chart has rendered, as with Dyslexia mode below.
+        // By the name the Style dropdown shows ("Acme Calm", "Minimal")
         if (this._ariaLiveRegionRef.value && !this._lowVisionSettingStyle) {
-          this._paraState.announce(this._globalState.l10n.localize(
-            `cpanel.announce.chart_style_${newValue === 'minimal' ? 'minimal' : 'standard'}`));
+          const l10n = this._globalState.l10n;
+          const { options, values } = this._paraState.styleChoices(key => l10n.localize(key));
+          const name = options[values.indexOf(newValue as string)] ?? options[0];
+          this._paraState.announce(l10n.localize('cpanel.announce.chart_style').replace('{style}', name));
         }
         this._redrawSoon();
         break;
@@ -836,7 +842,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     }
   }
 
-  // The chart style low vision mode turned off (Minimal), to put back when
+  // The chart style low vision mode replaced (a Minimal-based one), to put back when
   // it turns off; and whether low vision is setting the style now, so the
   // change isn't announced or taken as the reader's choice
   protected _styleBeforeLowVision?: string;
@@ -848,7 +854,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     this._lowVisionSettingStyle = true;
     try {
       this._withoutSaving(() => {
-        this._paraState.updateConfig(draft => { draft.chart.style = style as 'standard' | 'minimal'; });
+        this._paraState.updateConfig(draft => { draft.chart.style = style as typeof draft.chart.style; });
       });
     } finally {
       this._lowVisionSettingStyle = false;
@@ -1663,7 +1669,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       // MINIMAL MODE: its quieter focus ring (static styles), hidden while
       // the reader is on something inside the chart, which its visited
       // highlight shows instead (isFocusInsideChart())
-      'minimal-mode': this._paraState.config.chart.style === 'minimal',
+      'minimal-mode': this._paraState.styleInEffect === 'minimal',
       'focus-inside': isFocusInsideChart(this._paraState.chartInfo?.navMap?.cursor?.type),
       // No focus ring around the chart (static styles), the reader's choice
       'hide-focus-ring': this._paraState.config.ui.isHideSystemFocusRing,

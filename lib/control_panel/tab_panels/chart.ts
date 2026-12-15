@@ -344,7 +344,10 @@ export class ChartPanel extends ControlPanelTabPanel {
                style rebuilds the config (ParaState._restyleIfNeeded()). The
                Chart Style dialog replaces Minimal Options in step 6. -->
           ${settingWithGear(
-            this._paraState.settingControls.info('chart.style')?.render(),
+            // This chart's choices: its author's style by name, and As
+            // authored, where it has one (ParaState.styleChoices())
+            this._paraState.settingControls.info('chart.style')
+              ?.render(this._paraState.styleChoices(key => l10n.localize(key))),
             l10n.localize('cpanel.gear.minimal'),
             () => this.controlPanel.showMinimalDialog())}
           <!-- Text Options: the chart's and the caption's text. It replaces

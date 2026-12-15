@@ -376,8 +376,10 @@ export interface AxisVertTitleConfig extends ConfigGroup {
 export interface ChartConfig extends ConfigGroup {
   /** The type of chart to display */
   type: ChartType;
-  /** The chart's style: 'standard', the ParaCharts look, or 'minimal', a calmer, lighter chart that lets the data carry the weight (its values are the Minimal Options, ui.minimal.*). A layer of the config under the author's settings and the reader's preferences, so switching it rebuilds the config. A manifest chooses it with extensions.paracharts.style.basedOn, not in its settings; the page's config and CSS (--para-chart-style) can set it. Low vision mode sets it to Standard while it's on, and puts Minimal back when it turns off. While Minimal is the style, a change to one of the settings it sets is written back to its ui.minimal.* setting, so it's the reader's for Minimal only */
-  style: 'standard' | 'minimal';
+  /** The chart style the reader has chosen: 'author', the chart's own look as its author made it (the manifest's style and appearance settings, the page's CSS and config; on a chart without one, the same as Standard), the default; 'standard', the ParaCharts look, or 'minimal', a calmer, lighter chart, either of which drops the author's look (per-chart settings such as size and y-range stay); or 'asAuthored', the author's look with none of the reader's preferences or modes, for this page view only (never saved). Saved for every chart on the site, except the default. The Style dropdown lists the author's style by its name, and 'As authored', only on a chart with an author's style. Authors choose their style's basis with chart.styleBasis, not this. Low vision mode sets it to Standard while it's on when the style in effect is Minimal, and puts it back when it turns off. While a Minimal-based style is in effect, a change to one of the settings Minimal sets is written back to its ui.minimal.* setting */
+  style: 'author' | 'standard' | 'minimal' | 'asAuthored';
+  /** The built-in style the author's style is based on: 'standard' or 'minimal'. Set by a manifest's extensions.paracharts.style.basedOn, the page's CSS (--para-chart-style-basis), or the page's config; Minimal's values are then the basis under the author's settings. Not the reader's: the reader chooses with chart.style */
+  styleBasis: 'standard' | 'minimal';
   /** Chart width in pixels */
   width: number;
   /** Chart height in pixels */

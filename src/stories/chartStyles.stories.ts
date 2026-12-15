@@ -111,7 +111,8 @@ export const AuthorDyslexiaMode: Story = {
 
 /**
  * The author's style based on Minimal (style.basedOn): thin lines, light
- * text, popups on hover. The Chart style dropdown shows Minimal.
+ * text, popups on hover. The Style dropdown lists the author's style (by
+ * its name, or "Author's style"), Standard, Minimal, and As authored.
  */
 export const AuthorMinimalMode: Story = {
   name: '15. Author style based on Minimal',
@@ -133,8 +134,10 @@ export const AuthorInvalidSettings: Story = {
 /**
  * An author's style based on Minimal, with their own palette (Warm) and
  * font (Georgia) over Minimal's: Minimal's thin lines and halo, in Warm and
- * Georgia. Choosing Standard in the Chart style dropdown keeps Warm and
- * Georgia (they're the author's, not Minimal's) and drops the rest.
+ * Georgia. The Style dropdown lists it as "Calm". Choosing Standard drops
+ * the author's whole look (Warm and Georgia too); choosing Minimal gives
+ * Minimal itself, without them; As authored ignores the reader's
+ * preferences and modes for this page view.
  */
 export const AuthorStyleOnMinimal: Story = {
   name: '22. Author style on Minimal, with Warm and Georgia',

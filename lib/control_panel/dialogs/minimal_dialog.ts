@@ -415,7 +415,7 @@ export class MinimalDialog extends SettingControlContainer {
 
   render() {
     const l10n = this._globalState.l10n;
-    const isModeOn = this._paraState.config.chart.style === 'minimal';
+    const isModeOn = this._paraState.styleInEffect === 'minimal';
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
@@ -427,7 +427,8 @@ export class MinimalDialog extends SettingControlContainer {
       >
         <!-- The chart style on the left; List view on the right -->
         <div class="top-row">
-          ${this._paraState.settingControls.info('chart.style')?.render()}
+          ${this._paraState.settingControls.info('chart.style')
+            ?.render(this._paraState.styleChoices(key => this._globalState.l10n.localize(key)))}
           <label class="view-toggle">
             <input type="checkbox" .checked=${this._isListView}
               @change=${(e: Event) => { this._isListView = (e.target as HTMLInputElement).checked; }}>

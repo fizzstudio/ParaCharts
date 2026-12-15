@@ -823,7 +823,7 @@ describe('UserPreferenceManager preferences import', () => {
       manager.resetAll([], defaults);
       expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
       expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
-      expect(state.config.chart.style).toBe('standard');
+      expect(state.config.chart.style).toBe('author');
       expect(manager.load()).toEqual({});
     });
   });
@@ -900,7 +900,16 @@ describe('UserPreferenceManager preferences import', () => {
       manager.resetSelected(['ui.voicing.rate'], defaults);
       expect(state.config.chart.style).toBe('minimal');
       manager.resetSelected(['chart.style'], defaults);
-      expect(state.config.chart.style).toBe('standard');
+      expect(state.config.chart.style).toBe('author');
+      expect(manager.load().chartStyle).toBeUndefined();
+    });
+
+    it('doesn\'t save the default style or As authored, and choosing the default forgets a saved one', () => {
+      state.updateConfig(draft => { draft.chart.style = 'standard'; });
+      expect(manager.load().chartStyle).toBe('standard');
+      state.updateConfig(draft => { draft.chart.style = 'asAuthored'; });
+      expect(manager.load().chartStyle).toBe('standard');
+      state.updateConfig(draft => { draft.chart.style = 'author'; });
       expect(manager.load().chartStyle).toBeUndefined();
     });
 

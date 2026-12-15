@@ -39,10 +39,12 @@ export function cssPropertyName(path: string): string {
 /**
  * Settings CSS can't set, as with an author's manifest: hiding the focus
  * ring is safe only under the conditions Minimal mode guarantees
- * (readAuthorSettings() in config_cascade.ts). The docs leave these out of
- * the CSS property names they list.
+ * (readAuthorSettings() in config_cascade.ts); and the chart style, which
+ * is the reader's choice (CSS chooses the author's basis with
+ * --para-chart-style-basis). The docs leave these out of the CSS property
+ * names they list.
  */
-export const CSS_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing'];
+export const CSS_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style'];
 
 /** Why a CSS setting was ignored */
 export type CssSettingProblemReason =

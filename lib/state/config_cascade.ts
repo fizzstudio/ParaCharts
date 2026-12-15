@@ -114,9 +114,10 @@ export function changedSettings(before: Config, after: Config): string[] {
 // Minimal (its basis values) and the reader's own checkbox can, since hiding
 // it is safe only under the conditions Minimal guarantees (see
 // chart-styles-design.md, revision 2026-12-12).
-// chart.style too: a manifest chooses its style with style.basedOn, so
-// there's one way to say it (readAuthorSettings())
-const AUTHOR_STYLE_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style'];
+// chart.style too: it's the reader's choice of style, not the author's.
+// And chart.styleBasis: a manifest chooses its basis with style.basedOn,
+// so there's one way to say it (readAuthorSettings())
+const AUTHOR_STYLE_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style', 'chart.styleBasis'];
 
 // Every setting path the config has: a manifest may set only these. Read
 // from the general defaults once, on first use.
@@ -170,11 +171,11 @@ export interface AuthorSettings {
  * design rather than its look (the preference manager's NOT_SAVED list).
  * Everything else in `settings` is the author's style, as differences from
  * its basis; with no `style` entry, the basis is Standard and the name is
- * empty. A declared style's basis is also its chart style: `chart.style`
- * in the style's settings is the basis (`'minimal'` or `'standard'`).
- * Dropped: what splitSettings() drops, the guarded focus-ring setting, and
- * `chart.style` written in `settings` (the basis says it); an unknown basis
- * is read as Standard.
+ * empty. A declared style's basis is `chart.styleBasis` in the style's
+ * settings (`'minimal'` or `'standard'`). Dropped: what splitSettings()
+ * drops, the guarded focus-ring setting, `chart.style` (the reader's
+ * choice), and `chart.styleBasis` written in `settings` (the basis says
+ * it); an unknown basis is read as Standard.
  */
 export function readAuthorSettings(
   extension: ParachartsExtension | undefined,
@@ -186,8 +187,8 @@ export function readAuthorSettings(
   if (!declared && !Object.keys(look).length) return { chart };
   const basedOn: BaseStyle = declared?.basedOn === 'minimal' ? 'minimal' : 'standard';
   const name = typeof declared?.name === 'string' ? declared.name : '';
-  // A declared style chooses its basis as the chart style (chart.style),
-  // over CSS's; with no style entry, CSS or the page's config may choose it
-  if (declared) look['chart.style'] = basedOn;
+  // A declared style chooses its basis (chart.styleBasis), over CSS's;
+  // with no style entry, CSS or the page's config may choose it
+  if (declared) look['chart.styleBasis'] = basedOn;
   return { style: { name, basedOn, settings: look }, chart };
 }

@@ -22,13 +22,11 @@ export interface ChartProps {
 export const Chart = ({ 
   filename, config, forcecharttype, slot, legendOrder, description, manifestType
 }: ChartProps) => {
-  config ??= {};
-  config['controlPanel.isControlPanelDefaultOpen'] ??= true;
   return html`
   <para-chart 
     manifest=${filename}
     manifesttype=${manifestType ?? 'fizz-chart-data'} 
-    .config=${config}
+    .config=${config ?? {}}
     forcecharttype=${forcecharttype ?? nothing}
     type=${forcecharttype ?? nothing}
     description=${description ?? nothing}

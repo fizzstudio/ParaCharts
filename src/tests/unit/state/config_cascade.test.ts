@@ -151,10 +151,10 @@ describe('readAuthorSettings', () => {
     }, isPerChartSetting);
     expect(chart).toEqual({ 'chart.width': 800, 'type.line.minYValue': 0 });
     // Line width is a reader preference (CHART_TYPE_PREFS), so it's look;
-    // the basis is the chart style
+    // the basis is chart.styleBasis
     expect(style).toEqual({
       name: 'Acme Calm', basedOn: 'minimal',
-      settings: { 'color.colorPalette': 'acme', 'type.line.lineWidth': 3, 'chart.style': 'minimal' },
+      settings: { 'color.colorPalette': 'acme', 'type.line.lineWidth': 3, 'chart.styleBasis': 'minimal' },
     });
   });
 
@@ -163,18 +163,20 @@ describe('readAuthorSettings', () => {
       style: { name: 'Sneaky', basedOn: 'minimal' },
       settings: { 'ui.isHideSystemFocusRing': true, 'color.colorPalette': 'acme' },
     }, isPerChartSetting);
-    expect(style!.settings).toEqual({ 'color.colorPalette': 'acme', 'chart.style': 'minimal' });
+    expect(style!.settings).toEqual({ 'color.colorPalette': 'acme', 'chart.styleBasis': 'minimal' });
   });
 
-  it('takes the chart style from the basis only, not from chart.style in the settings', () => {
+  it('takes the basis from style.basedOn only, and never the reader\'s chart.style', () => {
     const declared = readAuthorSettings({
       style: { name: 'Calm', basedOn: 'standard' },
-      settings: { 'chart.style': 'minimal' },
+      settings: { 'chart.styleBasis': 'minimal', 'chart.style': 'minimal' },
     }, isPerChartSetting);
-    expect(declared.style!.settings).toEqual({ 'chart.style': 'standard' });
-    // With no style entry, chart.style in the settings is dropped, and the
-    // chart keeps whatever CSS or the page's config chose
-    const undeclared = readAuthorSettings({ settings: { 'chart.style': 'minimal' } }, isPerChartSetting);
+    expect(declared.style!.settings).toEqual({ 'chart.styleBasis': 'standard' });
+    // With no style entry, both are dropped from the settings, and the
+    // chart keeps whatever basis CSS or the page's config chose
+    const undeclared = readAuthorSettings({
+      settings: { 'chart.styleBasis': 'minimal', 'chart.style': 'standard' },
+    }, isPerChartSetting);
     expect(undeclared).toEqual({ chart: {} });
   });
 
@@ -193,7 +195,7 @@ describe('readAuthorSettings', () => {
 
   it('keeps a style entry with no settings: Minimal as it is', () => {
     expect(readAuthorSettings({ style: { name: 'Minimal', basedOn: 'minimal' } }, isPerChartSetting))
-      .toEqual({ style: { name: 'Minimal', basedOn: 'minimal', settings: { 'chart.style': 'minimal' } }, chart: {} });
+      .toEqual({ style: { name: 'Minimal', basedOn: 'minimal', settings: { 'chart.styleBasis': 'minimal' } }, chart: {} });
   });
 
   it('reads an unknown basis as Standard, and drops values that aren\'t settings', () => {
@@ -206,7 +208,7 @@ describe('readAuthorSettings', () => {
       },
     }, isPerChartSetting);
     expect(style).toEqual({ name: '', basedOn: 'standard',
-      settings: { 'color.colorPalette': 'acme', 'chart.style': 'standard' } });
+      settings: { 'color.colorPalette': 'acme', 'chart.styleBasis': 'standard' } });
   });
 
   it('drops settings the config doesn\'t have', () => {

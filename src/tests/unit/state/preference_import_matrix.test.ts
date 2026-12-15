@@ -257,6 +257,25 @@ describe('every saved preference through import', () => {
     expect(state.config.chart.fontSize).toBe(24);
   });
 
+  // As authored, with the real manager: nothing saved changes, and leaving
+  // it puts the reader's preferences and modes back
+  it('shows the chart as authored without touching what\'s saved, and puts it all back', () => {
+    state.updateConfig(draft => {
+      draft.color.colorPalette = 'cold';
+      draft.ui.isDyslexiaModeEnabled = true;
+    });
+    const before = manager.load();
+    state.updateConfig(draft => { draft.chart.style = 'asAuthored'; });
+    expect(state.config.color.colorPalette).toBe(defaultOf('color.colorPalette'));
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+    expect(manager.load()).toEqual(before);
+    state.updateConfig(draft => { draft.chart.style = 'author'; });
+    expect(state.config.color.colorPalette).toBe('cold');
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);
+    expect(state.config.chart.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
+    expect(manager.load()).toEqual(before);
+  });
+
   it('covers every saved preference, each with a value to choose', () => {
     // A floor, so a broken list (none found) can't pass. It was 100 when
     // every chart type's options (type.*) were saved too; they're the

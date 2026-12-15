@@ -5,7 +5,7 @@
         "isControlPanelDefaultOpen": {
             "description": "Open control panel by default",
             "type": "boolean",
-            "default": true
+            "default": false
         },
         "tabLabelStyle": {
             "label": "cpanel.tabs.controls.advanced_dialog.tab_label_style",

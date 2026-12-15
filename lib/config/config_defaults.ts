@@ -95,7 +95,8 @@ export const defaultConfig: Config = {
     },
     chart: {
       type: "bar",
-      style: "standard",
+      style: "author",
+      styleBasis: "standard",
       width: 600,
       height: 450,
       orientation: "north",
@@ -199,7 +200,7 @@ export const defaultConfig: Config = {
         phraseHighlightColor: "",
         wordHighlightColor: "",
       },
-      isControlPanelDefaultOpen: true,
+      isControlPanelDefaultOpen: false,
       tabLabelStyle: "label",
       isPlainTabs: false,
       themeColor: "#000080",

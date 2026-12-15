@@ -443,8 +443,9 @@ export interface StoredUserPreferences {
   // Whether Dyslexia mode is on, so it stays on for a dyslexic user across
   // visits
   dyslexiaMode?: boolean;
-  // The chart style chosen (chart.style: 'standard' or 'minimal'), kept
-  // across visits the same way
+  // The chart style chosen, kept across visits the same way: Standard or
+  // Minimal, used on every chart in place of its author's style. Not saved
+  // for the default (each chart's author's style) or As authored
   chartStyle?: 'standard' | 'minimal';
   // The focus ring colors, saved only while changed from the default: the
   // ones for a ring the page turns on, and low-vision mode's own, from the
@@ -517,8 +518,10 @@ const MODE_PREFS = {
   'ui.dyslexia.isOverMinimal': 'dyslexiaOverMinimal',
   'ui.isDyslexiaModeEnabled': 'dyslexiaMode',
   // The chart style, saved like Dyslexia mode, "standard" included, so a
-  // reader who leaves Minimal keeps the plain look on a chart authored in
-  // it. Choosing it rebuilds the config (ParaState._restyleIfNeeded()).
+  // reader who chooses the plain look keeps it on every chart, authored
+  // styles included; the default (the author's style) isn't saved, nor is
+  // As authored. Choosing it rebuilds the config
+  // (ParaState._restyleIfNeeded()).
   'chart.style': 'chartStyle',
 } as const;
 
@@ -1872,6 +1875,17 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
         // Hiding the crosshair while Dyslexia mode shows it turns off the
         // mode's Show crosshair (ParaState.writeBackToOverlay())
         if (this._paraState.writeBackToOverlay(path, newVal)) return;
+        // The chart style: As authored is for this page view only, never
+        // saved; the author's style is the default, so choosing it forgets
+        // a saved Standard or Minimal (on a chart with no author's style,
+        // Standard is that default too: ParaState.styleChoices())
+        if (path === 'chart.style') {
+          if (newVal === 'asAuthored') return;
+          if (newVal === 'author') {
+            this.save({ [field]: undefined } as Partial<StoredUserPreferences>);
+            return;
+          }
+        }
         const forget = !(path in MODE_PREFS) && this._isUnchosen(path, newVal);
         this.save({ [field]: forget ? undefined : newVal } as Partial<StoredUserPreferences>);
       };

@@ -227,7 +227,8 @@ export interface ChartConfig extends ConfigGroup {
     stroke: string;
     strokeHighlightScale: number;
     strokeWidth: number;
-    style: 'standard' | 'minimal';
+    style: 'author' | 'standard' | 'minimal' | 'asAuthored';
+    styleBasis: 'standard' | 'minimal';
     subtitle: ChartSubtitleConfig;
     symbolFill: 'series' | 'solid' | 'outline' | 'empty';
     symbolHighlightScale: number;

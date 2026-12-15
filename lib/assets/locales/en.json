@@ -2,8 +2,7 @@
     "en": {
         "cpanel": {
             "announce": {
-                "chart_style_minimal": "Chart style: Minimal",
-                "chart_style_standard": "Chart style: Standard"
+                "chart_style": "Chart style: {style}"
             },
             "dialogs": {
                 "reset": "reset to defaults"
@@ -436,6 +435,9 @@
                     "title": "chart",
                     "minimal_mode": "minimal mode",
                     "chart_style": "style",
+                    "style_author": "author's style",
+                    "style_author_named": "{name} (author's style)",
+                    "style_as_authored": "as authored",
                     "minimal_dialog": {
                         "title": "Minimal Options",
                         "intro": "Minimal uses these settings. Change any of them in its own options dialog, where it's highlighted. Your change is saved as part of your Minimal style, so Standard keeps its own settings.",

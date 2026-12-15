@@ -2,8 +2,7 @@
     "ja": {
         "cpanel": {
             "announce": {
-                "chart_style_minimal": "チャートスタイル: ミニマル",
-                "chart_style_standard": "チャートスタイル: 標準"
+                "chart_style": "チャートスタイル: {style}"
             },
             "dialogs": {
                 "reset": "既定値に戻す"

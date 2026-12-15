@@ -583,23 +583,28 @@ export class ParaState extends BaseState {
   }
 
   /**
-   * The config as the author makes it: the general defaults, this chart
-   * type's, the chart style's basis (Minimal's values, when the style in
-   * effect is Minimal), then the page's CSS, the manifest's settings and the
-   * page's own, each split into the chart's look and its per-chart
-   * settings. Settings the config doesn't have, and values that aren't
-   * strings, numbers or booleans, are dropped (splitSettings()); an
-   * author's style can't hide the focus ring (readAuthorSettings()).
+   * The config for the chart style chosen: the general defaults, this
+   * chart type's, the style's basis (Minimal's values, when the style in
+   * effect is Minimal), then the author's look (the page's CSS, the
+   * manifest's settings and the page's own, each split into the chart's look
+   * and its per-chart settings), unless the style chosen drops it. Settings
+   * the config doesn't have, and values that aren't strings, numbers or
+   * booleans, are dropped (splitSettings()); an author's style can't hide
+   * the focus ring or choose the reader's style (readAuthorSettings()).
    *
-   * `style` is the chart style the reader has chosen over the author's,
-   * if they have. The config keeps the author's chart.style, so Reset all
-   * goes back to the author's style, but the other settings are the
-   * chosen style's, so resetting one goes back to that style's value. The
-   * reader's own changes to Minimal aren't part of it: the rebuild puts
-   * them on top (_rebuildKeepingChanges()).
+   * `choice` is the chart style the reader has chosen (chart.style), if
+   * they have; else the author's. With the author's ('author', or
+   * 'asAuthored'), the basis is the author's (chart.styleBasis) and their
+   * look is included. With 'standard' or 'minimal', the author's look is
+   * dropped, all of it, and only the per-chart settings (size, y-range,
+   * data columns) stay. The config keeps chart.style at its default
+   * ('author'), so Reset all goes back to the author's style, but the other
+   * settings are the chosen style's, so resetting one goes back to that
+   * style's value. The reader's own changes to Minimal aren't part of it:
+   * the rebuild puts them on top (_rebuildKeepingChanges()).
    */
   protected _buildAuthoredConfig(inputSettings: SettingsInput, extension?: ParachartsExtension,
-    style?: string): Config {
+    choice?: string): Config {
     // Kept for a rebuild when the CSS changes (setCssSettings()). The
     // extension is a copy, as the manifest had it when the chart loaded:
     // every announced change is written into the manifest's own settings
@@ -610,24 +615,95 @@ export class ParaState extends BaseState {
     const css = splitSettings(this._cssSettings, isPerChartSetting);
     const author = readAuthorSettings(extension, isPerChartSetting);
     const page = splitSettings(inputSettings, isPerChartSetting);
+    // The page's config can't choose the reader's style either (CSS can't:
+    // CSS_FORBIDDEN)
+    delete page.look['chart.style'];
+    // The page's CSS, then the manifest's settings, then the page's own
+    // (its `config`): a chart's own manifest is more specific than a
+    // site-wide or organization style sheet
+    const look = { ...css.look, ...author.style?.settings, ...page.look };
+    this._authorStyle = author.style || Object.keys(look).length
+      ? { name: author.style?.name ?? '' } : undefined;
+    this._authorBasis = look['chart.styleBasis'] === 'minimal' ? 'minimal' : 'standard';
+    const dropLook = choice === 'standard' || choice === 'minimal';
     const layers = {
       typeDefaults: this._type ? chartTypeDefaults[this._type] : undefined,
-      // The page's CSS, then the manifest's settings, then the page's own
-      // (its `config`): a chart's own manifest is more specific than a
-      // site-wide or organization style sheet
-      style: { ...css.look, ...author.style?.settings, ...page.look },
+      style: dropLook ? {} : look,
       chart: { ...css.chart, ...author.chart, ...page.chart },
     };
-    // Built once without a basis, to read the author's style and Minimal's
+    // Built once without a basis, to read the author's basis and Minimal's
     // values from; then again with Minimal's values under everything the
     // author set, if Minimal is the style in effect
     const plain = buildConfig(defaultConfig, layers).config;
-    this._styleInEffect = style ?? plain.chart.style;
+    this._choiceInEffect = choice ?? 'author';
+    this._styleInEffect = dropLook ? choice : this._authorBasis;
     if (this._styleInEffect !== 'minimal') return plain;
     return buildConfig(defaultConfig, {
       ...layers,
       basis: Object.fromEntries(minimalTargets(plain as unknown as ConfigGroup)),
     }).config;
+  }
+
+  // The author's style, if the chart has one (a manifest's style, or any
+  // appearance setting from the manifest, the page's CSS or its config),
+  // with its name ('' when it has none); and the reader's choice of style
+  // the config was last built for
+  protected _authorStyle?: { name: string };
+  protected _authorBasis: 'standard' | 'minimal' = 'standard';
+  protected _choiceInEffect = 'author';
+
+  /** The author's style, if the chart has one, with its name ('' if unnamed) */
+  get authorStyle(): Readonly<{ name: string }> | undefined {
+    return this._authorStyle;
+  }
+
+  /** Whether the chart has an author's style, so Standard and Minimal drop a look */
+  get hasAuthorStyle(): boolean {
+    return !!this._authorStyle;
+  }
+
+  /**
+   * The Style dropdown's entries for this chart, as `options` (shown) and
+   * `values` (chart.style). With an author's style: it, by its name (or
+   * "Author's style"; "Minimal (author's style)" where its name is a
+   * built-in style's), Standard, Minimal, and As authored. Without one:
+   * Standard and Minimal, where Standard is the default ('author', the same
+   * look), so choosing it forgets a saved Standard instead of saving one;
+   * but a Standard saved on another chart shows as chosen.
+   */
+  styleChoices(localize: (key: string) => string): { options: string[]; values: string[] } {
+    if (this._authorStyle) {
+      // A name the same as a built-in style's (an author's copy of Minimal
+      // keeps its name until they rename it) is marked as the author's
+      const name = this._authorStyle.name;
+      const builtIn = ['standard', 'minimal'].includes(name.trim().toLowerCase());
+      // The strings are lowercase, like the others; a dropdown entry is
+      // capitalized, like Standard and Minimal
+      const label = (key: string) => {
+        const text = localize(key);
+        return text.charAt(0).toUpperCase() + text.slice(1);
+      };
+      return {
+        options: [
+          !name ? label('cpanel.tabs.chart.style_author')
+            : builtIn ? localize('cpanel.tabs.chart.style_author_named').replace('{name}', name)
+            : name,
+          'Standard', 'Minimal', label('cpanel.tabs.chart.style_as_authored'),
+        ],
+        values: ['author', 'standard', 'minimal', 'asAuthored'],
+      };
+    }
+    return {
+      options: ['Standard', 'Minimal'],
+      values: [this.config.chart.style === 'standard' ? 'standard' : 'author', 'minimal'],
+    };
+  }
+
+  /** Whether chart.style `choice` would put Minimal's values under the chart */
+  isMinimalChoice(choice: string): boolean {
+    if (choice === 'minimal') return true;
+    if (choice === 'standard') return false;
+    return this._authorBasis === 'minimal';
   }
 
   // The chart style the config was last built for (the reader's choice,
@@ -776,7 +852,7 @@ export class ParaState extends BaseState {
       .map(([path, value]) => [SettingsManager.canonicalPath(path), value as ConfigSetting]));
     const isReaders = (path: string) => savedValues.has(path) || get(path, live) !== get(path, oldAuthored);
     const authored = this._buildAuthoredConfig(inputSettings, extension,
-      isReaders('chart.style') ? this.config.chart.style : undefined) as unknown as ConfigGroup;
+      this.config.chart.style) as unknown as ConfigGroup;
     const { values, owners } = this._overlays(authored, live, savedValues, isReaders);
     const overlaid = this._overlayOwners.size > 0 || owners.size > 0;
     const held = new Set(this.modeHolder?.heldPaths() ?? []);
@@ -840,6 +916,9 @@ export class ParaState extends BaseState {
     const get = SettingsManager.get;
     const values = new Map<string, ConfigSetting>();
     const owners = new Map<string, 'minimal' | 'dyslexia'>();
+    // As authored: none of the reader's, so no overlays (Minimal's values,
+    // if the author's style is based on it, are in the authored config)
+    if (this._choiceInEffect === 'asAuthored') return { values, owners };
     if (this._styleInEffect === 'minimal') {
       const readers = new Map(minimalTargets(live).filter(([path]) => {
         const back = minimalWriteBack(path, null as unknown as ConfigSetting);
@@ -897,16 +976,103 @@ export class ParaState extends BaseState {
       || (dyslexia && paths.some(path => path.startsWith('ui.dyslexia.')))
       || (this._styleInEffect === 'minimal' && paths.some(path => path.startsWith('ui.minimal.')));
     if (!restyle) return;
+    const choice = this.config.chart.style;
     if (!this.preferences?.isProgrammaticUpdate) {
       const over = paths.includes('ui.isDyslexiaModeEnabled') && dyslexia ? true
-        : paths.includes('chart.style') && this.config.chart.style === 'minimal' ? false
+        : paths.includes('chart.style') && this.isMinimalChoice(choice) ? false
         : undefined;
       if (over !== undefined && over !== this.config.ui.dyslexia.isOverMinimal) {
         // Its own update, saved as the reader's; the rebuild below sees it
         this.updateConfig(draft => { draft.ui.dyslexia.isOverMinimal = over; });
       }
     }
+    const was = this._choiceInEffect;
+    if (choice === 'asAuthored' && was !== 'asAuthored') {
+      this._enterAsAuthored();
+    } else if (was === 'asAuthored' && choice !== 'asAuthored') {
+      this._leaveAsAuthored();
+    } else {
+      this._rebuildKeepingChanges(this._pageSettings, this._extension, true);
+    }
+  }
+
+  // AS AUTHORED: the chart exactly as its author made it, for this page
+  // view: none of the reader's saved preferences, no Dyslexia or low vision
+  // mode, and none of this page view's changes. Nothing is deleted or
+  // saved: leaving puts the saved preferences back
+  // (UserPreferenceManager.reapplySavedPreferences()), then this page
+  // view's changes as they were (the session).
+  protected _sessionBeforeAsAuthored?: Map<string, ConfigSetting>;
+
+  protected _enterAsAuthored() {
+    this._sessionBeforeAsAuthored = this._sessionChanges();
+    // In As authored from here, so the restyle the modes' change below
+    // triggers rebuilds instead of entering again
+    this._choiceInEffect = 'asAuthored';
+    const quietly = (change: () => void) =>
+      this.preferences ? this.preferences.withoutSaving(change) : change();
+    // The modes step aside, without being saved: their switches stay saved
+    quietly(() => this.updateConfig(draft => {
+      draft.ui.isDyslexiaModeEnabled = false;
+      draft.ui.isLowVisionModeEnabled = false;
+    }));
     this._rebuildKeepingChanges(this._pageSettings, this._extension, true);
+    // Then every saved preference and this page view's changes back to the
+    // author's value
+    const authored = this._authoredConfig as unknown as ConfigGroup;
+    const live = this.config as unknown as ConfigGroup;
+    const paths = new Set([
+      ...Object.keys(this.preferences?.savedSettings() ?? {}).map(path => SettingsManager.canonicalPath(path)),
+      ...this._sessionBeforeAsAuthored.keys(),
+    ]);
+    paths.delete('chart.style');
+    const updates = [...paths].filter(path =>
+      SettingsManager.get(path, live) !== SettingsManager.get(path, authored));
+    if (!updates.length) return;
+    quietly(() => this.updateConfig(draft => {
+      for (const path of updates) {
+        SettingsManager.set(path, SettingsManager.get(path, authored), draft as unknown as ConfigGroup, true);
+      }
+    }));
+    if (updates.includes('description.captionFormat')) this.setCaption();
+  }
+
+  protected _leaveAsAuthored() {
+    const session = this._sessionBeforeAsAuthored ?? new Map();
+    this._sessionBeforeAsAuthored = undefined;
+    // Out of As authored first, so the rebuilds below include the reader's
+    this._choiceInEffect = this.config.chart.style;
+    this.preferences?.reapplySavedPreferences();
+    const quietly = (change: () => void) =>
+      this.preferences ? this.preferences.withoutSaving(change) : change();
+    if (session.size) {
+      quietly(() => this.updateConfig(draft => {
+        for (const [path, value] of session) {
+          SettingsManager.set(path, value, draft as unknown as ConfigGroup, true);
+        }
+      }));
+    }
+    this._rebuildKeepingChanges(this._pageSettings, this._extension, true);
+  }
+
+  // This page view's changes that aren't saved (the session): settings that
+  // differ from the authored config and aren't saved preferences, a style's
+  // or Dyslexia mode's values, a mode's held values, the mode switches or
+  // the style itself, or resolved color state the preference manager works
+  // out. Kept by "As authored" to put back when it's left.
+  protected _sessionChanges(): Map<string, ConfigSetting> {
+    const get = SettingsManager.get;
+    const live = this.config as unknown as ConfigGroup;
+    const authored = this._authoredConfig as unknown as ConfigGroup;
+    const saved = new Set(Object.keys(this.preferences?.savedSettings() ?? {})
+      .map(path => SettingsManager.canonicalPath(path)));
+    const held = new Set(this.modeHolder?.heldPaths() ?? []);
+    const skip = (path: string) => saved.has(path) || held.has(path) || this._overlayValues.has(path)
+      || ['chart.style', 'ui.isDyslexiaModeEnabled', 'ui.isLowVisionModeEnabled'].includes(path)
+      || /^color\.(isDarkModeEnabled|themeSource|contrastSource)$/.test(path);
+    return new Map(changedSettings(authored as unknown as Config, live as unknown as Config)
+      .filter(path => !skip(path))
+      .map(path => [path, get(path, live)]));
   }
 
   protected _syncPatchesToManifest(patches: Patch[]) {

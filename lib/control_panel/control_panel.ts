@@ -58,7 +58,7 @@ export class ParaControlPanel extends ParaComponent {
   @state() private _panelOpenOverride: boolean | null = null;
 
   private get _panelOpen(): boolean {
-    return this._panelOpenOverride ?? this._paraState?.config?.controlPanel?.isControlPanelDefaultOpen ?? true;
+    return this._panelOpenOverride ?? this._paraState?.config?.controlPanel?.isControlPanelDefaultOpen ?? false;
   }
   dataError?: unknown;
   paraChart!: ParaChart;

@@ -22,7 +22,6 @@ export interface DropdownSettingControlOptions {
 @customElement('para-dropdown-setting-control')
 export class DropdownSettingControl extends SettingControl<'dropdown'> {
 
-  private values!: Array<string | number>;
 
   static styles = [
     //styles,
@@ -33,9 +32,10 @@ export class DropdownSettingControl extends SettingControl<'dropdown'> {
     `
   ];
 
-  connectedCallback() {
-    super.connectedCallback();
-    this.values = this.info.options!.values ?? this.info.options!.options;
+  // The setting values, read at each render: a dropdown's options can
+  // change while it's shown (the Style dropdown's, per chart)
+  private get values(): Array<string | number> {
+    return this.info.options!.values ?? this.info.options!.options;
   }
 
   protected content() {

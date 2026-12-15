@@ -739,7 +739,7 @@ describe('the chart style', () => {
     expect(state.config.highlight.visitedStyle).toBe('halo');
     // Reset all goes back to the author's style; resetting one setting
     // goes back to the chosen style's value
-    expect(state.authoredValue('chart.style')).toBe('standard');
+    expect(state.authoredValue('chart.style')).toBe('author');
     expect(state.authoredValue('chart.fontFamily')).toBe('Inter');
     choose(state, 'standard');
     expect(state.config.chart.fontFamily).toBe(standardFont);
@@ -942,25 +942,32 @@ describe('the chart style', () => {
     expect(withoutSaving).toHaveBeenCalledTimes(1);
   });
 
-  it('starts in Minimal from a manifest\'s style.basedOn, not from chart.style in its settings', () => {
+  it('starts on a Minimal basis from a manifest\'s style.basedOn, never from chart.style', () => {
     const based = new StyledState(new GlobalState({}), {});
     based.load({}, { style: { name: 'Calm', basedOn: 'minimal' } });
-    expect(based.config.chart.style).toBe('minimal');
+    expect(based.config.chart.style).toBe('author');
+    expect(based.styleInEffect).toBe('minimal');
     expect(based.config.chart.fontFamily).toBe('Inter');
     const written = new StyledState(new GlobalState({}), {});
-    written.load({}, { settings: { 'chart.style': 'minimal' } });
-    expect(written.config.chart.style).toBe('standard');
+    written.load({}, { settings: { 'chart.style': 'minimal', 'chart.styleBasis': 'minimal' } });
+    expect(written.config.chart.style).toBe('author');
+    expect(written.styleInEffect).toBe('standard');
     expect(written.config.chart.fontFamily).toBe(standardFont);
   });
 
-  it('can be chosen by CSS or the page\'s config, for a chart with no manifest', () => {
+  it('takes the basis from CSS or the page\'s config, for a chart with no manifest', () => {
     const css = new StyledState(new GlobalState({}), {});
-    css.setCssSettings({ 'chart.style': 'minimal' });
+    css.setCssSettings({ 'chart.styleBasis': 'minimal' });
     css.load();
     expect(css.config.chart.fontFamily).toBe('Inter');
     const page = new StyledState(new GlobalState({}), {});
-    page.load({ 'chart.style': 'minimal' });
+    page.load({ 'chart.styleBasis': 'minimal' });
     expect(page.config.chart.fontFamily).toBe('Inter');
+    // But not the reader's choice
+    const chosen = new StyledState(new GlobalState({}), {});
+    chosen.load({ 'chart.style': 'minimal' });
+    expect(chosen.config.chart.style).toBe('author');
+    expect(chosen.config.chart.fontFamily).toBe(standardFont);
   });
 
   it('puts the author\'s values over Minimal\'s', () => {
@@ -968,5 +975,96 @@ describe('the chart style', () => {
     state.load({}, { style: { basedOn: 'minimal' }, settings: { 'chart.fontFamily': 'Verdana' } });
     expect(state.config.chart.fontFamily).toBe('Verdana');
     expect(state.config.type.line.lineWidth).toBe(2);
+  });
+
+  // STEP 6, PART 1: the author's style is its own choice ('author', the
+  // default); Standard and Minimal drop the author's whole look, keeping
+  // only per-chart settings; As authored ignores everything of the reader's
+  const calm = {
+    style: { name: 'Calm', basedOn: 'minimal' },
+    settings: { 'color.colorPalette': 'warm', 'chart.fontFamily': 'Georgia', 'chart.width': 800 },
+  };
+
+  it('drops the author\'s whole look for Standard or Minimal, keeping per-chart settings', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.setCssSettings({ 'chart.fontSize': 20 });
+    state.load({ 'chart.letterSpacing': 0.05 }, calm);
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+    expect(state.config.chart.fontSize).toBe(20);
+    choose(state, 'standard');
+    expect(state.config.chart.fontFamily).toBe(standardFont);
+    expect(state.config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
+    // The page's CSS and config are the author's look too
+    expect(state.config.chart.fontSize).toBe(defaultConfig.chart.fontSize);
+    expect(state.config.chart.letterSpacing).toBe(defaultConfig.chart.letterSpacing);
+    expect(state.config.highlight.visitedStyle).toBe('color');
+    expect(state.config.chart.width).toBe(800);
+    choose(state, 'minimal');
+    // Minimal itself, not the author's style based on it
+    expect(state.config.chart.fontFamily).toBe('Inter');
+    expect(state.config.color.colorPalette).toBe('om');
+    expect(state.config.chart.width).toBe(800);
+    choose(state, 'author');
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+    expect(state.config.color.colorPalette).toBe('warm');
+    expect(state.config.highlight.visitedStyle).toBe('halo');
+  });
+
+  it('lists the author\'s style by name, and As authored, only when there is one', () => {
+    const localize = (key: string) => key.split('.').at(-1)!;
+    const named = new StyledState(new GlobalState({}), {});
+    named.load({}, calm);
+    expect(named.styleChoices(localize)).toEqual({
+      options: ['Calm', 'Standard', 'Minimal', 'Style_as_authored'],
+      values: ['author', 'standard', 'minimal', 'asAuthored'],
+    });
+    const unnamed = new StyledState(new GlobalState({}), {});
+    unnamed.load({}, { settings: { 'chart.fontFamily': 'Georgia' } });
+    // Capitalized, like Standard and Minimal
+    expect(unnamed.styleChoices(localize).options[0]).toBe('Style_author');
+    // A built-in style's name is marked as the author's
+    const copy = new StyledState(new GlobalState({}), {});
+    copy.load({}, { style: { name: 'Minimal', basedOn: 'minimal' } });
+    expect(copy.styleChoices(key => key === 'cpanel.tabs.chart.style_author_named' ? '{name} (theirs)' : key)
+      .options[0]).toBe('Minimal (theirs)');
+    // Without one, Standard is the default, unless Standard was saved
+    const plain = new StyledState(new GlobalState({}), {});
+    plain.load();
+    expect(plain.hasAuthorStyle).toBe(false);
+    expect(plain.styleChoices(localize)).toEqual({ options: ['Standard', 'Minimal'], values: ['author', 'minimal'] });
+    choose(plain, 'standard');
+    expect(plain.styleChoices(localize).values).toEqual(['standard', 'minimal']);
+  });
+
+  it('shows the chart as authored, then puts back the reader\'s preferences and this page view\'s changes', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.load({}, calm);
+    // The palette: Minimal doesn't set it, so the reader's saved one shows
+    // under the author's Minimal-based style
+    const saved = { 'color.colorPalette': 'cold' };
+    const reapply = vi.fn(() => state.updateConfig(draft => { draft.color.colorPalette = 'cold'; }));
+    state.preferences = {
+      savedSettings: () => saved,
+      withoutSaving: (change: () => void) => change(),
+      reapplySavedPreferences: reapply,
+    } as never;
+    state.updateConfig(draft => {
+      draft.color.colorPalette = 'cold';
+      // Not saved: this page view's
+      draft.chart.isDrawSymbols = false;
+      draft.ui.dyslexia.fontFamily = 'Verdana';
+      draft.ui.isDyslexiaModeEnabled = true;
+    });
+    expect(state.config.chart.fontFamily).toBe('Verdana');
+    choose(state, 'asAuthored' as never);
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+    expect(state.config.color.colorPalette).toBe('warm');
+    expect(state.config.chart.isDrawSymbols).toBe(defaultConfig.chart.isDrawSymbols);
+    expect(state.config.chart.style).toBe('asAuthored');
+    choose(state, 'author');
+    expect(reapply).toHaveBeenCalledTimes(1);
+    expect(state.config.color.colorPalette).toBe('cold');
+    expect(state.config.chart.isDrawSymbols).toBe(false);
   });
 });
