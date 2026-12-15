@@ -434,6 +434,13 @@ export class ParaChart extends ParaComponent {
       //   ? 'var(--paracharts-gear-color-dark, var(--fizz-theme-color-light))'
       //   : 'var(--paracharts-gear-color, var(--fizz-theme-color))',
       '--para-gear-color': 'var(--paracharts-gear-color, var(--fizz-theme-color))',
+      // The closed Control Panel's toggle (control_panel.ts), which sits on
+      // the chart: the theme color, or in dark mode the light theme color,
+      // so it shows against the dark background. Pages can set
+      // --paracharts-toggle-color-dark.
+      '--para-toggle-color': () => this._paraState.config.color.isDarkModeEnabled
+        ? 'var(--paracharts-toggle-color-dark, var(--fizz-theme-color-light))'
+        : 'var(--fizz-theme-color)',
       '--visited-color': () => this._paraState.colors.colorValue('visit'),
       '--visited-stroke-width': () =>
         this._paraViewRef.value?.documentView?.chartLayers.dataLayer.visitedStrokeWidth ?? 0,

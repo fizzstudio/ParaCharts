@@ -148,8 +148,11 @@ export class ParaControlPanel extends ParaComponent {
         --control-panel-icon-color: currentColor;
       }
 
-      fizz-tabs.collapsed.darkmode  {
-        --control-panel-icon-color: ghostwhite;
+      /* The closed toggle sits on the chart, so its icon takes the chart's
+         toggle color, which is light in dark mode (ParaChart sets
+         --para-toggle-color); navy would vanish on the dark background */
+      fizz-tabs.collapsed {
+        --toggle-button-closed-color: var(--para-toggle-color, var(--theme-color));
       }
 
     `,
@@ -559,8 +562,7 @@ export class ParaControlPanel extends ParaComponent {
 
   render() {
     const description = this._globalState.l10n?.localize('cpanel.tabs.description.title') ?? '';
-    let deetsState = this._panelOpen ? 'expanded' : 'collapsed';
-//    deetsState += this.todo.darkMode ? ' darkmode' : '';
+    const deetsState = this._panelOpen ? 'expanded' : 'collapsed';
 
     const tabBarStyle = {
       //['--background-selected']: 'white'

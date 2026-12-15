@@ -174,8 +174,8 @@ export class FizzTabs extends LitElement {
       }
 
       /* The toggle's icon is a mask over its background color, so the
-         icon takes that color: --toggle-button-color while open, the theme
-         color while closed */
+         icon takes that color: --toggle-button-color while open,
+         --toggle-button-closed-color (else the theme color) while closed */
       button.toggle {
         width: var(--toggle-button-size, 1.1rem);
         height: var(--toggle-button-size, 1.1rem);
@@ -192,7 +192,7 @@ export class FizzTabs extends LitElement {
         align-self: center;
       }
       #tabs-container:not(.open) button.toggle {
-        background-color: var(--theme-color, ghostwhite);
+        background-color: var(--toggle-button-closed-color, var(--theme-color, ghostwhite));
       }
 
       /* The toggle in a narrow first column, the tabs beside it */
