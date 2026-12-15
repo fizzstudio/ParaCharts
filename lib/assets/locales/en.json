@@ -2,8 +2,8 @@
     "en": {
         "cpanel": {
             "announce": {
-                "minimal_mode_on": "Minimal mode on",
-                "minimal_mode_off": "Minimal mode off"
+                "chart_style_minimal": "Chart style: Minimal",
+                "chart_style_standard": "Chart style: Standard"
             },
             "dialogs": {
                 "reset": "reset to defaults"
@@ -435,10 +435,11 @@
                 "chart": {
                     "title": "chart",
                     "minimal_mode": "minimal mode",
+                    "chart_style": "style",
                     "minimal_dialog": {
                         "title": "Minimal Options",
-                        "intro": "Minimal mode uses these settings. Change them in their own options dialogs, where they're highlighted.",
-                        "intro_off": "Minimal mode uses these settings. Turn Minimal mode on to change them in their own options dialogs.",
+                        "intro": "Minimal uses these settings. Change any of them in its own options dialog, where it's highlighted. Your change is saved as part of your Minimal style, so Standard keeps its own settings.",
+                        "intro_off": "Minimal uses these settings. Choose Minimal as the chart style to change them in their own options dialogs.",
                         "color_prefs_title": "Color Preference Options",
                         "popup_title": "Popup Options",
                         "open": "Open",
@@ -520,7 +521,26 @@
                     "pastry_orientation": "orientation",
                     "pastry_explode": "explode",
                     "pastry_ring_thickness": "ring thickness",
-                    "chart_type_settings": "chart type options",
+                    "chart_type_settings": "chart options",
+                    "chart_type_settings_for": "{type} options",
+                    "chart_type_names": {
+                        "line": "line",
+                        "stepline": "stepline",
+                        "bar": "bar",
+                        "column": "column",
+                        "lollipop": "lollipop",
+                        "waterfall": "waterfall",
+                        "scatter": "scatter",
+                        "histogram": "histogram",
+                        "heatmap": "heat map",
+                        "pie": "pie",
+                        "donut": "donut",
+                        "graph": "graph",
+                        "venn": "Venn",
+                        "bubble": "bubble",
+                        "candlestick": "candlestick",
+                        "combo": "combo"
+                    },
                     "pastry_center_label": "center label",
                     "pastry_center_label_padding": "center label padding",
                     "pastry_explode_distance": "slice explode distance",
@@ -605,7 +625,8 @@
                         "width": "width"
                     },
                     "chart_type_dialog": {
-                        "title": "Chart Type Options"
+                        "title": "Chart Options",
+                        "title_for": "{type} Options"
                     },
                     "crosshair_dialog": {
                         "title": "Crosshair Options",

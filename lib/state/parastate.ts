@@ -48,6 +48,8 @@ import {
 } from './config_cascade';
 // Settings from CSS that were ignored, for the Preferences dialog
 import { type CssSettingProblem } from './css_settings';
+// Minimal's values, the basis of the config when it's the chart style
+import { minimalTargets, minimalWriteBack, MINIMAL_PATHS } from './minimal_mode';
 import { isPerChartSetting } from './preference_manager';
 import { Colors } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
@@ -565,6 +567,7 @@ export class ParaState extends BaseState {
     this.idList = {};
     SettingsManager.clearMergedCache();
     const config = this._buildAuthoredConfig(inputSettings, extension);
+    this._styleTargets.clear();
     // A copy, kept unchanged whatever happens to the live config
     this._authoredConfig = structuredClone(config);
     this.config = config;
@@ -576,13 +579,22 @@ export class ParaState extends BaseState {
 
   /**
    * The config as the author makes it: the general defaults, this chart
-   * type's, then the manifest's settings and the page's, each split into
-   * the chart's look and its per-chart settings. Settings the config
-   * doesn't have, and values that aren't strings, numbers or booleans, are
-   * dropped (splitSettings()); an author's style can't hide the focus ring
-   * (readAuthorSettings()).
+   * type's, the chart style's basis (Minimal's values, when the style in
+   * effect is Minimal), then the page's CSS, the manifest's settings and the
+   * page's own, each split into the chart's look and its per-chart
+   * settings. Settings the config doesn't have, and values that aren't
+   * strings, numbers or booleans, are dropped (splitSettings()); an
+   * author's style can't hide the focus ring (readAuthorSettings()).
+   *
+   * `style` is the chart style the reader has chosen over the author's,
+   * if they have. The config keeps the author's chart.style, so Reset all
+   * goes back to the author's style, but the other settings are the
+   * chosen style's, so resetting one goes back to that style's value. The
+   * reader's own changes to Minimal aren't part of it: the rebuild puts
+   * them on top (_rebuildKeepingChanges()).
    */
-  protected _buildAuthoredConfig(inputSettings: SettingsInput, extension?: ParachartsExtension): Config {
+  protected _buildAuthoredConfig(inputSettings: SettingsInput, extension?: ParachartsExtension,
+    style?: string): Config {
     // Kept for a rebuild when the CSS changes (setCssSettings()). The
     // extension is a copy, as the manifest had it when the chart loaded:
     // every announced change is written into the manifest's own settings
@@ -593,14 +605,58 @@ export class ParaState extends BaseState {
     const css = splitSettings(this._cssSettings, isPerChartSetting);
     const author = readAuthorSettings(extension, isPerChartSetting);
     const page = splitSettings(inputSettings, isPerChartSetting);
-    return buildConfig(defaultConfig, {
+    const layers = {
       typeDefaults: this._type ? chartTypeDefaults[this._type] : undefined,
       // The page's CSS, then the manifest's settings, then the page's own
       // (its `config`): a chart's own manifest is more specific than a
       // site-wide or organization style sheet
       style: { ...css.look, ...author.style?.settings, ...page.look },
       chart: { ...css.chart, ...author.chart, ...page.chart },
+    };
+    // Built once without a basis, to read the author's style and Minimal's
+    // values from; then again with Minimal's values under everything the
+    // author set, if Minimal is the style in effect
+    const plain = buildConfig(defaultConfig, layers).config;
+    this._styleInEffect = style ?? plain.chart.style;
+    if (this._styleInEffect !== 'minimal') return plain;
+    return buildConfig(defaultConfig, {
+      ...layers,
+      basis: Object.fromEntries(minimalTargets(plain as unknown as ConfigGroup)),
     }).config;
+  }
+
+  // The chart style the config was last built for (the reader's choice,
+  // else the author's), and the values the last rebuild gave the settings
+  // Minimal sets (MINIMAL_PATHS), while Minimal was involved: what's on
+  // the chart if nothing has changed them since
+  protected _styleInEffect = 'standard';
+  protected _styleTargets = new Map<string, ConfigSetting>();
+
+  /** The chart style the config is built for: the reader's choice, else the author's */
+  get styleInEffect(): string {
+    return this._styleInEffect;
+  }
+
+  /**
+   * While Minimal is the chart style, a change the reader makes to one of
+   * the settings it sets is theirs for Minimal: it's written back to
+   * Minimal's own setting (ui.minimal.*), saved as their preference, and
+   * the style is rebuilt with it, so it stays while Minimal is chosen and
+   * Standard keeps its own value. Returns whether it was written back; if
+   * not, the change is an ordinary preference. Called by the preference
+   * manager when it would save the change.
+   */
+  writeBackToMinimal(path: string, value: ConfigSetting): boolean {
+    if (this._styleInEffect !== 'minimal') return false;
+    const back = minimalWriteBack(path, value);
+    if (!back) return false;
+    const [ownPath, ownValue] = back;
+    if (SettingsManager.get(ownPath, this.config as unknown as ConfigGroup) !== ownValue) {
+      this.updateConfig(draft => {
+        SettingsManager.set(ownPath, ownValue, draft as unknown as ConfigGroup);
+      });
+    }
+    return true;
   }
 
   // The settings the page's CSS sets (css_settings.ts), read by ParaChart
@@ -645,68 +701,156 @@ export class ParaState extends BaseState {
       && Object.entries(a).every(([path, value]) => b[path] === value);
     if (same(settings, this._cssSettings)) return false;
     this._cssSettings = { ...settings };
-    if (!this._manifest) {
-      // No chart yet: rebuilt silently, so settings read before the first
-      // load (whether the Control Panel starts open) include the CSS
-      this._rebuildKeepingChanges(this._pageSettings, this._extension);
-      return true;
-    }
-    const before = this.config;
-    this._rebuildKeepingChanges(this._pageSettings, this._extension);
-    const after = this.config;
-    const changed = changedSettings(before, after);
-    if (!changed.length) return true;
-    // Put the old config back, and make the changes as one announced update
-    this.config = before;
-    const apply = () => this.updateConfig(draft => {
-      for (const path of changed) {
-        SettingsManager.set(path, SettingsManager.get(path, after as unknown as ConfigGroup),
-          draft as unknown as ConfigGroup);
-      }
-    });
-    if (this.preferences) this.preferences.withoutSaving(apply);
-    else apply();
+    // No chart yet: rebuilt silently, so settings read before the first
+    // load (whether the Control Panel starts open) include the CSS. After,
+    // the changes are announced, so the chart redraws.
+    this._rebuildKeepingChanges(this._pageSettings, this._extension, !!this._manifest);
     return true;
   }
 
   /**
-   * Rebuild the config for a new manifest or chart type, keeping every
-   * change made since the last build: the reader's saved preferences, the
-   * modes' values, and changes made this page view (the Control Panel, the
-   * API). Those are the settings where the live config differs from the
-   * one the author made (authoredConfig); they go over the new authored
-   * config. So a setting the new manifest sets applies unless the reader
-   * has changed it, and one the reader changed stays. Silent: no setting
-   * is announced, and the modes' saved values stay valid, since what's
-   * under each mode is kept. The reader's saved preferences go over it
-   * all, as at load. Used when the chart is reloaded with its
-   * settings kept (setManifest() with resetSettings false): a change of
-   * data columns or histogram bins, the API's addRecord(), the explainer.
-   * (Until the session layer exists, this is how such a reload keeps the
-   * page view's changes.)
+   * Rebuild the config for new author settings (a new manifest or chart
+   * type, CSS that changed) or a new chart style, keeping everything that
+   * isn't the author's. Only the settings whose authored value changes are
+   * touched, each one:
+   * - held by a mode that's on (Dyslexia, low vision; modeHolder): left as
+   *   the mode set it, and the value the mode will put back when it turns
+   *   off becomes the new authored one, if it was the old authored one. So
+   *   the mode stays on top, with nothing turned off and on again;
+   * - the reader's (saved as a preference, or changed this page view, so
+   *   it differs from the old authored value): left as it is;
+   * - otherwise: the new authored value.
+   * The chart style in effect is the reader's, if they've chosen one.
+   *
+   * While Minimal is, or was, the style, the settings it sets
+   * (MINIMAL_PATHS) follow the style instead: under Minimal, the reader's
+   * own Minimal value (ui.minimal.*, written back by writeBackToMinimal()),
+   * else Minimal's as the author's settings leave it; under Standard, the
+   * reader's saved preference, else the authored value. So a change made
+   * under one style stays with it. A mode that holds one of them (Dyslexia)
+   * gives way to the style that's chosen last: choosing Minimal sets
+   * Minimal's value, and the mode puts that back when it turns off; leaving
+   * Minimal re-applies the mode (modeHolder.reapply()), on the new style's
+   * values. Low vision and Minimal never meet: ParaView turns one off for
+   * the other.
+   *
+   * Silent unless `announce`: the reload paths (setManifest() with
+   * resetSettings false: a change of data columns or histogram bins, the
+   * API's addRecord(), the explainer) redraw everything anyway. Announced
+   * (CSS after load, a new chart style), the changes go out in one update,
+   * without being saved as the reader's preferences. A change this page
+   * view that matches the old authored value can't be told from the
+   * author's own, until there's a session layer.
    */
-  protected _rebuildKeepingChanges(inputSettings: SettingsInput, extension?: ParachartsExtension) {
-    const authored = this._buildAuthoredConfig(inputSettings, extension);
-    const current = this.config as unknown as ConfigGroup;
-    const config = structuredClone(authored) as unknown as ConfigGroup;
-    for (const path of changedSettings(this._authoredConfig, this.config)) {
-      SettingsManager.set(path, SettingsManager.get(path, current), config, true);
-    }
-    // The reader's saved preferences, over the new authored config: one
-    // that matches the old authored value isn't a change above, but must
-    // still beat a new author value (the default palette chosen, then CSS
-    // that sets another). A change this page view that matches the old
-    // authored value can't be told apart, until there's a session layer.
-    for (const [path, value] of Object.entries(this.preferences?.savedSettings() ?? {})) {
-      try {
-        SettingsManager.set(path, value, config, true);
-      } catch {
-        // A saved setting this config doesn't have; loading skips it too
+  protected _rebuildKeepingChanges(inputSettings: SettingsInput, extension?: ParachartsExtension,
+    announce = false) {
+    const get = SettingsManager.get;
+    const oldAuthored = this._authoredConfig as unknown as ConfigGroup;
+    const live = this.config as unknown as ConfigGroup;
+    const savedValues = new Map(Object.entries(this.preferences?.savedSettings() ?? {})
+      .map(([path, value]) => [SettingsManager.canonicalPath(path), value]));
+    const isReaders = (path: string) => savedValues.has(path) || get(path, live) !== get(path, oldAuthored);
+    const oldStyle = this._styleInEffect;
+    const authored = this._buildAuthoredConfig(inputSettings, extension,
+      isReaders('chart.style') ? this.config.chart.style : undefined) as unknown as ConfigGroup;
+    const newStyle = this._styleInEffect;
+    const switched = oldStyle !== newStyle;
+    const styled = oldStyle === 'minimal' || newStyle === 'minimal';
+    // Under Minimal, the reader's own Minimal values, from the ui.minimal.*
+    // settings that are theirs
+    const readersMinimal = new Map(newStyle === 'minimal'
+      ? minimalTargets(live).filter(([path]) => {
+          const back = minimalWriteBack(path, null as unknown as ConfigSetting);
+          return back !== undefined && isReaders(back[0]);
+        })
+      : []);
+    const styleValue = (path: string) => newStyle === 'minimal'
+      ? (readersMinimal.has(path) ? readersMinimal.get(path)! : get(path, authored))
+      : (savedValues.has(path) ? savedValues.get(path)! as ConfigSetting : get(path, authored));
+    const held = new Set(this.modeHolder?.heldPaths() ?? []);
+    const updates: [string, ConfigSetting][] = [];
+    const styleTargets = new Map<string, ConfigSetting>();
+    const paths = new Set(changedSettings(oldAuthored as unknown as Config, authored as unknown as Config));
+    if (styled) MINIMAL_PATHS.forEach(path => paths.add(path));
+    for (const path of paths) {
+      if (styled && MINIMAL_PATHS.has(path)) {
+        const to = styleValue(path);
+        const from = this._styleTargets.has(path) ? this._styleTargets.get(path)! : get(path, oldAuthored);
+        styleTargets.set(path, to);
+        if (held.has(path)) {
+          // Minimal chosen last wins over the mode; otherwise the mode stays
+          // on top, unless the style was showing (it had won before)
+          if ((switched && newStyle === 'minimal') || get(path, live) === from) {
+            if (get(path, live) !== to) updates.push([path, to]);
+            this.modeHolder!.retarget(path, undefined, to);
+          } else {
+            this.modeHolder!.retarget(path, from, to);
+          }
+        } else if (get(path, live) !== to) {
+          updates.push([path, to]);
+        }
+        continue;
+      }
+      const value = get(path, authored);
+      if (held.has(path)) {
+        if (!savedValues.has(path)) this.modeHolder!.retarget(path, get(path, oldAuthored), value);
+      } else if (!isReaders(path)) {
+        updates.push([path, value]);
       }
     }
-    this._authoredConfig = structuredClone(authored);
+    this._styleTargets = styleTargets;
+    this._authoredConfig = structuredClone(authored) as unknown as Config;
     SettingsManager.clearMergedCache();
-    this.config = config as unknown as Config;
+    if (!updates.length) {
+      if (switched && oldStyle === 'minimal') this.modeHolder?.reapply?.();
+      return;
+    }
+    const set = (draft: Config) => {
+      for (const [path, value] of updates) {
+        SettingsManager.set(path, value, draft as unknown as ConfigGroup, true);
+      }
+    };
+    if (!announce) {
+      const config = structuredClone(this.config);
+      set(config);
+      this.config = config;
+      if (switched && oldStyle === 'minimal') this.modeHolder?.reapply?.();
+      return;
+    }
+    const apply = () => this.updateConfig(set);
+    if (this.preferences) this.preferences.withoutSaving(apply);
+    else apply();
+    // The caption is made again only when its own control changes its
+    // format, so a style that changes it remakes it here
+    if (updates.some(([path]) => path === 'description.captionFormat')) this.setCaption();
+    if (switched && oldStyle === 'minimal') this.modeHolder?.reapply?.();
+  }
+
+  /**
+   * The modes that hold settings while they're on (Dyslexia, low vision,
+   * fullscreen), set by ParaView, so a rebuild leaves their values on top
+   * (_rebuildKeepingChanges()): `heldPaths()` are the settings they hold
+   * now; `retarget(path, from, to)` changes the value a mode will put back
+   * for `path` from `from` to `to`, if it's `from` (whatever it is, if
+   * `from` is undefined); `reapply()` applies the modes that are on again,
+   * over the config as it is now (after leaving Minimal).
+   */
+  modeHolder?: {
+    heldPaths(): string[];
+    retarget(path: string, from: ConfigSetting | undefined, to: ConfigSetting): void;
+    reapply?(): void;
+  };
+
+  // A new chart style, or a change to Minimal's own values while it's the
+  // style (Minimal Options), rebuilds the config with the new style
+  // (_rebuildKeepingChanges()), announcing what changes. Called after the
+  // settings observers have seen the change, so the preference manager has
+  // saved the reader's choice first.
+  protected _restyleIfNeeded(paths: readonly string[]) {
+    if (!this._authoredConfig) return;
+    const restyle = paths.includes('chart.style')
+      || (this._styleInEffect === 'minimal' && paths.some(path => path.startsWith('ui.minimal.')));
+    if (restyle) this._rebuildKeepingChanges(this._pageSettings, this._extension, true);
   }
 
   protected _syncPatchesToManifest(patches: Patch[]) {
@@ -806,6 +950,7 @@ export class ParaState extends BaseState {
         );
         this.settingDidChange(path, values.oldValue, values.newValue);
       }
+      this._restyleIfNeeded(Object.keys(observed));
       return patches;
     }
 

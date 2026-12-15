@@ -376,6 +376,8 @@ export interface AxisVertTitleConfig extends ConfigGroup {
 export interface ChartConfig extends ConfigGroup {
   /** The type of chart to display */
   type: ChartType;
+  /** The chart's style: 'standard', the ParaCharts look, or 'minimal', a calmer, lighter chart that lets the data carry the weight (its values are the Minimal Options, ui.minimal.*). A layer of the config under the author's settings and the reader's preferences, so switching it rebuilds the config. A manifest chooses it with extensions.paracharts.style.basedOn, not in its settings; the page's config and CSS (--para-chart-style) can set it. Low vision mode sets it to Standard while it's on, and puts Minimal back when it turns off. While Minimal is the style, a change to one of the settings it sets is written back to its ui.minimal.* setting, so it's the reader's for Minimal only */
+  style: 'standard' | 'minimal';
   /** Chart width in pixels */
   width: number;
   /** Chart height in pixels */
@@ -1246,8 +1248,6 @@ export interface UiConfig extends ConfigGroup {
   isLowVisionModeEnabled: boolean;
   /** Dyslexia mode: applies the Dyslexia Options typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off */
   isDyslexiaModeEnabled: boolean;
-  /** Minimal mode: a calmer, lighter chart that lets the data carry the weight. Applies the Minimal Options (ui.minimal.*), and restores the previous values when turned off. Low-vision mode and Minimal mode turn each other off */
-  isMinimalModeEnabled: boolean;
   /** Low-vision mode: multiplies the chart's text size base (chart.fontSize) while the mode is on, 1 to 2.5; the setting itself isn't changed */
   lowVisionFontScale: number;
   /** Enable vertical gridlines when low-vision mode is enabled */

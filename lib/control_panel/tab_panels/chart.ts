@@ -22,7 +22,7 @@ import { AxesDialog } from '../dialogs/axes_dialog';
 import { SpacingDialog } from '../dialogs/spacing_dialog';
 import { PlaneChartInfo } from '../../chart_types/plane_chart';
 // This chart type's own options, in their own dialog (Chart Type Options)
-import { ChartTypeSettingsDialog, CHART_TYPE_VIEW } from '../dialogs/chart_type_dialog';
+import { ChartTypeSettingsDialog, CHART_TYPE_VIEW, chartTypeOptionsText } from '../dialogs/chart_type_dialog';
 
 // Chart types that draw a crosshair
 const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatter', 'histogram', 'heatmap'];
@@ -33,7 +33,7 @@ const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatte
  * the axes and gridlines (Axes and Grid Options); a button for this chart
  * type's own options (Chart Type Options), then popups (gear: Popup
  * Options), the crosshair, and the legend; and the chart-wide modes and
- * dialogs: Dyslexia mode, Minimal mode, and Tactile mode, each with a gear,
+ * dialogs: Dyslexia mode, Tactile mode, and the chart style, each with a gear,
  * and a Text button for Text Options. (The caption's options are on the
  * Captions tab.)
  */
@@ -136,9 +136,9 @@ export class ChartPanel extends ControlPanelTabPanel {
     super.connectedCallback();
     // The legend's master switch; the Legend dialog renders its control
     this._paraState.settingControls.insert('legend.isDrawLegend');
-    // Dyslexia mode, first (it was on the Controls tab), then Minimal mode
+    // Dyslexia mode, first (it was on the Controls tab), then the chart style
     this._paraState.settingControls.insert('ui.isDyslexiaModeEnabled');
-    this._paraState.settingControls.insert('ui.isMinimalModeEnabled');
+    this._paraState.settingControls.insert('chart.style');
     // Tactile mode is also in the Tactile dialog, which inserts it too
     this._paraState.settingControls.insert('chart.isTactileEnabled');
     // Show crosshair (also in Crosshair Settings, which inserts it too)
@@ -283,7 +283,9 @@ export class ChartPanel extends ControlPanelTabPanel {
           ${hasChartTypeOptions
             ? html`
               <button @click=${() => this._chartTypeDialogRef.value?.show()}>
-                ${l10n.localize('cpanel.tabs.chart.chart_type_settings')}
+                ${chartTypeOptionsText(path => l10n.localize(path), this._paraState.type,
+                  'cpanel.tabs.chart.chart_type_settings_for',
+                  'cpanel.tabs.chart.chart_type_settings')}
               </button>`
             : ''}
           <!-- Show popups with a gear for Popup Settings. Some chart types
@@ -318,8 +320,8 @@ export class ChartPanel extends ControlPanelTabPanel {
             l10n.localize('cpanel.gear.legend'),
             () => this._legendDialogRef.value?.show())}
         </section>
-        <!-- Dyslexia mode, Minimal mode, and Tactile mode with gears for
-             their dialogs, then the Text button -->
+        <!-- Dyslexia mode, Tactile mode, and the chart style, with gears
+             for their dialogs, then the Text button -->
         <section id="dialogs">
           <!-- Dyslexia mode (also the P key) with a gear for Dyslexia
                Settings. ParaView applies or restores the mode's settings. -->
@@ -327,20 +329,23 @@ export class ChartPanel extends ControlPanelTabPanel {
             this._paraState.settingControls.info('ui.isDyslexiaModeEnabled')?.render(),
             l10n.localize('cpanel.gear.dyslexia'),
             () => this._dyslexiaDialogRef.value?.show())}
-          <!-- Minimal mode, under Dyslexia mode, with a gear for Minimal
-               Options (hosted by the Control Panel, since its Open buttons
-               open dialogs on other tabs). ParaView applies or restores the
-               mode's settings, and turns low vision off. -->
-          ${settingWithGear(
-            this._paraState.settingControls.info('ui.isMinimalModeEnabled')?.render(),
-            l10n.localize('cpanel.gear.minimal'),
-            () => this.controlPanel.showMinimalDialog())}
+          <!-- Tactile mode, under Dyslexia mode, with a gear for Tactile
+               Settings -->
           ${settingWithGear(
             // "Tactile mode" here; the Tactile dialog keeps "Enable tactile mode"
             this._paraState.settingControls.info('chart.isTactileEnabled')
               ?.render({ labelKey: 'cpanel.tabs.chart.tactile_mode' }),
             l10n.localize('cpanel.gear.tactile'),
             () => this._tactileDialogRef.value?.show())}
+          <!-- The chart style (Standard or Minimal), under Tactile mode,
+               with a gear for Minimal Options (hosted by the Control Panel,
+               since its Open buttons open dialogs on other tabs). Choosing a
+               style rebuilds the config (ParaState._restyleIfNeeded()). The
+               Chart Style dialog replaces Minimal Options in step 6. -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('chart.style')?.render(),
+            l10n.localize('cpanel.gear.minimal'),
+            () => this.controlPanel.showMinimalDialog())}
           <!-- Text Options: the chart's and the caption's text. It replaces
                the Custom font checkbox, a placeholder with no effect that
                was only there to carry the gear. -->
@@ -361,7 +366,8 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="axes-dialog"
         .globalState=${this._globalState}
       ></para-axes-dialog>
-      <!-- Chart Type Options, opened by the chart type options button -->
+      <!-- Chart Type Options, opened by the "Line options" (and so on)
+           button -->
       <para-chart-type-settings-dialog
         ${ref(this._chartTypeDialogRef)}
         id="chart-type-settings-dialog"

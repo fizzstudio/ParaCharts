@@ -5,10 +5,11 @@
 // and chart-styles-design.md for the design.
 //
 // ParaState builds the author's part of the config with buildConfig()
-// (_buildAuthoredConfig()). The reader's saved preferences are still
-// applied over it afterwards, with announcements (UserPreferenceManager's
-// _loadAndApply(), from readerSettings()), not passed in as the `reader`
-// layer; the basis and session layers aren't used yet.
+// (_buildAuthoredConfig()), with the chart style in effect as the `basis`
+// layer (Minimal's values; none for Standard). The reader's saved
+// preferences are still applied over it afterwards, with announcements
+// (UserPreferenceManager's _loadAndApply(), from readerSettings()), not
+// passed in as the `reader` layer; the session layer isn't used yet.
 
 import { SettingsManager } from './settings_manager';
 import { defaultConfig } from '../config/config_defaults';
@@ -113,7 +114,9 @@ export function changedSettings(before: Config, after: Config): string[] {
 // Minimal (its basis values) and the reader's own checkbox can, since hiding
 // it is safe only under the conditions Minimal guarantees (see
 // chart-styles-design.md, revision 2026-12-12).
-const AUTHOR_STYLE_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing'];
+// chart.style too: a manifest chooses its style with style.basedOn, so
+// there's one way to say it (readAuthorSettings())
+const AUTHOR_STYLE_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style'];
 
 // Every setting path the config has: a manifest may set only these. Read
 // from the general defaults once, on first use.
@@ -167,8 +170,11 @@ export interface AuthorSettings {
  * design rather than its look (the preference manager's NOT_SAVED list).
  * Everything else in `settings` is the author's style, as differences from
  * its basis; with no `style` entry, the basis is Standard and the name is
- * empty. Dropped: what splitSettings() drops, and the guarded focus-ring
- * setting; an unknown basis is read as Standard.
+ * empty. A declared style's basis is also its chart style: `chart.style`
+ * in the style's settings is the basis (`'minimal'` or `'standard'`).
+ * Dropped: what splitSettings() drops, the guarded focus-ring setting, and
+ * `chart.style` written in `settings` (the basis says it); an unknown basis
+ * is read as Standard.
  */
 export function readAuthorSettings(
   extension: ParachartsExtension | undefined,
@@ -180,5 +186,8 @@ export function readAuthorSettings(
   if (!declared && !Object.keys(look).length) return { chart };
   const basedOn: BaseStyle = declared?.basedOn === 'minimal' ? 'minimal' : 'standard';
   const name = typeof declared?.name === 'string' ? declared.name : '';
+  // A declared style chooses its basis as the chart style (chart.style),
+  // over CSS's; with no style entry, CSS or the page's config may choose it
+  if (declared) look['chart.style'] = basedOn;
   return { style: { name, basedOn, settings: look }, chart };
 }

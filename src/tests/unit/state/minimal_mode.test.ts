@@ -1,9 +1,11 @@
-// MINIMAL MODE: applying its settings, putting the user's own values back
-// when it turns off, and handing the chart's font and size to and from
-// Dyslexia mode (lib/state/minimal_mode.ts).
+// THE MINIMAL STYLE: the settings it sets, from its own (lib/state/
+// minimal_mode.ts). When Minimal is the chart style, these are the config's
+// basis layer; choosing the style is tested in parastate.test.ts ("the
+// chart style"). (Applying it over the config and putting values back, and
+// handing the font to and from Dyslexia mode, went with step 4 of the chart
+// style plan.)
 import { describe, it, expect } from 'vitest';
-import { applyMinimalMode, minimalTargets } from '../../../../lib/state/minimal_mode';
-import { applyDyslexiaMode, type ModeSavedValue } from '../../../../lib/state/dyslexia_mode';
+import { minimalTargets } from '../../../../lib/state/minimal_mode';
 import { SettingsManager } from '../../../../lib/state/settings_manager';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import type { ConfigGroup, ConfigSetting } from '../../../../lib/config/config_types';
@@ -21,12 +23,18 @@ function userConfig(): ConfigGroup {
   return config;
 }
 
+// Minimal's values set over `config`, as its basis layer sets them under
+// the author's settings
+function applyMinimal(config: ConfigGroup) {
+  for (const [path, value] of minimalTargets(config)) set(config, path, value);
+}
+
 const TARGETS = minimalTargets(structuredClone(defaultConfig) as unknown as ConfigGroup).map(([path]) => path);
 
-describe('Minimal mode', () => {
+describe('the Minimal style', () => {
   it('sets thin lines, small filled symbols, no axis lines or gridlines, its font, size and padding', () => {
     const config = userConfig();
-    applyMinimalMode(config, new Map(), true);
+    applyMinimal(config);
     expect(get(config, 'type.line.lineWidth')).toBe(2);
     expect(get(config, 'chart.symbolRadius')).toBe(3);
     expect(get(config, 'chart.symbolFill')).toBe('solid');
@@ -76,28 +84,23 @@ describe('Minimal mode', () => {
   it('uses the muted palette, and its dark set as dark mode\'s palette', () => {
     const config = userConfig();
     set(config, 'color.colorPalette', 'diva');
-    const saved = new Map<string, ModeSavedValue>();
-    applyMinimalMode(config, saved, true);
+    applyMinimal(config);
     expect(get(config, 'color.colorPalette')).toBe('om');
     expect(get(config, 'color.darkPalette')).toBe('aum');
-    // Off: the user's own palettes back (no dark palette: same as light)
-    applyMinimalMode(config, saved, false);
-    expect(get(config, 'color.colorPalette')).toBe('diva');
-    expect(get(config, 'color.darkPalette')).toBe('');
   });
 
   it('leaves the palette alone with its muted colors turned off', () => {
     const config = userConfig();
     set(config, 'color.colorPalette', 'warm');
     set(config, 'ui.minimal.isMutedPalette', false);
-    applyMinimalMode(config, new Map(), true);
+    applyMinimal(config);
     expect(get(config, 'color.colorPalette')).toBe('warm');
     expect(get(config, 'color.darkPalette')).toBe('');
   });
 
   it('keeps the tick marks', () => {
     const config = userConfig();
-    applyMinimalMode(config, new Map(), true);
+    applyMinimal(config);
     expect(get(config, 'axis.horiz.ticks.isDrawTicks')).toBe(true);
     expect(get(config, 'axis.vert.ticks.isDrawTicks')).toBe(true);
     expect(TARGETS).not.toContain('axis.horiz.ticks.isDrawTicks');
@@ -110,92 +113,10 @@ describe('Minimal mode', () => {
     set(config, 'ui.minimal.symbolRadius', 4);
     set(config, 'ui.minimal.vertGridlineWidth', '1');
     set(config, 'ui.minimal.fontFamily', 'Georgia');
-    applyMinimalMode(config, new Map(), true);
+    applyMinimal(config);
     expect(get(config, 'type.line.lineWidth')).toBe(1.5);
     expect(get(config, 'chart.symbolRadius')).toBe(4);
     expect(get(config, 'grid.vertStrokeWidth')).toBe('1');
     expect(get(config, 'chart.fontFamily')).toBe('Georgia');
-  });
-
-  it('puts every value back when turned off', () => {
-    const config = userConfig();
-    const before = structuredClone(config);
-    const saved = new Map<string, ModeSavedValue>();
-    applyMinimalMode(config, saved, true);
-    applyMinimalMode(config, saved, false);
-    expect(config).toEqual(before);
-    expect(saved.size).toBe(0);
-  });
-
-  it('keeps a change the user made while it was on', () => {
-    const config = userConfig();
-    const saved = new Map<string, ModeSavedValue>();
-    applyMinimalMode(config, saved, true);
-    set(config, 'type.line.lineWidth', 3);
-    applyMinimalMode(config, saved, false);
-    expect(get(config, 'type.line.lineWidth')).toBe(3);
-    expect(get(config, 'chart.fontFamily')).toBe('Verdana');
-  });
-
-  it('re-applies from the user\'s own values when its settings change', () => {
-    const config = userConfig();
-    const saved = new Map<string, ModeSavedValue>();
-    applyMinimalMode(config, saved, true);
-    set(config, 'ui.minimal.fontSize', 13);
-    applyMinimalMode(config, saved, true);
-    expect(get(config, 'chart.fontSize')).toBe(13);
-    applyMinimalMode(config, saved, false);
-    expect(get(config, 'chart.fontSize')).toBe(20);
-  });
-
-  describe('with Dyslexia mode: the last turned on wins the font and size', () => {
-    function both() {
-      const config = userConfig();
-      set(config, 'ui.dyslexia.applyTo', 'chart');
-      return { config, minimal: new Map<string, ModeSavedValue>(), dyslexia: new Map<string, ModeSavedValue>() };
-    }
-    const dyslexiaFont = defaultConfig.ui.dyslexia.fontFamily;
-    const dyslexiaSize = defaultConfig.ui.dyslexia.fontSize;
-
-    it('Dyslexia on, then Minimal: Minimal\'s; Minimal off: Dyslexia\'s; Dyslexia off: the user\'s', () => {
-      const { config, minimal, dyslexia } = both();
-      applyDyslexiaMode(config, dyslexia, true, 'chart', minimal);
-      applyMinimalMode(config, minimal, true, dyslexia);
-      expect(get(config, 'chart.fontFamily')).toBe('Inter');
-      expect(get(config, 'chart.fontSize')).toBe(14);
-      applyMinimalMode(config, minimal, false, dyslexia);
-      expect(get(config, 'chart.fontFamily')).toBe(dyslexiaFont);
-      expect(get(config, 'chart.fontSize')).toBe(dyslexiaSize);
-      applyDyslexiaMode(config, dyslexia, false, 'chart', minimal);
-      expect(get(config, 'chart.fontFamily')).toBe('Verdana');
-      expect(get(config, 'chart.fontSize')).toBe(20);
-    });
-
-    it('Dyslexia on, then Minimal; Dyslexia off first: Minimal\'s stays; Minimal off: the user\'s', () => {
-      const { config, minimal, dyslexia } = both();
-      applyDyslexiaMode(config, dyslexia, true, 'chart', minimal);
-      applyMinimalMode(config, minimal, true, dyslexia);
-      applyDyslexiaMode(config, dyslexia, false, 'chart', minimal);
-      expect(get(config, 'chart.fontFamily')).toBe('Inter');
-      expect(get(config, 'chart.fontSize')).toBe(14);
-      applyMinimalMode(config, minimal, false, dyslexia);
-      expect(get(config, 'chart.fontFamily')).toBe('Verdana');
-      expect(get(config, 'chart.fontSize')).toBe(20);
-    });
-
-    it('Minimal on, then Dyslexia: Dyslexia\'s; Dyslexia off: Minimal\'s; Minimal off: the user\'s', () => {
-      const { config, minimal, dyslexia } = both();
-      applyMinimalMode(config, minimal, true, dyslexia);
-      applyDyslexiaMode(config, dyslexia, true, 'chart', minimal);
-      expect(get(config, 'chart.fontFamily')).toBe(dyslexiaFont);
-      applyDyslexiaMode(config, dyslexia, false, 'chart', minimal);
-      expect(get(config, 'chart.fontFamily')).toBe('Inter');
-      expect(get(config, 'chart.fontSize')).toBe(14);
-      applyMinimalMode(config, minimal, false, dyslexia);
-      expect(get(config, 'chart.fontFamily')).toBe('Verdana');
-      expect(get(config, 'chart.fontSize')).toBe(20);
-      // The rest of Minimal's values came back too
-      expect(get(config, 'type.line.lineWidth')).toBe(6);
-    });
   });
 });

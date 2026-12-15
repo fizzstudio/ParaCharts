@@ -1,10 +1,10 @@
-// MINIMAL OPTIONS: the dialog opened by the gear beside "Minimal mode" on
-// the Chart tab. The Minimal mode checkbox, then a summary of what the mode
-// sets, grouped by the options dialog that holds those settings (Symbol
+// MINIMAL OPTIONS: the dialog opened by the gear beside the Chart style
+// dropdown on the Chart tab. The dropdown, then a summary of what the
+// Minimal style sets, grouped by the options dialog that holds those settings (Symbol
 // Options, Popup Options, and so on; minimal_summary.ts). Each line is a
 // control in that dialog, with the control's own label and its value as
-// the control shows it, taken from what the mode actually applies
-// (minimalTargets()).
+// the control shows it, taken from what Minimal actually sets
+// (minimalTargets(), the config's basis when Minimal is the style).
 //
 // Two views, by the List view checkbox at the top right:
 // - side by side (the default): the groups' names in a column, the chosen
@@ -14,9 +14,11 @@
 //
 // Each group has an Open button for its dialog, which opens over this one
 // with the controls Minimal mode sets highlighted (ParaControlPanel.
-// openSettingsDialog). While Minimal mode is on, a change made there is
-// saved as the mode's own value (ParaView._writeBackToMinimal), so the
-// buttons work only then. A button is also off where the chart has no such
+// openSettingsDialog). A change made there is the reader's own preference,
+// which goes over the chart style (Minimal's own values, ui.minimal.*, are
+// a fixed template until the Chart Style dialog, step 6 of the chart style
+// plan, lets a reader edit a copy). The buttons work only while Minimal is
+// the style, so the highlighted controls are the ones in use. A button is also off where the chart has no such
 // dialog (axes on a pie chart, line widths on anything but line charts) or
 // the dialog's tab is hidden.
 //
@@ -247,7 +249,7 @@ export class MinimalDialog extends SettingControlContainer {
   connectedCallback() {
     super.connectedCallback();
     // Minimal mode's checkbox, at the top (also on the Chart tab)
-    this._paraState.settingControls.insert('ui.isMinimalModeEnabled');
+    this._paraState.settingControls.insert('chart.style');
   }
 
   // A line's label: its control's own (or the one the dialog shows for a
@@ -413,7 +415,7 @@ export class MinimalDialog extends SettingControlContainer {
 
   render() {
     const l10n = this._globalState.l10n;
-    const isModeOn = this._paraState.config.ui.isMinimalModeEnabled;
+    const isModeOn = this._paraState.config.chart.style === 'minimal';
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
@@ -423,17 +425,17 @@ export class MinimalDialog extends SettingControlContainer {
           { tag: 'ok', text: this.btnText },
         ]}
       >
-        <!-- Minimal mode on the left; List view on the right -->
+        <!-- The chart style on the left; List view on the right -->
         <div class="top-row">
-          ${this._paraState.settingControls.info('ui.isMinimalModeEnabled')?.render()}
+          ${this._paraState.settingControls.info('chart.style')?.render()}
           <label class="view-toggle">
             <input type="checkbox" .checked=${this._isListView}
               @change=${(e: Event) => { this._isListView = (e.target as HTMLInputElement).checked; }}>
             <span>${l10n.localize('cpanel.tabs.chart.minimal_dialog.list_view')}</span>
           </label>
         </div>
-        <!-- With the mode off, the intro says to turn it on to change these
-             (the Open buttons are off then) -->
+        <!-- With another style chosen, the intro says to choose Minimal to
+             change these (the Open buttons are off then) -->
         <p>${l10n.localize(isModeOn
           ? 'cpanel.tabs.chart.minimal_dialog.intro'
           : 'cpanel.tabs.chart.minimal_dialog.intro_off')}</p>

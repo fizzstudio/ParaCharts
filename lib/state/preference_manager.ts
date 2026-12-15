@@ -7,6 +7,7 @@ import { defaultConfig } from '../config/config_defaults';
 import { SettingsManager } from './settings_manager';
 // A setting's default for this chart type, for the reset before re-applying
 import { chartTypeDefault } from './settings_defaults';
+import { MINIMAL_PATHS } from './minimal_mode';
 import { configMetadata } from '../config/config_metadata';
 import { hexToOklch, formatOklch } from '../common/color_space';
 import { USER_PALETTE_PREFIX } from '../common/colors';
@@ -440,8 +441,9 @@ export interface StoredUserPreferences {
   // Whether Dyslexia mode is on, so it stays on for a dyslexic user across
   // visits
   dyslexiaMode?: boolean;
-  // Whether Minimal mode is on, kept across visits the same way
-  minimalMode?: boolean;
+  // The chart style chosen (chart.style: 'standard' or 'minimal'), kept
+  // across visits the same way
+  chartStyle?: 'standard' | 'minimal';
   // The focus ring colors, saved only while changed from the default: the
   // ones for a ring the page turns on, and low-vision mode's own, from the
   // Low Vision dialog's pickers
@@ -509,8 +511,10 @@ const CROSSHAIR_PREFS = {
 // crosshair options still at their defaults).
 const MODE_PREFS = {
   'ui.isDyslexiaModeEnabled': 'dyslexiaMode',
-  // Saved like Dyslexia mode, and turned back on by a saved preference
-  'ui.isMinimalModeEnabled': 'minimalMode',
+  // The chart style, saved like Dyslexia mode, "standard" included, so a
+  // reader who leaves Minimal keeps the plain look on a chart authored in
+  // it. Choosing it rebuilds the config (ParaState._restyleIfNeeded()).
+  'chart.style': 'chartStyle',
 } as const;
 
 // All of the above. The spread keeps their order, which is the order they're
@@ -781,13 +785,6 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
   /** True while the manager itself is updating config — suppresses localStorage writes in observers. */
   private _programmaticUpdate = false;
-
-  /**
-   * Whether a mode holds a setting as its own, so a change to it is saved
-   * there and not as the user's own value (Minimal mode, while it's on;
-   * set by ParaView). Such a setting isn't saved here.
-   */
-  isModeOwned: (path: string) => boolean = () => false;
 
   /**
    * Whether a change now under way is made by code (a mode applying its
@@ -1353,7 +1350,6 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       this._paraState.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = false;
         draft.ui.isDyslexiaModeEnabled = false;
-        draft.ui.isMinimalModeEnabled = false;
       });
     });
     this.clear();
@@ -1445,13 +1441,11 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     // The modes that were on, to turn back on below unless chosen
     const wasOn = {
       isDyslexiaModeEnabled: this._paraState.config.ui.isDyslexiaModeEnabled,
-      isMinimalModeEnabled: this._paraState.config.ui.isMinimalModeEnabled,
     };
     this.withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = false;
         draft.ui.isDyslexiaModeEnabled = false;
-        draft.ui.isMinimalModeEnabled = false;
       });
     });
     const paths = keys.filter(key => !STORE_RESETS.includes(key));
@@ -1492,12 +1486,13 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
         this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
       });
     }
-    // Dyslexia or Minimal mode that was on and wasn't chosen, back on. The
-    // saved preferences turn on a mode the reader saved (above), but not one
-    // the author started the chart in, which isn't saved. Minimal first,
-    // then Dyslexia, which goes over it. A chosen mode went to the author's
-    // value with the other chosen settings.
-    for (const mode of ['isMinimalModeEnabled', 'isDyslexiaModeEnabled'] as const) {
+    // Dyslexia mode, if it was on and wasn't chosen, back on. The saved
+    // preferences turn on a mode the reader saved (above), but not one the
+    // author started the chart in, which isn't saved. A chosen mode went to
+    // the author's value with the other chosen settings. (The chart style
+    // isn't turned off first: it's a setting, not a mode, and Minimal's
+    // values are part of the authored config.)
+    for (const mode of ['isDyslexiaModeEnabled'] as const) {
       if (wasOn[mode] && !chosen.has(`ui.${mode}`) && !this._paraState.config.ui[mode]) {
         this.withoutSaving(() => {
           this._paraState.updateConfig(draft => { draft.ui[mode] = true; });
@@ -1531,7 +1526,6 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       this._paraState.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = false;
         draft.ui.isDyslexiaModeEnabled = false;
-        draft.ui.isMinimalModeEnabled = false;
       });
     });
     const paths = this._savedPaths();
@@ -1881,7 +1875,11 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     // user changes it, forgotten at its default
     for (const path of SAVED_SETTING_PATHS) {
       const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
-        if (this._programmaticUpdate || this.isModeOwned(path)) return;
+        if (this._programmaticUpdate) return;
+        // While Minimal is the chart style, a change to a setting it sets
+        // is the reader's for Minimal: written back to its ui.minimal.*
+        // setting, which is saved, instead of saved here
+        if (this._paraState.writeBackToMinimal(path, newVal)) return;
         // save() merges only top-level fields, so the whole settings map is
         // rebuilt from what's stored and written back with this one change
         const settings = { ...(this.load().settings ?? {}) };
@@ -1978,7 +1976,14 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     // observers still run (so self-voicing or Dyslexia mode reacts as it
     // would to a click); only this manager's saving is off, since these
     // values are already saved.
-    this.withoutSaving(() => apply(settings));
+    // Under Minimal, not the settings it sets (MINIMAL_PATHS): the saved
+    // ones are the reader's for Standard, put back when it's chosen
+    // (ParaState._rebuildKeepingChanges()); their Minimal values are the
+    // ui.minimal.* ones, applied here
+    const underMinimal = this._paraState.styleInEffect === 'minimal';
+    this.withoutSaving(() => apply(underMinimal
+      ? Object.fromEntries(Object.entries(settings).filter(([path]) => !MINIMAL_PATHS.has(path)))
+      : settings));
 
     // A chosen palette of the user's that isn't here (deleted, or the
     // settings came without it, as in an import of some changes only): back

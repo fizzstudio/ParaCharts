@@ -814,16 +814,16 @@ describe('UserPreferenceManager preferences import', () => {
       expect(state.config.chart.fontSize).toBe(20);
     });
 
-    it('turns low-vision, Dyslexia and Minimal modes off', () => {
+    it('turns low-vision and Dyslexia modes off, and the chart style back', () => {
       state.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = true;
         draft.ui.isDyslexiaModeEnabled = true;
-        draft.ui.isMinimalModeEnabled = true;
+        draft.chart.style = 'minimal';
       });
       manager.resetAll([], defaults);
       expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
       expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
-      expect(state.config.ui.isMinimalModeEnabled).toBe(false);
+      expect(state.config.chart.style).toBe('standard');
       expect(manager.load()).toEqual({});
     });
   });
@@ -893,15 +893,15 @@ describe('UserPreferenceManager preferences import', () => {
       expect(keysOf(manager.previewReset([], defaults))).toEqual(['ui.dyslexia.fontSize']);
     });
 
-    it('saves Minimal mode, and keeps it on unless it was chosen', () => {
-      state.updateConfig(draft => { draft.ui.isMinimalModeEnabled = true; });
-      expect(manager.load().minimalMode).toBe(true);
-      manager.importPreferences({ display: { minimalMode: true, settings: { 'ui.voicing.rate': 2 } } });
+    it('saves the chart style, and keeps it unless it was chosen', () => {
+      state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+      expect(manager.load().chartStyle).toBe('minimal');
+      manager.importPreferences({ display: { chartStyle: 'minimal', settings: { 'ui.voicing.rate': 2 } } });
       manager.resetSelected(['ui.voicing.rate'], defaults);
-      expect(state.config.ui.isMinimalModeEnabled).toBe(true);
-      manager.resetSelected(['ui.isMinimalModeEnabled'], defaults);
-      expect(state.config.ui.isMinimalModeEnabled).toBe(false);
-      expect(manager.load().minimalMode).toBeUndefined();
+      expect(state.config.chart.style).toBe('minimal');
+      manager.resetSelected(['chart.style'], defaults);
+      expect(state.config.chart.style).toBe('standard');
+      expect(manager.load().chartStyle).toBeUndefined();
     });
 
     it('keeps Dyslexia mode on unless it was chosen', () => {
@@ -1059,11 +1059,11 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
   });
 
-  it('saves a mode turned off on a chart without an author\'s mode too', () => {
+  it('saves the Standard style chosen again, on a chart authored in Standard too', () => {
     const state = load();
-    state.updateConfig(draft => { draft.ui.isMinimalModeEnabled = true; });
-    state.updateConfig(draft => { draft.ui.isMinimalModeEnabled = false; });
-    expect(manager.load().minimalMode).toBe(false);
+    state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+    state.updateConfig(draft => { draft.chart.style = 'standard'; });
+    expect(manager.load().chartStyle).toBe('standard');
   });
 });
 
@@ -1094,14 +1094,14 @@ describe('readerSettings', () => {
 
   it('puts the preferences kept by path in order, the modes last, and the panel colors by setting', () => {
     const { byPath, panelColors } = readerSettings({
-      minimalMode: false, dyslexiaMode: true, dyslexiaFontSize: 20, crosshairWidth: 3,
+      chartStyle: 'standard', dyslexiaMode: true, dyslexiaFontSize: 20, crosshairWidth: 3,
       panelThemeColor: '#663399',
     });
     expect(byPath).toEqual({
       'ui.dyslexia.fontSize': 20, 'crosshair.width': 3,
-      'ui.isDyslexiaModeEnabled': true, 'ui.isMinimalModeEnabled': false,
+      'ui.isDyslexiaModeEnabled': true, 'chart.style': 'standard',
     });
-    expect(Object.keys(byPath).slice(-2)).toEqual(['ui.isDyslexiaModeEnabled', 'ui.isMinimalModeEnabled']);
+    expect(Object.keys(byPath).slice(-2)).toEqual(['ui.isDyslexiaModeEnabled', 'chart.style']);
     expect(panelColors).toEqual({ 'controlPanel.themeColor': '#663399' });
   });
 

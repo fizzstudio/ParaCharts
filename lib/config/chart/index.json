@@ -7,6 +7,21 @@
             "type": "ChartType",
             "default": "bar"
         },
+        "style": {
+            "label": "cpanel.tabs.chart.chart_style",
+            "description": "The chart's style: 'standard', the ParaCharts look, or 'minimal', a calmer, lighter chart that lets the data carry the weight (its values are the Minimal Options, ui.minimal.*). A layer of the config under the author's settings and the reader's preferences, so switching it rebuilds the config. A manifest chooses it with extensions.paracharts.style.basedOn, not in its settings; the page's config and CSS (--para-chart-style) can set it. Low vision mode sets it to Standard while it's on, and puts Minimal back when it turns off. While Minimal is the style, a change to one of the settings it sets is written back to its ui.minimal.* setting, so it's the reader's for Minimal only",
+            "type": "'standard' | 'minimal'",
+            "default": "standard",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": ["Standard", "Minimal"],
+                "values": ["standard", "minimal"]
+            },
+            "advanced": false,
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal",
+            "keywords": ["style", "minimal", "standard", "calm", "simple"]
+        },
         "width": {
             "label": "cpanel.tabs.chart.width",
             "description": "Chart width in pixels",

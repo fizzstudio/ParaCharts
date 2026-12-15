@@ -1,23 +1,27 @@
-// MINIMAL MODE: which settings the mode sets, from its own settings
-// (ui.minimal.*), and turning it on or off on a config. ParaView runs this
-// inside a config update when the mode or its settings change; it's kept
-// apart from ParaView so it can be tested on a plain config. Built like
-// Dyslexia mode (dyslexia_mode.ts), and shares its apply and restore.
+// THE MINIMAL STYLE: which settings it sets, from its own settings
+// (ui.minimal.*). When Minimal is the chart style (chart.style), these are
+// the config's basis layer, under everything the author sets
+// (ParaState._buildAuthoredConfig()), so there's nothing to apply or put
+// back: choosing a style rebuilds the config. The reader can change any of
+// them for themself while Minimal is the style: the change is written back
+// to Minimal's own setting (minimalWriteBack()), so it's part of the
+// reader's Minimal and doesn't follow them to Standard. Kept apart from
+// ParaState so it can be tested on a plain config.
 
 import { SettingsManager } from './settings_manager';
-import { applyModeValues, type ModeSavedValue } from './dyslexia_mode';
 import type { ConfigGroup, ConfigSetting } from '../config/config_types';
 
 /**
- * One setting Minimal mode sets (`path`) from one of its own (ui.minimal.
- * `own`). `toTarget` converts the mode's value to the setting's, and
- * `fromTarget` back, where their types differ. Several settings can share
- * one of the mode's values (both axes' lines; all four popup paddings).
+ * One setting Minimal sets (`path`) from one of its own (ui.minimal.
+ * `own`). `toTarget` converts Minimal's value to the setting's, where their
+ * types differ. Several settings can share one of Minimal's values (both
+ * axes' lines; all four popup paddings).
  */
 export interface MinimalLink {
   path: string;
   own: string;
   toTarget?: (value: ConfigSetting) => ConfigSetting;
+  /** The other way, for writing a change back (minimalWriteBack()) */
   fromTarget?: (value: ConfigSetting) => ConfigSetting;
 }
 
@@ -30,8 +34,7 @@ export interface MinimalLink {
  * more line spacing, which the caption follows, more room around the chart,
  * its title and its axis titles, popups as small text close to the point
  * on a faint backing, and the concise caption. The symbol size is a radius
- * in pixels, as chart.symbolRadius is. Also how ParaView saves a change made
- * while the mode is on back to the mode's own setting (minimalWriteBack()).
+ * in pixels, as chart.symbolRadius is.
  */
 export const MINIMAL_LINKS: readonly MinimalLink[] = [
   // Lines and symbols (Chart Type Options, Symbol Options)
@@ -123,28 +126,20 @@ export function minimalTargets(config: ConfigGroup): [path: string, value: Confi
 }
 
 /**
- * For a change the user made to a setting Minimal mode sets, while the mode
- * is on: the mode's own setting to save it to, and the value, so the change
- * sticks the next time the mode turns on. Undefined for a setting with no
- * one own setting behind it (the palettes, set together from a checkbox).
+ * The settings Minimal sets from its own (MINIMAL_LINKS), by path. Not the
+ * palettes: a palette the reader chooses is theirs in any style.
+ */
+export const MINIMAL_PATHS: ReadonlySet<string> = new Set(MINIMAL_LINKS.map(link => link.path));
+
+/**
+ * The Minimal setting (ui.minimal.*) that a change to `path` is written
+ * back to, and its value, while Minimal is the chart style; undefined if
+ * Minimal doesn't set `path`.
  */
 export function minimalWriteBack(
   path: string, value: ConfigSetting,
-): [ownPath: string, value: ConfigSetting] | undefined {
-  const link = MINIMAL_LINKS.find(l => l.path === path);
+): [ownPath: string, ownValue: ConfigSetting] | undefined {
+  const link = MINIMAL_LINKS.find(link => link.path === path);
   if (!link) return undefined;
   return [`ui.minimal.${link.own}`, link.fromTarget ? link.fromTarget(value) : value];
-}
-
-/**
- * Turn Minimal mode's settings on or off in `config` (applyModeValues()).
- * `saved` holds the values it replaced and set; `other` is Dyslexia mode's,
- * since both set the chart's font and size: whichever was turned on last
- * wins, and turning one off hands the other's value back.
- */
-export function applyMinimalMode(
-  config: ConfigGroup, saved: Map<string, ModeSavedValue>, on: boolean,
-  other?: Map<string, ModeSavedValue>,
-) {
-  applyModeValues(config, saved, on, () => minimalTargets(config), other);
 }

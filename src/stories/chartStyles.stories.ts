@@ -109,9 +109,12 @@ export const AuthorDyslexiaMode: Story = {
   args: { filename: local('line-multi-128-dyslexia'), manifestType: 'url' },
 };
 
-/** Starting in Minimal mode: thin lines, light text, popups on hover */
+/**
+ * The author's style based on Minimal (style.basedOn): thin lines, light
+ * text, popups on hover. The Chart style dropdown shows Minimal.
+ */
 export const AuthorMinimalMode: Story = {
-  name: '15. Author starts in Minimal mode',
+  name: '15. Author style based on Minimal',
   args: { filename: local('line-multi-261-minimal'), manifestType: 'url' },
 };
 
@@ -125,6 +128,17 @@ export const AuthorMinimalMode: Story = {
 export const AuthorInvalidSettings: Story = {
   name: '16. Author settings that should be ignored',
   args: { filename: local('line-multi-128-invalid'), manifestType: 'url' },
+};
+
+/**
+ * An author's style based on Minimal, with their own palette (Warm) and
+ * font (Georgia) over Minimal's: Minimal's thin lines and halo, in Warm and
+ * Georgia. Choosing Standard in the Chart style dropdown keeps Warm and
+ * Georgia (they're the author's, not Minimal's) and drops the rest.
+ */
+export const AuthorStyleOnMinimal: Story = {
+  name: '22. Author style on Minimal, with Warm and Georgia',
+  args: { filename: local('line-multi-128-calm'), manifestType: 'url' },
 };
 
 // CSS SETTINGS (lib/state/css_settings.ts): settings from the page's CSS,

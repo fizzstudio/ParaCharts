@@ -1,11 +1,10 @@
-// MINIMAL OPTIONS' SUMMARY (lib/state/minimal_summary.ts), and writing a
-// change back to Minimal mode's own setting (minimalWriteBack(),
-// lib/state/minimal_mode.ts)
+// MINIMAL OPTIONS' SUMMARY (lib/state/minimal_summary.ts), and Minimal's
+// links from its own settings (MINIMAL_LINKS, lib/state/minimal_mode.ts)
 import { describe, it, expect } from 'vitest';
 import {
   MINIMAL_GROUPS, groupHighlights, formatSettingValue, settingMeta,
 } from '../../../../lib/state/minimal_summary';
-import { MINIMAL_LINKS, minimalTargets, minimalWriteBack } from '../../../../lib/state/minimal_mode';
+import { MINIMAL_LINKS, minimalTargets } from '../../../../lib/state/minimal_mode';
 import { configMetadata } from '../../../../lib/config/config_metadata';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import type { ConfigGroup } from '../../../../lib/config/config_types';
@@ -69,21 +68,7 @@ describe('formatSettingValue', () => {
   });
 });
 
-describe('minimalWriteBack', () => {
-  it('saves a change to a setting the mode sets to the mode\'s own setting', () => {
-    expect(minimalWriteBack('chart.symbolRadius', 5)).toEqual(['ui.minimal.symbolRadius', 5]);
-    expect(minimalWriteBack('axis.vert.ticks.length', 2)).toEqual(['ui.minimal.tickLength', 2]);
-  });
-
-  it('converts the text weight back to the mode\'s number', () => {
-    expect(minimalWriteBack('chart.fontWeight', '500')).toEqual(['ui.minimal.fontWeight', 500]);
-  });
-
-  it('has nothing for a setting the mode doesn\'t set from one of its own', () => {
-    expect(minimalWriteBack('color.colorPalette', 'om')).toBeUndefined();
-    expect(minimalWriteBack('chart.width', 500)).toBeUndefined();
-  });
-
+describe('MINIMAL_LINKS', () => {
   it('links each of its settings to one of the mode\'s own that exists', () => {
     for (const { own } of MINIMAL_LINKS) {
       expect(minimalSettings[own], own).toBeDefined();

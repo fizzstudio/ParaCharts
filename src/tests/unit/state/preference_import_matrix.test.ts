@@ -15,6 +15,7 @@ import { SettingsManager } from '../../../../lib/state/settings_manager';
 import { configMetadata } from '../../../../lib/config/config_metadata';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import { chartTypeDefault } from '../../../../lib/state/settings_defaults';
+import { minimalTargets, MINIMAL_PATHS } from '../../../../lib/state/minimal_mode';
 import type { ConfigGroup } from '../../../../lib/config/config_types';
 
 /** One saved preference: where it's stored, its setting, and two non-default values (or one, for a boolean) */
@@ -162,9 +163,18 @@ describe('every saved preference through import', () => {
   function mismatches(expected: Map<Entry, unknown>): string[] {
     const saved = manager.load() as Record<string, unknown> & { settings?: Record<string, unknown> };
     const out: string[] = [];
+    // Under Minimal, the settings it sets show the reader's Minimal values
+    // (ui.minimal.*, checked as entries of their own); a saved value for one
+    // of them is the reader's for Standard
+    const minimal = state.styleInEffect === 'minimal'
+      ? new Map(minimalTargets(state.config as unknown as ConfigGroup)) : undefined;
     for (const [entry, value] of expected) {
       const inConfig = SettingsManager.get(entry.path, state.config as unknown as ConfigGroup);
-      const want = value === undefined ? defaultOf(entry.path) : value;
+      // Not saved: the value as authored, which is the default here unless
+      // Minimal is the chart style, whose values sit under the reader's
+      // (ParaState._buildAuthoredConfig())
+      const want = minimal?.has(entry.path) && MINIMAL_PATHS.has(entry.path) ? minimal.get(entry.path)
+        : value === undefined ? state.authoredValue(entry.path) ?? defaultOf(entry.path) : value;
       // The live contrast level is the saved one only for custom contrast;
       // other contrast modes set it themselves
       const resolved = entry.path === 'color.contrastLevel' && state.config.color.contrastMode !== 'custom';
@@ -201,12 +211,33 @@ describe('every saved preference through import', () => {
     expect(state.type).toBe(CHART_TYPE);
     manager = new UserPreferenceManager(state);
     manager.init();
+    // As ParaView does: a rebuild for a new chart style asks the preference
+    // manager which settings are the reader's (ParaState.
+    // _rebuildKeepingChanges()), so a chosen value isn't replaced by the
+    // style's
+    state.preferences = manager;
   });
 
   afterEach(() => {
     manager.destroy();
     vi.unstubAllGlobals();
     localStorage.clear();
+  });
+
+  // Not an import, but it needs the same real manager: a change under
+  // Minimal is the reader's for Minimal (ParaState.writeBackToMinimal())
+  it('saves a change made under Minimal as Minimal\'s, not as Standard\'s', () => {
+    state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+    state.updateConfig(draft => { draft.chart.fontFamily = 'Georgia'; });
+    const saved = manager.load() as { settings?: Record<string, unknown> };
+    expect(saved.settings?.['ui.minimal.fontFamily']).toBe('Georgia');
+    expect(saved.settings?.['chart.fontFamily']).toBeUndefined();
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+    // Standard keeps its own font; Minimal gets the reader's back
+    state.updateConfig(draft => { draft.chart.style = 'standard'; });
+    expect(state.config.chart.fontFamily).toBe(defaultOf('chart.fontFamily'));
+    state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+    expect(state.config.chart.fontFamily).toBe('Georgia');
   });
 
   it('covers every saved preference, each with a value to choose', () => {

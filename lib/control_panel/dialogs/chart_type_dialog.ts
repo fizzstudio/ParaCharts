@@ -1,5 +1,6 @@
-// CHART TYPE OPTIONS: the dialog opened by the "chart type options" button
-// on the Chart tab, holding the options that belong to this chart's type
+// CHART TYPE OPTIONS: the dialog opened by the Chart tab's options button,
+// named for the chart type ("Line options"; "Chart options" for a type with
+// no name in the locale), holding the options that belong to this chart's type
 // alone: a pie's ring thickness and explode, a line's width and symbols, a
 // scatter plot's trend line, a histogram's bins, and so on. They used to sit
 // on the Chart tab itself, where each chart type added its own, so the tab
@@ -37,6 +38,22 @@ const SHOW_SYMBOLS = 'chart.isDrawSymbols';
 const ALWAYS_SYMBOL_TYPES: readonly string[] = ['scatter'];
 
 /**
+ * The text for this chart type's options: `key`'s "{type}" filled in with
+ * the type's name ("line options"), or `fallbackKey`'s text ("chart
+ * options") when the locale has no name for the type. With `title`, the
+ * name's first letter is capitalized, for the dialog's title ("Line Options").
+ */
+export function chartTypeOptionsText(
+  localize: (path: string) => string, type: string,
+  key: string, fallbackKey: string, title = false,
+): string {
+  const name = localize(`cpanel.tabs.chart.chart_type_names.${type}`);
+  if (typeof name !== 'string') return localize(fallbackKey);
+  const shown = title ? name.charAt(0).toLocaleUpperCase() + name.slice(1) : name;
+  return localize(key).replace('{type}', shown);
+}
+
+/**
  * The Chart Type Options dialog: this chart type's own options, with Reset
  * to defaults.
  * @public
@@ -72,7 +89,9 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading=${l10n.localize('cpanel.tabs.chart.chart_type_dialog.title')}
+        heading=${chartTypeOptionsText(path => l10n.localize(path), this._paraState.type,
+          'cpanel.tabs.chart.chart_type_dialog.title_for',
+          'cpanel.tabs.chart.chart_type_dialog.title', true)}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
           { tag: 'ok', text: this.btnText },

@@ -31,9 +31,6 @@ import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
 import { applyDyslexiaMode, type ModeSavedValue } from '../state/dyslexia_mode';
-// Minimal mode, and saving a change made while it's on as its own value
-import { applyMinimalMode, minimalWriteBack } from '../state/minimal_mode';
-import { SettingsManager } from '../state/settings_manager';
 import { primaryFamily } from '../common/fonts';
 // Whether focus is on something inside the chart, which its visited
 // highlight shows (Minimal mode's chart outline steps aside then)
@@ -657,9 +654,16 @@ export class ParaView extends ParaComponent implements ViewContext {
     // preferences go over them, as in the cascade (modes, then the reader)
     this._configResetUnsub = this._paraState.onConfigReset(() => this._reapplyModes());
     this._preferenceManager = new UserPreferenceManager(this._paraState);
-    // While Minimal mode is on, a change to a setting it holds is the
-    // mode's own (_writeBackToMinimal()), not the user's everyday value
-    this._preferenceManager.isModeOwned = path => this._isMinimalOwned(path);
+    // The modes' held settings, so a rebuild for a new chart style or new
+    // CSS leaves them on top (ParaState._rebuildKeepingChanges())
+    this._paraState.modeHolder = {
+      heldPaths: () => this.modeHeldPaths,
+      retarget: (path, from, to) => this._retargetModeSaved(path, from, to),
+      // Leaving Minimal: Dyslexia mode goes back on top of the new style
+      reapply: () => {
+        if (this._paraState.config.ui.isDyslexiaModeEnabled) this._applyDyslexiaMode(true);
+      },
+    };
     this._preferenceManager.init();
     // For the Control Panel and the API (exporting and importing preferences)
     this._paraState.preferences = this._preferenceManager;
@@ -743,32 +747,45 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting) {
     this._documentView?.settingDidChange(path, oldValue, newValue);
-    this._writeBackToMinimal(path, newValue);
     switch (path) {
       case 'ui.isFullscreenEnabled':
         this._handleFullscreen(newValue);
         break;
       case 'ui.isLowVisionModeEnabled':
-        // Low vision and Minimal mode are opposites: turning one on turns
-        // the other off first, so it puts back its own values before these
-        // are applied
-        if (newValue && this._paraState.config.ui.isMinimalModeEnabled) {
-          this._turnModeOff('ui.isMinimalModeEnabled');
+        // Low vision and Minimal are opposites. Turning low vision on sets
+        // the chart style to Standard for now, without saving it, before
+        // the mode applies; turning it off puts Minimal back.
+        if (newValue && this._paraState.styleInEffect === 'minimal') {
+          this._styleBeforeLowVision = 'minimal';
+          this._setStyleForLowVision('standard');
         }
         this._handleLowVisionMode(newValue);
+        if (!newValue && this._styleBeforeLowVision) {
+          const style = this._styleBeforeLowVision;
+          this._styleBeforeLowVision = undefined;
+          this._setStyleForLowVision(style);
+        }
         break;
-      case 'ui.isMinimalModeEnabled':
-        // Not announced when restored before the chart has rendered, as
-        // with Dyslexia mode below
-        if (this._ariaLiveRegionRef.value) {
+      case 'chart.style':
+        // Chosen by the reader (not by low vision stepping in): low vision
+        // no longer puts a style back, and choosing Minimal turns it off,
+        // putting back its values before the style's rebuild
+        if (!this._lowVisionSettingStyle) {
+          this._styleBeforeLowVision = undefined;
+          if (newValue === 'minimal' && this._paraState.config.ui.isLowVisionModeEnabled) {
+            this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+          }
+        }
+        // ParaState rebuilds the config for the new style once the settings
+        // observers have run (its _restyleIfNeeded()), announcing what it
+        // changes, so each change is handled below as usual. One redraw
+        // after all of them. Not announced when a saved style is restored
+        // before the chart has rendered, as with Dyslexia mode below.
+        if (this._ariaLiveRegionRef.value && !this._lowVisionSettingStyle) {
           this._paraState.announce(this._globalState.l10n.localize(
-            `cpanel.announce.minimal_mode_${newValue ? 'on' : 'off'}`));
+            `cpanel.announce.chart_style_${newValue === 'minimal' ? 'minimal' : 'standard'}`));
         }
-        // Low vision steps aside first (see above)
-        if (newValue && this._paraState.config.ui.isLowVisionModeEnabled) {
-          this._turnModeOff('ui.isLowVisionModeEnabled');
-        }
-        this._applyMinimalMode(!!newValue);
+        this._redrawSoon();
         break;
       case 'ui.voicing.isEnabled':
         this._handleVoicing();
@@ -806,12 +823,10 @@ export class ParaView extends ParaComponent implements ViewContext {
         // Highlight Options (highlight.*, and dimming the other series on a
         // visit): the visited style changes the data points' classes,
         // symbols and halos, and the dimming the series', so redraw the chart. Only
-        // once the chart exists: at load, a saved Minimal mode turns on
-        // (setting these) before there's a chart to draw, which then draws
+        // once the chart exists: at load, a saved chart style or mode is
+        // applied (setting these) before there's a chart to draw, which then draws
         // with them anyway. (Redrawing then failed in DocumentView, with no
         // chart info yet.)
-        // Not while Minimal mode is applying them (_minimalApplying): it
-        // redraws the chart itself right after, so this would draw it twice.
         // The axes and gridlines (Axes and Grid Options: axis.*, grid.*) are
         // built when the chart is drawn (a gridline at width '0' is made
         // hidden), so they need the redraw too.
@@ -826,8 +841,7 @@ export class ParaView extends ParaComponent implements ViewContext {
           // axis titles' gaps are axis.*)
           || ['chart.padding', 'chart.title.margin'].includes(path)
           || path.startsWith('axis.')
-          || (path.startsWith('grid.') && path !== 'grid.color' && path !== 'grid.opacity'))
-          && !this._minimalApplying) {
+          || (path.startsWith('grid.') && path !== 'grid.color' && path !== 'grid.opacity'))) {
           this._redrawSoon();
         }
         // A new chart font: DocumentView rebuilds at once, but labels are
@@ -835,14 +849,6 @@ export class ParaView extends ParaComponent implements ViewContext {
         // case it hadn't (_redrawInFamily())
         if (path === 'chart.fontFamily') {
           this._redrawInFamily(this._paraState.config.chart.fontFamily);
-        }
-        // Likewise, a change to Minimal mode's settings while it's on
-        // re-applies it. (Dark mode no longer does: the mode sets dark
-        // mode's own palette, color.darkPalette, so the chart switches
-        // palettes by itself.)
-        if (path.startsWith('ui.minimal.')
-          && this._paraState.config.ui.isMinimalModeEnabled) {
-          this._applyMinimalMode(true);
         }
         break;
     }
@@ -862,80 +868,67 @@ export class ParaView extends ParaComponent implements ViewContext {
   // Turn Dyslexia mode's settings on or off, in one update (see
   // applyDyslexiaMode). The mode's changes aren't saved as the user's
   // preferences.
-  // Minimal mode also changes the chart's font, size and spacing, so
-  // Dyslexia hands values to and from it (_minimalSaved).
   protected _applyDyslexiaMode(on: boolean) {
     this._withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         applyDyslexiaMode(draft as unknown as ConfigGroup, this._dyslexiaSaved, on,
-          draft.ui.dyslexia.applyTo, this._minimalSaved);
+          draft.ui.dyslexia.applyTo);
       });
     });
   }
 
   // AFTER A REBUILD (ParaState._createSettings()): the config is new, so it
-  // holds none of the modes' values, and what the modes recorded (the
-  // values they replaced and set) belongs to the old one. Forget that, then
-  // apply the modes that are on in the new config: Minimal, then Dyslexia,
-  // which goes over it, as when both are turned on in that order. This is
-  // how an author's manifest or page starts a chart in a mode; before, a
-  // mode switched on there was set but never applied. A mode the reader's
-  // saved preferences turn on is applied when that change is announced,
-  // as before. Low vision isn't saved or set by authors, and is left as it
-  // was. (Steps 4 and 5 of the chart style plan make the modes layers of
-  // the config, and this goes.)
+  // holds none of Dyslexia mode's values, and what it recorded (the values
+  // it replaced and set) belongs to the old one. Forget that, then apply it
+  // if it's on in the new config. This is how an author's manifest or page
+  // starts a chart in Dyslexia mode; before, the switch was set but the
+  // mode never applied. A mode the reader's saved preferences turn on is
+  // applied when that change is announced, as before. Low vision isn't
+  // saved or set by authors, and is left as it was. (The chart style,
+  // Minimal included, is part of the config itself. Step 5 of the chart
+  // style plan makes Dyslexia a layer of the config, and this goes.)
   protected _reapplyModes() {
-    this._minimalSaved.clear();
     this._dyslexiaSaved.clear();
-    if (this._paraState.config.ui.isMinimalModeEnabled) this._applyMinimalMode(true);
     if (this._paraState.config.ui.isDyslexiaModeEnabled) this._applyDyslexiaMode(true);
   }
 
-  // MINIMAL MODE: the settings it overrides, with their values before it
-  // did and the values it set, like _dyslexiaSaved (applyMinimalMode() in
-  // minimal_mode.ts). The chart's font and size, which Dyslexia mode also
-  // sets, are handed between the two.
-  protected _minimalSaved = new Map<string, ModeSavedValue>();
+  // The chart style low vision mode turned off (Minimal), to put back when
+  // it turns off; and whether low vision is setting the style now, so the
+  // change isn't announced or taken as the reader's choice
+  protected _styleBeforeLowVision?: string;
+  protected _lowVisionSettingStyle = false;
 
-  // Whether Minimal mode is on, has set `path`, and has one of its own
-  // settings behind it (not the palettes, set together from one checkbox):
-  // a change to it while the mode is on is then the mode's. Only whether
-  // minimalWriteBack() finds the setting matters here, not the value, so
-  // any value will do.
-  protected _isMinimalOwned(path: string): boolean {
-    return this._paraState.config.ui.isMinimalModeEnabled && this._minimalSaved.has(path)
-      && minimalWriteBack(path, null as unknown as ConfigSetting) !== undefined;
+  // Set the chart style for low vision mode, without saving it: the
+  // reader's saved style stays, for the next page view
+  protected _setStyleForLowVision(style: string) {
+    this._lowVisionSettingStyle = true;
+    try {
+      this._withoutSaving(() => {
+        this._paraState.updateConfig(draft => { draft.chart.style = style as 'standard' | 'minimal'; });
+      });
+    } finally {
+      this._lowVisionSettingStyle = false;
+    }
   }
 
-  // While Minimal mode is on, a change the user makes to a setting it holds
-  // (in Symbol Options, Popup Options, and the rest, opened from Minimal
-  // Options) is saved to the mode's own setting, so it sticks the next time
-  // the mode turns on; with the mode off, those dialogs change the everyday
-  // settings. The value the mode set is updated first, so re-applying (on
-  // the ui.minimal.* change) still puts back the user's own value from
-  // before the mode, and gives a shared setting's partners (the other axis,
-  // the other popup sides) the new value too.
-  // Only the user's own changes: not a mode's (Dyslexia mode sets the
-  // chart's font and size too) or saved preferences being applied, which
-  // all run as programmatic updates.
-  protected _writeBackToMinimal(path: string, newValue?: ConfigSetting) {
-    if (this._minimalApplying || this._preferenceManager?.isProgrammaticUpdate
-      || !this._isMinimalOwned(path)) return;
-    const saved = this._minimalSaved.get(path)!;
-    // Still what the mode set: nothing to save
-    if (saved.applied === newValue) return;
-    const [ownPath, ownValue] = minimalWriteBack(path, newValue as ConfigSetting)!;
-    saved.applied = newValue as ConfigSetting;
-    // Saved as the user's preference for Minimal mode (not inside
-    // _withoutSaving()); the ui.minimal.* change re-applies the mode
-    this._paraState.updateConfig(draft => {
-      SettingsManager.set(ownPath, ownValue, draft as unknown as ConfigGroup);
-    });
+  // A rebuild changed the value a mode would put back for `path` from
+  // `from` to `to` (ParaState._rebuildKeepingChanges()): if the mode holds
+  // it and would put back `from` (or whatever it would put back, when
+  // `from` is undefined: Minimal, chosen after the mode, wins), it puts
+  // back `to` instead, so turning the mode off lands on the new chart
+  // style or CSS, not the old one.
+  protected _retargetModeSaved(path: string, from: ConfigSetting | undefined, to: ConfigSetting) {
+    const matches = (value: ConfigSetting) => from === undefined || value === from;
+    if (this._modeSaved.has(path) && matches(this._modeSaved.get(path)!)) {
+      this._modeSaved.set(path, to);
+    }
+    const dyslexia = this._dyslexiaSaved.get(path);
+    if (dyslexia && matches(dyslexia.previous)) dyslexia.previous = to;
+    if (path === 'crosshair.isShown' && this._dyslexiaCrosshairSaved !== null
+      && matches(this._dyslexiaCrosshairSaved)) {
+      this._dyslexiaCrosshairSaved = to as boolean;
+    }
   }
-  // True while _applyMinimalMode() changes the config, so settingDidChange()
-  // leaves the redraw to it (one redraw, not one per setting group). The
-  // settings observers run synchronously, inside that update.
-  protected _minimalApplying = false;
 
   // Whether a redraw from _redrawSoon() is waiting to run
   protected _redrawPending = false;
@@ -958,53 +951,6 @@ export class ParaView extends ParaComponent implements ViewContext {
     });
   }
 
-  // Turn Minimal mode's settings on or off, in one update, then redraw the
-  // chart: the axis lines, gridlines and symbols only change when it's
-  // drawn again. The mode's changes aren't saved as the user's preferences.
-  protected _applyMinimalMode(on: boolean) {
-    // Kept to tell, after applying, whether the mode changed them (see below)
-    const captionFormat = this._paraState.config.description.captionFormat;
-    const fontFamily = this._paraState.config.chart.fontFamily;
-    // One redraw: the highlight.* changes below leave it to this method
-    this._minimalApplying = true;
-    try {
-      this._withoutSaving(() => {
-        this._paraState.updateConfig(draft => {
-          applyMinimalMode(draft as unknown as ConfigGroup, this._minimalSaved, on, this._dyslexiaSaved);
-        });
-      });
-    } finally {
-      // Even if applying throws, later changes redraw as usual
-      this._minimalApplying = false;
-    }
-    this._redrawWithFont(fontFamily);
-    // The caption is made again only when its format setting's own control
-    // changes it (refresh: 'description'), so a change made by the mode
-    // remakes it here
-    if (this._paraState.config.description.captionFormat !== captionFormat) {
-      this._paraState.setCaption();
-    }
-  }
-
-  // Redraw the chart after a mode has changed its settings. If the chart's
-  // font family changed (from `previousFamily`), wait for that font to load
-  // first: labels are measured in code, and a font that isn't loaded yet
-  // would be measured as its fallback, so they'd overlap or gap once it
-  // arrived. The fonts are only loaded ahead at startup (ParaChart), so a
-  // font a mode switches to later may not be. A font that fails to load
-  // still redraws, in the fallback.
-  protected _redrawWithFont(previousFamily: string) {
-    if (!this._documentView) return;
-    const family = this._paraState.config.chart.fontFamily;
-    if (family === previousFamily || !document.fonts?.load) {
-      this.createDocumentView();
-      return;
-    }
-    document.fonts.load(`16px "${primaryFamily(family)}"`)
-      .catch(() => { /* drawn in the fallback font */ })
-      .finally(() => this.createDocumentView());
-  }
-
   // Redraw the chart in `family` (a font family setting, such as 'Inter'),
   // once that font has loaded, so its labels are measured in it, not in a
   // fallback; a font that fails to load still redraws. Only once the chart
@@ -1018,15 +964,6 @@ export class ParaView extends ParaComponent implements ViewContext {
     document.fonts.load(`16px "${primaryFamily(family)}"`)
       .catch(() => { /* drawn in the fallback font */ })
       .finally(() => this.createDocumentView());
-  }
-
-  // Turn a mode off because its opposite is turning on, without saving: a
-  // saved Minimal mode stays saved, so it's back after a reload (low vision
-  // is never saved)
-  protected _turnModeOff(path: 'ui.isLowVisionModeEnabled' | 'ui.isMinimalModeEnabled') {
-    this._withoutSaving(() => {
-      this._paraState.updateConfig(draft => { draft.ui[path.slice(3) as 'isLowVisionModeEnabled' | 'isMinimalModeEnabled'] = false; });
-    });
   }
 
   // Dyslexia mode shows the crosshair the way low-vision mode changes its
@@ -1074,7 +1011,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   /**
-   * The settings the modes (low vision, Dyslexia, Minimal, fullscreen) have changed
+   * The settings the modes (low vision, Dyslexia, fullscreen) have changed
    * for now and will put back when they turn off. Advanced Settings' Reset
    * all leaves them off its list, since their current values aren't the
    * user's own.
@@ -1083,7 +1020,6 @@ export class ParaView extends ParaComponent implements ViewContext {
     return [...new Set([
       ...this._modeSaved.keys(),
       ...this._dyslexiaSaved.keys(),
-      ...this._minimalSaved.keys(),
       ...(this._dyslexiaCrosshairSaved !== null ? ['crosshair.isShown'] : []),
     ])];
   }
@@ -1857,7 +1793,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       // MINIMAL MODE: its quieter focus ring (static styles), hidden while
       // the reader is on something inside the chart, which its visited
       // highlight shows instead (isFocusInsideChart())
-      'minimal-mode': this._paraState.config.ui.isMinimalModeEnabled,
+      'minimal-mode': this._paraState.config.chart.style === 'minimal',
       'focus-inside': isFocusInsideChart(this._paraState.chartInfo?.navMap?.cursor?.type),
       // No focus ring around the chart (static styles), the reader's choice
       'hide-focus-ring': this._paraState.config.ui.isHideSystemFocusRing,

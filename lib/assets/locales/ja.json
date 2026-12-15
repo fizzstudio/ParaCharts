@@ -2,8 +2,8 @@
     "ja": {
         "cpanel": {
             "announce": {
-                "minimal_mode_on": "ミニマルモードをオンにしました",
-                "minimal_mode_off": "ミニマルモードをオフにしました"
+                "chart_style_minimal": "チャートスタイル: ミニマル",
+                "chart_style_standard": "チャートスタイル: 標準"
             },
             "dialogs": {
                 "reset": "既定値に戻す"

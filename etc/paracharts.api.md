@@ -227,6 +227,7 @@ export interface ChartConfig extends ConfigGroup {
     stroke: string;
     strokeHighlightScale: number;
     strokeWidth: number;
+    style: 'standard' | 'minimal';
     subtitle: ChartSubtitleConfig;
     symbolFill: 'series' | 'solid' | 'outline' | 'empty';
     symbolHighlightScale: number;
@@ -1295,7 +1296,6 @@ export interface UiConfig extends ConfigGroup {
     isFullscreenEnabled: boolean;
     isHideSystemFocusRing: boolean;
     isLowVisionModeEnabled: boolean;
-    isMinimalModeEnabled: boolean;
     isTourGuideEnabled: boolean;
     isTourGuidePaused: boolean;
     isTourGuideWordHighlightEnabled: boolean;

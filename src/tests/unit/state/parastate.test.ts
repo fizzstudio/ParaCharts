@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ParaState, datapointIdToCursor, makeDatapointId, makeSequenceId } from '../../../../lib/state/parastate';
 import { GlobalState } from '../../../../lib/state';
+import { defaultConfig } from '../../../../lib/config/config_defaults';
 
 describe('ParaState', () => {
 
@@ -710,5 +711,168 @@ describe('the CSS settings layer', () => {
     const changed = vi.spyOn(state, 'settingDidChange');
     expect(state.setCssSettings({ 'chart.fontFamily': 'Georgia' })).toBe(false);
     expect(changed).not.toHaveBeenCalled();
+  });
+});
+
+// THE CHART STYLE (chart.style): Minimal's values are the config's basis
+// layer, under the author's settings and the reader's; choosing a style
+// rebuilds the config, changing only what the style changes
+// (_rebuildKeepingChanges()). Step 4 of the chart style plan.
+describe('the chart style', () => {
+  class StyledState extends ParaState {
+    load(input: Record<string, unknown> = {}, extension?: Record<string, unknown>) {
+      (this as unknown as { _type: string })._type = 'line';
+      this._createSettings(input as never, extension as never);
+      (this as unknown as { _manifest: object })._manifest = {};
+    }
+  }
+  const choose = (state: ParaState, style: 'standard' | 'minimal') =>
+    state.updateConfig(draft => { draft.chart.style = style; });
+  const standardFont = defaultConfig.chart.fontFamily;
+
+  it('sets Minimal\'s values when chosen, and Standard\'s again when it\'s chosen back', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.load();
+    choose(state, 'minimal');
+    expect(state.config.chart.fontFamily).toBe('Inter');
+    expect(state.config.type.line.lineWidth).toBe(2);
+    expect(state.config.highlight.visitedStyle).toBe('halo');
+    // Reset all goes back to the author's style; resetting one setting
+    // goes back to the chosen style's value
+    expect(state.authoredValue('chart.style')).toBe('standard');
+    expect(state.authoredValue('chart.fontFamily')).toBe('Inter');
+    choose(state, 'standard');
+    expect(state.config.chart.fontFamily).toBe(standardFont);
+    expect(state.config.highlight.visitedStyle).toBe('color');
+  });
+
+  it('keeps the reader\'s Standard values for Standard: Minimal\'s show under Minimal', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.load();
+    state.preferences = {
+      savedSettings: () => ({ 'chart.fontSize': 20 }),
+      withoutSaving: (change: () => void) => change(),
+    } as never;
+    state.updateConfig(draft => { draft.chart.fontSize = 20; });
+    choose(state, 'minimal');
+    expect(state.config.chart.fontSize).toBe(defaultConfig.ui.minimal.fontSize);
+    // Back to Standard: the reader's saved value again
+    choose(state, 'standard');
+    expect(state.config.chart.fontSize).toBe(20);
+  });
+
+  it('keeps the reader\'s other preferences, which Minimal doesn\'t set, over any style', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.load();
+    state.preferences = {
+      savedSettings: () => ({ 'chart.isDrawSymbols': false }),
+      withoutSaving: (change: () => void) => change(),
+    } as never;
+    state.updateConfig(draft => { draft.chart.isDrawSymbols = false; });
+    choose(state, 'minimal');
+    expect(state.config.chart.isDrawSymbols).toBe(false);
+  });
+
+  it('writes a change made under Minimal back to Minimal, so Standard keeps its own', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.load();
+    let saved: Record<string, unknown> = {};
+    state.preferences = {
+      savedSettings: () => saved,
+      withoutSaving: (change: () => void) => change(),
+    } as never;
+    choose(state, 'minimal');
+    // As the preference manager does when the reader changes the font
+    state.updateConfig(draft => { draft.chart.fontFamily = 'Georgia'; });
+    expect(state.writeBackToMinimal('chart.fontFamily', 'Georgia')).toBe(true);
+    saved = { 'ui.minimal.fontFamily': 'Georgia' };
+    expect(state.config.ui.minimal.fontFamily).toBe('Georgia');
+    choose(state, 'standard');
+    expect(state.config.chart.fontFamily).toBe(standardFont);
+    choose(state, 'minimal');
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+    // Not under Standard, and not for a setting Minimal doesn't set
+    choose(state, 'standard');
+    expect(state.writeBackToMinimal('chart.fontFamily', 'Verdana')).toBe(false);
+    choose(state, 'minimal');
+    expect(state.writeBackToMinimal('chart.isDrawSymbols', false)).toBe(false);
+  });
+
+  it('wins over a mode when chosen after it, and gives the mode back when left', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.load();
+    // Dyslexia mode holds the font, as ParaView reports it
+    state.updateConfig(draft => { draft.chart.fontFamily = 'OpenDyslexic'; });
+    const retarget = vi.fn();
+    const reapply = vi.fn();
+    state.modeHolder = { heldPaths: () => ['chart.fontFamily'], retarget, reapply };
+    choose(state, 'minimal');
+    // Minimal's font, and the mode puts Minimal's back when it turns off
+    expect(state.config.chart.fontFamily).toBe('Inter');
+    expect(retarget).toHaveBeenCalledWith('chart.fontFamily', undefined, 'Inter');
+    expect(reapply).not.toHaveBeenCalled();
+    retarget.mockClear();
+    choose(state, 'standard');
+    expect(state.config.chart.fontFamily).toBe(standardFont);
+    expect(retarget).toHaveBeenCalledWith('chart.fontFamily', undefined, standardFont);
+    expect(reapply).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a mode turned on after Minimal on top, and has it put back the new style\'s value', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.load();
+    choose(state, 'minimal');
+    // Dyslexia mode, turned on now, holds the font
+    state.updateConfig(draft => { draft.chart.fontFamily = 'OpenDyslexic'; });
+    const retarget = vi.fn();
+    state.modeHolder = { heldPaths: () => ['chart.fontFamily'], retarget, reapply: vi.fn() };
+    choose(state, 'standard');
+    expect(state.config.chart.fontFamily).toBe('OpenDyslexic');
+    expect(retarget).toHaveBeenCalledWith('chart.fontFamily', 'Inter', standardFont);
+  });
+
+  it('announces what the style changes, without saving it as the reader\'s', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.load();
+    const withoutSaving = vi.fn((change: () => void) => change());
+    state.preferences = { savedSettings: () => ({}), withoutSaving } as never;
+    const changed: string[] = [];
+    const original = state.settingDidChange.bind(state);
+    state.settingDidChange = (path, oldValue, newValue) => {
+      changed.push(path);
+      original(path, oldValue, newValue);
+    };
+    choose(state, 'minimal');
+    expect(changed).toContain('chart.style');
+    expect(changed).toContain('chart.fontFamily');
+    expect(withoutSaving).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts in Minimal from a manifest\'s style.basedOn, not from chart.style in its settings', () => {
+    const based = new StyledState(new GlobalState({}), {});
+    based.load({}, { style: { name: 'Calm', basedOn: 'minimal' } });
+    expect(based.config.chart.style).toBe('minimal');
+    expect(based.config.chart.fontFamily).toBe('Inter');
+    const written = new StyledState(new GlobalState({}), {});
+    written.load({}, { settings: { 'chart.style': 'minimal' } });
+    expect(written.config.chart.style).toBe('standard');
+    expect(written.config.chart.fontFamily).toBe(standardFont);
+  });
+
+  it('can be chosen by CSS or the page\'s config, for a chart with no manifest', () => {
+    const css = new StyledState(new GlobalState({}), {});
+    css.setCssSettings({ 'chart.style': 'minimal' });
+    css.load();
+    expect(css.config.chart.fontFamily).toBe('Inter');
+    const page = new StyledState(new GlobalState({}), {});
+    page.load({ 'chart.style': 'minimal' });
+    expect(page.config.chart.fontFamily).toBe('Inter');
+  });
+
+  it('puts the author\'s values over Minimal\'s', () => {
+    const state = new StyledState(new GlobalState({}), {});
+    state.load({}, { style: { basedOn: 'minimal' }, settings: { 'chart.fontFamily': 'Verdana' } });
+    expect(state.config.chart.fontFamily).toBe('Verdana');
+    expect(state.config.type.line.lineWidth).toBe(2);
   });
 });

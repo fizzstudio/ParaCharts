@@ -308,9 +308,7 @@
   },
   "extensions": {
     "paracharts": {
-      "settings": {
-        "ui.isMinimalModeEnabled": true
-      }
+      "style": { "name": "Minimal", "basedOn": "minimal" }
     }
   }
 }

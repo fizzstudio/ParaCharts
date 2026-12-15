@@ -95,6 +95,7 @@ export const defaultConfig: Config = {
     },
     chart: {
       type: "bar",
+      style: "standard",
       width: 600,
       height: 450,
       orientation: "north",
@@ -503,7 +504,6 @@ export const defaultConfig: Config = {
       isVoiceLanguageEnabled: true,
       isLowVisionModeEnabled: false,
       isDyslexiaModeEnabled: false,
-      isMinimalModeEnabled: false,
       lowVisionFontScale: 1.7,
       lowVisionIsVertGridlines: true,
       lowVisionDisableAnimations: true,
