@@ -1,6 +1,7 @@
 // paraactions.ts - Optimized lexer + parser with URL-safe :: syntax support (multi-arg)
 
-import { ParaAPI } from '../paraapi/paraapi';
+import { type ParaAPI } from '../paraapi/paraapi';
+import { type AnnotationCreator, withAnnotationCreator } from '../state/annotation_context';
 
 /** DSL value types **/
 export type ParaValue =
@@ -620,26 +621,30 @@ export function parseActions(source: string): ParaAction[] | null {
  */
 export function executeParaActions<Ctx>(
   actions: ParaAction | ParaAction[],
-  initialContext: Ctx
+  initialContext: Ctx,
+  creator: AnnotationCreator = 'User'
 ): void {
   const list = Array.isArray(actions) ? actions : [actions];
-  (initialContext as ParaAPI).clearAllHighlights();
-  (initialContext as ParaAPI).clearVisited();
-  (initialContext as ParaAPI).clearSelected();
-  for (const action of list) {
-    let ctx: any = initialContext;
+  const api = initialContext as ParaAPI;
+  withAnnotationCreator(api, creator, () => {
+    api.clearAllHighlights();
+    api.clearVisited();
+    api.clearSelected();
+    for (const action of list) {
+      let ctx: any = initialContext;
 
-    for (const segment of action.segments) {
-      const method = ctx?.[segment.methodName];
-      if (typeof method !== 'function') {
-        throw new Error(`Unknown action method on context ${ctx.constructor.name}: ${segment.methodName}`);
-      }
+      for (const segment of action.segments) {
+        const method = ctx?.[segment.methodName];
+        if (typeof method !== 'function') {
+          throw new Error(`Unknown action method on context ${ctx.constructor.name}: ${segment.methodName}`);
+        }
 
-      const jsArgs = segment.args.map((v) => v.value);
-      const result = method.apply(ctx, jsArgs);
-      if (typeof result !== 'undefined') {
-        ctx = result;
+        const jsArgs = segment.args.map((v) => v.value);
+        const result = method.apply(ctx, jsArgs);
+        if (typeof result !== 'undefined') {
+          ctx = result;
+        }
       }
     }
-  }
+  });
 }
