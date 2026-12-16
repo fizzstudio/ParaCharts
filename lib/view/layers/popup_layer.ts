@@ -1,4 +1,4 @@
-import { DatapointAnnotation, formatBox } from "@fizz/chartsignal-internal";
+import { ChartType, DatapointAnnotation, formatBox } from "@fizz/chartsignal-internal";
 import { type ViewContext } from '../view_context';
 import { datapointIdToCursor, makeDatapointId, makeSequenceId } from "../../state";
 import { Container, View } from "../base_view";
@@ -192,7 +192,11 @@ export class PopupLayer extends PlotLayer {
         // by side (popup_sides.ts).
         const model = paraState.model;
         const selectedPopups: PersistentPopup[] = [];
+        const unselectedSequences = [];
         for (const annot of model?.allDatapointAnnotations ?? []) {
+            if (annot.relationship !== 'marker') {
+                continue;
+            }
             if (paraState._selectedAnnotations.includes(annot.id)) {
                 selectedPopups.push({
                     id: annotationPopupId(annot.id),
@@ -214,6 +218,9 @@ export class PopupLayer extends PlotLayer {
                     },
                     text: sequence.text,
                 });
+            }
+            else {
+                unselectedSequences.push(sequence);
             }
         }
         // The prefix every annotationPopupId() starts with
@@ -266,7 +273,7 @@ export class PopupLayer extends PlotLayer {
                 // series' last point it opens to the left (_annotationArrow()).
                 dpView.addDatapointPopup({
                     owner: 'annotation', id: annotationPopupId(annot.id), note: annot.text,
-                    arrowPosition: this._annotationArrow(seriesKey, annot.datapointIndex),
+                    arrowPosition: this._annotationArrow(seriesKey, annot.datapointIndex, this.paraview.paraState.type),
                 });
             }
         }
@@ -274,9 +281,9 @@ export class PopupLayer extends PlotLayer {
         // here from AnnotationLayer.addSequences(), which draws their
         // overlays: overlays come from the annotation layer, popups from
         // this one, and the 'annotation' group then has only this writer.
-        // A selected one's is a persistent popup (above), so
-        // addSequencePopups() leaves it out here.
-        for (const sequence of paraState.model?.allSequenceAnnotations ?? []) {
+        // A selected one's is a persistent popup (above), so it isn't
+        // included in unselectedSequences.
+        for (const sequence of unselectedSequences) {
             const seriesKey = paraState.model!.seriesKeys[sequence.seriesIndex];
             // Its first and last datapoints, as AnnotationLayer finds them
             const ends = [sequence.startIndex, sequence.endIndex - 1].map(index =>
@@ -320,7 +327,7 @@ export class PopupLayer extends PlotLayer {
                         // A selected annotation's opens to the left on a
                         // series' last point, as unselected ones do
                         const arrowPosition = isAnnotation
-                            ? this._annotationArrow(views[0]!.seriesKey, views[0]!.index)
+                            ? this._annotationArrow(views[0]!.seriesKey, views[0]!.index, this.paraview.paraState.type)
                             : undefined;
                         views[0]!.addDatapointPopup({
                             owner: 'persistent', id: popup.id, text: popup.text, note: popup.note,
@@ -443,9 +450,9 @@ export class PopupLayer extends PlotLayer {
      * above would run past the end of the plot; otherwise left to Popup.
      * (Sam's rule, from develop; for selected and unselected annotations.)
      */
-    protected _annotationArrow(seriesKey: string, index: number): CardinalDirection | undefined {
+    protected _annotationArrow(seriesKey: string, index: number, type: ChartType): CardinalDirection | undefined {
         const series = this.paraview.paraState.model!.atKey(seriesKey);
-        return series && index === series.length - 1 ? 'east' : undefined;
+        return series && index === series.length - 1 && (type !== 'bar') ? 'east' : undefined;
     }
 
     /**
@@ -540,16 +547,33 @@ export class PopupLayer extends PlotLayer {
     ): Popup[] {
         const firstDPView = datapointViews[0];
         const lastDPView = datapointViews[datapointViews.length - 1];
-        let x = (lastDPView.x + firstDPView.x) / 2;
+        let x = 0;
         let y = 0;
-        if (datapointViews.length % 2 == 0) {
-            const leftDPView = datapointViews[(datapointViews.length / 2) - 1];
-            const rightDPView = datapointViews[(datapointViews.length / 2)];
-            y = (leftDPView.y + rightDPView.y) / 2;
+        let arrowPosition: CardinalDirection | undefined = undefined;
+        if (this.paraview.paraState.type == 'bar') {
+            x = (lastDPView.x + lastDPView.width + firstDPView.x + firstDPView.width) / 2;
+            if (datapointViews.length % 2 == 0) {
+                const leftDPView = datapointViews[(datapointViews.length / 2) - 1];
+                const rightDPView = datapointViews[(datapointViews.length / 2)];
+                y = (leftDPView.y + rightDPView.y) / 2;
+            }
+            else {
+                const leftDPView = datapointViews[(datapointViews.length - 1) / 2];
+                y = leftDPView.y;
+            }
+            arrowPosition = 'west';
         }
         else {
-            const leftDPView = datapointViews[(datapointViews.length - 1) / 2];
-            y = leftDPView.y;
+            x = (lastDPView.x + firstDPView.x) / 2;
+            if (datapointViews.length % 2 == 0) {
+                const leftDPView = datapointViews[(datapointViews.length / 2) - 1];
+                const rightDPView = datapointViews[(datapointViews.length / 2)];
+                y = (leftDPView.y + rightDPView.y) / 2;
+            }
+            else {
+                const leftDPView = datapointViews[(datapointViews.length - 1) / 2];
+                y = leftDPView.y;
+            }
         }
         // What this popup shows, for persistent popups: the sequence, and
         // its text only if the caller gave one
@@ -604,6 +628,7 @@ export class PopupLayer extends PlotLayer {
                 margin: 60,
                 type: "sequence",
                 points: datapointViews,
+                arrowPosition,
                 // Dashed outline: it is, or shows, an annotation (a note
                 // is an annotation's text)
                 hasAnnotation: options.hasAnnotation || !!options.note,

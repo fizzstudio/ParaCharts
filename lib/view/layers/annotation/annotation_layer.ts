@@ -54,9 +54,37 @@ export class AnnotationLayer extends PlotLayer {
           const dataLayer = this.paraview.documentView!.chartLayers.dataLayer!;
           const width = dataLayer.width;
           const height = dataLayer.height;
-          const points = [new Vec2(arrow.startX * width, (1- arrow.startY) * height), new Vec2(arrow.endX * width,(1 - arrow.endY) * height)]
+          let points: Vec2[] = [];
+          if (arrow.from.space == 'plot') {
+            points.push(new Vec2(arrow.from.x * width, (1 - arrow.from.y) * height))
+          }
+          else if (arrow.from.space == 'data') {
+            //TODO: These should be scaled against any transformations applied to the chart
+            points.push(new Vec2(arrow.from.x * width, (1 - arrow.from.y) * height))
+          }
+          else if (arrow.from.space == 'datapoint') {
+            const dpView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(arrow.from.seriesKey, arrow.from.index)!
+            points.push(new Vec2(dpView.x, dpView.y))
+          }
+          if (arrow.to.space == 'plot') {
+            points.push(new Vec2(arrow.to.x * width, (1 - arrow.to.y) * height))
+          }
+          else if (arrow.to.space == 'data') {
+            //TODO: These should be scaled against any transformations applied to the chart
+            points.push(new Vec2(arrow.to.x * width, (1 - arrow.to.y) * height))
+          }
+          else if (arrow.to.space == 'datapoint') {
+            const dpView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(arrow.to.seriesKey, arrow.to.index)!
+            points.push(new Vec2(dpView.x, dpView.y))
+          }
+          const dist = ((points[0].x - points[1].x) ** 2 + (points[0].y- points[1].y) ** 2) ** .5;
+          if (dist < 50){
+            //Too small to render properly, will need a more robust system for this later
+            continue;
+          }
           this.paraview.paraState.arrows.push(new ArrowShape(this.paraview, {
-            points, stroke: 'black',
+            points,
+            stroke: 'black',
             fill: "none",
             opacity: .50,
             strokeWidth: 3,
@@ -429,7 +457,7 @@ export class AnnotationLayer extends PlotLayer {
       points: vecs,
       fill: fillColor?.value,
       pattern: 'northeast_arrows',
-      opacity: .3,
+      opacity: .5,
       strokeWidth: 5
     });
     return path
@@ -481,24 +509,46 @@ export class AnnotationLayer extends PlotLayer {
           return overlay;
         });
         overlays.push(...endpoints);
-        const rect = new RectShape(this.paraview, {
-          x: overlays.at(-2)!.x,
-          y: 0,
-          width: overlays.at(-1)!.x - overlays.at(-2)!.x + (chartInfo.isIntertick ? overlays.at(-2)!.width : 0),
-          height: this._height,
-          fill: lineStroke,
-          opacity: 0.25
-        });
+        let rect: RectShape;
+        if (this.paraview.paraState.type == 'bar') {
+          rect = new RectShape(this.paraview, {
+            x: 0,
+            y: overlays.at(-2)!.y,
+            width: this._width,
+            height: overlays.at(-1)!.y - overlays.at(-2)!.y + (chartInfo.isIntertick ? overlays.at(-2)!.height : 0),
+            fill: lineStroke,
+            opacity: 0.25
+          });
+          overlayLines.push(new PathShape(this.paraview, {
+            x: 0,
+            y: 0,
+            points: [overlays.at(-2)!.loc.addX(overlays.at(-2)!.width), overlays.at(-1)!.loc.addX(overlays.at(-1)!.width)],
+            stroke: lineStroke,
+            opacity: 0.5,
+            strokeWidth: 20
+          }));
+        }
+        else {
+          rect = new RectShape(this.paraview, {
+            x: overlays.at(-2)!.x,
+            y: 0,
+            width: overlays.at(-1)!.x - overlays.at(-2)!.x + (chartInfo.isIntertick ? overlays.at(-2)!.width : 0),
+            height: this._height,
+            fill: lineStroke,
+            opacity: 0.25
+          });
+          overlayLines.push(new PathShape(this.paraview, {
+            x: 0,
+            y: 0,
+            points: [overlays.at(-2)!.loc, overlays.at(-1)!.loc],
+            stroke: lineStroke,
+            opacity: 0.5,
+            strokeWidth: 20
+          }));
+        }
+
         underlayRects.push(rect);
         rect.classInfo = { 'underlay-rect': true };
-        overlayLines.push(new PathShape(this.paraview, {
-          x: 0,
-          y: 0,
-          points: [overlays.at(-2)!.loc, overlays.at(-1)!.loc],
-          stroke: lineStroke,
-          opacity: 0.5,
-          strokeWidth: 20
-        }));
         // (The sequence's popup is made by PopupLayer.addPopups() now, with
         // the other annotations' popups: this layer draws overlays, that
         // one popups.)
@@ -628,6 +678,9 @@ export class AnnotationLayer extends PlotLayer {
         }
 
         for (const annot of annots) {
+          if (annot.relationship !== 'marker') {
+            continue;
+          }
           const overlays: (DataSymbol | Shape)[] = [];
           const seriesKey = this.paraview.paraState.model!.series[annot.seriesIndex].key;
           const dpView = this.paraview.documentView?.chartLayers.dataLayer.datapointViews.filter(d =>
@@ -664,7 +717,7 @@ export class AnnotationLayer extends PlotLayer {
       if (this.paraview.paraState.arrows) {
         this.addGroup('arrows', true);
         this.group('arrows')!.clearChildren();
-        for( let arrow of this.paraview.paraState.arrows){
+        for (let arrow of this.paraview.paraState.arrows) {
           this.group('arrows')!.append(arrow)
         }
       }

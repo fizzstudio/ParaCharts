@@ -211,16 +211,29 @@ export class Popup extends View {
         this.generateBox(popupShapeOptions);
 
         const chartWidth = parseFloat(this.paraview.documentView!.chartLayers.width.toFixed(5));
+        const chartHeight = parseFloat(this.paraview.documentView!.chartLayers.height.toFixed(5));
         if (this.popupLabelOptions.type === "sequence") {
             const points = this.popupLabelOptions.points!
             if (points.map(p => p.shapes.map(c => c.intersects(this.box))).flat().some(Boolean)) {
-                if (chartWidth - points[points.length - 1].x > this.grid.width) {
-                    this.arrowPosition = "west";
-                    this.grid.x = points[points.length - 1].x + this.leftPadding + BOX_ARROW_HEIGHT
+                if (this.paraview.paraState.type == 'bar') {
+                    if (points[0].y > this.grid.height) {
+                        this.arrowPosition = "south";
+                        this.grid.y = points[0].y - this.grid.height - this.upPadding - BOX_ARROW_HEIGHT
+                    }
+                    else if (chartHeight - points[points.length - 1].y > this.grid.height) {
+                        this.arrowPosition = "north";
+                        this.grid.y = points[points.length - 1].y + this.grid.height + this.leftPadding + BOX_ARROW_HEIGHT
+                    }
                 }
-                else if (points[0].x > this.grid.width) {
-                    this.arrowPosition = "east";
-                    this.grid.x = points[0].x - this.grid.width - this.leftPadding - BOX_ARROW_HEIGHT
+                else {
+                    if (chartWidth - points[points.length - 1].x > this.grid.width) {
+                        this.arrowPosition = "west";
+                        this.grid.x = points[points.length - 1].x + this.leftPadding + BOX_ARROW_HEIGHT
+                    }
+                    else if (points[0].x > this.grid.width) {
+                        this.arrowPosition = "east";
+                        this.grid.x = points[0].x - this.grid.width - this.leftPadding - BOX_ARROW_HEIGHT
+                    }
                 }
                 this._children.pop();
                 this.generateBox(popupShapeOptions)
@@ -339,8 +352,8 @@ export class Popup extends View {
         // (see the mapping at the top of this section)
         this.arrowPosition = side === 'above' ? 'south'
             : side === 'below' ? 'north'
-            : side === 'right' ? 'west'
-            : 'east';
+                : side === 'right' ? 'west'
+                    : 'east';
         this._rebuildBox();
     }
 
@@ -560,7 +573,7 @@ export class Popup extends View {
 
     generateBox(options: PopupShapeOptions) {
         const boxType = options.shape ?? "box";
-        const arrowPosition =  this.arrowPosition ?? this.popupLabelOptions.arrowPosition   ;
+        const arrowPosition = this.arrowPosition ?? this.popupLabelOptions.arrowPosition;
         const grid = this._grid;
         const y = 0;
         const x = 0;
@@ -855,7 +868,7 @@ export class PopupSettingsDialog extends ParaComponent {
         <div class="columns">
           <section>
             ${this._renderSettings(['popup.shape', 'popup.activation', 'popup.opacity',
-              'popup.backgroundColor', 'popup.borderRadius'])}
+            'popup.backgroundColor', 'popup.borderRadius'])}
           </section>
           <section>
             ${this._renderSettings(['popup.maxWidth', 'popup.margin'])}
@@ -868,7 +881,7 @@ export class PopupSettingsDialog extends ParaComponent {
 
     // The controls for these settings, in order
     protected _renderSettings(keys: string[]) {
-      return keys.map(key => this._paraState.settingControls.info(key)?.render());
+        return keys.map(key => this._paraState.settingControls.info(key)?.render());
     }
 
     // The four paddings laid out around a box standing for the popup (top
@@ -877,19 +890,19 @@ export class PopupSettingsDialog extends ParaComponent {
     // input; screen readers announce the full name ("top padding", the
     // setting's own label) from aria-label.
     protected _renderPadding() {
-      const l10n = this._globalState.l10n;
-      // One padding control: `key` is its setting, `labelKey` the one-word
-      // visible label, `nameKey` the full accessible name, and `area` its
-      // place in the .pad-cross grid
-      const pad = (key: string, labelKey: string, nameKey: string, area: string) => html`
+        const l10n = this._globalState.l10n;
+        // One padding control: `key` is its setting, `labelKey` the one-word
+        // visible label, `nameKey` the full accessible name, and `area` its
+        // place in the .pad-cross grid
+        const pad = (key: string, labelKey: string, nameKey: string, area: string) => html`
         <div class="pad-${area}">
           ${this._paraState.settingControls.info(key)?.render({
             labelKey: `cpanel.tabs.chart.popup_dialog.${labelKey}`,
             stacked: true,
             ariaLabel: l10n.localize(`cpanel.tabs.chart.popup_dialog.${nameKey}`),
-          })}
+        })}
         </div>`;
-      return html`
+        return html`
         <fieldset class="padding">
           <legend>${l10n.localize('cpanel.tabs.chart.popup_dialog.padding')}</legend>
           <div class="pad-cross">
@@ -906,7 +919,7 @@ export class PopupSettingsDialog extends ParaComponent {
     // Every popup setting in the dialog back to its default. They all share
     // one parent view, whichever column they're drawn in.
     protected _resetToDefaults() {
-      resetViews(this._paraState, ['controlPanel.tabs.chart.dialog.popups']);
+        resetViews(this._paraState, ['controlPanel.tabs.chart.dialog.popups']);
     }
 
     /**

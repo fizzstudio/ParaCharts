@@ -34,6 +34,7 @@ import { PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { type BaseChartInfo } from '../../../../chart_types/base_chart';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn, pointerCrosshairOn } from '../../../popup_activation';
+import { ParaView } from '../../../../paraview';
 
 export type DatapointViewType<T extends PlaneDatapointView> =
   (new (...args: any[]) => T);
@@ -68,6 +69,8 @@ export abstract class PlanePlotView extends DataLayer {
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting): void {
     if ([`type.${this.paraview.paraState.type}.minYValue`, `type.${this.paraview.paraState.type}.maxYValue`].includes(path)) {
       this.paraview.paraState.createChartInfo();
+      this.paraview.paraState.chartInfo.setParaView(this.paraview as ParaView);
+      this.paraview.paraState.comboChartInfo?.setParaView(this.paraview as ParaView);
       this.paraview.paraState.resetLegendID();
       this.paraview.paraState.resetMarkerID();
       this.paraview.paraState.chartInfo.setup().then(() => {
@@ -235,8 +238,8 @@ export abstract class PlanePlotView extends DataLayer {
     const place = (popup: Popup, edge: 'top' | 'bottom' | 'left' | 'right') => {
       const reach = 11 + (edge === 'top' ? popup.grid.height + upPadding
         : edge === 'bottom' ? popup.grid.height + downPadding
-        : edge === 'left' ? popup.grid.width + leftPadding
-        : popup.grid.width + rightPadding);
+          : edge === 'left' ? popup.grid.width + leftPadding
+            : popup.grid.width + rightPadding);
       moveCrosshairLabel(popup, edge, reach <= room[edge], this.width, this.height);
       return popup;
     };
@@ -426,10 +429,10 @@ export abstract class PlanePlotView extends DataLayer {
     });
     const vertProportion = isBar
       ? (x / this.width) * (chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start)
-        + chartInfo.yRangeInfo!.interval.start
+      + chartInfo.yRangeInfo!.interval.start
       : ((this.height - y) / this.height)
-        * (chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start)
-        + chartInfo.yRangeInfo!.interval.start;
+      * (chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start)
+      + chartInfo.yRangeInfo!.interval.start;
     let horizText = '';
     if (chartInfo.xRangeInfo) {
       horizText = ((x / this.width) * (chartInfo.xRangeInfo.interval.end - chartInfo.xRangeInfo.interval.start) + chartInfo.xRangeInfo.interval.start).toFixed(2);
@@ -495,10 +498,10 @@ export abstract class PlanePlotView extends DataLayer {
     if (chartInfo.yRangeInfo) {
       const vertProportion = isBar
         ? (x / this.width) * (chartInfo.yRangeInfo.interval.end - chartInfo.yRangeInfo.interval.start)
-          + chartInfo.yRangeInfo.interval.start
+        + chartInfo.yRangeInfo.interval.start
         : ((this.height - y) / this.height)
-          * (chartInfo.yRangeInfo.interval.end - chartInfo.yRangeInfo.interval.start)
-          + chartInfo.yRangeInfo.interval.start;
+        * (chartInfo.yRangeInfo.interval.end - chartInfo.yRangeInfo.interval.start)
+        + chartInfo.yRangeInfo.interval.start;
       yLabels.push({ text: vertProportion.toFixed(2), y });
     }
     // The labels, on the sides crosshair.labelSide picks

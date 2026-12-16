@@ -1469,7 +1469,7 @@ export class ParaState extends BaseState {
     this._thresholds = [];
   }
 
-   clearArrows() {
+  clearArrows() {
     this._arrows = [];
   }
 
@@ -1780,6 +1780,7 @@ export class ParaState extends BaseState {
       highlightAfter: betweenSeriesHighlight,
       id: `intersection-${this.model!.nextAnnotID()}`,
       temporary: true,
+      relationship: 'marker',
       creator
     }
     this.model?.addAnnotation(annot);
@@ -1847,6 +1848,7 @@ export class ParaState extends BaseState {
       type: "title-annotation",
       text: this.title,
       temporary: true,
+      relationship: 'marker',
       id: `title-${this.model!.nextAnnotID()}`,
       creator
     };
@@ -1866,6 +1868,7 @@ export class ParaState extends BaseState {
       text: 'test',
       temporary: true,
       kind: 'highlight',
+      relationship: 'marker',
       id: `vert-axis-${this.model!.nextAnnotID()}`,
       creator
     };
@@ -2003,6 +2006,7 @@ export class ParaState extends BaseState {
       datasetIndex,
       id: id,
       temporary: isTemporary,
+      relationship: 'marker',
       creator
     }
     this._selectedAnnotations.push(id);
@@ -2032,23 +2036,57 @@ export class ParaState extends BaseState {
       text,
       id: id,
       temporary: isTemporary,
+      relationship: 'marker',
       creator
     };
     this._selectedAnnotations.push(id);
     this.model!.addAnnotation(annot);
   }
-
-  addArrowAnnotation(startX: number, startY: number, endX: number, endY: number, text: string, isTemporary: boolean = false, creator: 'User' | 'ParaCharts' = 'User') {
+  addDataspaceArrowAnnotation(startX: number, startY: number, endX: number, endY: number, text: string,
+   isTemporary: boolean = false, creator: 'User' | 'ParaCharts' = 'User') {
     const id = `arrow-${startX},${startY}-${endX},${endY}-${this.model?.nextAnnotID()}`
     const annot = {
       type: 'arrow-annotation',
-      startX,
-      startY,
-      endX,
-      endY,
+      from: {space: 'data', x: startX, y: startY},
+      to: {space: 'data', x: startX, y: startY},
       text: text,
       id: id,
       temporary: isTemporary,
+      relationship: 'marker',
+      creator
+    };
+    this._selectedAnnotations.push(id);
+    this.model!.addAnnotation(annot);
+
+  }
+  addPlotspaceArrowAnnotation(startX: number, startY: number, endX: number, endY: number, text: string,
+   isTemporary: boolean = false, creator: 'User' | 'ParaCharts' = 'User') {
+    const id = `arrow-${startX},${startY}-${endX},${endY}-${this.model?.nextAnnotID()}`
+    const annot = {
+      type: 'arrow-annotation',
+      from: {space: 'plot', x: startX, y: startY},
+      to: {space: 'plot', x: startX, y: startY},
+      text: text,
+      id: id,
+      temporary: isTemporary,
+      relationship: 'marker',
+      creator
+    };
+    this._selectedAnnotations.push(id);
+    this.model!.addAnnotation(annot);
+
+  }
+  addDatapointArrowAnnotation(startSerieskey: string, startIndex: number, endSeriesKey: string, endIndex: number, text: string,
+   isTemporary: boolean = false, creator: 'User' | 'ParaCharts' = 'User') {
+    const id = `arrow-${startSerieskey},${startIndex}-${endSeriesKey},${endIndex}-${this.model?.nextAnnotID()}`
+    const annot = {
+      type: 'arrow-annotation',
+      from: {space: 'datapoint', seriesKey: startSerieskey, index: startIndex},
+      to: {space: 'datapoint', seriesKey: endSeriesKey, index: endIndex},
+      text: text,
+      id: id,
+      temporary: isTemporary,
+      relationship: 'marker',
       creator
     };
     this._selectedAnnotations.push(id);
