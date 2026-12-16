@@ -20,7 +20,8 @@
                 "animation": "アニメーションのオプション",
                 "dyslexia": "ディスレクシアのオプション",
                 "low_vision": "ロービジョンのオプション",
-                "sparkbraille": "SparkBrailleのオプション"
+                "sparkbraille": "SparkBrailleのオプション",
+                "style": "スタイルのオプション"
             },
             "tabs": {
                 "description": {
@@ -135,13 +136,63 @@
                         "animation_rate": "アニメーション速度",
                         "animation_origin": "アニメーション起点",
                         "animation_origin_value": "アニメーション起点の値"
+                    },
+                    "reset_dialog": {
+                        "style_edits": "作者のスタイルへのあなたの変更",
+                        "styles": "あなたのスタイル"
                     }
                 },
                 "chart": {
                     "title": "図表",
                     "minimal_mode": "ミニマルモード",
                     "minimal_dialog": {},
-                    "style_dialog": {},
+                    "style_dialog": {
+                        "title": "チャートスタイル",
+                        "none": "標準から変更された設定はありません。",
+                        "list_view": "リスト表示",
+                        "top_and_bottom": "上下",
+                        "all_sides": "四辺",
+                        "left_and_right": "左右",
+                        "expand_all": "すべて展開",
+                        "collapse_all": "すべて折りたたむ",
+                        "group_chart_type": "グラフの種類",
+                        "group_symbols": "記号",
+                        "group_highlight": "ハイライト",
+                        "group_color_prefs": "色の設定",
+                        "group_axes": "軸とグリッド",
+                        "group_text": "テキスト",
+                        "group_spacing": "間隔",
+                        "group_control_panel": "コントロールパネル",
+                        "group_popups": "ポップアップ",
+                        "group_captions": "キャプションと説明",
+                        "on": "オン",
+                        "off": "オフ",
+                        "color_prefs_title": "色の設定のオプション",
+                        "popup_title": "ポップアップのオプション",
+                        "open": "開く",
+                        "your_change": "あなたの変更",
+                        "your_preference": "あなたの環境設定",
+                        "import_label": "{name} スタイルへのあなたの変更",
+                        "new": "新規",
+                        "name": "名前",
+                        "delete": "削除",
+                        "cancel": "キャンセル",
+                        "confirm_delete": "スタイル {name} を削除しますか？",
+                        "copy_name": "{name} のコピー",
+                        "import_style_label": "あなたのスタイル {name}",
+                        "export": "書き出し",
+                        "copy": "コピー",
+                        "copy_css": "CSSとしてコピー",
+                        "import": "読み込み",
+                        "exported": "{file} を書き出しました。",
+                        "copied": "コピーしました。",
+                        "copied_css": "CSSとしてコピーしました。あなたの画面では、選択したスタイルと保存した環境設定が引き続き優先して表示されます。",
+                        "copy_failed": "コピーできませんでした。このページでは許可されていません。",
+                        "imported": "{name} を読み込みました。",
+                        "imported_name": "読み込んだスタイル",
+                        "import_invalid": "このファイルはチャートスタイルではありません。",
+                        "based_on": "ベース: {basis}"
+                    },
                     "tactile_mode": "触図モード",
                     "custom_font": "カスタムフォント",
                     "show_legend": "凡例を表示",
@@ -159,6 +210,12 @@
                         "title": "フォント設定",
                         "font_family": "フォント",
                         "font_scale": "文字の倍率"
+                    },
+                    "style_author": "作者",
+                    "style_mine": "自分",
+                    "style_as_authored": "作者のとおり",
+                    "axes_dialog": {
+                        "hover_width": "ホバー時の幅"
                     }
                 },
                 "annotations": {
