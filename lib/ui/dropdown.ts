@@ -4,7 +4,9 @@
 // still shifted the option indices by one); a `disabled` property, passed to the
 // select (ParaCharts, 2026-12-12, for Text Options); a `hideLabel`
 // property, which leaves the label text out and names the select with
-// aria-label instead (ParaCharts, 2026-12-12, for the Text Options table).
+// aria-label instead (ParaCharts, 2026-12-12, for the Text Options table); a
+// `description` property, passed to the select as its aria-description
+// (ParaCharts, 2026-12-16, for the Chart Style dialog's highlights).
 import { LitElement, html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
@@ -40,6 +42,10 @@ export class Dropdown extends LitElement {
   /** Whether the select is disabled: shown, but can't be changed */
   @property({type: Boolean})
   disabled = false;
+
+  /** An accessible description for the focusable element (its
+   * aria-description), such as "set by the chart style" */
+  @property() description?: string;
 
   private selectRef = createRef<HTMLSelectElement>();
 
@@ -88,6 +94,7 @@ export class Dropdown extends LitElement {
         <select
           ${ref(this.selectRef)}
           aria-label=${this.hideLabel ? this.label : nothing}
+          aria-description=${this.description ?? nothing}
           autocomplete="off"
           ?disabled=${this.disabled}
           @change=${(e: Event) => {

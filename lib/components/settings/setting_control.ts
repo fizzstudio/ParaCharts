@@ -22,6 +22,27 @@ export type SettingControlValueType<T extends SettingControlType> =
   T extends 'colorPicker' ? string :
   never;
 
+/**
+ * Every setting control's own element (the host) as a block. A control
+ * renders a block (its div.setting) inside its host, and an inline host is
+ * split around a block into empty pieces before and after it; a background
+ * or shadow on the host, such as the Chart Style highlight
+ * (dialogLayoutStyles), was drawn on those pieces, as thin slivers beside
+ * checkboxes and above and below text fields. As a block, the host wraps
+ * its control. Layout doesn't change, since the block inside already took
+ * a line of its own. A hidden control stays hidden: without the second
+ * rule, this one would beat the browser's own rule for [hidden]. Each
+ * control lists it first in its styles.
+ */
+export const settingControlHostStyles = css`
+  :host {
+    display: block;
+  }
+  :host([hidden]) {
+    display: none;
+  }
+`;
+
 export abstract class SettingControl<T extends SettingControlType> extends ParaComponent {
   private log: Logger = getLogger("SettingControl");
   @state() label!: string;
@@ -36,6 +57,15 @@ export abstract class SettingControl<T extends SettingControlType> extends ParaC
   }
 
   @property({ type: Boolean }) hidden = false;
+
+  /**
+   * Its accessible description, from its aria-description attribute, which
+   * the setting controls set while the chart style sets this setting
+   * (settings_controls.ts): passed on to the focusable element inside, since
+   * one on this element isn't read with the control. The same attribute
+   * draws the highlight (dialogLayoutStyles), so the two always agree.
+   */
+  @property({ attribute: 'aria-description' }) description?: string;
 
   info!: SettingControlInfo<T>;
 

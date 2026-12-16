@@ -1,7 +1,7 @@
-import { SettingControl } from '.';
+import { SettingControl, settingControlHostStyles } from '.';
 
 import { customElement } from 'lit/decorators.js';
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 
 export interface ButtonSettingControlOptions {
   instanceID?: string;
@@ -11,7 +11,7 @@ export interface ButtonSettingControlOptions {
 export class ButtonSettingControl extends SettingControl<'button'> {
 
   static styles = [
-    //styles,
+    settingControlHostStyles,
     css`
       button::first-letter {
         text-transform: uppercase;
@@ -24,6 +24,7 @@ export class ButtonSettingControl extends SettingControl<'button'> {
       <label>
         <button
           type="button"
+          aria-description=${this.description ?? nothing}
           @click=${(e: Event) => {
             this._value = !this._value;
             this._updateSetting(this.info.key, this._value, this.info.instanceID);

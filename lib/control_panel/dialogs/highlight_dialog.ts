@@ -6,7 +6,7 @@ import { resetViews } from './dialog_reset';
 import { Dialog } from '../../ui';
 import '../../ui';
 
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 // The warning shown under a control when its highlight has low contrast
@@ -132,7 +132,7 @@ export class HighlightDialog extends ParaComponent {
         <!-- Highlighted while opened from the Chart Style dialog, where the
              style sets the visited style (dialogLayoutStyles) -->
         <fieldset id="visited"
-          class=${this._paraState.highlightedSettings.has('highlight.visitedStyle') ? 'highlighted' : ''}>
+          aria-description=${this._paraState.styleSetDescription('highlight.visitedStyle') ?? nothing}>
           <legend>${key('visited')}</legend>
           <div class="options">
             <div class="option">

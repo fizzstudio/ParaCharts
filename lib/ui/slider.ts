@@ -4,7 +4,9 @@
 // Captions & Descriptions Options); a `hideLabel` property, which leaves the
 // label out and names the input with aria-label instead (ParaCharts,
 // 2026-12-12, for the Text Options table); a `unit` property, a suffix for
-// the shown value, e.g. 'px' (ParaCharts, 2026-12-12).
+// the shown value, e.g. 'px' (ParaCharts, 2026-12-12); a `description`
+// property, passed to the input as its aria-description (ParaCharts,
+// 2026-12-16, for the Chart Style dialog's highlights).
 
 import { styles } from './styles';
 
@@ -43,6 +45,10 @@ export class Slider extends LitElement {
   /** Leave the label out, naming the input by aria-label instead, where
    * headings around it show what it is (as in Text Options) */
   @property({type: Boolean}) hideLabel = false;
+
+  /** An accessible description for the focusable element (its
+   * aria-description), such as "set by the chart style" */
+  @property() description?: string;
 
   /** Put the label above the slider instead of beside it */
   @property({type: Boolean})
@@ -140,6 +146,7 @@ export class Slider extends LitElement {
           ${ref(this.inputRef)}
           id=${this.key}
           aria-label=${this.hideLabel ? this.label : nothing}
+          aria-description=${this.description ?? nothing}
           type="range"
           min=${this.min} max=${this.max} step=${this.step}
           ?disabled=${this.disabled}

@@ -191,7 +191,8 @@
                         "imported": "{name} を読み込みました。",
                         "imported_name": "読み込んだスタイル",
                         "import_invalid": "このファイルはチャートスタイルではありません。",
-                        "based_on": "ベース: {basis}"
+                        "based_on": "ベース: {basis}",
+                        "set_by_style": "チャートスタイルで設定"
                     },
                     "tactile_mode": "触図モード",
                     "custom_font": "カスタムフォント",

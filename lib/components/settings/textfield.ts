@@ -1,5 +1,5 @@
 
-import { SettingControl } from '.';
+import { SettingControl, settingControlHostStyles } from '.';
 
 import { customElement } from 'lit/decorators.js';
 import { html, css, nothing } from 'lit';
@@ -26,7 +26,7 @@ export interface TextfieldSettingControlOptions {
 export class TextfieldSettingControl extends SettingControl<'textfield'> {
 
   static styles = [
-    //styles,
+    settingControlHostStyles,
     css`
       span {
         display: inline-block;
@@ -63,6 +63,7 @@ export class TextfieldSettingControl extends SettingControl<'textfield'> {
         <span>${this.label}</span>
         <input
           aria-label=${opts?.ariaLabel ?? nothing}
+          aria-description=${this.description ?? nothing}
           type=${opts?.inputType ?? 'text'}
           .value=${this._value as string}
           min=${isNumber ? opts!.min : nothing}

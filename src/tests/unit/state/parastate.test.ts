@@ -1096,3 +1096,18 @@ describe('the chart style', () => {
     expect(state.config.chart.isDrawSymbols).toBe(false);
   });
 });
+
+// The Chart Style dialog's highlights: a control's aria-description, which
+// also draws its highlight (dialogLayoutStyles)
+describe('the description of a control the chart style sets', () => {
+  it('is "set by the chart style" while the setting is highlighted, and nothing otherwise', () => {
+    const globalState = new GlobalState({});
+    // Its localization is made by init(), as the chart does
+    globalState.init();
+    const state = new ParaState(globalState, {});
+    expect(state.styleSetDescription('chart.fontFamily')).toBeUndefined();
+    state.highlightedSettings = new Set(['chart.fontFamily']);
+    expect(state.styleSetDescription('chart.fontFamily')).toBe('set by the chart style');
+    expect(state.styleSetDescription('chart.fontSize')).toBeUndefined();
+  });
+});

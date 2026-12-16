@@ -213,6 +213,20 @@ export class ParaState extends BaseState {
   @property() highlightedSettings: ReadonlySet<string> = new Set();
 
   /**
+   * What a control for `path` is described as while it's highlighted
+   * (highlightedSettings): "set by the chart style", localized; undefined
+   * otherwise. Controls take it as their aria-description, and that
+   * attribute is also what draws the highlight (dialogLayoutStyles), so a
+   * screen reader is told what the highlight shows, and the two can't
+   * disagree.
+   */
+  styleSetDescription(path: string): string | undefined {
+    return this.highlightedSettings.has(path)
+      ? this._globalState.l10n.localize('cpanel.tabs.chart.style_dialog.set_by_style')
+      : undefined;
+  }
+
+  /**
    * Whether a dialog opened from the Chart Style dialog is showing
    * (ParaControlPanel.openSettingsDialog): while one of the reader's own
    * styles is the chart style, every change made there goes into it

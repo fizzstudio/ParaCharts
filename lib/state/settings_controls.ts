@@ -14,7 +14,7 @@ import {
 } from '../components/settings';
 import { ParaState } from './parastate';
 
-import { type TemplateResult } from 'lit';
+import { type TemplateResult, nothing } from 'lit';
 import { html, literal } from 'lit/static-html.js';
 import { State, property } from '@lit-app/state';
 import { produce } from 'immer';
@@ -167,11 +167,13 @@ export class SettingControlManager extends State {
             .info=${info}
             .globalState=${this._paraState.globalState}
             ?hidden=${metadata.hidden}
-            ?highlighted=${
-              // Highlighted while its dialog is opened from the Chart Style
-              // dialog, where the style sets it (ParaState.highlightedSettings; the look is in
-              // dialogLayoutStyles)
-              this._paraState.highlightedSettings.has(key)}
+            aria-description=${
+              // "Set by the chart style" while its dialog is opened from the
+              // Chart Style dialog, where the style sets it
+              // (ParaState.styleSetDescription()). The control passes it on to
+              // its focusable element, for screen readers, and the attribute
+              // draws the highlight (dialogLayoutStyles)
+              this._paraState.styleSetDescription(key) ?? nothing}
             id="setting-${strToId(key + idSuffix)}"
           ></${tag}>
       `;

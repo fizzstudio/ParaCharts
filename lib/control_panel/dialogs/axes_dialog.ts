@@ -23,7 +23,7 @@ import { cssColorToHex } from '../../common/contrast';
 
 import * as ui from '../../ui';
 
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
@@ -202,9 +202,8 @@ export class AxesDialog extends SettingControlContainer {
     `;
     // Highlighted while opened from the Chart Style dialog, where the style sets this width
     // (dialogLayoutStyles); built by hand, so it takes the class itself
-    const isHighlighted = this._paraState.highlightedSettings.has(path);
     return html`
-      <fieldset class=${isHighlighted ? 'highlighted' : ''}>
+      <fieldset aria-description=${this._paraState.styleSetDescription(path) ?? nothing}>
         <legend>${legend}</legend>
         ${slider('width', key('width'), width)}
         ${slider('hover', key('hover_width'), hover)}

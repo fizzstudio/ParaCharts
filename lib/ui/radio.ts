@@ -1,5 +1,8 @@
 // Vendored from @fizz/ui-components 0.74.1 (fizzstudio/ui-components), 2026-12-05.
-// Changes from upstream: unused imports and commented-out code removed.
+// Changes from upstream: unused imports and commented-out code removed; a
+// `description` property on the group, passed to its fieldset as its
+// aria-description (ParaCharts, 2026-12-16, for the Chart Style dialog's
+// highlights).
 
 import { styles } from './styles';
 
@@ -239,6 +242,10 @@ export class RadioGroup extends LitElement {
   @property({type: Boolean})
   wrap = false;
 
+  /** An accessible description for the group (its fieldset's
+   * aria-description), such as "set by the chart style" */
+  @property() description?: string;
+
   // The buttons' renderers, by key; rebuilt on every render
   private radios: {[key: string]: BaseRadio} = {};
 
@@ -325,7 +332,7 @@ export class RadioGroup extends LitElement {
     return html`
       <!-- The layout as a class here too, so a vertical list's legend can
            line up with it -->
-      <fieldset class=${this.layout}>
+      <fieldset class=${this.layout} aria-description=${this.description ?? nothing}>
         <!-- The group's name comes from the element's slot="legend" child -->
         <legend>
           <slot name="legend"></slot>

@@ -516,7 +516,8 @@
                         "imported": "Imported {name}.",
                         "imported_name": "Imported style",
                         "import_invalid": "That file isn't a chart style.",
-                        "based_on": "based on {basis}"
+                        "based_on": "based on {basis}",
+                        "set_by_style": "set by the chart style"
                     },
                     "tactile_mode": "tactile mode",
                     "text": "text",

@@ -19,7 +19,7 @@ import { PlaneChartInfo } from '../../chart_types/plane_chart';
 
 import * as ui from '../../ui';
 
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 // The padding fields compare with what they show, so an entry refused goes
@@ -144,9 +144,8 @@ export class SpacingDialog extends SettingControlContainer {
       </div>`;
     // Highlighted while opened from the Chart Style dialog, where the style sets the padding
     // (dialogLayoutStyles); built by hand, so it takes the class itself
-    const isHighlighted = this._paraState.highlightedSettings.has('chart.padding');
     return html`
-      <fieldset class=${isHighlighted ? 'highlighted' : ''}>
+      <fieldset aria-description=${this._paraState.styleSetDescription('chart.padding') ?? nothing}>
         <legend>${key('around')}</legend>
         <div class="pad-cross">
           ${pad('top')}

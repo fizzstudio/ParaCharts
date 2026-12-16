@@ -9,7 +9,7 @@ import warningIcon from '../../assets/warning-icon.svg?raw';
 // The palettes to choose from, as the Colors tab lists them
 import { paletteChoices } from '../palette_cards';
 
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
@@ -250,7 +250,8 @@ export class ColorPrefsDialog extends SettingControlContainer {
     return html`
       <!-- Highlighted while opened from the Chart Style dialog, where the
            style sets a palette (dialogLayoutStyles) -->
-      <fieldset class="palettes ${this._paraState.highlightedSettings.has('color.colorPalette') ? 'highlighted' : ''}">
+      <fieldset class="palettes"
+        aria-description=${this._paraState.styleSetDescription('color.colorPalette') ?? nothing}>
         <legend>${key('palettes')}</legend>
         <label>
           <span>${key('light_palette')}</span>

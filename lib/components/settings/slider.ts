@@ -1,4 +1,4 @@
-import { SettingControl } from '.';
+import { SettingControl, settingControlHostStyles } from '.';
 
 import { Slider } from '../../ui';
 
@@ -34,7 +34,7 @@ export interface SliderSettingControlOptions {
 export class SliderSettingControl extends SettingControl<'slider'> {
 
   static styles = [
-    //styles,
+    settingControlHostStyles,
     css`
       fizz-slider {
         --first-letter-text-transform: capitalize;
@@ -76,6 +76,7 @@ export class SliderSettingControl extends SettingControl<'slider'> {
         ?compact=${opts?.compact}
         ?disabled=${opts?.disabled}
         ?hidelabel=${opts?.hideLabel}
+        description=${this.description ?? nothing}
         @update=${(e: CustomEvent) => this._updateSetting(
           this.info.key, e.detail, this.info.instanceID)}
       ></fizz-slider>

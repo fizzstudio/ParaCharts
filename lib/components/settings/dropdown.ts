@@ -1,7 +1,7 @@
-import { SettingControl } from '.';
+import { SettingControl, settingControlHostStyles } from '.';
 
 import { customElement } from 'lit/decorators.js';
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 
 import { Dropdown } from '../../ui';
 import '../../ui';
@@ -24,7 +24,7 @@ export class DropdownSettingControl extends SettingControl<'dropdown'> {
 
 
   static styles = [
-    //styles,
+    settingControlHostStyles,
     css`
       fizz-dropdown {
         --first-letter-text-transform: capitalize;
@@ -46,6 +46,7 @@ export class DropdownSettingControl extends SettingControl<'dropdown'> {
         selected=${this.values.indexOf(this._value)}
         ?disabled=${this.info.options?.disabled}
         ?hidelabel=${this.info.options?.hideLabel}
+        description=${this.description ?? nothing}
         @select=${(e: CustomEvent) => {
           const idx = (e.target as Dropdown).selectedIndex;
           this._updateSetting(this.info.key, this.values[idx], this.info.instanceID);

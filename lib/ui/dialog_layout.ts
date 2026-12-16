@@ -23,15 +23,18 @@ export const dialogLayoutStyles = css`
     align-self: stretch;
   }
   /* CHART STYLE: the controls for the settings the chart style sets,
-     highlighted while a dialog is opened from the Chart Style dialog (a
-     setting control's highlighted attribute, from
-     ParaState.highlightedSettings; hand-built groups take the class). The
-     Control Panel's selection highlight, the light theme color behind
-     them, as for changed rows in Keyboard Controls. A box-shadow of the
-     same color pads it outward: unlike padding, a shadow takes no room, so
-     the dialog's layout doesn't move. */
-  [highlighted],
-  .highlighted {
+     highlighted while a dialog is opened from the Chart Style dialog. Keyed
+     to their aria-description ("set by the chart style",
+     ParaState.styleSetDescription()), which a setting control passes on to
+     its focusable element and a hand-built group has itself, so what a
+     screen reader is told and what's highlighted are one attribute. Nothing
+     else in these dialogs' own shadow roots has an aria-description (the
+     Keyboard Controls table's keys have, inside its own shadow root, which
+     this doesn't reach). The Control Panel's selection highlight, the light
+     theme color behind them, as for changed rows in Keyboard Controls. A
+     box-shadow of the same color pads it outward: unlike padding, a shadow
+     takes no room, so the dialog's layout doesn't move. */
+  [aria-description] {
     --highlight-color: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
     background: var(--highlight-color);
     box-shadow: 0 0 0 0.3rem var(--highlight-color);

@@ -1,4 +1,4 @@
-import { SettingControl } from '.';
+import { SettingControl, settingControlHostStyles } from '.';
 
 import { customElement } from 'lit/decorators.js';
 import { html, css, nothing } from 'lit';
@@ -14,7 +14,7 @@ export interface CheckboxSettingControlOptions {
 export class CheckboxSettingControl extends SettingControl<'checkbox'> {
 
   static styles = [
-    //styles,
+    settingControlHostStyles,
     css`
       span {
         display: inline-block;
@@ -49,6 +49,7 @@ export class CheckboxSettingControl extends SettingControl<'checkbox'> {
           type="checkbox"
           id="${id}"
           aria-label=${this.info.options?.hideLabel ? this.label : nothing}
+          aria-description=${this.description ?? nothing}
           .checked=${!!this._value}
           @change=${(e: Event) => {
             this._updateSetting(
