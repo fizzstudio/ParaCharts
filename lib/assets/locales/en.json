@@ -656,6 +656,7 @@
                         "title": "Crosshair Options",
                         "show": "show crosshair",
                         "target": "crosshair target",
+                        "label_side": "value labels",
                         "line_style": "line style",
                         "width": "line thickness",
                         "color": "line color"

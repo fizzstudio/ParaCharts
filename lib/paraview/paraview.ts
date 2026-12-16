@@ -475,6 +475,17 @@ export class ParaView extends ParaComponent implements ViewContext {
         fill: var(--background-color);
         fill-opacity: var(--popup-opacity);
       }
+      /* A popup that is, or shows, an annotation (Popup.hasAnnotation):
+         a dashed outline, with rounded dashes, a little thicker than other
+         popups' (which set no width, so draw at SVG's default of 1) */
+      .has-annotation .popup-box {
+        stroke-dasharray: 4 4;
+        stroke-linecap: round;
+        stroke-width: 1.5;
+        /* A glow in the chart's theme color, all round, instead of other
+           popups' dark shadow below and to the right (.popup-box above) */
+        filter: drop-shadow(0 0 4px var(--fizz-theme-color, navy));
+      }
       .underlay-rect {
         pointer-events: none;
       }
@@ -1685,7 +1696,14 @@ export class ParaView extends ParaComponent implements ViewContext {
           y="0"
           width="100%"
           height="100%"
-          @pointerleave=${(ev: PointerEvent) => { this.paraState.clearPopups() }}
+          @pointerleave=${(ev: PointerEvent) => {
+            // Only what the pointer was showing goes; keyboard, selection
+            // and annotation popups stay (this cleared every popup before)
+            this.paraState.clearHoverPopups()
+            // With the pointer gone, the keyboard is the input in use, so
+            // under 'all' the keyboard's popup comes back
+            this.paraState.setActiveInput('keyboard');
+          }}
         >
         </rect>
         ${this._svgViews.keys().toArray().sort().map(id => {

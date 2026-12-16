@@ -176,7 +176,6 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     let items = model
       ? model.annotations.filter((a) => 'text' in a) as unknown as BaseAnnotation[]
       : [];
-      console.log("items", items)
     if (!this._paraState.config.controlPanel.isShowAllAnnotations){
       items = items.filter(a => a.creator == 'User')
     }

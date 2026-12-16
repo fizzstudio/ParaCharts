@@ -37,6 +37,8 @@ import tabAnalysisIcon from '../assets/tab-analysis-icon.svg';
 import cpanelIcon from '../assets/info-icon.svg';
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import warningIcon from '../assets/warning-icon.svg?raw';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn } from '../view/popup_activation';
 
 /** A Control Panel tab, by name */
 export type ControlPanelTab =
@@ -245,7 +247,8 @@ export class ParaControlPanel extends ParaComponent {
       if (toggleButton) {
         toggleButton.addEventListener("pointerenter", () => {
           this._paraState.config.chart.isShowPopups
-            && this._paraState.config.popup.activation === "onHover"
+            // Popups on hover? (one shared check: popup_activation.ts)
+            && popupsOn(this._paraState.config, 'onHover')
             && !this._paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen, toggleButton) : undefined
         })
         toggleButton.addEventListener("pointerleave", () => {
@@ -512,7 +515,8 @@ export class ParaControlPanel extends ParaComponent {
       const shift = near.left - popup.grid.x;
       popup.grid.x += shift;
       popup.box.x += shift;
-      paraview.paraState.popups.push(popup);
+      // A hover popup, as below (owners: popup_store.ts)
+      paraview.paraState.popupStore.add('hover', popup);
       return;
     }
     let y = paraview.documentView!.height! - 70
@@ -531,7 +535,10 @@ export class ParaControlPanel extends ParaComponent {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    paraview.paraState.popups.push(popup)
+    // A tooltip is a hover popup (owners: popup_store.ts). A second
+    // hover before this popup is removed replaces it rather than stacking
+    // a copy.
+    paraview.paraState.popupStore.add('hover', popup)
   }
 
   // Where `element`'s center and left edge would be, horizontally, in the

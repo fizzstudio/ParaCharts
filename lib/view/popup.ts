@@ -1,4 +1,4 @@
-import { html, css, svg } from 'lit';
+import { html, css, svg, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Logger, getLogger } from '@fizz/logger';
@@ -19,7 +19,10 @@ import { DataSymbol } from "./symbol";
 import { type LegendItem } from "./legend";
 import { type DatapointView } from "./data/datapoint";
 import { type WaterfallBarView } from "./layers";
+import { type PopupSource } from "../state/persistent_popups";
+import { type PopupSide } from "./popup_sides";
 import { CardinalDirection } from '../config/config_types';
+import { type ClassInfo, classMap } from 'lit/directives/class-map.js';
 
 export interface PopupLabelOptions extends LabelOptions {
     colorIndex?: number;
@@ -31,6 +34,11 @@ export interface PopupLabelOptions extends LabelOptions {
     arrowPosition?: CardinalDirection
     fill?: string;
     pointerControlled?: boolean
+    /**
+     * The popup is, or shows, an annotation: drawn with a dashed outline
+     * (the has-annotation class; see hasAnnotation below)
+     */
+    hasAnnotation?: boolean
 }
 
 // "text": the text alone, on a faint backing (see Popup.isTextShape)
@@ -64,12 +72,43 @@ export class Popup extends View {
     protected upPadding = this.paraview.paraState.config.popup.upPadding;
     protected _horizShift = 0;
     protected _vertShift = 0;
-    protected _arrowTargetX?: number;
     protected arrowPosition: CardinalDirection = 'south';
     protected _wrapWidth: number = this.paraview.paraState.config.popup.maxWidth;
     protected pointerControlled = false;
     // Filled with the chart's background color, by CSS (applyDefaults())
     protected _isBackgroundFill = false;
+    /**
+     * What this popup shows (its datapoint or sequence, and its text if not
+     * the usual one), set by the code that builds it, so it can be made
+     * persistent (ParaState.persist()) and built again later. Left
+     * undefined on popups that can't be (tick labels, tooltips, chords).
+     */
+    // A public field, not a constructor option: the constructor's options
+    // are also handed to the popup's Label, which has no use for it
+    source?: PopupSource;
+    /**
+     * Whether the popup is, or shows, an annotation: an annotation's own
+     * popup, or a datapoint's popup with an annotation's text after its
+     * value. Adds the has-annotation class, which gives the box a dashed
+     * outline (paraview.ts styles).
+     */
+    hasAnnotation = false;
+    // Where the popup points to (its datapoint, usually), as given to the
+    // constructor, before applyDefaults() takes the margin off y (or x):
+    // what placeAt() and positionSidePopup() place it around. (develop
+    // had _arrowTargetX for the same x; this replaces it.)
+    protected _anchorX: number;
+    protected _anchorY: number;
+    // Where it was built, saved so a popup moved to another side
+    // (placeAt()) can go back (resetPlacement()); null until it's moved.
+    // `Popup['arrowPosition']` is an indexed access type: "the type of
+    // Popup's arrowPosition", so this follows it if it changes (it went
+    // from "up" | "bottom" | "left" | "right" to CardinalDirection in the
+    // develop merge without this line changing). vertShift is your
+    // _vertShift, saved and restored with the rest.
+    protected _built: {
+        x: number; y: number; arrow: Popup['arrowPosition']; horizShift: number; vertShift: number;
+    } | null = null;
 
     get grid() {
         return this._grid;
@@ -129,17 +168,40 @@ export class Popup extends View {
         this._vertShift = n;
     }
 
+    // content() below draws the classes on the popup's <g>. (A Popup is a
+    // View, not a Container, so nothing drew them before: the 'popup'
+    // class its builders set never reached the page. No CSS uses it.)
+    // The class goes in through this getter, not by setting classInfo once:
+    // the code that builds a popup sets `popup.classInfo = { popup: true }`
+    // afterward, which would replace it. classMap() leaves out a class
+    // whose value is false.
+    get classInfo(): ClassInfo {
+        return { ...super.classInfo, 'has-annotation': this.hasAnnotation };
+    }
+
+    // A getter overriding the base class's needs its setter too, or
+    // TypeScript treats classInfo as read-only here; this one just passes
+    // the value on. (`super.classInfo` inside a getter or setter calls the
+    // base class's accessor, View's, which keeps the real _classInfo.)
+    set classInfo(classInfo: ClassInfo) {
+        super.classInfo = classInfo;
+    }
+
     get _popupShapeOptions() {
         return this.popupShapeOptions;
     }
 
     constructor(paraview: ViewContext, private popupLabelOptions: PopupLabelOptions, private popupShapeOptions: PopupShapeOptions) {
         super(paraview);
-        this._arrowTargetX = popupLabelOptions.x;
+        // Before applyDefaults(), which takes the margin off y (or, for a
+        // popup to the left of its point, off x)
+        this._anchorX = popupLabelOptions.x ?? 0;
+        this._anchorY = popupLabelOptions.y ?? 0;
         this.applyDefaults();
         // popup-text from the start, not only after (below), so the label
         // is measured at the popup's font size (popup.fontSize)
         this.popupLabelOptions.classList = [...(this.popupLabelOptions.classList ?? []), 'popup-text'];
+        this.hasAnnotation = popupLabelOptions.hasAnnotation ?? false;
         this._label = new Label(this.paraview, this.popupLabelOptions)
         // On the series color ('dark'), the text contrasts with it; the other
         // fills, and the 'text' shape's backing, keep the chart's own label
@@ -171,16 +233,29 @@ export class Popup extends View {
         this.generateBox(popupShapeOptions);
 
         const chartWidth = parseFloat(this.paraview.documentView!.chartLayers.width.toFixed(5));
+        const chartHeight = parseFloat(this.paraview.documentView!.chartLayers.height.toFixed(5));
         if (this.popupLabelOptions.type === "sequence") {
             const points = this.popupLabelOptions.points!
             if (points.map(p => p.shapes.map(c => c.intersects(this.box))).flat().some(Boolean)) {
-                if (chartWidth - points[points.length - 1].x > this.grid.width) {
-                    this.arrowPosition = "west";
-                    this.grid.x = points[points.length - 1].x + this.leftPadding + BOX_ARROW_HEIGHT
+                if (this.paraview.paraState.type == 'bar') {
+                    if (points[0].y > this.grid.height) {
+                        this.arrowPosition = "south";
+                        this.grid.y = points[0].y - this.grid.height - this.upPadding - BOX_ARROW_HEIGHT
+                    }
+                    else if (chartHeight - points[points.length - 1].y > this.grid.height) {
+                        this.arrowPosition = "north";
+                        this.grid.y = points[points.length - 1].y + this.grid.height + this.leftPadding + BOX_ARROW_HEIGHT
+                    }
                 }
-                else if (points[0].x > this.grid.width) {
-                    this.arrowPosition = "east";
-                    this.grid.x = points[0].x - this.grid.width - this.leftPadding - BOX_ARROW_HEIGHT
+                else {
+                    if (chartWidth - points[points.length - 1].x > this.grid.width) {
+                        this.arrowPosition = "west";
+                        this.grid.x = points[points.length - 1].x + this.leftPadding + BOX_ARROW_HEIGHT
+                    }
+                    else if (points[0].x > this.grid.width) {
+                        this.arrowPosition = "east";
+                        this.grid.x = points[0].x - this.grid.width - this.leftPadding - BOX_ARROW_HEIGHT
+                    }
                 }
                 this._children.pop();
                 this.generateBox(popupShapeOptions)
@@ -205,6 +280,126 @@ export class Popup extends View {
         //but we also need the box to render behind the grid
         this._children[0] = this.box;
         this._children[1] = this.grid;
+    }
+
+    // PLACEMENT AROUND A POINT. Several popups on one datapoint are spread
+    // around it (above, right, left, below) by PopupLayer; popup_sides.ts
+    // decides which side each gets. These move one popup to a side and back.
+    //
+    // How this fits with your side popups (arrowPosition 'east' or 'west',
+    // from develop): your code decides where a popup is *built*: above,
+    // below, or beside its point, flipped or pushed to stay inside the
+    // plot. That's the popup's own side (the `side` getter reads it from
+    // the arrow). Only when a point has two or more popups does PopupLayer
+    // step in: the most immediate one keeps the side it was built on, and
+    // the others move to free sides with placeAt(). So a lone popup, or
+    // the first of several, is placed exactly as your code places it.
+    //
+    // The two vocabularies: popup_sides.ts names where the popup is
+    // (above, below, left, right); arrowPosition names where its arrow is,
+    // which is the opposite side, facing the point. Above is 'south',
+    // below 'north', right 'west', and left 'east'.
+
+    /** The side of its point this popup is on now, from its arrow. */
+    get side(): PopupSide {
+        // The arrow is on the side facing the point, so the popup is on the
+        // opposite side: an arrow on its south side means it's above
+        switch (this.arrowPosition) {
+            case 'north': return 'below';
+            case 'west': return 'right';
+            case 'east': return 'left';
+            default: return 'above';
+        }
+    }
+
+    /**
+     * Where the grid (the text) would go on `side`. Above and below, as a
+     * popup built above or below its point; left and right, as develop's
+     * side popups (positionSidePopup(), which uses this): the arrow tip a
+     * margin away from the point, the popup centered on it vertically.
+     *
+     * (Before the merge, left and right used a smaller gap, matching the
+     * gap a popup above leaves. Now they use your spacing, so a popup
+     * moved beside its point by placeAt() looks the same as one your code
+     * builds there, and positionSidePopup() and placeAt() share one
+     * formula instead of two that could drift apart.)
+     */
+    protected _gridPositionAt(side: PopupSide): { x: number; y: number } {
+        const width = this.grid.width;
+        const height = this.grid.height;
+        switch (side) {
+            case 'above':
+                return { x: this._anchorX - width / 2, y: this._anchorY - this.margin - height };
+            case 'below':
+                return { x: this._anchorX - width / 2, y: this._anchorY + this.margin };
+            case 'right':
+                return { x: this._anchorX + this.margin + BOX_ARROW_HEIGHT + this.leftPadding, y: this._anchorY - height / 2 };
+            case 'left':
+                return { x: this._anchorX - this.margin - BOX_ARROW_HEIGHT - this.rightPadding - width, y: this._anchorY - height / 2 };
+        }
+    }
+
+    /** Whether the popup's box would be inside the plot on `side`. */
+    fitsAt(side: PopupSide): boolean {
+        const { x, y } = this._gridPositionAt(side);
+        const layers = this.paraview.documentView!.chartLayers;
+        return x - this.leftPadding >= 0
+            && x + this.grid.width + this.rightPadding <= layers.width
+            && y - this.upPadding >= 0
+            && y + this.grid.height + this.downPadding <= layers.height;
+    }
+
+    /**
+     * Move the popup to `side` of its point, with its arrow pointing back
+     * at the point. The first move saves where it was built, for
+     * resetPlacement().
+     */
+    placeAt(side: PopupSide) {
+        if (!this._built) {
+            this._built = {
+                x: this.grid.x, y: this.grid.y,
+                arrow: this.arrowPosition, horizShift: this._horizShift,
+                vertShift: this._vertShift,
+            };
+        }
+        const { x, y } = this._gridPositionAt(side);
+        this.grid.x = x;
+        this.grid.y = y;
+        // Centered on the point, so the arrow isn't shifted either way
+        // (fitsAt() has checked that the whole box fits there, so neither
+        // shiftGrid()'s sideways shift nor your _vertShift is needed)
+        this._horizShift = 0;
+        this._vertShift = 0;
+        // The arrow on the side facing the point: the opposite of `side`
+        // (see the mapping at the top of this section)
+        this.arrowPosition = side === 'above' ? 'south'
+            : side === 'below' ? 'north'
+                : side === 'right' ? 'west'
+                    : 'east';
+        this._rebuildBox();
+    }
+
+    /** Put a popup moved by placeAt() back where it was built. */
+    resetPlacement() {
+        if (!this._built) {
+            return;
+        }
+        this.grid.x = this._built.x;
+        this.grid.y = this._built.y;
+        this.arrowPosition = this._built.arrow;
+        this._horizShift = this._built.horizShift;
+        this._vertShift = this._built.vertShift;
+        this._built = null;
+        this._rebuildBox();
+    }
+
+    // The box is drawn around the grid when it's made, so moving the grid
+    // means making a new box. remove() takes the old one out of the
+    // popup's children; generateBox() puts the new one first, behind the
+    // text.
+    protected _rebuildBox() {
+        this._box.remove();
+        this.generateBox(this.popupShapeOptions);
     }
 
     applyDefaults() {
@@ -294,7 +489,11 @@ export class Popup extends View {
 
             if (this.arrowPosition === 'east' && this.grid.left - this.leftPadding < leftBorder) {
                 this.arrowPosition = 'west';
-                this.positionSidePopup(this._arrowTargetX);
+                // (This passed _arrowTargetX, the x before applyDefaults()
+                // took the margin off for 'east'. positionSidePopup() now
+                // always measures from that original x, _anchorX, so it
+                // needs no argument.)
+                this.positionSidePopup();
             }
             else if (this.arrowPosition === 'west' && this.grid.right + this.rightPadding > chartWidth) {
                 this.arrowPosition = 'east';
@@ -351,13 +550,13 @@ export class Popup extends View {
         }
     }
 
-    protected positionSidePopup(targetX = this.popupLabelOptions.x!) {
-        if (this.arrowPosition === 'east') {
-            this.grid.x = targetX - this.grid.width - this.rightPadding - BOX_ARROW_HEIGHT;
-        }
-        else {
-            this.grid.x = targetX + this.leftPadding + BOX_ARROW_HEIGHT + this.margin;
-        }
+    // Put the grid beside the point, on the side away from the arrow. It
+    // measures from the point itself (_anchorX), not from the x that
+    // applyDefaults() took the margin off for 'east', so both sides are the
+    // same distance away. (develop measured from that x, so a popup that
+    // flipped from west to east sat a margin closer than one built east.)
+    protected positionSidePopup() {
+        this.grid.x = this._gridPositionAt(this.arrowPosition === 'east' ? 'left' : 'right').x;
     }
 
     generateGrid() {
@@ -418,7 +617,7 @@ export class Popup extends View {
 
     generateBox(options: PopupShapeOptions) {
         const boxType = options.shape ?? "box";
-        const arrowPosition =  this.arrowPosition ?? this.popupLabelOptions.arrowPosition   ;
+        const arrowPosition = this.arrowPosition ?? this.popupLabelOptions.arrowPosition;
         const grid = this._grid;
         const y = 0;
         const x = 0;
@@ -528,6 +727,7 @@ export class Popup extends View {
         return svg`
               <g
                 id=${this.id ?? "popup"}
+                class=${Object.keys(this.classInfo).length ? classMap(this.classInfo) : nothing}
                 transform=${transform}
               >
                 ${super.content()}
@@ -726,7 +926,7 @@ export class PopupSettingsDialog extends ParaComponent {
 
     // The controls for these settings, in order
     protected _renderSettings(keys: string[]) {
-      return keys.map(key => this._paraState.settingControls.info(key)?.render());
+        return keys.map(key => this._paraState.settingControls.info(key)?.render());
     }
 
     // The four paddings laid out around a box standing for the popup (top
@@ -735,19 +935,19 @@ export class PopupSettingsDialog extends ParaComponent {
     // input; screen readers announce the full name ("top padding", the
     // setting's own label) from aria-label.
     protected _renderPadding() {
-      const l10n = this._globalState.l10n;
-      // One padding control: `key` is its setting, `labelKey` the one-word
-      // visible label, `nameKey` the full accessible name, and `area` its
-      // place in the .pad-cross grid
-      const pad = (key: string, labelKey: string, nameKey: string, area: string) => html`
+        const l10n = this._globalState.l10n;
+        // One padding control: `key` is its setting, `labelKey` the one-word
+        // visible label, `nameKey` the full accessible name, and `area` its
+        // place in the .pad-cross grid
+        const pad = (key: string, labelKey: string, nameKey: string, area: string) => html`
         <div class="pad-${area}">
           ${this._paraState.settingControls.info(key)?.render({
             labelKey: `cpanel.tabs.chart.popup_dialog.${labelKey}`,
             stacked: true,
             ariaLabel: l10n.localize(`cpanel.tabs.chart.popup_dialog.${nameKey}`),
-          })}
+        })}
         </div>`;
-      return html`
+        return html`
         <fieldset class="padding">
           <legend>${l10n.localize('cpanel.tabs.chart.popup_dialog.padding')}</legend>
           <div class="pad-cross">
@@ -764,7 +964,7 @@ export class PopupSettingsDialog extends ParaComponent {
     // Every popup setting in the dialog back to its default. They all share
     // one parent view, whichever column they're drawn in.
     protected _resetToDefaults() {
-      resetViews(this._paraState, ['controlPanel.tabs.chart.dialog.popups']);
+        resetViews(this._paraState, ['controlPanel.tabs.chart.dialog.popups']);
     }
 
     /**
