@@ -38,6 +38,15 @@
             "panel": "controls",
             "parentView": "controlPanel.tabs.controls.dialog.tabLabels"
         },
+        "isStyleListView": {
+            "label": "cpanel.tabs.chart.style_dialog.list_view",
+            "description": "Whether the Chart Style dialog shows the style's settings as one list, every group in turn, rather than side by side (the groups' names, then the chosen group's settings). Saved as the reader's preference; never part of a chart style",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal"
+        },
         "themeColor": {
             "label": "cpanel.tabs.controls.advanced_dialog.theme_color",
             "description": "Control Panel theme color: its border, tab bar and selected text. At the default, the page's --paracharts-theme-color applies",

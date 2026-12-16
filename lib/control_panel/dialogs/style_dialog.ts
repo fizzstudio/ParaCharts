@@ -93,10 +93,10 @@ export class ChartStyleDialog extends SettingControlContainer {
    */
   @property() btnText = 'OK';
 
-  // EXPERIMENT: which view shows: side by side, or the list of
-  // disclosures (the List view checkbox at the top right); and the group
-  // chosen side by side. Kept only while the page is open.
-  @state() protected _isListView = false;
+  // Which view shows, side by side or the list of disclosures, is the
+  // reader's saved preference, controlPanel.isStyleListView (the List view
+  // checkbox at the top right). The group chosen side by side is kept only
+  // while the page is open.
   // The list view's open groups, by index, so Expand all and Collapse all
   // can open and close them, and the button knows which it is
   @state() protected _openGroups = new Set<number>();
@@ -155,21 +155,6 @@ export class ChartStyleDialog extends SettingControlContainer {
     }
     .export-status:empty {
       display: none;
-    }
-    .view-toggle {
-      display: flex;
-      align-items: center;
-      gap: 0.3em;
-      cursor: pointer;
-    }
-    .view-toggle input {
-      margin-inline-start: 0;
-    }
-    .view-toggle span {
-      display: inline-block;
-    }
-    .view-toggle span::first-letter {
-      text-transform: capitalize;
     }
     /* SIDE BY SIDE: the groups' names in a column, a faint line, then the
        chosen group's content. The chosen name has the panel's selection
@@ -323,8 +308,10 @@ export class ChartStyleDialog extends SettingControlContainer {
 
   connectedCallback() {
     super.connectedCallback();
-    // The Style dropdown, at the top (also on the Chart tab)
+    // The Style dropdown, at the top (also on the Chart tab), and the List
+    // view checkbox
     this._paraState.settingControls.insert('chart.style');
+    this._paraState.settingControls.insert('controlPanel.isStyleListView');
   }
 
   // A string of this dialog's
@@ -526,11 +513,7 @@ export class ChartStyleDialog extends SettingControlContainer {
               ?.render(this._paraState.styleChoices(key => l10n.localize(key)))}
             <button @click=${() => this._new()}>${this._text('new')}</button>
           </div>
-          <label class="view-toggle">
-            <input type="checkbox" .checked=${this._isListView}
-              @change=${(e: Event) => { this._isListView = (e.target as HTMLInputElement).checked; }}>
-            <span>${this._text('list_view')}</span>
-          </label>
+          ${this._paraState.settingControls.info('controlPanel.isStyleListView')?.render()}
         </div>
         <!-- What the style in effect is based on, read-only -->
         <p class="basis">${this._text('based_on').replace('{basis}',
@@ -550,7 +533,7 @@ export class ChartStyleDialog extends SettingControlContainer {
         <!-- No intro, so there's nothing extra to read: only a line when
              there's no list -->
         ${!groups.length ? html`<p>${this._text('none')}</p>`
-          : this._isListView ? this._renderList(groups) : this._renderSideBySide(groups)}
+          : this._paraState.config.controlPanel.isStyleListView ? this._renderList(groups) : this._renderSideBySide(groups)}
         ${this._renderExports()}
       </fizz-dialog>
       <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>

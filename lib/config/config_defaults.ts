@@ -203,6 +203,7 @@ export const defaultConfig: Config = {
       isControlPanelDefaultOpen: false,
       tabLabelStyle: "label",
       isPlainTabs: false,
+      isStyleListView: false,
       themeColor: "#000080",
       themeColorLight: "#c2e0ff",
       themeContrastColor: "#f8f8ff",

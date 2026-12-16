@@ -418,6 +418,7 @@ export interface ControlpanelConfig extends ConfigGroup {
     isSparkBrailleCompact: boolean;
     isSparkBrailleControlVisible: boolean;
     isSparkBrailleVisible: boolean;
+    isStyleListView: boolean;
     tabLabelStyle: TabLabelStyle;
     themeColor: string;
     themeColorLight: string;

@@ -77,8 +77,11 @@ export type DataState = 'initial' | 'pending' | 'complete' | 'error';
 
 // Settings an author may set that are never part of their style's overlay
 // (ParaState._authorLookPaths): the mode and feature switches, Minimal's and
-// Dyslexia mode's own settings, and the style choice and basis
-const NOT_STYLE_SETTINGS = /^(ui\.is\w+Enabled|chart\.isTactileEnabled|chart\.style(Basis)?)$|^ui\.(minimal|dyslexia)\./;
+// Dyslexia mode's own settings, the style choice and basis, and how the
+// Chart Style dialog shows its list (controlPanel.isStyleListView). Nor are
+// they listed for Standard (styleSettings()) or put into the reader's own
+// styles (writeBackToOverlay())
+const NOT_STYLE_SETTINGS = /^(ui\.is\w+Enabled|chart\.isTactileEnabled|chart\.style(Basis)?|controlPanel\.isStyleListView)$|^ui\.(minimal|dyslexia)\./;
 
 /** What sets a setting over the authored config: the chart style (Minimal, the author's style, one of the reader's own) or Dyslexia mode */
 export type OverlayOwner = 'minimal' | 'author' | 'custom' | 'dyslexia' | 'lowVision';
@@ -1134,14 +1137,14 @@ export class ParaState extends BaseState {
         found.set(path, { value, from: 'style' });
       }
     } else if (choice !== 'asAuthored') {
-      // Standard: the reader's own, not the modes' and styles' own
-      // settings, nor the style choice, nor values worked out rather than
-      // chosen (where the theme came from, say)
+      // Standard: the reader's own, but not what's never part of a style
+      // (NOT_STYLE_SETTINGS: the mode and feature switches, the modes' and
+      // Minimal's own settings, the style choice, the dialog's list view),
+      // nor values worked out rather than chosen (where the theme came from)
       for (const [rawPath, value] of Object.entries(this.preferences?.savedSettings() ?? {})) {
         const path = SettingsManager.canonicalPath(rawPath);
-        if (/^(ui\.(minimal|dyslexia)\.|chart\.style)/.test(path)) continue;
+        if (NOT_STYLE_SETTINGS.test(path)) continue;
         if (RESOLVED_PATHS.includes(path)) continue;
-        if (/^ui\.is\w+ModeEnabled$/.test(path)) continue;
         found.set(path, { value: value as ConfigSetting, from: 'preference' });
       }
     }

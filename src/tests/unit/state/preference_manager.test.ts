@@ -1107,6 +1107,22 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     expect(state.resettableStyle).toBeUndefined();
   });
 
+  it('saves the Chart Style dialog\'s list view, but never as part of a style', () => {
+    const state = load();
+    state.updateConfig(draft => { draft.controlPanel.isStyleListView = true; });
+    expect(manager.load().settings?.['controlPanel.isStyleListView']).toBe(true);
+    // Not in Standard's list of the reader's preferences
+    expect(state.styleSettings().map(s => s.path)).not.toContain('controlPanel.isStyleListView');
+    // Not put into one of the reader's own styles, even from a dialog the
+    // Chart Style dialog opened
+    const key = state.newCustomStyle('Mine')!;
+    state.isEditingStyle = true;
+    state.updateConfig(draft => { draft.controlPanel.isStyleListView = false; });
+    state.isEditingStyle = false;
+    expect(manager.customStyles[key].settings).toEqual({});
+    expect(load().config.controlPanel.isStyleListView).toBe(false);
+  });
+
   it('leaves values worked out rather than chosen out of Standard\'s list, such as where the theme came from', () => {
     const state = load();
     state.updateConfig(draft => { draft.color.themeMode = 'dark'; });
