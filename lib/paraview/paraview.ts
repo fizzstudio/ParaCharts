@@ -102,6 +102,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   protected _hotkeyListener: (e: HotkeyEvent) => void;
   protected _storeChangeUnsub!: Unsubscribe;
 
+  // The values fullscreen will put back when it ends (the chart's width)
   protected _modeSaved = new Map<string, any>();
   // Saves the user's preferences on the device and restores them; created
   // in connectedCallback(), and shared through paraState.preferences
@@ -643,8 +644,8 @@ export class ParaView extends ParaComponent implements ViewContext {
   connectedCallback() {
     super.connectedCallback();
     this._preferenceManager = new UserPreferenceManager(this._paraState);
-    // Low vision's and fullscreen's held settings, so a rebuild for a new
-    // chart style or new CSS leaves them on top
+    // Fullscreen's held setting (the chart's width), so a rebuild for a new
+    // chart style or new CSS leaves it on top
     // (ParaState._rebuildKeepingChanges())
     this._paraState.modeHolder = {
       heldPaths: () => [...this._modeSaved.keys()],
@@ -736,38 +737,23 @@ export class ParaView extends ParaComponent implements ViewContext {
       case 'ui.isFullscreenEnabled':
         this._handleFullscreen(newValue);
         break;
-      case 'ui.isLowVisionModeEnabled': {
-        // Stepping aside for a rebuild, a reset, or an import, and coming
-        // back on after (ParaState.lowVisionStepsAside): quietly, keeping
-        // fullscreen and the style it replaced
-        const quiet = this._paraState.lowVisionStepsAside;
-        // Low vision and Minimal are opposites. Turning low vision on while
-        // the style in effect is Minimal-based (Minimal, or an author's style
-        // based on it) sets the chart style to Standard for now, without
-        // saving it, before the mode applies; turning it off puts the style
-        // back.
-        if (newValue && this._paraState.styleInEffect === 'minimal') {
-          this._styleBeforeLowVision = this._paraState.config.chart.style;
-          this._setStyleForLowVision('standard');
-        }
-        this._handleLowVisionMode(newValue, quiet);
-        if (!newValue && !quiet && this._styleBeforeLowVision) {
-          const style = this._styleBeforeLowVision;
-          this._styleBeforeLowVision = undefined;
-          this._setStyleForLowVision(style);
-        }
+      case 'ui.isLowVisionModeEnabled':
+        // ParaState rebuilds the config with or without the mode's values
+        // once the settings observers have run (its _restyleIfNeeded(),
+        // low_vision_mode.ts), announcing what changes, so each change is
+        // handled as usual: fullscreen, the palette, the theme. While the
+        // mode is on, a Minimal-based chart style is built as Standard.
+        this._handleLowVisionMode(newValue);
         break;
-      }
       case 'chart.style':
-        // Chosen by the reader (not by low vision stepping in): low vision
-        // no longer puts a style back, and choosing a Minimal-based style
-        // turns it off, putting back its values before the style's rebuild
-        if (!this._lowVisionSettingStyle) {
-          this._styleBeforeLowVision = undefined;
-          if (this._paraState.isMinimalChoice(newValue as string)
-            && this._paraState.config.ui.isLowVisionModeEnabled) {
-            this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
-          }
+        // Chosen by the reader: a Minimal-based style turns low vision mode
+        // off, since the two are opposites (not a style applied by a reset,
+        // an import, or the saved preferences at load, which low vision
+        // mode, if on, just builds as Standard)
+        if (!this._preferenceManager?.isProgrammaticUpdate
+          && this._paraState.isMinimalChoice(newValue as string)
+          && this._paraState.config.ui.isLowVisionModeEnabled) {
+          this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
         }
         // ParaState rebuilds the config for the new style once the settings
         // observers have run (its _restyleIfNeeded()), announcing what it
@@ -775,10 +761,9 @@ export class ParaView extends ParaComponent implements ViewContext {
         // after all of them. Announced only when the reader chooses it: not
         // when a saved style is applied as the chart loads (or after Reset
         // or an import), which the preference manager does as a
-        // programmatic update, nor when low vision steps in.
+        // programmatic update.
         // By the name the Style dropdown shows ("Acme Calm", "Minimal")
-        if (this._ariaLiveRegionRef.value && !this._lowVisionSettingStyle
-          && !this._preferenceManager?.isProgrammaticUpdate) {
+        if (this._ariaLiveRegionRef.value && !this._preferenceManager?.isProgrammaticUpdate) {
           const l10n = this._globalState.l10n;
           const { options, values } = this._paraState.styleChoices(key => l10n.localize(key));
           const name = options[values.indexOf(newValue as string)] ?? options[0];
@@ -850,31 +835,12 @@ export class ParaView extends ParaComponent implements ViewContext {
     }
   }
 
-  // The chart style low vision mode replaced (a Minimal-based one), to put back when
-  // it turns off; and whether low vision is setting the style now, so the
-  // change isn't announced or taken as the reader's choice
-  protected _styleBeforeLowVision?: string;
-  protected _lowVisionSettingStyle = false;
-
-  // Set the chart style for low vision mode, without saving it: the
-  // reader's saved style stays, for the next page view
-  protected _setStyleForLowVision(style: string) {
-    this._lowVisionSettingStyle = true;
-    try {
-      this._withoutSaving(() => {
-        this._paraState.updateConfig(draft => { draft.chart.style = style as typeof draft.chart.style; });
-      });
-    } finally {
-      this._lowVisionSettingStyle = false;
-    }
-  }
-
-  // A rebuild changed the value low vision or fullscreen would put back
-  // for `path` from `from` to `to` (ParaState._rebuildKeepingChanges()): if
-  // the mode holds it and would put back `from` (or whatever it would put
-  // back, when `from` is undefined: a style or Dyslexia mode now sets it),
-  // it puts back `to` instead, so turning the mode off lands on the new
-  // chart style or CSS, not the old one.
+  // A rebuild changed the value fullscreen would put back for `path` from
+  // `from` to `to` (ParaState._rebuildKeepingChanges()): if fullscreen
+  // holds it and would put back `from` (or whatever it would put back, when
+  // `from` is undefined: a style or mode now sets it), it puts back `to`
+  // instead, so ending fullscreen lands on the new chart style or CSS, not
+  // the old one.
   protected _retargetModeSaved(path: string, from: ConfigSetting | undefined, to: ConfigSetting) {
     const matches = (value: ConfigSetting) => from === undefined || value === from;
     if (this._modeSaved.has(path) && matches(this._modeSaved.get(path)!)) {
@@ -919,13 +885,13 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   /**
-   * The settings the modes have set for now: low vision's and fullscreen's,
-   * which they put back when they turn off, and Dyslexia mode's
-   * (ParaState.dyslexiaPaths). Advanced Settings' Reset all leaves them off
-   * its list, since their current values aren't the user's own.
+   * The settings the modes have set for now: fullscreen's, which it puts
+   * back when it ends, and Dyslexia mode's and low vision mode's
+   * (ParaState.modePaths). The Preferences dialog's Reset all leaves them
+   * off its list, since their current values aren't the user's own.
    */
   get modeHeldPaths(): string[] {
-    return [...new Set([...this._modeSaved.keys(), ...this._paraState.dyslexiaPaths])];
+    return [...new Set([...this._modeSaved.keys(), ...this._paraState.modePaths])];
   }
 
   // GRIDLINE HOVER, in the plot: the gridlines the pointer is near, by id,
@@ -1052,122 +1018,19 @@ export class ParaView extends ParaComponent implements ViewContext {
     }
   }
 
-  // `quiet`: stepping aside for a rebuild, a reset, or an import
-  // (ParaState.lowVisionStepsAside): not announced, and fullscreen is left
-  // as it is, with the value it will go back to kept
-  protected _handleLowVisionMode(newValue?: ConfigSetting, quiet = false) {
-    const cc = this._paraState.config.color;
-    const ui = this._paraState.config.ui;
+  // Low vision mode's own settings are worked out by ParaState
+  // (low_vision_mode.ts); here, only what isn't a setting: the announcement,
+  // and stopping an animation that's running when the mode turns animation
+  // off
+  protected _handleLowVisionMode(newValue?: ConfigSetting) {
     // Not announced when the mode is set before the chart has rendered (an
     // author's config turning it on at load), as in _handleVoicing()
-    if (this._ariaLiveRegionRef.value && !quiet) {
+    if (this._ariaLiveRegionRef.value) {
       this._paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
     }
-    if (newValue) {
-      const themeDefault = cc.lowVisionThemeDefault as 'system' | 'light' | 'dark';
-      if (themeDefault !== 'system') {
-        this._modeSaved.set('color.themeMode', cc.themeMode);
-        this._modeSaved.set('color.themeSource', cc.themeSource);
-        this._preferenceManager.setModeDefault('themeMode', themeDefault, true);
-      }
-      const contrastDefault = cc.lowVisionContrastDefault as 'system' | 'lower' | 'normal' | 'higher' | 'custom';
-      if (contrastDefault !== 'system') {
-        this._modeSaved.set('color.contrastMode', cc.contrastMode);
-        this._modeSaved.set('color.contrastLevel', cc.contrastLevel);
-        this._modeSaved.set('color.contrastSource', cc.contrastSource);
-        this._preferenceManager.setContrastModeDefault(contrastDefault, cc.lowVisionContrastLevel as number, true);
-      }
-    } else {
-      if (this._modeSaved.has('color.themeMode')) {
-        this._preferenceManager.restoreTheme(
-          this._modeSaved.get('color.themeMode') as 'auto' | 'light' | 'dark',
-          this._modeSaved.get('color.themeSource') as any,
-        );
-        this._modeSaved.delete('color.themeMode');
-        this._modeSaved.delete('color.themeSource');
-      } else {
-        this._preferenceManager.clearModeDefault('themeMode');
-      }
-      if (this._modeSaved.has('color.contrastMode')) {
-        this._preferenceManager.restoreContrast(
-          this._modeSaved.get('color.contrastMode') as any,
-          this._modeSaved.get('color.contrastLevel') as number,
-          this._modeSaved.get('color.contrastSource') as any,
-        );
-        this._modeSaved.delete('color.contrastMode');
-        this._modeSaved.delete('color.contrastLevel');
-        this._modeSaved.delete('color.contrastSource');
-      } else {
-        this._preferenceManager.clearContrastModeDefault();
-      }
+    if (newValue && this._paraState.config.ui.lowVisionDisableAnimations) {
+      this._documentView?.chartLayers.dataLayer.stopAnimation();
     }
-
-    // --- Config (updateConfig path: palette, gridlines, fullscreen) ---
-    // (The text size isn't a setting the mode changes: the chart's
-    // --chart-font-scale multiplies by ui.lowVisionFontScale while the mode
-    // is on; ParaChart)
-    // The mode's changes aren't saved as the user's preferences
-    // Palette, gridlines and the rest are saved settings, so without
-    // this, turning the mode on would save its values as the user's own,
-    // and they'd come back after a reload with the mode off.
-    this._withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        if (newValue) {
-          if (ui.lowVisionDisableAnimations) {
-            this._modeSaved.set('animation.isAnimationEnabled', draft.animation.isAnimationEnabled);
-            this._documentView!.chartLayers.dataLayer.stopAnimation();
-            draft.animation.isAnimationEnabled = false;
-          }
-          if (ui.lowVisionIsFullscreen) {
-            // Kept from before it stepped aside, if it did: the value is
-            // now the mode's own
-            if (!this._modeSaved.has('ui.isFullscreenEnabled')) {
-              this._modeSaved.set('ui.isFullscreenEnabled', draft.ui.isFullscreenEnabled);
-            }
-            draft.ui.isFullscreenEnabled = true;
-          }
-          if (cc.lowVisionColorPalette) {
-            this._modeSaved.set('color.colorPalette', draft.color.colorPalette);
-            draft.color.colorPalette = 'low-vision';
-            // And no dark mode palette meanwhile, which would win over it
-            // in dark mode (palette_choice.ts)
-            this._modeSaved.set('color.darkPalette', draft.color.darkPalette);
-            draft.color.darkPalette = '';
-          }
-          // Vertical gridlines shown: at 1px (low vision draws gridlines at
-          // least 3px anyway, AxisRule._gridStrokeWidth())
-          if (ui.lowVisionIsVertGridlines) {
-            this._modeSaved.set('grid.vertStrokeWidth', draft.grid.vertStrokeWidth);
-            draft.grid.vertStrokeWidth = '1';
-          }
-        } else {
-          if (this._modeSaved.has('animation.isAnimationEnabled')) {
-            draft.animation.isAnimationEnabled = this._modeSaved.get('animation.isAnimationEnabled');
-            this._modeSaved.delete('animation.isAnimationEnabled');
-          }
-          // Stepping aside, fullscreen stays on, and the value it goes back
-          // to is kept for when the mode turns off for real
-          if (this._modeSaved.has('ui.isFullscreenEnabled') && !quiet) {
-            draft.ui.isFullscreenEnabled = this._modeSaved.get('ui.isFullscreenEnabled');
-            this._modeSaved.delete('ui.isFullscreenEnabled');
-          }
-          if (this._modeSaved.has('color.colorPalette')) {
-            draft.color.colorPalette = this._modeSaved.get('color.colorPalette');
-            this._modeSaved.delete('color.colorPalette');
-          }
-          // Dark mode's own palette back too, set aside while the mode was on
-          if (this._modeSaved.has('color.darkPalette')) {
-            draft.color.darkPalette = this._modeSaved.get('color.darkPalette');
-            this._modeSaved.delete('color.darkPalette');
-          }
-          // The vertical gridlines' width back as it was (often '0', off)
-          if (this._modeSaved.has('grid.vertStrokeWidth')) {
-            draft.grid.vertStrokeWidth = this._modeSaved.get('grid.vertStrokeWidth');
-            this._modeSaved.delete('grid.vertStrokeWidth');
-          }
-        }
-      });
-    });
   }
 
   protected _handleVoicing() {

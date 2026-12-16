@@ -51,6 +51,7 @@ import { type CssSettingProblem } from './css_settings';
 // Minimal's values, the basis of the config when it's the chart style
 import { minimalTargets, minimalWriteBack, MINIMAL_PATHS } from './minimal_mode';
 import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR } from './dyslexia_mode';
+import { lowVisionValues, isLowVisionOption } from './low_vision_mode';
 import { isPerChartSetting, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
 import { Colors } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
@@ -80,7 +81,7 @@ export type DataState = 'initial' | 'pending' | 'complete' | 'error';
 const NOT_STYLE_SETTINGS = /^(ui\.is\w+Enabled|chart\.isTactileEnabled|chart\.style(Basis)?)$|^ui\.(minimal|dyslexia)\./;
 
 /** What sets a setting over the authored config: the chart style (Minimal, the author's style, one of the reader's own) or Dyslexia mode */
-export type OverlayOwner = 'minimal' | 'author' | 'custom' | 'dyslexia';
+export type OverlayOwner = 'minimal' | 'author' | 'custom' | 'dyslexia' | 'lowVision';
 
 /** A setting the chart style sets (ParaState.styleSettings()) */
 export interface StyleSetting {
@@ -218,31 +219,6 @@ export class ParaState extends BaseState {
    * (writeBackToOverlay())
    */
   isEditingStyle = false;
-
-  /**
-   * Whether low vision mode is being turned off and back on to step aside
-   * while the config is rebuilt or preferences are reset or imported under
-   * it (whileLowVisionStepsAside()). ParaView then puts the mode's values
-   * back and applies them again quietly: no announcement, fullscreen left as
-   * it is, and the chart style it replaced kept, so the reader sees and
-   * hears no change.
-   */
-  lowVisionStepsAside = false;
-
-  /**
-   * Run `change`, in which low vision mode is turned off and back on, with
-   * lowVisionStepsAside set, if `quiet` (the mode is on and stays on); it's
-   * cleared after, even if `change` throws.
-   */
-  whileLowVisionStepsAside<T>(quiet: boolean, change: () => T): T {
-    if (!quiet) return change();
-    this.lowVisionStepsAside = true;
-    try {
-      return change();
-    } finally {
-      this.lowVisionStepsAside = false;
-    }
-  }
 
   /**
    * Bumped when the reader's own styles change (made, renamed, deleted) but
@@ -607,27 +583,15 @@ export class ParaState extends BaseState {
    * of it and turns saved modes on. So the reader's preferences beat the
    * author's, as the cascade has it. Minimal and Dyslexia mode, if the
    * author starts the chart in them, are worked out before the callbacks
-   * (_rebuildKeepingChanges()). Last, low-vision mode goes back on if it was on: it isn't saved or
-   * authored, so the rebuild alone would turn it off. It goes on over the
-   * reader's preferences, as in the cascade.
-   * Not yet from the builder: the reader's layer (still applied by the
-   * callbacks, so it's announced), and the session layer.
+   * (_rebuildKeepingChanges()), and so is low vision mode, which stays on
+   * if it was on: it isn't saved or authored, so a build from scratch would
+   * turn it off. The reader's saved preferences are still applied by the
+   * callbacks, so they're announced, rather than built in as the cascade's
+   * reader layer (dropped from the plan, 2026-12-16: no visible gain).
    */
   protected _createSettings(inputSettings: SettingsInput, extension?: ParachartsExtension) {
     // Undefined while the constructor builds the first config
-    const wasLowVision = this.config?.ui.isLowVisionModeEnabled ?? false;
-    // Low vision steps aside quietly (lowVisionStepsAside)
-    this.whileLowVisionStepsAside(wasLowVision, () => this._buildSettings(inputSettings, extension, wasLowVision));
-  }
-
-  protected _buildSettings(inputSettings: SettingsInput, extension: ParachartsExtension | undefined,
-    wasLowVision: boolean) {
-    if (wasLowVision) {
-      // Off first, so the mode puts back the values it held (ParaView keeps
-      // them) before they're thrown away with the old config; otherwise
-      // they'd come back on top of the new config when the mode turns off
-      this.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
-    }
+    const wasLowVision = this.config?.ui.isLowVisionModeEnabled;
     // Clear instance-scoped overrides for any instance IDs owned by this ParaState
     SettingsManager.clearInstanceOverrides();
     this.idList = {};
@@ -637,14 +601,13 @@ export class ParaState extends BaseState {
     this._overlayOwners.clear();
     // A copy, kept unchanged whatever happens to the live config
     this._authoredConfig = structuredClone(config);
+    // Low vision mode as it was, without announcing it: the mode didn't change
+    if (wasLowVision !== undefined) config.ui.isLowVisionModeEnabled = wasLowVision;
     this.config = config;
-    // Dyslexia mode, if the author starts the chart in it, and Minimal's
-    // own settings: a silent rebuild works out the overlays
+    // The overlays (the chart style, Dyslexia mode if the author starts the
+    // chart in it, low vision mode): a silent rebuild works them out
     this._rebuildKeepingChanges(inputSettings, extension);
     this._configResetCallbacks.forEach(cb => cb());
-    if (wasLowVision) {
-      this.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
-    }
   }
 
   /**
@@ -810,6 +773,15 @@ export class ParaState extends BaseState {
     return this.isMinimalChoice(this._choiceInEffect) ? 'minimal' : 'standard';
   }
 
+  // The chart style the config is built for: the reader's choice, except
+  // that one based on Minimal is built as Standard while low vision mode is
+  // on, since the two are opposites. The choice itself (chart.style) stays,
+  // so the style is back when the mode turns off.
+  protected _buildChoice(): string {
+    const choice = this.config.chart.style;
+    return this.config.ui.isLowVisionModeEnabled && this.isMinimalChoice(choice) ? 'standard' : choice;
+  }
+
   /** Whether chart.style `choice` would put Minimal's values under the chart */
   isMinimalChoice(choice: string): boolean {
     if (choice === 'minimal') return true;
@@ -833,15 +805,15 @@ export class ParaState extends BaseState {
   }
 
   /**
-   * The settings Dyslexia mode sets now, and won't put back when it turns
-   * off (their values are the mode's, not the reader's). Advanced Settings'
-   * Reset all leaves them off its list.
+   * The settings Dyslexia mode and low vision mode set now, and won't put
+   * back when they turn off (their values are the modes', not the
+   * reader's). The Preferences dialog's Reset all leaves them off its list.
    */
-  get dyslexiaPaths(): string[] {
-    // Its own settings, and the crosshair's starting target and width,
-    // which are the only overlay values with no owner
-    return [...this._overlayValues.keys()].filter(path =>
-      this._overlayOwners.get(path) === 'dyslexia' || !this._overlayOwners.has(path));
+  get modePaths(): string[] {
+    // Theirs, and the crosshair's starting target and width under Dyslexia
+    // mode, which are the only overlay values with no owner
+    return [...this._overlayValues.keys()].filter(path => !this._overlayOwners.has(path)
+      || ['dyslexia', 'lowVision'].includes(this._overlayOwners.get(path)!));
   }
 
   /**
@@ -1256,7 +1228,7 @@ export class ParaState extends BaseState {
     const savedValues = this._savedValues();
     const isReaders = (path: string) => savedValues.has(path) || get(path, live) !== get(path, oldAuthored);
     const authored = this._buildAuthoredConfig(inputSettings, extension,
-      this.config.chart.style) as unknown as ConfigGroup;
+      this._buildChoice()) as unknown as ConfigGroup;
     const { values, owners } = this._overlays(authored, live, savedValues, isReaders);
     // Every setting an overlay sets, or set as of the last build
     const overlayPaths = new Set([...this._overlayValues.keys(), ...values.keys()]);
@@ -1325,7 +1297,8 @@ export class ParaState extends BaseState {
    * values (ui.dyslexia.*), over the style's where both set a setting,
    * unless a Minimal-based style was chosen after the mode was turned on
    * (ui.dyslexia.isOverMinimal); and the crosshair's starting target and
-   * width, where the reader hasn't saved their own.
+   * width, where the reader hasn't saved their own. Low vision mode (when
+   * it's on): its values (lowVisionValues()), over all of these.
    */
   protected _overlays(authored: ConfigGroup, live: ConfigGroup,
     savedValues: ReadonlyMap<string, ConfigSetting>, isReaders: (path: string) => boolean) {
@@ -1371,6 +1344,13 @@ export class ParaState extends BaseState {
         }
       }
     }
+    // Low vision mode, over everything else
+    if (get('ui.isLowVisionModeEnabled', live)) {
+      for (const [path, value] of lowVisionValues(live)) {
+        values.set(path, value);
+        owners.set(path, 'lowVision');
+      }
+    }
     return { values, owners };
   }
 
@@ -1387,21 +1367,24 @@ export class ParaState extends BaseState {
     retarget(path: string, from: ConfigSetting | undefined, to: ConfigSetting): void;
   };
 
-  // A new chart style, Dyslexia mode turning on or off, or a change to
-  // Minimal's or Dyslexia mode's own values while it's on (their options
+  // A new chart style, Dyslexia or low vision mode turning on or off, or a
+  // change to Minimal's or a mode's own values while it's on (their options
   // dialogs) rebuilds the config (_rebuildKeepingChanges()), announcing what
   // changes. Called after the settings observers have seen the change, so
   // the preference manager has saved the reader's choice first. The reader
   // turning Dyslexia mode on, or choosing Minimal, also records which of
   // the two was last (ui.dyslexia.isOverMinimal), saved for the next page
-  // view; a change that isn't the reader's (a saved preference applied,
-  // low vision setting the style) doesn't.
+  // view; a change that isn't the reader's (a saved preference applied)
+  // doesn't.
   protected _restyleIfNeeded(paths: readonly string[]) {
     if (!this._authoredConfig) return;
     const dyslexia = this.config.ui.isDyslexiaModeEnabled;
+    const lowVision = this.config.ui.isLowVisionModeEnabled;
     const restyle = paths.includes('chart.style')
       || paths.includes('ui.isDyslexiaModeEnabled')
+      || paths.includes('ui.isLowVisionModeEnabled')
       || (dyslexia && paths.some(path => path.startsWith('ui.dyslexia.')))
+      || (lowVision && paths.some(isLowVisionOption))
       || (this._choiceInEffect === 'minimal' && paths.some(path => path.startsWith('ui.minimal.')));
     if (!restyle) return;
     const choice = this.config.chart.style;

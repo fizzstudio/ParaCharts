@@ -577,27 +577,24 @@ describe('low vision mode across a rebuild', () => {
     }
   }
 
-  it('stays on, turned off before the rebuild and on again after the reader\'s preferences', () => {
+  it('stays on, with its values, without being turned off and on again', () => {
     const state = new TypedState(new GlobalState({}), {});
     state.load('line');
     state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
-    const seen: { path: string; value: unknown; duringReset: boolean }[] = [];
-    let duringReset = false;
     state.onConfigReset(() => {
-      duringReset = true;
-      // The reader's preferences see the mode off, so they go under it
-      expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
-      duringReset = false;
+      // The reader's preferences are applied with the mode still on
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(true);
     });
+    const seen: unknown[] = [];
     const original = state.settingDidChange.bind(state);
     state.settingDidChange = (path, oldValue, newValue) => {
-      if (path === 'ui.isLowVisionModeEnabled') seen.push({ path, value: newValue, duringReset });
+      if (path === 'ui.isLowVisionModeEnabled') seen.push(newValue);
       original(path, oldValue, newValue);
     };
     state.load('line');
     expect(state.config.ui.isLowVisionModeEnabled).toBe(true);
-    // Off (announced, so the mode puts back its values), then on again
-    expect(seen.map(s => s.value)).toEqual([false, true]);
+    expect(state.config.color.colorPalette).toBe('low-vision');
+    expect(seen).toEqual([]);
   });
 
   it('stays off when it was off', () => {
@@ -822,14 +819,14 @@ describe('the chart style', () => {
     expect(state.config.controlPanel.caption.fontSize).toBe(dyslexiaSize);
     expect(state.config.crosshair.isShown).toBe(true);
     expect(state.config.crosshair.target).toBe('closestDatapoint');
-    expect(state.dyslexiaPaths).toContain('chart.fontFamily');
-    expect(state.dyslexiaPaths).toContain('crosshair.width');
+    expect(state.modePaths).toContain('chart.fontFamily');
+    expect(state.modePaths).toContain('crosshair.width');
     dyslexia(state, false);
     expect(state.config.chart.fontFamily).toBe(standardFont);
     expect(state.config.controlPanel.caption.fontSize).toBe(defaultConfig.controlPanel.caption.fontSize);
     expect(state.config.crosshair.isShown).toBe(defaultConfig.crosshair.isShown);
     expect(state.config.crosshair.target).toBe(defaultConfig.crosshair.target);
-    expect(state.dyslexiaPaths).toEqual([]);
+    expect(state.modePaths).toEqual([]);
   });
 
   it('follows a change to its own settings while it\'s on', () => {

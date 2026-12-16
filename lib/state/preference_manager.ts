@@ -888,8 +888,8 @@ const CONTRAST_VALUES: Record<'lower' | 'normal' | 'higher', number> = {
  *    paraState via updateConfig.
  *  - Observe config changes to themeMode, contrastMode, and backgroundColor:
  *    persist user-initiated changes to localStorage and update source fields.
- *  - Expose setModeDefault / clearModeDefault for mode-driven changes (skipped
- *    when themeSource === 'user', so explicit user intent is never overwritten).
+ *  - Low vision mode's theme and contrast are set by ParaState, as part of
+ *    the mode's overlay (low_vision_mode.ts), marked 'modeDefault'.
  *
  * Source tracking:
  *  - A _programmaticUpdate flag distinguishes internal manager updates (mode
@@ -1585,7 +1585,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
   /**
    * Reset all (Preferences dialog): a clean slate. Low-vision mode turns
-   * off first, putting back its own values. Then everything saved on this
+   * off first, for real: it isn't saved, so turning it off is part of the
+   * clean slate. Then everything saved on this
    * device is forgotten (the display and voice stores, so also custom
    * palettes and key changes), every saved setting and every one in `paths`
    * (the Control Panel's controls, and any set with Custom setting) goes
@@ -1689,32 +1690,16 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
   /**
    * Reset only some of what previewReset() listed: `keys` are its entries'
-   * keys. As in reapplySavedPreferences(), low-vision mode steps aside
-   * first (without saving), putting back its own values; then the chosen
-   * settings go to `valueOf(path)`, their author's values, and are dropped
-   * from what's saved, the chosen palettes, keys, voices, and styles are
-   * forgotten, and what's still saved is applied. The chosen settings the
-   * chart style or Dyslexia mode sets are left alone, and worked out again
-   * after (ParaState.reapplyOverlays()), so the style's and the mode's
-   * values stay. Low-vision mode, which isn't saved, goes back on unless it
-   * was chosen.
+   * keys. The chosen settings go to `valueOf(path)`, their author's
+   * values, and are dropped from what's saved, the chosen palettes, keys,
+   * voices, and styles are forgotten, and what's still saved is applied.
+   * The chosen settings the chart style, Dyslexia mode, or low vision mode
+   * sets are left alone, and worked out again after
+   * (ParaState.reapplyOverlays()), so the style's and the modes' values
+   * stay. Low vision mode, if chosen, turns off.
    */
   resetSelected(keys: readonly string[], valueOf: (path: string) => ConfigSetting): void {
-    // Low vision steps aside quietly unless it's one of the chosen
-    // (ParaState.lowVisionStepsAside); chosen, it turns off for real
-    const quiet = this._paraState.config.ui.isLowVisionModeEnabled
-      && !keys.includes('ui.isLowVisionModeEnabled');
-    this._paraState.whileLowVisionStepsAside(quiet, () => this._resetSelected(keys, valueOf));
-  }
-
-  private _resetSelected(keys: readonly string[], valueOf: (path: string) => ConfigSetting): void {
     const chosen = new Set(keys);
-    const wasLowVision = this._paraState.config.ui.isLowVisionModeEnabled;
-    this.withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        draft.ui.isLowVisionModeEnabled = false;
-      });
-    });
     const paths = keys.filter(key => !STORE_RESETS.includes(key));
     this.withoutSaving(() => {
       this._paraState.updateConfig(draft => {
@@ -1722,9 +1707,14 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
           if (this._paraState.overlayOwns(path)) continue;
           SettingsManager.set(path, valueOf(path), draft as unknown as ConfigGroup);
         }
-        // The theme and contrast back to following the system
-        if (chosen.has('color.themeMode')) draft.color.themeSource = defaultConfig.color.themeSource;
-        if (chosen.has('color.contrastMode')) draft.color.contrastSource = defaultConfig.color.contrastSource;
+        // The theme and contrast back to following the system, unless low
+        // vision mode sets them now
+        if (chosen.has('color.themeMode') && !this._paraState.overlayOwns('color.themeSource')) {
+          draft.color.themeSource = defaultConfig.color.themeSource;
+        }
+        if (chosen.has('color.contrastMode') && !this._paraState.overlayOwns('color.contrastSource')) {
+          draft.color.contrastSource = defaultConfig.color.contrastSource;
+        }
       });
     });
     // Drop the chosen settings from what's saved, wherever each is kept
@@ -1755,11 +1745,6 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     }
     this._loadAndApply();
     this._paraState.reapplyOverlays();
-    if (wasLowVision && !chosen.has('ui.isLowVisionModeEnabled')) {
-      this.withoutSaving(() => {
-        this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
-      });
-    }
   }
 
   /**
@@ -1770,30 +1755,10 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    * colors, the low-vision defaults), and where the theme and contrast came
    * from, so the result matches a reload.
    */
-  // Low-vision mode keeps the values it replaced (in ParaView) and puts them
-  // back when it turns off. Reset underneath it, those saved values would
-  // come back later on top of the import. So low-vision mode steps aside
-  // first, putting back its own values; then the reset and the import apply
-  // to the user's own settings; then low-vision mode, which isn't saved,
-  // goes back on if it was on. The settings the chart style or Dyslexia
-  // mode sets are left alone by the reset, and worked out again at the end
-  // (ParaState.reapplyOverlays()).
+  // The settings the chart style, Dyslexia mode, or low vision mode sets
+  // are left alone by the reset, and worked out again at the end
+  // (ParaState.reapplyOverlays()), so no mode is turned off and on.
   reapplySavedPreferences(): void {
-    // Low vision steps aside quietly (ParaState.lowVisionStepsAside)
-    this._paraState.whileLowVisionStepsAside(this._paraState.config.ui.isLowVisionModeEnabled,
-      () => this._reapplySavedPreferences());
-  }
-
-  private _reapplySavedPreferences(): void {
-    const wasLowVision = this._paraState.config.ui.isLowVisionModeEnabled;
-    // Without saving: low-vision mode is turned off to step aside, not by
-    // the user. Settings observers run synchronously, so it has put its
-    // values back before the reset below.
-    this.withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        draft.ui.isLowVisionModeEnabled = false;
-      });
-    });
     const paths = this._savedPaths().filter(path => !this._paraState.overlayOwns(path));
     // Dyslexia mode's switches straight to their imported values, where the
     // import has them, rather than to the author's and then back, so the
@@ -1826,116 +1791,6 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     // The same code that applies the saved preferences on load
     this._loadAndApply();
     this._paraState.reapplyOverlays();
-    // Low-vision mode back on, over the imported settings, so turning it off
-    // later restores those
-    if (wasLowVision) {
-      this.withoutSaving(() => {
-        this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
-      });
-    }
-  }
-
-  /**
-   * Apply a mode default (e.g. low-vision dark default).
-   * No-op if the user has already made an explicit choice (source === 'user'),
-   * unless force=true (used by low-vision mode, which has its own user-configured default).
-   */
-  setModeDefault(field: 'themeMode', value: 'dark' | 'light', force = false): void {
-    if (!force && this._paraState.config.color.themeSource === 'user') return;
-    // A mode's default isn't the user's choice, so it isn't saved. This and
-    // the five methods below use withoutSaving(), not a guard set and
-    // cleared by hand, so that called during an import's reset (or another
-    // withoutSaving()) they leave the guard on for the rest of that update.
-    this.withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        if (field === 'themeMode') {
-          draft.color.themeMode = value;
-          draft.color.themeSource = 'modeDefault';
-        }
-      });
-    });
-    this._resolve();
-  }
-
-  /**
-   * Clear a mode default, restoring to system/default behaviour.
-   * No-op if the user has made an explicit choice, or no mode default is active.
-   */
-  clearModeDefault(field: 'themeMode'): void {
-    if (this._paraState.config.color.themeSource === 'user') return;
-    if (this._paraState.config.color.themeSource !== 'modeDefault') return;
-    // Without saving, as in setModeDefault()
-    this.withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        if (field === 'themeMode') {
-          draft.color.themeMode = 'auto';
-          draft.color.themeSource = 'default';
-        }
-      });
-    });
-    this._resolve();
-  }
-
-  /** Restore theme to a previously-saved mode+source pair (used by low-vision mode on disable). */
-  restoreTheme(mode: ThemeMode, source: ColorPrefSource): void {
-    // Without saving, as in setModeDefault()
-    this.withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        draft.color.themeMode   = mode;
-        draft.color.themeSource = source;
-      });
-    });
-    this._resolve();
-  }
-
-  /**
-   * Apply a contrast mode default (e.g. low-vision higher-contrast default).
-   * No-op if the user has already made an explicit contrast choice (source === 'user'),
-   * unless force=true (used by low-vision mode, which has its own user-configured default).
-   */
-  setContrastModeDefault(mode: ContrastMode, level?: number, force = false): void {
-    if (!force && this._paraState.config.color.contrastSource === 'user') return;
-    // Without saving, as in setModeDefault()
-    this.withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        draft.color.contrastMode = mode;
-        draft.color.contrastSource = 'modeDefault' as ColorPrefSource;
-        if (mode === 'custom' && level !== undefined) {
-          draft.color.contrastLevel = level;
-        }
-      });
-    });
-    this._resolve();
-  }
-
-  /**
-   * Clear the contrast mode default, restoring to system/default behaviour.
-   * No-op if the user has an explicit choice, or no mode default is active.
-   */
-  clearContrastModeDefault(): void {
-    if (this._paraState.config.color.contrastSource === 'user') return;
-    if (this._paraState.config.color.contrastSource !== 'modeDefault') return;
-    // Without saving, as in setModeDefault()
-    this.withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        draft.color.contrastMode = 'system';
-        draft.color.contrastSource = 'default' as ColorPrefSource;
-      });
-    });
-    this._resolve();
-  }
-
-  /** Restore contrast to a previously-saved mode+source pair (used by low-vision mode on disable). */
-  restoreContrast(mode: ContrastMode, level: number, source: ColorPrefSource): void {
-    // Without saving, as in setModeDefault()
-    this.withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        draft.color.contrastMode   = mode;
-        draft.color.contrastLevel  = level;
-        draft.color.contrastSource = source;
-      });
-    });
-    this._resolve();
   }
 
   // -------------------------------------------------------------------------
@@ -2071,37 +1926,16 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       this._resolve();
     };
 
+    // Low Vision Options: saved; while the mode is on, ParaState rebuilds
+    // the config with the new values (low_vision_mode.ts)
     const lvThemeFn = (_old: ConfigSetting, newVal: ConfigSetting) => {
-      if (this._programmaticUpdate) return;
-      this.save({ lowVisionThemeDefault: newVal as ThemeMode });
-      if (this._paraState.config.ui.isLowVisionModeEnabled) {
-        if (newVal !== 'auto') {
-          this.setModeDefault('themeMode', newVal as 'dark' | 'light', true);
-        } else {
-          this.clearModeDefault('themeMode');
-        }
-      }
+      if (!this._programmaticUpdate) this.save({ lowVisionThemeDefault: newVal as ThemeMode });
     };
-
     const lvContrastFn = (_old: ConfigSetting, newVal: ConfigSetting) => {
-      if (this._programmaticUpdate) return;
-      this.save({ lowVisionContrastDefault: newVal as ContrastMode });
-      if (this._paraState.config.ui.isLowVisionModeEnabled) {
-        this.setContrastModeDefault(
-          newVal as ContrastMode,
-          this._paraState.config.color.lowVisionContrastLevel as number,
-          true,
-        );
-      }
+      if (!this._programmaticUpdate) this.save({ lowVisionContrastDefault: newVal as ContrastMode });
     };
-
     const lvContrastLevelFn = (_old: ConfigSetting, newVal: ConfigSetting) => {
-      if (this._programmaticUpdate) return;
-      this.save({ lowVisionContrastLevel: newVal as number });
-      if (this._paraState.config.ui.isLowVisionModeEnabled
-        && this._paraState.config.color.lowVisionContrastDefault === 'custom') {
-        this.setContrastModeDefault('custom', newVal as number);
-      }
+      if (!this._programmaticUpdate) this.save({ lowVisionContrastLevel: newVal as number });
     };
 
     const lvColorPaletteFn = (_old: ConfigSetting, newVal: ConfigSetting) => { if (!this._programmaticUpdate) this.save({ lowVisionColorPalette:    newVal as boolean }); };
@@ -2298,6 +2132,13 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
     // The user's key changes over the defaults (none saved: the defaults)
     this._applyKeymap(prefs);
+
+    // Low vision mode's values back over the saved theme and contrast
+    // applied above by name (it's on after a rebuild, a reset, or an import
+    // under it, or if the author starts the chart in it)
+    if (this._paraState.config.ui.isLowVisionModeEnabled) {
+      this.withoutSaving(() => this._paraState.reapplyOverlays());
+    }
 
     this._resolve();
   }

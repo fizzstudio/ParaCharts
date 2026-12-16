@@ -229,39 +229,31 @@ describe('UserPreferenceManager', () => {
   });
 
   // -------------------------------------------------------------------------
-  // setModeDefault / clearModeDefault
+  // Low vision mode's theme (ParaState's overlay, low_vision_mode.ts)
   // -------------------------------------------------------------------------
 
-  it('setModeDefault applies dark theme when no user pref is set', () => {
-    manager.setModeDefault('themeMode', 'dark');
+  it('low vision mode applies its dark theme as a mode default, without saving it', () => {
+    state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
     expect(state.config.color.isDarkModeEnabled).toBe(true);
     expect(state.config.color.themeSource).toBe('modeDefault');
+    expect(manager.load().theme).toBeUndefined();
   });
 
-  it('setModeDefault does not override an explicit user preference', () => {
+  it('low vision mode\'s theme goes over the reader\'s, which is back when it turns off', () => {
     state.updateConfig(draft => { draft.color.themeMode = 'light'; });
-    // themeSource becomes 'user' via observer
-    manager.setModeDefault('themeMode', 'dark');
+    state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+    expect(state.config.color.isDarkModeEnabled).toBe(true);
+    state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+    expect(state.config.color.themeMode).toBe('light');
+    expect(state.config.color.themeSource).toBe('user');
     expect(state.config.color.isDarkModeEnabled).toBe(false);
   });
 
-  it('clearModeDefault restores system behavior after a mode default', () => {
-    manager.setModeDefault('themeMode', 'dark');
-    manager.clearModeDefault('themeMode');
-    expect(state.config.color.themeMode).toBe('auto');
-    expect(state.config.color.themeSource).toBe('default');
-  });
-
-  it('clearModeDefault does not affect an explicit user preference', () => {
-    state.updateConfig(draft => { draft.color.themeMode = 'light'; });
-    manager.clearModeDefault('themeMode');
-    expect(state.config.color.themeMode).toBe('light');
-    expect(state.config.color.themeSource).toBe('user');
-  });
-
-  it('setModeDefault does not persist to localStorage', () => {
-    manager.setModeDefault('themeMode', 'dark');
-    expect(localStorage.getItem('paracharts:preferences:v1')).toBeNull();
+  it('low vision mode\'s theme is gone when it turns off, with no theme of the reader\'s', () => {
+    state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+    state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+    expect(state.config.color.themeMode).toBe(defaultConfig.color.themeMode);
+    expect(state.config.color.themeSource).toBe(defaultConfig.color.themeSource);
   });
 
   // -------------------------------------------------------------------------
@@ -620,11 +612,11 @@ describe('UserPreferenceManager preferences import', () => {
     expect(state.config.color.contrastLevel).toBe(defaultConfig.color.contrastLevel);
   });
 
-  // setModeDefault() runs its own withoutSaving() inside this one; the
-  // panel color set after it must still not be saved
-  it('keeps the save guard on after a mode default runs inside withoutSaving', () => {
+  // Low vision mode's rebuild runs its own withoutSaving() inside this one;
+  // the panel color set after it must still not be saved
+  it('keeps the save guard on after a mode turns on inside withoutSaving', () => {
     manager.withoutSaving(() => {
-      manager.setModeDefault('themeMode', 'dark');
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
       state.updateConfig(draft => { draft.controlPanel.themeColor = '#123456'; });
     });
     expect(manager.load().panelThemeColor).toBeUndefined();
@@ -691,19 +683,14 @@ describe('UserPreferenceManager preferences import', () => {
       expect(manager.load().keymap).toEqual({ toggleDarkMode: ['Alt+k'] });
     });
 
-    it('turns the modes off before resetting, and low-vision mode back on after', () => {
+    it('imports under low vision mode without turning it off, and the import shows once it\'s off', () => {
       state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
-      // What the mode switch and a setting the reset touches go through, in
-      // order: the mode must step aside before the reset, so its restore
-      // can't land on top of the import
-      const events: string[] = [];
-      state.observeSetting('ui.isLowVisionModeEnabled', (_old, now) => events.push(`lowVision ${now}`));
-      state.observeSetting('color.colorPalette', () => events.push('reset'));
+      const events: boolean[] = [];
+      state.observeSetting('ui.isLowVisionModeEnabled', (_old, now) => events.push(now as boolean));
       manager.importPreferences({ display: { settings: { 'color.colorPalette': 'warm' } } });
-      expect(events[0]).toBe('lowVision false');
-      expect(events.at(-1)).toBe('lowVision true');
-      expect(events.indexOf('reset')).toBeGreaterThan(0);
-      expect(state.config.ui.isLowVisionModeEnabled).toBe(true);
+      expect(events).toEqual([]);
+      expect(state.config.color.colorPalette).toBe('low-vision');
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
       expect(state.config.color.colorPalette).toBe('warm');
     });
 
@@ -1316,45 +1303,107 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     });
   });
 
-  describe('low vision stepping aside', () => {
-    // Each change of the mode, and whether it was quiet
+  // MUST-FIX 1: low vision mode as a layer (ParaState._overlays(),
+  // low_vision_mode.ts). Its values go over everything while it's on, a
+  // reset, an import, or a rebuild works them out again, and the mode is
+  // never turned off and back on along the way
+  describe('low vision mode as a layer', () => {
+    // Each change of the mode's switch
     function watch(state: ParaState) {
-      const changes: [boolean, boolean][] = [];
-      state.observeSetting('ui.isLowVisionModeEnabled',
-        (_old, value) => changes.push([value as boolean, state.lowVisionStepsAside]));
+      const changes: boolean[] = [];
+      state.observeSetting('ui.isLowVisionModeEnabled', (_old, value) => changes.push(value as boolean));
       return changes;
     }
-
-    it('is quiet for an import (reapplySavedPreferences())', () => {
-      const state = load();
+    const lowVisionOn = (state: ParaState) =>
       state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
-      const changes = watch(state);
-      manager.importPreferences({ display: { settings: { 'chart.fontSize': 20 } } });
-      expect(changes).toEqual([[false, true], [true, true]]);
-      expect(state.lowVisionStepsAside).toBe(false);
-      expect(state.config.ui.isLowVisionModeEnabled).toBe(true);
+
+    it('sets its values over the chart style and puts back what was under them', () => {
+      const state = load({ 'color.colorPalette': 'warm' });
+      lowVisionOn(state);
+      expect(state.config.color.colorPalette).toBe('low-vision');
+      expect(state.config.color.darkPalette).toBe('');
+      expect(state.config.grid.vertStrokeWidth).toBe('1');
+      expect(state.config.animation.isAnimationEnabled).toBe(false);
+      expect(state.config.ui.isFullscreenEnabled).toBe(true);
+      expect(manager.load().settings).toBeUndefined();
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+      expect(state.config.color.colorPalette).toBe('warm');
+      expect(state.config.grid.vertStrokeWidth).toBe('0');
+      expect(state.config.animation.isAnimationEnabled).toBe(defaultConfig.animation.isAnimationEnabled);
+      expect(state.config.ui.isFullscreenEnabled).toBe(false);
     });
 
-    it('is quiet for a reset that leaves it on, and not for one that turns it off', () => {
+    it('follows its own options while it\'s on', () => {
       const state = load();
-      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
-      const changes = watch(state);
-      manager.resetSelected(['chart.fontSize'], () => defaultConfig.chart.fontSize);
-      expect(changes).toEqual([[false, true], [true, true]]);
-      changes.length = 0;
-      manager.resetSelected(['ui.isLowVisionModeEnabled'], () => false);
-      expect(changes).toEqual([[false, false]]);
-      expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
+      lowVisionOn(state);
+      state.updateConfig(draft => { draft.color.lowVisionColorPalette = false; });
+      expect(state.config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
+      state.updateConfig(draft => { draft.color.lowVisionContrastDefault = 'custom'; });
+      expect(state.config.color.contrastMode).toBe('custom');
+      expect(manager.load().lowVisionColorPalette).toBe(false);
     });
 
-    it('is quiet when the config is rebuilt from scratch, and clears the flag even if that throws', () => {
+    it('saves a change the reader makes to one of its settings, which stays after it turns off', () => {
       const state = load();
-      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+      lowVisionOn(state);
+      state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+      expect(manager.load().settings?.['color.colorPalette']).toBe('cold');
+      // Kept while the mode is on, through a rebuild
+      state.updateConfig(draft => { draft.chart.style = 'standard'; });
+      expect(state.config.color.colorPalette).toBe('cold');
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+      expect(state.config.color.colorPalette).toBe('cold');
+    });
+
+    it('builds a Minimal-based style as Standard while it\'s on, keeping the reader\'s choice', () => {
+      const state = load();
+      state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+      const minimalRadius = state.config.chart.symbolRadius;
+      lowVisionOn(state);
+      expect(state.config.chart.style).toBe('minimal');
+      expect(state.config.chart.symbolRadius).toBe(defaultConfig.chart.symbolRadius);
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+      expect(state.config.chart.symbolRadius).toBe(minimalRadius);
+    });
+
+    it('stays on, with its values, through an import, a reset, and a rebuild from scratch', () => {
+      const state = load();
+      lowVisionOn(state);
       const changes = watch(state);
+      const check = () => {
+        expect(state.config.ui.isLowVisionModeEnabled).toBe(true);
+        expect(state.config.color.colorPalette).toBe('low-vision');
+        expect(state.config.color.themeSource).toBe('modeDefault');
+        expect(state.config.color.isDarkModeEnabled).toBe(true);
+      };
+      manager.importPreferences({ display: { theme: 'light', settings: { 'chart.fontSize': 20 } } });
+      check();
+      expect(state.config.chart.fontSize).toBe(20);
+      manager.resetSelected(['chart.fontSize', 'color.themeMode'], path => state.authoredValue(path)!);
+      check();
+      expect(state.config.chart.fontSize).toBe(defaultConfig.chart.fontSize);
       (state as unknown as { _createSettings(input: object): void })._createSettings({});
-      expect(changes).toEqual([[false, true], [true, true]]);
-      expect(() => state.whileLowVisionStepsAside(true, () => { throw new Error('x'); })).toThrow('x');
-      expect(state.lowVisionStepsAside).toBe(false);
+      check();
+      expect(changes).toEqual([]);
+    });
+
+    it('turns off when a reset chooses it, and with Reset all', () => {
+      let state = load();
+      lowVisionOn(state);
+      manager.resetSelected(['ui.isLowVisionModeEnabled'], () => false);
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
+      expect(state.config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
+      state = load();
+      lowVisionOn(state);
+      manager.resetAll([], path => state.authoredValue(path)!);
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
+      expect(state.config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
+    });
+
+    it('leaves its values off the Reset list', () => {
+      const state = load();
+      lowVisionOn(state);
+      expect(state.modePaths).toEqual(expect.arrayContaining(['color.colorPalette', 'grid.vertStrokeWidth']));
     });
   });
 
