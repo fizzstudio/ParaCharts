@@ -12,6 +12,7 @@ import { ClassInfo as ClassInfo_2 } from 'lit-html/directives/class-map.js';
 import { clusterObject } from '@fizz/chartsignal-internal';
 import { CSSResult } from 'lit';
 import { Datapoint } from '@fizz/chartsignal-internal';
+import { DatapointAnnotation } from '@fizz/chartsignal-internal';
 import { Datatype } from '@fizz/dataframe';
 import { Datatype as Datatype_2 } from '@fizz/chartsignal-internal';
 import { DirectiveResult } from 'lit-html/directive.js';
@@ -278,6 +279,7 @@ export interface ColorConfig extends ConfigGroup {
     custom6: string;
     custom7: string;
     custom8: string;
+    customPaletteName: string;
     forcedColorsMode: 'system' | 'respect';
     invertedColorsMode: 'system' | 'adapt';
     isDarkModeEnabled: boolean;
@@ -395,6 +397,7 @@ export interface ControlpanelConfig extends ConfigGroup {
     isDataTabVisible: boolean;
     isExplorationBarVisible: boolean;
     isMDRAnnotationsVisible: boolean;
+    isShowAllAnnotations: boolean;
     isSparkBrailleCompact: boolean;
     isSparkBrailleControlVisible: boolean;
     isSparkBrailleVisible: boolean;
@@ -408,6 +411,7 @@ export interface ControlpanelConfig extends ConfigGroup {
 export interface CrosshairConfig extends ConfigGroup {
     color: string;
     isShown: boolean;
+    labelSide: 'axis' | 'opposite' | 'both';
     lineStyle: 'dashed' | 'solid';
     target: 'allDatapoints' | 'closestDatapoint' | 'pointer';
     width: number;
@@ -629,6 +633,8 @@ export class ParaAPI {
     }>): Promise<void>;
     // (undocumented)
     addTrendLine(): void;
+    // (undocumented)
+    arrowBetweenPoints(seriesKey1: string, seriesKey2: string, datapointIndex1: number, datapointIndex2: number): void;
     // Warning: (ae-forgotten-export) The symbol "BaseChartInfo" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
@@ -941,7 +947,7 @@ export type PlaneDirection = VertDirection | HorizDirection;
 
 // @public
 export interface PopupConfig extends ConfigGroup {
-    activation: 'onHover' | 'onFocus' | 'onSelect';
+    activation: 'onHover' | 'onFocus' | 'onSelect' | 'all';
     backgroundColor: 'dark' | 'light';
     borderRadius: number;
     downPadding: number;

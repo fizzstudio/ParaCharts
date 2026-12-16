@@ -27,6 +27,8 @@ import { bboxOfBboxes } from '../../../common/utils';
 import { BaseChartInfo } from '../../../chart_types/base_chart';
 import { Bezier, loopParaviewRefresh } from '../../../common';
 import { makeDatapointId } from '../../../state/parastate';
+// Who a popup or crosshair belongs to (popup_store.ts)
+import { type PopupOwner } from '../../../state/popup_store';
 import { ConfigGroup } from '../../../config/config_types';
 import { PlotLayer } from '../layer';
 import { PlotLayerManager } from '../layer_manager';
@@ -345,16 +347,24 @@ export abstract class DataLayer extends PlotLayer {
   handleZoom(x: number, y: number) { }
 
   removeDatapointPopup(dpView: DatapointView) {
-    this.paraview.paraState.popups.splice(this.paraview.paraState.popups.findIndex(p => p.id === dpView.id), 1)
-    this.paraview.paraState.focusPopups.splice(this.paraview.paraState.focusPopups.findIndex(p => p.id === dpView.id), 1)
-    this.paraview.paraState.selectPopups.splice(this.paraview.paraState.selectPopups.findIndex(p => p.id === dpView.id), 1)
+    // Only the hover popup: this is called only on hover (pointer leave, a
+    // popup following the pointer, the crosshair's hover). It removed the
+    // point's popup from every group before, but the keyboard's, the
+    // selection's and annotations' popups belong to their own owners and
+    // aren't hover's to remove.
+    this.paraview.paraState.popupStore.remove('hover', dpView.id);
     dpView.popup?.remove();
     this.paraview.requestUpdate()
   }
 
-  makeCrosshairsLocked(datapointViews: DatapointView[], focus?: boolean, chord?: boolean, popup: boolean = true) { }
+  // Crosshairs are drawn only by plane charts (PlanePlotView); these empty
+  // versions let other code call them on any chart. `owner` says whose
+  // crosshair (and popup) it is; see PlanePlotView.
+  // `note`: a line after the popup's value (an annotation's text); new, so
+  // the keyboard's crosshair popup can carry its point's annotations
+  makeCrosshairsLocked(datapointViews: DatapointView[], owner: PopupOwner, chord?: boolean, popup: boolean = true, note?: string) { }
   makeCrosshairsAtPointer(nearestPoint: DatapointView) { }
-  makeCrosshairsAtPixelsCoords(x: number, y: number, id: string) { }
+  makeCrosshairsAtPixelsCoords(x: number, y: number, id: string, owner: PopupOwner) { }
   addTrendLine() { }
   removeTrendLine() { }
 }

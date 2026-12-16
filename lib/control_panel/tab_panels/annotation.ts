@@ -173,9 +173,12 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   // an edit.
   showAnnotations() {
     const model = this._paraState.model;
-    const items = model
+    let items = model
       ? model.annotations.filter((a) => 'text' in a) as unknown as BaseAnnotation[]
       : [];
+    if (!this._paraState.config.controlPanel.isShowAllAnnotations){
+      items = items.filter(a => a.creator == 'User')
+    }
     return html`
       <ol class="annotations">
         ${items.map(item => this._renderAnnotation(item))}
@@ -353,6 +356,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
         datapointIndex: index,
         text: trimmed,
         id,
+        creator: 'User'
       };
       model.addAnnotation(annotation);
       this._paraState._selectedAnnotations.push(id);
@@ -599,6 +603,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   }
 
   render() {
+    const annotContent = this._paraState.settingControls.getContent(`controlPanel.tabs.annotations`);
     return html`
       <!-- Two columns: every button in the first; the annotation list in the
            second, taking the rest of the width and shown even when there are no
