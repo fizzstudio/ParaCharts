@@ -115,6 +115,10 @@ Readers come last, and win: what a reader chooses in the Control Panel (a palett
 
 One setting can't be set from CSS: hiding the focus ring (`ui.isHideSystemFocusRing`), since keyboard users need it to see where they are.
 
+### Readers' changes to your style
+
+When a reader changes a setting your style sets, ParaCharts saves it as their change to your style, under the style's name, and applies it on every chart with that style on your site. A style set by CSS or the page's `config` has no name, so all the unnamed styles on a site count as one style: a change a reader makes on one chart applies on every other chart whose style sets the same setting. That suits a site-wide style sheet. If charts on one site have different looks that should be kept apart, give each style a name in the chart's manifest, in `extensions.paracharts.style.name`.
+
 ## Checking what a chart read
 
 `chart.api.getCustomProperties()` returns the settings a chart reads from CSS right now, by setting path. The demo at `src/demo/custom-props/` shows it under each chart.
