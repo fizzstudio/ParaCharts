@@ -1584,27 +1584,29 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
   }
 
   /**
-   * Reset all (Advanced Settings dialog): a clean slate. Low-vision,
-   * Dyslexia and Minimal modes turn off first, putting back their own values, as in
-   * reapplySavedPreferences(). Then everything saved on this device is
-   * forgotten (the display and voice stores, so also custom palettes and
-   * key changes), every saved setting and every one in `paths` (the
-   * Control Panel's controls, and any set with Custom setting) goes back to
-   * `valueOf(path)`, its value as the chart's author made it (so a mode the
-   * author started the chart in turns back on), and the now-empty saved
-   * preferences are applied as on a first load (default palettes and keys,
-   * theme and contrast following the system).
+   * Reset all (Preferences dialog): a clean slate. Low-vision mode turns
+   * off first, putting back its own values. Then everything saved on this
+   * device is forgotten (the display and voice stores, so also custom
+   * palettes and key changes), every saved setting and every one in `paths`
+   * (the Control Panel's controls, and any set with Custom setting) goes
+   * back to `valueOf(path)`, its value as the chart's author made it (so a
+   * mode the author started the chart in turns back on, and the chart style
+   * goes back to the author's), and the now-empty saved preferences are
+   * applied as on a first load (default palettes and keys, theme and
+   * contrast following the system). The settings the chart style or
+   * Dyslexia mode sets are left alone, and worked out again at the end
+   * (ParaState.reapplyOverlays()).
    */
   resetAll(paths: string[], valueOf: (path: string) => ConfigSetting): void {
     this.withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = false;
-        draft.ui.isDyslexiaModeEnabled = false;
       });
     });
     this.clear();
     new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
-    const all = [...new Set([...this._savedPaths(), ...paths])];
+    const all = [...new Set([...this._savedPaths(), ...paths])]
+      .filter(path => !this._paraState.overlayOwns(path));
     // Without saving: the store is empty, and should stay so
     this.withoutSaving(() => {
       this._paraState.updateConfig(draft => {
@@ -1614,6 +1616,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       });
     });
     this._loadAndApply();
+    this._paraState.reapplyOverlays();
   }
 
   /**
@@ -1686,14 +1689,15 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
   /**
    * Reset only some of what previewReset() listed: `keys` are its entries'
-   * keys. As in reapplySavedPreferences(), the modes step aside first
-   * (without saving), so each puts back its own values; then the chosen
-   * settings go to `valueOf(path)` and are dropped from what's saved, the
-   * chosen palettes, keys and voices are forgotten, and what's still saved
-   * is applied (which turns Dyslexia mode back on if it's still saved).
-   * Low-vision mode, which isn't saved, goes back on unless it was chosen,
-   * and so do Dyslexia and Minimal mode when the author started the chart
-   * in them. A chosen setting goes to its author's value (`valueOf`).
+   * keys. As in reapplySavedPreferences(), low-vision mode steps aside
+   * first (without saving), putting back its own values; then the chosen
+   * settings go to `valueOf(path)`, their author's values, and are dropped
+   * from what's saved, the chosen palettes, keys, voices, and styles are
+   * forgotten, and what's still saved is applied. The chosen settings the
+   * chart style or Dyslexia mode sets are left alone, and worked out again
+   * after (ParaState.reapplyOverlays()), so the style's and the mode's
+   * values stay. Low-vision mode, which isn't saved, goes back on unless it
+   * was chosen.
    */
   resetSelected(keys: readonly string[], valueOf: (path: string) => ConfigSetting): void {
     // Low vision steps aside quietly unless it's one of the chosen
@@ -1706,20 +1710,16 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
   private _resetSelected(keys: readonly string[], valueOf: (path: string) => ConfigSetting): void {
     const chosen = new Set(keys);
     const wasLowVision = this._paraState.config.ui.isLowVisionModeEnabled;
-    // The modes that were on, to turn back on below unless chosen
-    const wasOn = {
-      isDyslexiaModeEnabled: this._paraState.config.ui.isDyslexiaModeEnabled,
-    };
     this.withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = false;
-        draft.ui.isDyslexiaModeEnabled = false;
       });
     });
     const paths = keys.filter(key => !STORE_RESETS.includes(key));
     this.withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         for (const path of paths) {
+          if (this._paraState.overlayOwns(path)) continue;
           SettingsManager.set(path, valueOf(path), draft as unknown as ConfigGroup);
         }
         // The theme and contrast back to following the system
@@ -1754,23 +1754,11 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       for (const key of Object.keys(this.customStyles)) this.deleteCustomStyle(key);
     }
     this._loadAndApply();
+    this._paraState.reapplyOverlays();
     if (wasLowVision && !chosen.has('ui.isLowVisionModeEnabled')) {
       this.withoutSaving(() => {
         this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
       });
-    }
-    // Dyslexia mode, if it was on and wasn't chosen, back on. The saved
-    // preferences turn on a mode the reader saved (above), but not one the
-    // author started the chart in, which isn't saved. A chosen mode went to
-    // the author's value with the other chosen settings. (The chart style
-    // isn't turned off first: it's a setting, not a mode, and Minimal's
-    // values are part of the authored config.)
-    for (const mode of ['isDyslexiaModeEnabled'] as const) {
-      if (wasOn[mode] && !chosen.has(`ui.${mode}`) && !this._paraState.config.ui[mode]) {
-        this.withoutSaving(() => {
-          this._paraState.updateConfig(draft => { draft.ui[mode] = true; });
-        });
-      }
     }
   }
 
@@ -1782,14 +1770,14 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    * colors, the low-vision defaults), and where the theme and contrast came
    * from, so the result matches a reload.
    */
-  // Low-vision, Dyslexia and Minimal modes keep the values they replaced
-  // (in ParaView) and put them back when they turn off. Reset underneath
-  // them, those saved values would come back later on top of the import, or
-  // mix with the defaults partway through. So the modes are turned off
-  // first, each putting back its own values cleanly; then the reset and the
-  // import apply to the user's own settings; then low-vision mode, which
-  // isn't saved, goes back on if it was on. Dyslexia and Minimal modes are
-  // saved, so the import decides them (_loadAndApply()).
+  // Low-vision mode keeps the values it replaced (in ParaView) and puts them
+  // back when it turns off. Reset underneath it, those saved values would
+  // come back later on top of the import. So low-vision mode steps aside
+  // first, putting back its own values; then the reset and the import apply
+  // to the user's own settings; then low-vision mode, which isn't saved,
+  // goes back on if it was on. The settings the chart style or Dyslexia
+  // mode sets are left alone by the reset, and worked out again at the end
+  // (ParaState.reapplyOverlays()).
   reapplySavedPreferences(): void {
     // Low vision steps aside quietly (ParaState.lowVisionStepsAside)
     this._paraState.whileLowVisionStepsAside(this._paraState.config.ui.isLowVisionModeEnabled,
@@ -1798,16 +1786,23 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
   private _reapplySavedPreferences(): void {
     const wasLowVision = this._paraState.config.ui.isLowVisionModeEnabled;
-    // Without saving: the modes are turned off to step aside, not by the
-    // user. Settings observers run synchronously, so each mode has put
-    // its values back before the reset below.
+    // Without saving: low-vision mode is turned off to step aside, not by
+    // the user. Settings observers run synchronously, so it has put its
+    // values back before the reset below.
     this.withoutSaving(() => {
       this._paraState.updateConfig(draft => {
         draft.ui.isLowVisionModeEnabled = false;
-        draft.ui.isDyslexiaModeEnabled = false;
       });
     });
-    const paths = this._savedPaths();
+    const paths = this._savedPaths().filter(path => !this._paraState.overlayOwns(path));
+    // Dyslexia mode's switches straight to their imported values, where the
+    // import has them, rather than to the author's and then back, so the
+    // mode isn't turned off and on along the way
+    const prefs = this.load();
+    const imported: Record<string, boolean | undefined> = {
+      'ui.isDyslexiaModeEnabled': prefs.dyslexiaMode,
+      'ui.dyslexia.isOverMinimal': prefs.dyslexiaOverMinimal,
+    };
     // One update, without saving: the defaults are a reset, not the user's
     // choice, and saving them would erase what was just imported. Each goes
     // back to its value as the author made it (ParaState.authoredValue():
@@ -1820,7 +1815,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       this._paraState.updateConfig(draft => {
         for (const path of paths) {
           SettingsManager.set(path,
-            this._paraState.authoredValue(path)
+            (typeof imported[path] === 'boolean' ? imported[path] : undefined)
+            ?? this._paraState.authoredValue(path)
               ?? chartTypeDefault(this._paraState.type, path)
               ?? SettingsManager.get(path, defaultConfig as unknown as ConfigGroup),
             draft as unknown as ConfigGroup);
@@ -1829,6 +1825,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     });
     // The same code that applies the saved preferences on load
     this._loadAndApply();
+    this._paraState.reapplyOverlays();
     // Low-vision mode back on, over the imported settings, so turning it off
     // later restores those
     if (wasLowVision) {

@@ -1257,6 +1257,65 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
   // or imported under it, or the config is rebuilt (ParaState.
   // lowVisionStepsAside, which ParaView reads to skip its announcement and
   // keep fullscreen); turned off for real, it's not quiet
+  // RESETS AND IMPORTS UNDER A STYLE OR DYSLEXIA MODE: they leave the
+  // settings the chart style or Dyslexia mode sets alone, and work them out
+  // again after (ParaState.reapplyOverlays()), so the style's and the mode's
+  // values stay, and Dyslexia mode isn't turned off and back on
+  describe('resets and imports under a style or Dyslexia mode', () => {
+    const authorsValue = (state: ParaState) => (path: string) => state.authoredValue(path)!;
+
+    it('keep the reader\'s change to the author\'s style', () => {
+      let state = load();
+      state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+      state = load({ 'color.colorPalette': 'warm' });
+      state.updateConfig(draft => { draft.color.colorPalette = 'diva'; });
+      expect(manager.load().styleEdits?.['']?.['color.colorPalette']).toBe('diva');
+      // Resetting the saved preference under it: the change to the style stays
+      manager.resetSelected(['color.colorPalette'], authorsValue(state));
+      expect(state.config.color.colorPalette).toBe('diva');
+      expect(manager.load().settings?.['color.colorPalette']).toBeUndefined();
+      // An import that brings the change to the style
+      manager.importPreferences({ display: { styleEdits: { '': { 'color.colorPalette': 'cold' } } } });
+      expect(state.config.color.colorPalette).toBe('cold');
+    });
+
+    it('keep the reader\'s own style\'s settings and Minimal\'s values', () => {
+      let state = load();
+      state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+      const minimalRadius = state.config.chart.symbolRadius;
+      expect(minimalRadius).not.toBe(defaultConfig.chart.symbolRadius);
+      manager.reapplySavedPreferences();
+      expect(state.config.chart.symbolRadius).toBe(minimalRadius);
+      state = load();
+      const key = state.newCustomStyle('Mine')!;
+      manager.setCustomStyleSetting(key, 'color.colorPalette', 'cold');
+      state = load();
+      expect(state.config.color.colorPalette).toBe('cold');
+      manager.reapplySavedPreferences();
+      expect(state.config.color.colorPalette).toBe('cold');
+    });
+
+    it('keep Dyslexia mode\'s values without turning it off and back on', () => {
+      const state = load();
+      state.updateConfig(draft => { draft.chart.fontFamily = 'Georgia'; });
+      state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = true; });
+      const dyslexiaFont = state.config.chart.fontFamily;
+      expect(dyslexiaFont).not.toBe('Georgia');
+      const switches: boolean[] = [];
+      state.observeSetting('ui.isDyslexiaModeEnabled', (_old, now) => switches.push(now as boolean));
+      // Resetting the reader's saved font under Dyslexia mode
+      manager.resetSelected(['chart.fontFamily'], authorsValue(state));
+      expect(state.config.chart.fontFamily).toBe(dyslexiaFont);
+      // An import that keeps Dyslexia mode on
+      manager.importPreferences({ display: { dyslexiaMode: true, settings: { 'ui.voicing.rate': 2 } } });
+      expect(state.config.chart.fontFamily).toBe(dyslexiaFont);
+      expect(switches).toEqual([]);
+      // Turned off, the font under it is the author's, since the saved one was reset
+      state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = false; });
+      expect(state.config.chart.fontFamily).toBe(defaultConfig.chart.fontFamily);
+    });
+  });
+
   describe('low vision stepping aside', () => {
     // Each change of the mode, and whether it was quiet
     function watch(state: ParaState) {

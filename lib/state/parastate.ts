@@ -972,6 +972,20 @@ export class ParaState extends BaseState {
   }
 
   /**
+   * Work out again every setting the chart style or Dyslexia mode sets (the
+   * overlays): the overlay's value, else the reader's saved preference,
+   * else the author's. Called by the preference manager after Reset all, a
+   * selective Reset, or an import, which leave those settings alone
+   * (overlayOwns()) while they put the others back to the author's values
+   * and apply what's saved; so no mode has to be turned off and on around
+   * them to have its values put back.
+   */
+  reapplyOverlays() {
+    if (!this._authoredConfig) return;
+    this._rebuildKeepingChanges(this._pageSettings, this._extension, true, false);
+  }
+
+  /**
    * Which of the reader's styles the Chart Style dialog's Reset puts back:
    * 'minimal' (their changes to Minimal, its ui.minimal.* settings),
    * 'author' (their changes to the author's style), or undefined, where
@@ -1229,9 +1243,13 @@ export class ParaState extends BaseState {
    * saved as the reader's preferences. A change this page view that
    * matches the old authored value can't be told from the author's own,
    * until there's a session layer.
+   *
+   * `keepOverlayChanges` false (reapplyOverlays()): the settings an overlay
+   * sets are all worked out again, this page view's changes to them
+   * included.
    */
   protected _rebuildKeepingChanges(inputSettings: SettingsInput, extension?: ParachartsExtension,
-    announce = false) {
+    announce = false, keepOverlayChanges = true) {
     const get = SettingsManager.get;
     const oldAuthored = this._authoredConfig as unknown as ConfigGroup;
     const live = this.config as unknown as ConfigGroup;
@@ -1252,7 +1270,7 @@ export class ParaState extends BaseState {
         // overlay, and not written back to it (not saved: through the API,
         // say): kept, as the session's
         const owner = owners.get(path);
-        if (owner && owner === this._overlayOwners.get(path) && !held.has(path)
+        if (keepOverlayChanges && owner && owner === this._overlayOwners.get(path) && !held.has(path)
           && this._overlayValues.has(path) && get(path, live) !== this._overlayValues.get(path)) {
           values.set(path, get(path, live));
           continue;
