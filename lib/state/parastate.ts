@@ -43,6 +43,8 @@ import { SettingsManager, SETTING_ALIASES } from './settings_manager';
 import { SettingControlManager } from './settings_controls';
 import { chartTypeDefaults } from './settings_defaults';
 import { defaultConfig } from '../config/config_defaults';
+// The config built in layers, and the author's settings read from a
+// manifest or the page
 import {
   buildConfig, changedSettings, readAuthorSettings, splitSettings, type ParachartsExtension,
 } from './config_cascade';
@@ -83,7 +85,7 @@ export type DataState = 'initial' | 'pending' | 'complete' | 'error';
 // styles (writeBackToOverlay())
 const NOT_STYLE_SETTINGS = /^(ui\.is\w+Enabled|chart\.isTactileEnabled|chart\.style(Basis)?|controlPanel\.isStyleListView)$|^ui\.(minimal|dyslexia)\./;
 
-/** What sets a setting over the authored config: the chart style (Minimal, the author's style, one of the reader's own) or Dyslexia mode */
+/** What sets a setting over the authored config: the chart style (Minimal, the author's style, one of the reader's own), Dyslexia mode, or low vision mode */
 export type OverlayOwner = 'minimal' | 'author' | 'custom' | 'dyslexia' | 'lowVision';
 
 /** A setting the chart style sets (ParaState.styleSettings()) */
@@ -1432,6 +1434,9 @@ export class ParaState extends BaseState {
   // view's changes as they were (the session).
   protected _sessionBeforeAsAuthored?: Map<string, ConfigSetting>;
 
+  // Into As authored: keep this page view's changes, turn the modes off
+  // without saving, rebuild with no overlays, then put every saved
+  // preference and page-view change back to the author's value
   protected _enterAsAuthored() {
     this._sessionBeforeAsAuthored = this._sessionChanges();
     // In As authored from here, so the restyle the modes' change below
@@ -1465,6 +1470,8 @@ export class ParaState extends BaseState {
     if (updates.includes('description.captionFormat')) this.setCaption();
   }
 
+  // Out of As authored: the saved preferences back, then this page view's
+  // changes as they were before, then a rebuild for the style chosen
   protected _leaveAsAuthored() {
     const session = this._sessionBeforeAsAuthored ?? new Map();
     this._sessionBeforeAsAuthored = undefined;
@@ -1600,6 +1607,8 @@ export class ParaState extends BaseState {
         );
         this.settingDidChange(path, values.oldValue, values.newValue);
       }
+      // A new chart style, or a mode turned on or off, rebuilds the config,
+      // now that every observer has seen the change (_restyleIfNeeded())
       this._restyleIfNeeded(Object.keys(observed));
       return patches;
     }
@@ -1732,18 +1741,16 @@ export class ParaState extends BaseState {
       // The whole config, built in the cascade's order: this chart type's
       // defaults, the manifest's settings, the page's (the constructor's
       // and this call's), then the reader's saved preferences over them
-      // (see _createSettings()). Before, the manifest's and the page's
-      // settings were applied after the saved preferences, silently, so an
-      // author's setting replaced the reader's on every load.
+      // (see _createSettings()), so the reader's preferences beat the
+      // author's settings.
       this._createSettings({ ...this._inputSettings, ...inputSettings }, extension);
     } else {
       // Settings kept: the config is rebuilt for this manifest, with every
       // change made since the last build kept over it (the reader's
-      // preferences, the modes, this page view's changes). Before, this
-      // chart type's defaults and the manifest's and page's settings went
-      // straight over the live config, so they replaced the reader's
-      // preferences, and could undo the very change that caused the reload
-      // (a histogram's bins, or its y-range).
+      // preferences, the modes, this page view's changes), so neither the
+      // author's settings nor the chart type's defaults replace them, nor
+      // undo the change that caused the reload (a histogram's bins, or its
+      // y-range).
       this._rebuildKeepingChanges({ ...this._inputSettings, ...inputSettings }, extension);
     }
     // A color map from the manifest or the page (color.colorMap)

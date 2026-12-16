@@ -420,6 +420,8 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
   // only the checked ones are reset (resetChosen()). Then the chart redraws.
   protected async _resetAll() {
     const key = (k: string) => this._globalState.l10n.localize(`cpanel.tabs.controls.advanced_dialog.${k}`);
+    // The settings the modes set now (fullscreen, Dyslexia, low vision):
+    // their current values aren't the reader's, so they're not listed
     const exclude = this.modeHeldPaths?.() ?? [];
     const changes = previewResetAll(this._paraState, [...this._customPaths], exclude);
     if (!changes.length) {
@@ -435,6 +437,8 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
       resetAll(this._paraState, [...this._customPaths]);
       this._customPaths.clear();
     } else {
+      // A mode chosen brings its own values with it: ParaState works them
+      // out when it turns on (its overlays)
       resetChosen(this._paraState, chosen);
       for (const path of chosen) this._customPaths.delete(path);
     }

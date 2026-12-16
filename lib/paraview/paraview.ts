@@ -1549,6 +1549,8 @@ export class ParaView extends ParaComponent implements ViewContext {
       // MINIMAL MODE: its quieter focus ring (static styles), hidden while
       // the reader is on something inside the chart, which its visited
       // highlight shows instead (isFocusInsideChart())
+      // The style the chart is built with: Minimal or one based on it (not
+      // while low vision mode builds it as Standard)
       'minimal-mode': this._paraState.styleInEffect === 'minimal',
       'focus-inside': isFocusInsideChart(this._paraState.chartInfo?.navMap?.cursor?.type),
       // No focus ring around the chart (static styles), the reader's choice

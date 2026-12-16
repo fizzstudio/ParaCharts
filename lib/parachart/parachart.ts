@@ -176,6 +176,7 @@ export class ParaChart extends ParaComponent {
             this.log.info('loaded manifest')
             if (loadresult.result === 'success') {
               await this.paraState.setManifest(loadresult.manifest!);
+              // The chart's type is known now: data-chart-type for CSS
               this._afterManifest();
               this._paraState.dataState = 'complete';
               this._controlPanelRef.value?.descriptionPanel.positionCaptionBox();
@@ -669,6 +670,7 @@ export class ParaChart extends ParaComponent {
         this._paraState.clearPopups();
       }
       await this._paraState.setManifest(manifest, data, resetSettings, inputSettings);
+      // The chart's type may have changed: data-chart-type for CSS
       this._afterManifest();
       // setManifest applies manifest settings without notifying observers,
       // so check the downloaded-voice settings here

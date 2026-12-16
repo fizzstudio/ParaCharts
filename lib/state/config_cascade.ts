@@ -63,6 +63,7 @@ export interface ConfigLayers {
 export type ConfigLayerName = 'defaults' | 'typeDefaults' | 'basis' | 'style'
   | 'chart' | 'modes' | 'reader' | 'session' | 'lowVision';
 
+/** What buildConfig() returns: the config, and which layer set each setting */
 export interface BuiltConfig {
   config: Config;
   /**

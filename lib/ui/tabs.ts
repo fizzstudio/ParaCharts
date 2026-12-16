@@ -27,6 +27,9 @@
 // - Activate promises are set up once the panels are read, so each tab has one before
 //   the first selection. Upstream set them up before the panels were read, which did
 //   nothing.
+// - The closed toggle's color can be set with `--toggle-button-closed-color`, falling
+//   back to the theme color as upstream did, so ParaCharts can give it a color that
+//   shows in dark mode.
 
 import { styles } from './styles';
 

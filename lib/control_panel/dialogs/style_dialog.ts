@@ -485,6 +485,11 @@ export class ChartStyleDialog extends SettingControlContainer {
       this.renderRoot.querySelector<HTMLElement>(`#style-tab-${next}`)?.focus());
   }
 
+  // The dialog: the Style dropdown with New, and List view; what the style
+  // is based on; for one of the reader's own styles, its name and Delete;
+  // Export, Copy, Copy as CSS, and Import (not for Standard, which has no
+  // values of its own); then the style's settings, grouped by dialog, in
+  // the view chosen, or a line saying nothing differs from Standard
   render() {
     const l10n = this._globalState.l10n;
     const settings = this._paraState.styleSettings();

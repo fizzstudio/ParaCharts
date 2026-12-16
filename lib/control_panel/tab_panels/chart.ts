@@ -283,6 +283,8 @@ export class ChartPanel extends ControlPanelTabPanel {
           ${hasChartTypeOptions
             ? html`
               <button @click=${() => this._chartTypeDialogRef.value?.show()}>
+                <!-- Named for the chart type ("line options"), or "chart
+                     options" where the locale has no name for it -->
                 ${chartTypeOptionsText(path => l10n.localize(path), this._paraState.type,
                   'cpanel.tabs.chart.chart_type_settings_for',
                   'cpanel.tabs.chart.chart_type_settings')}

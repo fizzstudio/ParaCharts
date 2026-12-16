@@ -68,6 +68,7 @@ export interface CssSettingProblem {
   reason: CssSettingProblemReason;
 }
 
+/** What readCssSettings() returns: the settings CSS set, and the values ignored */
 export interface CssSettings {
   /** The settings CSS set, by path, each a value of the setting's kind */
   settings: SettingsInput;

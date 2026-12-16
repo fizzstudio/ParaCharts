@@ -831,6 +831,7 @@ export class ParaControlPanel extends ParaComponent {
     return this._guideOptionsDialogRef.value?.show();
   }
 
+  // The Chart Style dialog (style_dialog.ts), from the Chart tab's style gear
   showStyleDialog() {
     return this._styleDialogRef.value?.show();
   }

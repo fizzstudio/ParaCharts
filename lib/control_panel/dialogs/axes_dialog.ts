@@ -102,6 +102,8 @@ export class AxesDialog extends SettingControlContainer {
       align-items: center;
       gap: 0.5rem;
     }
+    /* Room for the longest value, "hidden" or "2.5px", so the slider
+       doesn't move as the value changes */
     .width output {
       min-width: 3.5rem;
     }

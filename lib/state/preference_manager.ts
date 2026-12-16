@@ -1514,6 +1514,9 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
         applied += a;
         skipped += k;
       } else if (field === 'styleEdits') {
+        // The reader's changes to authors' styles, and their own styles,
+        // checked as the saved ones are (unknown settings and bad values
+        // dropped, and counted as skipped)
         const { styleEdits, applied: a, skipped: k } = sanitizeStyleEdits(value);
         if (Object.keys(styleEdits).length) prefs.styleEdits = styleEdits;
         applied += a;
@@ -1617,6 +1620,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       });
     });
     this._loadAndApply();
+    // The settings the chart style and the modes set, left alone above,
+    // worked out again with what's saved now
     this._paraState.reapplyOverlays();
   }
 
@@ -1671,6 +1676,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       changes.push({ key: RESET_KEYS, label: this._localize('cpanel.tabs.controls.reset_dialog.keys'),
         from: keys, to: none });
     }
+    // The reader's changes to authors' styles, and their own styles: one
+    // entry each, with how many, as the palettes are
     const edited = Object.keys(this.load().styleEdits ?? {}).length;
     if (edited) {
       changes.push({ key: RESET_STYLE_EDITS, label: this._localize('cpanel.tabs.controls.reset_dialog.style_edits'),
@@ -1744,6 +1751,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       for (const key of Object.keys(this.customStyles)) this.deleteCustomStyle(key);
     }
     this._loadAndApply();
+    // The settings the chart style and the modes set, left alone above,
+    // worked out again with what's saved now
     this._paraState.reapplyOverlays();
   }
 
@@ -1790,6 +1799,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     });
     // The same code that applies the saved preferences on load
     this._loadAndApply();
+    // The settings the chart style and the modes set, left alone above,
+    // worked out again with what's saved now
     this._paraState.reapplyOverlays();
   }
 
