@@ -136,7 +136,7 @@ export class KeyBindingsTable extends ParaComponent {
     /* A changed action's rows: the highlight color behind them ("(changed)"
        in the label says it in words) */
     tr.changed-row > * {
-      background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
+      background: var(--theme-color-light);
       /* A little space above and below, so changed rows stand apart: a
          transparent border, with the color kept inside it */
       border-block: 0.25rem solid transparent;
@@ -188,15 +188,15 @@ export class KeyBindingsTable extends ParaComponent {
     /* A key that isn't one of the row's defaults (added by the user or a
        preset): outlined in the theme color */
     .keys button.keycap.added {
-      border: 2px solid var(--fizz-theme-color, navy);
+      border: 2px solid var(--theme-color);
     }
     /* Reset: a button like the others, the default keys in gray */
     .keys button.default .default-keys {
       color: GrayText;
     }
     .keys button.keycap:hover, .keys button.none-key:hover, .keys button.default:hover {
-      background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
-      color: var(--fizz-theme-color, navy);
+      background: var(--theme-color-light);
+      color: var(--theme-color);
     }
     .keys button.remove {
       display: inline-grid;
@@ -216,7 +216,7 @@ export class KeyBindingsTable extends ParaComponent {
     }
     .keys button.remove:hover {
       color: white;
-      background: var(--fizz-warning-color, #b00020);
+      background: var(--warning-color, #b00020);
     }
     .recording {
       padding: 0.1rem 0.45rem;
@@ -226,7 +226,7 @@ export class KeyBindingsTable extends ParaComponent {
       font-style: italic;
     }
     .keys button:focus-visible, .recording:focus, .row-buttons button:focus-visible {
-      outline: 2px solid var(--fizz-theme-color, currentColor);
+      outline: 2px solid var(--theme-color, currentColor);
       outline-offset: 1px;
     }
     .row-buttons {
@@ -261,9 +261,9 @@ export class KeyBindingsTable extends ParaComponent {
       padding: 0.1em 0.7em;
     }
     .presets button[aria-pressed="true"] {
-      background: var(--fizz-theme-color, navy);
-      color: var(--fizz-theme-contrast-color, ghostwhite);
-      border-color: var(--fizz-theme-color, navy);
+      background: var(--theme-color);
+      color: var(--theme-contrast-color);
+      border-color: var(--theme-color);
     }
     /* Find: a labeled search field above the table, with the match count */
     .find {
@@ -286,12 +286,12 @@ export class KeyBindingsTable extends ParaComponent {
       border-radius: 0.3em;
     }
     .find input:focus-visible {
-      outline: 2px solid var(--fizz-theme-color, navy);
+      outline: 2px solid var(--theme-color);
       outline-offset: 1px;
     }
     .count {
       font-style: italic;
-      color: var(--fizz-theme-color, navy);
+      color: var(--theme-color);
     }
     /* Messages: centered, italic, in the theme color */
     .status {
@@ -299,7 +299,7 @@ export class KeyBindingsTable extends ParaComponent {
       min-height: 1.2em;
       text-align: center;
       font-style: italic;
-      color: var(--fizz-theme-color, navy);
+      color: var(--theme-color);
     }
   `];
 

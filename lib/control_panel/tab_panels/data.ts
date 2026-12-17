@@ -201,8 +201,8 @@ export class DataPanel extends ControlPanelTabPanel {
       }
       #save-menu [role="menuitem"]:hover,
       #save-menu [role="menuitem"]:focus-visible {
-        background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
-        color: var(--fizz-theme-color, navy);
+        background: var(--theme-color-light);
+        color: var(--theme-color);
       }
       #save-menu [role="menuitem"]:active {
         translate: none;

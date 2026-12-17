@@ -228,10 +228,8 @@ export class TextDialog extends SettingControlContainer {
     `;
   }
 
-  // Both columns, and the links, back to their defaults. At its default,
-  // each font setting hands control back to page CSS
-  // (--paracharts-chart-font-family, --paracharts-caption-*; see
-  // parachart.ts).
+  // Both columns, and the links, back to their defaults (the author's, if
+  // they set any, in a manifest, CSS, or the page's config)
   protected _resetToDefaults() {
     resetViews(this._paraState, [CHART_VIEW, CAPTION_VIEW]);
   }

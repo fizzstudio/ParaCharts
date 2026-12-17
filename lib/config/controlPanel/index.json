@@ -49,7 +49,7 @@
         },
         "themeColor": {
             "label": "cpanel.tabs.controls.advanced_dialog.theme_color",
-            "description": "Control Panel theme color: its border, tab bar and selected text. At the default (the licensed edition's softer blue), the page's --paracharts-theme-color applies. Fizz-branded (chart.isFizzBranded): the free edition's purple, unless the reader chose their own",
+            "description": "Control Panel theme color: its border, tab bar and selected text. The default is the licensed edition's softer blue. Fizz-branded (chart.isFizzBranded): the free edition's purple, unless the reader chose their own",
             "type": "string",
             "default": "#295ca3",
             "control": "colorPicker",
@@ -58,7 +58,7 @@
         },
         "themeColorLight": {
             "label": "cpanel.tabs.controls.advanced_dialog.theme_color_light",
-            "description": "Control Panel highlight color: hover tints and selections. At the default, the page's --paracharts-theme-color-light applies. Fizz-branded: the free edition's, unless the reader chose their own",
+            "description": "Control Panel highlight color: hover tints and selections. Fizz-branded: the free edition's, unless the reader chose their own",
             "type": "string",
             "default": "#d3e2f7",
             "control": "colorPicker",
@@ -67,7 +67,7 @@
         },
         "themeContrastColor": {
             "label": "cpanel.tabs.controls.advanced_dialog.theme_contrast_color",
-            "description": "Control Panel contrast color: text on the theme color, such as the tab labels. At the default, the page's --paracharts-theme-contrast-color applies. Fizz-branded: the free edition's, unless the reader chose their own",
+            "description": "Control Panel contrast color: text on the theme color, such as the tab labels. Fizz-branded: the free edition's, unless the reader chose their own",
             "type": "string",
             "default": "#f7f9fd",
             "control": "colorPicker",

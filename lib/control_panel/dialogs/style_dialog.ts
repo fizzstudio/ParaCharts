@@ -201,14 +201,14 @@ export class ChartStyleDialog extends SettingControlContainer {
       text-transform: capitalize;
     }
     button.group-tab:hover {
-      color: var(--fizz-theme-color, navy);
+      color: var(--theme-color);
     }
     button.group-tab[aria-selected="true"] {
-      background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
+      background: var(--theme-color-light);
       font-weight: bold;
     }
     button.group-tab:focus-visible {
-      outline: 2px solid var(--fizz-theme-color, navy);
+      outline: 2px solid var(--theme-color);
       outline-offset: 1px;
     }
     /* The content, without the list view's indent */
@@ -298,7 +298,7 @@ export class ChartStyleDialog extends SettingControlContainer {
     button.open-dialog svg {
       width: 1.1em;
       height: 1.1em;
-      color: var(--para-gear-color, var(--fizz-theme-color, navy));
+      color: var(--gear-color, var(--theme-color));
     }
     button.open-dialog:disabled {
       opacity: 0.5;

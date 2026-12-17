@@ -504,7 +504,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         stroke-width: 1.5;
         /* A glow in the chart's theme color, all round, instead of other
            popups' dark shadow below and to the right (.popup-box above) */
-        filter: drop-shadow(0 0 4px var(--fizz-theme-color, navy));
+        filter: drop-shadow(0 0 4px var(--theme-color));
       }
       .underlay-rect {
         pointer-events: none;

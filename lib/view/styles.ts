@@ -23,11 +23,9 @@ export const styles = css`
     --label-color: hsl(0, 0%, 0%);
     --tick-grid-color: hsl(270, 50%, 50%);
     --background-color: white;
-    --theme-color: var(--fizz-theme-color, purple);
-    --theme-color-light: var(--fizz-theme-color-light, hsl(275.4, 100%, 88%));
-    --theme-contrast-color: white;
-    --fizz-theme-color: var(--paracharts-theme-color, hsla(209, 100%, 27%, 1.00));
-    --fizz-theme-color-light: var(--paracharts-theme-color-light, hsl(210.5, 100%, 88%));
+    /* The theme colors aren't set here: they come from the chart
+       (--theme-color and the rest, set by ParaChart on its figure);
+       setting them here gave the live region's dialogs another color */
     /*--visited-color: red;*/
     --selected-color: var(--label-color);
     --datapoint-centroid: 50% 50%;

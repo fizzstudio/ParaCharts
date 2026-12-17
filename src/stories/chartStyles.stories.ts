@@ -493,6 +493,7 @@ const themeLab = (args: ChartProps) => {
         const chart = output.closest(`.${scope}`)?.querySelector('para-chart') as
           (HTMLElement & { paraState?: { config: { controlPanel: { themeColor: string }; chart: { style: string } };
             styleInEffect?: string } }) | null;
+        const figure = chart?.shadowRoot?.querySelector('figure');
         let saved = '(none)';
         try {
           const stored = JSON.parse(localStorage.getItem('paracharts:preferences:v1') ?? '{}');
@@ -502,7 +503,8 @@ const themeLab = (args: ChartProps) => {
         }
         const text = `asked for: ${colors.color} · `
           + `setting controlPanel.themeColor: ${chart?.paraState?.config.controlPanel.themeColor ?? '(not ready)'} · `
-          + `chart uses --fizz-theme-color: ${chart ? getComputedStyle(chart).getPropertyValue('--fizz-theme-color').trim() || '(none)' : '(no chart)'} · `
+          // The chart's own --theme-color, set on its figure (parachart.ts)
+          + `chart uses --theme-color: ${figure ? getComputedStyle(figure).getPropertyValue('--theme-color').trim() || '(none)' : '(no chart)'} · `
           + `your saved panel color: ${saved} · `
           + `style: ${chart?.paraState?.config.chart.style ?? '?'} (in effect: ${chart?.paraState?.styleInEffect ?? '?'})`;
         // Only when it changes, so a selection in it isn't reset

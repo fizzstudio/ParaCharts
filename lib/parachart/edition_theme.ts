@@ -8,8 +8,8 @@
 //   colors (their own panel colors, for contrast), but not the icon.
 // - Not branded (the licensed and demo editions): the softer blue (the
 //   theme color settings' defaults) and the circle-i on the toggle, both
-//   fully customizable: the settings, the page's --paracharts-theme-*
-//   properties while a setting is at its default, and the page's
+//   fully customizable: the settings (each with its own CSS property,
+//   --para-control-panel-theme-color and so on), and the page's
 //   --control-panel-icon for the icon.
 // Pure, so it's unit-tested.
 
@@ -29,25 +29,19 @@ export interface ThemeColorInput {
   isFizzBranded: boolean;
   /** The setting's value in the config */
   value: string;
-  /** Its default (the licensed edition's color) */
-  defaultValue: string;
   /** Whether the reader chose that value themselves */
   isReaders: boolean;
-  /** The page's property for it, without the prefix: 'theme-color' for --paracharts-theme-color */
-  pageProperty: string;
 }
 
 /**
  * The CSS value for one of the Control Panel's theme colors. Fizz-branded:
  * the reader's own color if they chose one, else the free edition's.
- * Otherwise: the setting, or at its default, the page's property, then the
- * default.
+ * Otherwise the setting (an author sets it like any other, in CSS with its
+ * own property).
  */
 export function themeColorValue(input: ThemeColorInput): string {
   if (input.isFizzBranded) return input.isReaders ? input.value : FIZZ_BRANDED_THEME[input.key];
-  return input.value === input.defaultValue
-    ? `var(--paracharts-${input.pageProperty}, ${input.defaultValue})`
-    : input.value;
+  return input.value;
 }
 
 /**

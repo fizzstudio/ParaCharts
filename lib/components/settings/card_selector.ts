@@ -78,7 +78,7 @@ export class CardSelector extends LitElement {
       color: inherit;
       align-items: center;
       justify-content: center;
-      border: 1px solid var(--para-border-color, #aaa);
+      border: 1px solid #aaa;
       border-radius: 4px;
       cursor: pointer;
       position: relative;

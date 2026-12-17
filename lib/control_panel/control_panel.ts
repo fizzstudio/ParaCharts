@@ -150,19 +150,19 @@ export class ParaControlPanel extends ParaComponent {
 
       /* The closed toggle sits on the chart, so its icon takes the chart's
          toggle color, which is light in dark mode (ParaChart sets
-         --para-toggle-color); navy would vanish on the dark background */
+         --toggle-color); the theme color could vanish on the dark background */
       fizz-tabs.collapsed {
-        --toggle-button-closed-color: var(--para-toggle-color, var(--theme-color));
+        --toggle-button-closed-color: var(--toggle-color, var(--theme-color));
       }
 
     `,
     css`
-      /* The toggle's icon, by edition: set by ParaChart (--para-toggle-icon,
+      /* The toggle's icon, by edition: set by ParaChart (--toggle-icon,
          edition_theme.ts): the Fizz logo when Fizz-branded, else the page's
          --control-panel-icon or the circle-i. (It used to be the Fizz logo
          here, through unsafeCSS().) */
       fizz-tabs {
-        --toggle-button-icon: var(--para-toggle-icon);
+        --toggle-button-icon: var(--toggle-icon);
       }
     `,
     css`

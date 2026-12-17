@@ -14,8 +14,7 @@ import { isPerChartSetting } from '../../../../lib/state/preference_manager';
 
 const licensedDefault = defaultConfig.controlPanel.themeColor;
 const input = (over: Partial<ThemeColorInput>): ThemeColorInput => ({
-  key: 'themeColor', isFizzBranded: false, value: licensedDefault,
-  defaultValue: licensedDefault, isReaders: false, pageProperty: 'theme-color', ...over,
+  key: 'themeColor', isFizzBranded: false, value: licensedDefault, isReaders: false, ...over,
 });
 
 describe('the editions\' theme colors', () => {
@@ -35,8 +34,9 @@ describe('the editions\' theme colors', () => {
     expect(themeColorValue(input({ isFizzBranded: true, value: '#00ff00', isReaders: true }))).toBe('#00ff00');
   });
 
-  it('defers to the page, then the default, when not branded and at the default', () => {
-    expect(themeColorValue(input({}))).toBe(`var(--paracharts-theme-color, ${licensedDefault})`);
+  // No page hooks: an author sets the setting, in CSS with its own property
+  it('is the setting\'s value when not branded, its default included', () => {
+    expect(themeColorValue(input({}))).toBe(licensedDefault);
   });
 
   it('is the chosen color when not branded', () => {

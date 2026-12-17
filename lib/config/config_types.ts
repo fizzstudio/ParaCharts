@@ -572,11 +572,11 @@ export interface ControlpanelConfig extends ConfigGroup {
   isPlainTabs: boolean;
   /** Whether the Chart Style dialog shows the style's settings as one list, every group in turn, rather than side by side (the groups' names, then the chosen group's settings). Saved as the reader's preference; never part of a chart style */
   isStyleListView: boolean;
-  /** Control Panel theme color: its border, tab bar and selected text. At the default (the licensed edition's softer blue), the page's --paracharts-theme-color applies. Fizz-branded (chart.isFizzBranded): the free edition's purple, unless the reader chose their own */
+  /** Control Panel theme color: its border, tab bar and selected text. The default is the licensed edition's softer blue. Fizz-branded (chart.isFizzBranded): the free edition's purple, unless the reader chose their own */
   themeColor: string;
-  /** Control Panel highlight color: hover tints and selections. At the default, the page's --paracharts-theme-color-light applies. Fizz-branded: the free edition's, unless the reader chose their own */
+  /** Control Panel highlight color: hover tints and selections. Fizz-branded: the free edition's, unless the reader chose their own */
   themeColorLight: string;
-  /** Control Panel contrast color: text on the theme color, such as the tab labels. At the default, the page's --paracharts-theme-contrast-color applies. Fizz-branded: the free edition's, unless the reader chose their own */
+  /** Control Panel contrast color: text on the theme color, such as the tab labels. Fizz-branded: the free edition's, unless the reader chose their own */
   themeContrastColor: string;
   /** Show the caption, under the chart, while the Control Panel is closed. While it's open, the caption always shows, in the Captions tab. */
   isCaptionVisible: boolean;
@@ -624,17 +624,17 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   explorationBarPosition: 'left' | 'bottom' | 'right' | 'top';
   /** With the exploration bar beside the caption (left or right), the caption's share of their width, in percent; the bar takes the rest. 25 to 75, so each gets at least a quarter. Above or below the caption, the bar takes the full width */
   captionShare: number;
-  /** Caption font family; at the default, page CSS --paracharts-caption-font-family applies */
+  /** Caption font family */
   fontFamily: string;
-  /** Caption text size base, in pixels; at the default, page CSS --paracharts-caption-font-size applies, else the page's own size */
+  /** Caption text size base, in pixels; at the default, the chart's base size */
   fontSize: number;
-  /** Caption letter spacing, in em; at the default, page CSS --paracharts-caption-letter-spacing applies */
+  /** Caption letter spacing, in em */
   letterSpacing: number;
-  /** Caption word spacing, in em; at the default, page CSS --paracharts-caption-word-spacing applies */
+  /** Caption word spacing, in em */
   wordSpacing: number;
-  /** Caption line spacing (unitless line height); at the default, page CSS --paracharts-caption-line-height applies */
+  /** Caption line spacing (unitless line height) */
   lineHeight: number;
-  /** Caption text weight, 100 to 900; at the default, page CSS --paracharts-caption-font-weight applies */
+  /** Caption text weight, 100 to 900 */
   fontWeight: string;
   /** The caption takes the chart's font family instead of its own setting, which is kept for when this is turned off */
   isFontSameAsChart: boolean;
@@ -648,9 +648,9 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   isWordSpacingSameAsChart: boolean;
   /** The caption takes the chart's line spacing instead of its own setting, which is kept for when this is turned off */
   isLineHeightSameAsChart: boolean;
-  /** Tour Guide phrase highlight color; empty means page CSS --paracharts-caption-phrase-highlight-color, else the light theme color */
+  /** Tour Guide phrase highlight color; empty means the light theme color */
   phraseHighlightColor: string;
-  /** Tour Guide word highlight color; empty means page CSS --paracharts-caption-word-highlight-color, else the theme color */
+  /** Tour Guide word highlight color; empty means the theme color */
   wordHighlightColor: string;
 }
 /**

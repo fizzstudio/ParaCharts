@@ -13,11 +13,14 @@
 // - Buttons that mean OK are tagged 'ok' (was 'okay'; the Control Panel's dialogs
 //   used 'cancel' or 'close') and say "OK" (was "Okay"); Cancel stays 'cancel'.
 // - Overlay cancel options are passed as a property instead of a JSON attribute.
+// - 2026-12-17: the theme properties are the chart's internal ones,
+//   `--theme-color`, `--theme-color-light`, `--theme-contrast-color`, and
+//   `--warning-color(-light)` (were `--fizz-*`), without `navy` fallbacks.
 // - Overlay background reads `--theme-contrast-color`; upstream misspelled it
 //   `--theme-color-constrast`, so it always fell back to ghostwhite.
 // - Dialog buttons use the Control Panel's button style (button_styles.ts),
 //   with the main action (e.g. OK) marked by the chart theme color
-//   (`--fizz-theme-color`) instead of hard-coded purple.
+//   (`--theme-color`) instead of hard-coded purple.
 // - `DialogButtonInfo.secondary` shows a button without that emphasis, for
 //   actions that shouldn't look like the main one (e.g. Reset to defaults
 //   beside OK).
@@ -379,31 +382,31 @@ export class Dialog extends LitElement {
     /* The buttons use the Control Panel's button style (panelButtonStyles,
        first in this list): its shape, padding, shadow and focus ring. The
        main action is filled with the theme color, turning to the light tint
-       on hover like the other buttons; --fizz-theme-color is set on the
-       chart host from --paracharts-theme-color (see parachart.ts). Secondary
+       on hover like the other buttons; --theme-color is set on the
+       chart's figure from the theme color setting (see parachart.ts). Secondary
        buttons (e.g. Reset to defaults) keep the plain style. */
     .buttons button {
       margin: 0.2rem;
     }
     .buttons button:not(.secondary) {
-      background: var(--fizz-theme-color, navy);
-      color: var(--fizz-theme-contrast-color, ghostwhite);
-      border-color: var(--fizz-theme-color, navy);
+      background: var(--theme-color);
+      color: var(--theme-contrast-color);
+      border-color: var(--theme-color);
     }
     /* Hover only on enabled buttons */
     .buttons button:not(.secondary):not(:disabled):hover {
-      background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
-      color: var(--fizz-theme-color, navy);
+      background: var(--theme-color-light);
+      color: var(--theme-color);
     }
     /* A button to think twice about: red, pink on hover */
     .buttons button.warning {
-      background: var(--fizz-warning-color, #b00020);
+      background: var(--warning-color, #b00020);
       color: white;
-      border-color: var(--fizz-warning-color, #b00020);
+      border-color: var(--warning-color, #b00020);
     }
     .buttons button.warning:not(:disabled):hover {
-      background: var(--fizz-warning-color-light, #fde0e4);
-      color: var(--fizz-warning-color, #b00020);
+      background: var(--warning-color-light, #fde0e4);
+      color: var(--warning-color, #b00020);
     }
     /* Disabled: gray and faded, whatever the button's kind, and unchanged
        on hover, so it never looks clickable */

@@ -106,10 +106,8 @@ export class ParaCaptionBox extends ParaComponent {
         grid-area: auto;
       }
       /* TEXT OPTIONS: caption typography. The --caption-* properties are
-         set on para-chart's :host by ParaChart (from controlPanel.caption.*,
-         or the chart's values where the caption is "same as chart"),
-         deferring to page CSS --paracharts-caption-* while a setting is at
-         its default. */
+         set on the chart's figure by ParaChart (from controlPanel.caption.*,
+         or the chart's values where the caption is "same as chart"). */
       #caption, #exploration-bar-text {
         font-family: var(--caption-font-family);
         font-size: var(--caption-font-size);
@@ -120,7 +118,7 @@ export class ParaCaptionBox extends ParaComponent {
       }
       #exploration-bar {
         grid-area: bar;
-        background-color: var(--fizz-theme-color-light);
+        background-color: var(--theme-color-light);
         padding: 0.2rem;
         display: var(--exploration-bar-display);
         flex-direction: column;
@@ -137,8 +135,8 @@ export class ParaCaptionBox extends ParaComponent {
       }
       #caption span.highlight {
         /* Configurable (controlPanel.caption.phraseHighlightColor); was
-           var(--fizz-theme-color-light) */
-        background-color: var(--caption-phrase-highlight-color, var(--fizz-theme-color-light));
+           var(--theme-color-light) */
+        background-color: var(--caption-phrase-highlight-color, var(--theme-color-light));
       }
       #exploration-bar span.highlight {
         background-color: white;
@@ -151,11 +149,10 @@ export class ParaCaptionBox extends ParaComponent {
          Highlight API. ::highlight() supports only color, background-color,
          text-decoration, text-shadow and a few others.
          The colors come from --caption-word-highlight-color
-         and --caption-word-highlight-text-color, set by ParaChart (page CSS:
-         --paracharts-caption-word-highlight-color / -text-color). This
-         replaces the earlier --paracharts-tour-word-highlight-* names. */
+         and --caption-word-highlight-text-color, set by ParaChart (from
+         controlPanel.caption.wordHighlightColor; the text is white). */
       ::highlight(para-tour-word) {
-        background-color: var(--caption-word-highlight-color, var(--fizz-theme-color, navy));
+        background-color: var(--caption-word-highlight-color, var(--theme-color));
         color: var(--caption-word-highlight-text-color, white);
       }
     `

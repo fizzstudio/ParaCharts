@@ -43,7 +43,7 @@
         },
         "fontFamily": {
             "label": "cpanel.tabs.chart.text_dialog.caption_font",
-            "description": "Caption font family; at the default, page CSS --paracharts-caption-font-family applies",
+            "description": "Caption font family",
             "type": "string",
             "default": "Atkinson Hyperlegible",
             "control": "dropdown",
@@ -56,7 +56,7 @@
         },
         "fontSize": {
             "label": "cpanel.tabs.chart.text_dialog.caption_size",
-            "description": "Caption text size base, in pixels; at the default, page CSS --paracharts-caption-font-size applies, else the page's own size",
+            "description": "Caption text size base, in pixels; at the default, the chart's base size",
             "type": "number",
             "default": 16,
             "control": "slider",
@@ -73,7 +73,7 @@
         },
         "letterSpacing": {
             "label": "cpanel.tabs.chart.text_dialog.caption_letter_spacing",
-            "description": "Caption letter spacing, in em; at the default, page CSS --paracharts-caption-letter-spacing applies",
+            "description": "Caption letter spacing, in em",
             "type": "number",
             "default": 0,
             "control": "slider",
@@ -89,7 +89,7 @@
         },
         "wordSpacing": {
             "label": "cpanel.tabs.chart.text_dialog.caption_word_spacing",
-            "description": "Caption word spacing, in em; at the default, page CSS --paracharts-caption-word-spacing applies",
+            "description": "Caption word spacing, in em",
             "type": "number",
             "default": 0,
             "control": "slider",
@@ -105,7 +105,7 @@
         },
         "lineHeight": {
             "label": "cpanel.tabs.chart.text_dialog.caption_line_spacing",
-            "description": "Caption line spacing (unitless line height); at the default, page CSS --paracharts-caption-line-height applies",
+            "description": "Caption line spacing (unitless line height)",
             "type": "number",
             "default": 1.2,
             "control": "slider",
@@ -121,7 +121,7 @@
         },
         "fontWeight": {
             "label": "cpanel.tabs.chart.text_dialog.caption_weight",
-            "description": "Caption text weight, 100 to 900; at the default, page CSS --paracharts-caption-font-weight applies",
+            "description": "Caption text weight, 100 to 900",
             "type": "string",
             "default": "400",
             "control": "dropdown",
@@ -191,12 +191,12 @@
             "keywords": ["caption", "font", "same", "chart"]
         },
         "phraseHighlightColor": {
-            "description": "Tour Guide phrase highlight color; empty means page CSS --paracharts-caption-phrase-highlight-color, else the light theme color",
+            "description": "Tour Guide phrase highlight color; empty means the light theme color",
             "type": "string",
             "default": ""
         },
         "wordHighlightColor": {
-            "description": "Tour Guide word highlight color; empty means page CSS --paracharts-caption-word-highlight-color, else the theme color",
+            "description": "Tour Guide word highlight color; empty means the theme color",
             "type": "string",
             "default": ""
         }
