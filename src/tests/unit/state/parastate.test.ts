@@ -1405,6 +1405,26 @@ describe('chart.isPageStyled under a reader\'s style', () => {
     }
   }
 
+  // #1520: the example in the issue. The author's look goes; their title,
+  // language, mode, and hidden tab stay
+  it('keeps what isn\'t the author\'s look when the reader chooses Standard or Minimal', () => {
+    const state = new SealedState(new GlobalState({}), {});
+    state.load();
+    state.setPageSettings({
+      'color.colorPalette': 'warm', 'chart.fontFamily': 'Georgia',
+      'chart.title.text': 'Sales by region', 'ui.isCustomLanguageEnabled': true, 'ui.language': 'es',
+      'ui.isDyslexiaModeEnabled': true, 'controlPanel.isAnalysisTabVisible': false,
+    });
+    for (const style of ['standard', 'minimal'] as const) {
+      state.updateConfig(draft => { draft.chart.style = style; });
+      expect(state.config.color.colorPalette, style).not.toBe('warm');
+      expect(state.config.chart.title.text, style).toBe('Sales by region');
+      expect(state.config.ui.language, style).toBe('es');
+      expect(state.config.ui.isDyslexiaModeEnabled, style).toBe(true);
+      expect(state.config.controlPanel.isAnalysisTabVisible, style).toBe(false);
+    }
+  });
+
   it('keeps the page\'s default-open setting when the reader chooses Standard or Minimal', () => {
     const state = new SealedState(new GlobalState({}), {});
     state.load();

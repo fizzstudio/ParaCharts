@@ -5,7 +5,7 @@ import {
   buildConfig, changedSettings, flattenSettings, readAuthorSettings, type ConfigLayers,
 } from '../../../../lib/state/config_cascade';
 import { minimalTargets } from '../../../../lib/state/minimal_mode';
-import { isPerChartSetting } from '../../../../lib/state/preference_manager';
+import { isPerChartSetting, isKeptWithAnyStyle } from '../../../../lib/state/preference_manager';
 import { SettingsManager } from '../../../../lib/state/settings_manager';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import type { Config, ConfigGroup, SettingsInput } from '../../../../lib/config/config_types';
@@ -271,11 +271,48 @@ describe('readAuthorSettings', () => {
   });
 });
 
+// #1520: what stays when a reader chooses Standard or Minimal (per-chart
+// settings, content and design, page behavior, modes and the reader's own),
+// and what goes (the author's look)
+describe('isKeptWithAnyStyle', () => {
+  it('keeps per-chart settings, content and design, page behavior, and modes', () => {
+    for (const path of [
+      // per-chart
+      'chart.width', 'type.pie.annularThickness', 'legend.isDrawLegend',
+      // content and design
+      'chart.title.text', 'chart.subtitle.isDrawSubtitle', 'chart.maxSegments', 'chart.hasDirectLabels',
+      'marker.highlightColor', 'controlPanel.isShowAllAnnotations',
+      // page behavior
+      'chart.isStatic', 'chart.isPageStyled', 'chart.tactilePageSize', 'chart.pageMarginLeft',
+      'controlPanel.isAnalysisTabVisible', 'controlPanel.isCVDControlVisible', 'controlPanel.isCaptionVisible',
+      'controlPanel.isControlPanelDefaultOpen', 'scrollytelling.isScrollytellingEnabled',
+      'ui.language', 'ui.isChartLanguageEnabled', 'ui.voicing.rate', 'sonification.isSonificationEnabled',
+      'animation.isAnimationEnabled', 'popup.activation', 'crosshair.target',
+      // modes and the reader's own
+      'ui.isDyslexiaModeEnabled', 'ui.lowVisionFontScale', 'color.lowVisionColorPalette',
+      'ui.focusRingHaloColor', 'color.themeMode', 'controlPanel.isStyleListView',
+    ]) {
+      expect(isKeptWithAnyStyle(path), path).toBe(true);
+    }
+  });
+
+  it('drops the author\'s look, including the cases decided on #1520', () => {
+    for (const path of [
+      'chart.fontFamily', 'chart.title.fontSize', 'color.colorPalette', 'color.custom1',
+      'color.customPaletteName', 'popup.shape', 'crosshair.color', 'highlight.visitedStyle',
+      'controlPanel.themeColor', 'controlPanel.caption.fontFamily', 'axis.horiz.line.isDrawAxisLine',
+      // decided: look
+      'description.captionFormat', 'controlPanel.isExplorationBarVisible', 'chart.isShowPopups',
+    ]) {
+      expect(isKeptWithAnyStyle(path), path).toBe(false);
+    }
+  });
+});
+
 describe('isPerChartSetting', () => {
   it('is true for a chart\'s design and data, false for its look and the reader\'s line preferences', () => {
     for (const path of ['chart.width', 'chart.height', 'type.bar.maxYValue', 'type.scatter.xFacet',
-      'type.histogram.bins', 'type.pie.annularThickness', 'legend.isDrawLegend', 'chart.isPageStyled',
-      'controlPanel.isControlPanelDefaultOpen']) {
+      'type.histogram.bins', 'type.pie.annularThickness', 'legend.isDrawLegend']) {
       expect(isPerChartSetting(path), path).toBe(true);
     }
     for (const path of ['color.colorPalette', 'chart.fontFamily', 'type.line.lineWidth',

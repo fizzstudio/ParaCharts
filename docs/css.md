@@ -103,6 +103,18 @@ para-chart {
 
 The shapes are `circle`, `square`, `triangle_up`, `triangle_down`, `diamond`, `plus`, `star`, and `x`; the fills are `outline`, `solid`, and `empty`. The fill is optional: a shape alone is drawn in outline. A symbol with a shape or fill not on these lists is left out, with a warning in the console, and that series gets the default symbol.
 
+### The Control Panel's icon
+
+The licensed edition's Control Panel toggle shows a circle-i. To put your own icon there, such as your logo, set `--control-panel-icon` to an image:
+
+```css
+para-chart {
+  --control-panel-icon: url("/images/our-logo.svg");
+}
+```
+
+This and the series colors and symbols are the only properties here that aren't settings. It's CSS only, so only your page can set it, never a chart's data. The free edition always shows the Fizz Studio logo.
+
 ### The chart and its caption keep their own look
 
 Your page's ordinary styles don't reach the chart's text or its caption area (the caption and the exploration bar under the chart, or in the Control Panel's Captions tab). Their text color, alignment, italics, capitals, shadows, and other text styles are the chart's own, and the caption takes the chart's colors, so it reads as part of the chart in light and dark themes. Fonts, sizes, and spacing come from their own settings (Text Options), which you can set like any other: `--para-chart-font-family` and `--para-control-panel-caption-font-family`, for example.

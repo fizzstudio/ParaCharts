@@ -56,7 +56,7 @@ import { minimalTargets, minimalWriteBack, MINIMAL_PATHS } from './minimal_mode'
 import { isFocusRingHidden, visitedHighlightContrast, HIGHLIGHT_PATHS } from './focus_ring_guard';
 import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR } from './dyslexia_mode';
 import { lowVisionValues, isLowVisionOption } from './low_vision_mode';
-import { isPerChartSetting, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
+import { isKeptWithAnyStyle, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
 import { Colors } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
 import { joinStrArray, preciseAdd, preciseMultiply, trendTranslation } from '../common/utils';
@@ -681,8 +681,9 @@ export class ParaState extends BaseState {
    * they have; else the author's. With the author's ('author', or
    * 'asAuthored'), the basis is the author's (chart.styleBasis) and their
    * look is included. With 'standard' or 'minimal', the author's look is
-   * dropped, all of it, and only the per-chart settings (size, y-range,
-   * data columns) stay. The config keeps chart.style at its default
+   * dropped, all of it, and only what's kept with any style stays: the
+   * per-chart settings (size, y-range, data columns), the content, the page
+   * behavior, and the modes (isKeptWithAnyStyle(), #1520). The config keeps chart.style at its default
    * ('author'), so Reset all goes back to the author's style, but the other
    * settings are the chosen style's, so resetting one goes back to that
    * style's value. The reader's own changes to Minimal aren't part of it:
@@ -697,9 +698,11 @@ export class ParaState extends BaseState {
     // take the reader's choices, and CSS that arrived late, as the author's.
     this._pageSettings = inputSettings;
     this._extension = extension && structuredClone(extension);
-    const css = splitSettings(this._cssSettings, isPerChartSetting);
-    const author = readAuthorSettings(extension, isPerChartSetting);
-    const page = splitSettings(inputSettings, isPerChartSetting);
+    // Each split into the author's look and what's kept with any style
+    // (isKeptWithAnyStyle(): per-chart settings, and those that aren't look)
+    const css = splitSettings(this._cssSettings, isKeptWithAnyStyle);
+    const author = readAuthorSettings(extension, isKeptWithAnyStyle);
+    const page = splitSettings(inputSettings, isKeptWithAnyStyle);
     // The page's config can't choose the reader's style either (CSS can't:
     // CSS_FORBIDDEN), nor hide the focus ring: only the reader, or Minimal
     // with its conditions (focus_ring_guard.ts), can
@@ -957,7 +960,7 @@ export class ParaState extends BaseState {
     // modes', the style choice, per-chart settings, and values worked out
     // rather than chosen), goes into it; at its basis's value, out of it
     if (custom && this.preferences && (owner === 'custom' || (!owner && this.isEditingStyle
-      && !NOT_STYLE_SETTINGS.test(path) && !isPerChartSetting(path) && !RESOLVED_PATHS.includes(path)))) {
+      && !NOT_STYLE_SETTINGS.test(path) && !isKeptWithAnyStyle(path) && !RESOLVED_PATHS.includes(path)))) {
       const basis = SettingsManager.get(path, this._authoredConfig as unknown as ConfigGroup);
       this.preferences.setCustomStyleSetting(this._choiceInEffect, path, value === basis ? undefined : value);
       this._overlayValues.set(path, value);

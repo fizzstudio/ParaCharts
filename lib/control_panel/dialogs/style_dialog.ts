@@ -51,7 +51,7 @@ import { gridlineSummary } from '../gridline_choice';
 import { paddingParts } from '../padding_sides';
 // The style as a manifest snippet or CSS, and back
 import { styleSnippet, styleCss, styleFileName, readStyleSnippet } from '../../state/style_export';
-import { isPerChartSetting } from '../../state/preference_manager';
+import { isKeptWithAnyStyle } from '../../state/preference_manager';
 // Type only, so no import cycle: the Control Panel hosts this dialog
 import type { ParaControlPanel } from '../control_panel';
 
@@ -607,7 +607,8 @@ export class ChartStyleDialog extends SettingControlContainer {
     if (!chosen) return;
     let style: ReturnType<typeof readStyleSnippet>;
     try {
-      style = readStyleSnippet(JSON.parse(await chosen.text()), isPerChartSetting);
+      // A style file holds only look: what's kept with any style is dropped
+      style = readStyleSnippet(JSON.parse(await chosen.text()), isKeptWithAnyStyle);
     } catch {
       style = undefined;
     }

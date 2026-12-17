@@ -666,13 +666,59 @@ const PER_CHART: RegExp[] = [
   // user to every pie.) The exceptions are in CHART_TYPE_PREFS below.
   /^type\./,
   /^legend\./,
-  // Whether the page's styles reach the chart and its caption (the seal:
-  // paraview.ts, caption.ts): how the chart sits in its page, not its
-  // look, so a reader's choice of style (Standard, Minimal) keeps it
-  /^chart\.isPageStyled$/,
-  // Whether the Control Panel starts open: how the chart behaves on its
-  // page, not its look, so a reader's choice of style keeps it too
-  /^controlPanel\.isControlPanelDefaultOpen$/,
+];
+
+// NOT THE AUTHOR'S LOOK: settings an author may set that stay when a reader
+// chooses Standard, Minimal, or a style of their own, which otherwise drop
+// the author's whole look (ParaState._buildAuthoredConfig()). Decided by
+// Doug, 2026-12-17: GitHub issue #1520. Unlike PER_CHART, these can be
+// the reader's saved preferences too (sonification on or off, say). A
+// setting not listed here or in PER_CHART is look. When adding a setting,
+// decide which it is.
+const NOT_LOOK: RegExp[] = [
+  // CONTENT AND DESIGN: what the chart says and how its data is treated.
+  // The title's words (its size, margin, alignment and position are look)
+  /^chart\.(type|orientation)$/,
+  /^chart\.title\.(text|isDrawTitle)$/,
+  /^chart\.subtitle\.(text|isDrawSubtitle)$/,
+  // How the data is segmented for descriptions
+  /^chart\.(maxError|maxSegments|extremumWeight)$/,
+  // How series are identified, like the legend (legend.* is per-chart)
+  /^chart\.(hasDirectLabels|hasLegendWithDirectLabels)$/,
+  // Threshold highlighting, and which annotations show
+  /^marker\./,
+  /^controlPanel\.(isMDRAnnotationsVisible|isShowAllAnnotations)$/,
+  // PAGE BEHAVIOR: how the chart works on its page, and which features it
+  // offers
+  /^chart\.(isStatic|isShowVisitedDatapointsOnly|isPageStyled)$/,
+  // Tactile and printed output
+  /^chart\.(isTactileEnabled|tactileBrailleGrade|tactileLabelMode|pageSize|tactilePageSize|pageMargin\w+)$/,
+  // Which tabs and controls the Control Panel offers, and its layout
+  /^controlPanel\.is\w+(TabVisible|ControlVisible)$/,
+  /^controlPanel\.(isSparkBrailleVisible|isSparkBrailleCompact|isCaptionVisible|isControlPanelDefaultOpen)$/,
+  /^scrollytelling\./,
+  // The chart's language
+  /^ui\.(isCustomLanguageEnabled|language|is\w+LanguageEnabled)$/,
+  // Announcements, navigation timing, the Tour Guide, voices, and sound
+  /^ui\.(isAnnouncementEnabled|liveUpdateDelay|navRunTimeoutMs)$/,
+  /^ui\.(isTourGuideEnabled|isTourGuideWordHighlightEnabled)$/,
+  /^ui\.voicing\./,
+  /^sonification\./,
+  // Motion is an accessibility concern, not the look
+  /^animation\./,
+  // When popups appear, and whether there's a crosshair and what it snaps
+  // to (their appearance is look)
+  /^popup\.activation$/,
+  /^crosshair\.(isShown|target)$/,
+  // MODES AND THE READER'S OWN: an author starting a chart in a mode, the
+  // accessibility options, the display settings (and the values worked out
+  // from them), and the reader's view
+  /^ui\.(isLowVisionModeEnabled|isDyslexiaModeEnabled|isFocusRingEnabled)$/,
+  /^ui\.(lowVision|focusRing)\w*$/,
+  /^color\.lowVision\w*$/,
+  /^color\.(colorVisionMode|isDarkModeEnabled|contrastLevel|themeMode|contrastMode|forcedColorsMode|invertedColorsMode|themeSource|contrastSource|backgroundColor)$/,
+  /^controlPanel\.isStyleListView$/,
+  /^ui\.(isFullscreenEnabled|isTourGuidePaused)$/,
 ];
 
 const NOT_SAVED: RegExp[] = [
@@ -705,6 +751,16 @@ const CHART_TYPE_PREFS: readonly string[] = ['type.line.lineWidth', 'type.line.l
  */
 export function isPerChartSetting(path: string): boolean {
   return !CHART_TYPE_PREFS.includes(path) && PER_CHART.some(re => re.test(path));
+}
+
+/**
+ * Whether an author's value for the setting at `path` stays when a reader
+ * chooses Standard, Minimal, or a style of their own: a per-chart setting,
+ * or one that isn't the author's look (NOT_LOOK). The rest is the author's
+ * look, dropped with their style; nor does it go into a style.
+ */
+export function isKeptWithAnyStyle(path: string): boolean {
+  return isPerChartSetting(path) || NOT_LOOK.some(re => re.test(path));
 }
 
 /**
