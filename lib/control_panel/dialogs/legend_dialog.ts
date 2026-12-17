@@ -5,7 +5,7 @@ import { resetViews, resetSettings } from './dialog_reset';
 
 import * as ui from '../../ui';
 
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { live } from 'lit/directives/live.js';
@@ -45,6 +45,13 @@ export class LegendSettingsDialog extends SettingControlContainer {
     label.dialog-toggle span::first-letter {
       text-transform: uppercase;
     }
+    /* Why Direct labels is disabled, shown under it: smaller, in the text
+       color (no gray, which fails contrast in dark mode) */
+    .direct-labels-reason {
+      font-size: 0.85em;
+      font-style: italic;
+      margin: 0.25em 0 0;
+    }
   `];
 
     connectedCallback() {
@@ -74,10 +81,11 @@ export class LegendSettingsDialog extends SettingControlContainer {
 
     render() {
         return html`
+      <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Legend Settings"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+        heading="Legend Options"
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         <!-- The master switch (legend.isDrawLegend, "Show legend") first, then
              direct labels, then the per-legend settings, including "Always
@@ -92,10 +100,10 @@ export class LegendSettingsDialog extends SettingControlContainer {
     }
 
     // A checkbox for chart.hasDirectLabels. Its checked state is what the
-    // chart reports (isDirectLabelsDrawn), and it's disabled, with a tooltip
-    // saying why, on charts that can't draw direct labels (anything but a
-    // line chart with several series), where checking it would change
-    // nothing. Hand-built, since its state comes from the chart rather than
+    // chart reports (isDirectLabelsDrawn), and it's disabled on charts that
+    // can't draw direct labels (anything but a line chart with several
+    // series), where checking it would change nothing; the reason is shown
+    // under it. Hand-built, since its state comes from the chart rather than
     // straight from the setting.
     protected _renderDirectLabels() {
         const l10n = this._globalState.l10n;
@@ -107,19 +115,23 @@ export class LegendSettingsDialog extends SettingControlContainer {
         } catch {
             // No chart yet
         }
-        // KNOWN ISSUE: the reason it's disabled is only in the label's title
-        // tooltip. A disabled checkbox can't take focus, so keyboard and
-        // screen reader users never get the reason.
+        const reason = l10n.localize('cpanel.tabs.chart.legend_dialog.direct_labels_unavailable');
+        // The reason is visible text, not only the title tooltip: a disabled
+        // checkbox can't take focus, so a tooltip never reaches keyboard or
+        // screen reader users. aria-describedby ties it to the checkbox for
+        // screen readers that announce disabled controls.
         return html`
-            <label class="dialog-toggle"
-                title=${possible ? '' : l10n.localize('cpanel.tabs.chart.legend_dialog.direct_labels_unavailable')}
-            >
+          <!-- One item in the dialog's column, so the reason sits right
+               under the checkbox rather than an item gap away -->
+          <div>
+            <label class="dialog-toggle" title=${possible ? '' : reason}>
                 <!-- live(): compare with the checkbox's actual state, which
                      a click has already changed, not Lit's last value -->
                 <input
                     type="checkbox"
                     .checked=${live(drawn)}
                     ?disabled=${!possible}
+                    aria-describedby=${possible ? nothing : 'direct-labels-reason'}
                     @change=${(e: Event) => {
                         const on = (e.target as HTMLInputElement).checked;
                         this._paraState.updateConfig(draft => {
@@ -131,6 +143,9 @@ export class LegendSettingsDialog extends SettingControlContainer {
                 >
                 <span>${l10n.localize('cpanel.tabs.chart.legend_dialog.direct_labels')}</span>
             </label>
+            ${possible ? nothing : html`
+              <p class="direct-labels-reason" id="direct-labels-reason">${reason}</p>`}
+          </div>
         `;
     }
 

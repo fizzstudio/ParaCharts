@@ -3,6 +3,9 @@ import { type ClassInfo, classMap } from 'lit/directives/class-map.js';
 import { type StyleInfo } from 'lit/directives/style-map.js';
 import { Datapoint } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../symbol';
+import { symbolTypeWithFill, symbolScaleForRadius } from '../symbol_style';
+// How the visited point is marked: the color change, or a halo
+import { usesVisitedHalo, showsVisitedHalo, HALO_SCALE } from '../visited_style';
 import { makeDatapointId } from '../../state';
 import { Shape } from '../shape/shape';
 import { RectShape } from '../shape/rect';
@@ -12,6 +15,13 @@ import { type PastryPlotView, type RadialDatapointParams } from '../layers';
 import { SeriesView } from './series';
 import { DataView } from './data';
 import { ref } from 'lit/directives/ref.js';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn, coveredBySelection } from '../popup_activation';
+// Who a popup belongs to (popup_store.ts)
+import { type PopupOwner } from '../../state/popup_store';
+// What a popup shows, so it can be made persistent
+import { type PopupSource } from '../../state/persistent_popups';
+// Which side of its point a popup opens toward (Popup's arrowPosition)
 import { CardinalDirection } from '../../config/config_types';
 
 export const SELECTION_MARKER_SIZE = 40;
@@ -25,9 +35,34 @@ export interface DatapointPopupOptions {
   text?: string;
   xInput?: number;
   yInput?: number;
-  focus?: boolean;
-  select?: boolean;
+  /**
+   * Whose popup this is: which group of the popup store it goes in. Hover,
+   * if left out. (Replaces two flags, `focus` and `select`, which could both
+   * be set at once.)
+   */
+  owner?: PopupOwner;
+  /**
+   * The popup's id, if not this datapoint's. Persistent popups need their
+   * own: a datapoint can have several, each with different text.
+   */
+  id?: string;
+  /**
+   * A line added after the popup's text: an annotation's text, so an
+   * annotation popup shows the value and then the annotation
+   */
+  note?: string;
+  /**
+   * Where the popup's arrow points: 'south' (the popup above its point, the
+   * default), 'north' (below), 'east' (to the left), or 'west' (to the
+   * right). Left out, Popup chooses, as before.
+   */
   arrowPosition?: CardinalDirection;
+  /**
+   * The popup's text is an annotation's (a selected annotation's popup),
+   * so it gets the dashed outline. A popup with a `note` gets it anyway,
+   * since a note is an annotation's text.
+   */
+  hasAnnotation?: boolean;
 }
 
 /**
@@ -41,6 +76,12 @@ export class DatapointView extends DataView {
 
   protected _shapes: Shape[] = [];
   protected _symbol: DataSymbol | null = null;
+  // VISITED HALO: a hollow, larger copy of the symbol, drawn around it while
+  // the point is visited and highlight.visitedStyle is 'halo' (see
+  // _contentUpdateHalo()). Not a child view: drawn by content() inside the
+  // point's group, so the children (and the id a lone child gets in
+  // completeLayout()) stay as they were.
+  protected _halo: DataSymbol | null = null;
   protected _labels: Label[] = [];
   protected _baseSymbolScale: number = 1;
   protected _animStartState: AnimState = {};
@@ -137,6 +178,10 @@ export class DatapointView extends DataView {
       datapoint: true,
       [`series-${this.colorIndex % numColors}`]: true,
       visited: this.paraview.paraState.isVisited(this.seriesKey, index),
+      // Marked with the halo instead of the visit color: ParaView's styles
+      // leave the color change off for these (the class keeps 'visited', which
+      // chart.isShowVisitedDatapointsOnly relies on)
+      'visited-halo': this.paraview.paraState.isVisited(this.seriesKey, index) && this._usesVisitedHalo,
       selected: this.paraview.paraState.isSelected(this.seriesKey, index),
       highlighted: this.paraview.paraState.isDatapointHighlighted(this.seriesKey, index),
       lowlighted: this.paraview.paraState.isDatapointLowlighted(this.seriesKey, index),
@@ -302,12 +347,19 @@ export class DatapointView extends DataView {
 
   protected _createSymbol() {
     const series = this.seriesProps;
-    let symbolType = series.symbol;
+    const chart = this.paraview.paraState.config.chart;
+    // The series' symbol, with chart.symbolFill's fill if it sets one
+    // (symbol_style.ts), at chart.symbolRadius's size (a radius in pixels,
+    // as DataSymbol's baseSize, a multiple of its standard area)
+    const symbolType = symbolTypeWithFill(series.symbol, chart.symbolFill);
     // If datapoints are laid out again after the initial layout,
     // we need to replace the original shape and symbol
     this._symbol?.remove();
+    // A halo copied from the old symbol is made again from the new one
+    this._halo = null;
     this._symbol = DataSymbol.fromType(this.paraview, symbolType,
-      { blackBorder: this.paraview.paraState.config.ui.isLowVisionModeEnabled, borderStrokeWidth: 3, datapoint: this.datapoint });
+      { blackBorder: this.paraview.paraState.config.ui.isLowVisionModeEnabled, borderStrokeWidth: 3,
+        datapoint: this.datapoint, baseSize: symbolScaleForRadius(chart.symbolRadius) });
     this.append(this._symbol);
   }
 
@@ -322,10 +374,21 @@ export class DatapointView extends DataView {
       this._symbol.x = this._x;
       this._symbol.y = this._y;
     }
+    // The halo stays centered on the point
+    if (this._halo) {
+      this._halo.x = this._x;
+      this._halo.y = this._y;
+    }
+  }
+
+  // Whether this chart marks visited points with the halo (visited_style.ts)
+  protected get _usesVisitedHalo(): boolean {
+    return usesVisitedHalo(this.paraview.paraState.config.highlight.visitedStyle, this.paraview.paraState.type);
   }
 
   protected get symbolScale() {
-    if (this.paraview.paraState.isVisited(this.seriesKey, this.index)) {
+    // Larger while visited, unless the halo marks it instead
+    if (this.paraview.paraState.isVisited(this.seriesKey, this.index) && !this._usesVisitedHalo) {
       return this.paraview.paraState.config.chart.symbolHighlightScale * this._baseSymbolScale;
     } else if (this.paraview.paraState.isDatapointHighlighted(this.seriesKey, this.index)) {
       return 1; //this.paraview.paraState.settings.chart.symbolHighlightScale;
@@ -336,7 +399,8 @@ export class DatapointView extends DataView {
 
   protected get _symbolColorIndex() {
     //return this.chart.chartInfo.isHighlighted(this.seriesKey, this.index) ? -2 as number :
-    return this.paraview.paraState.isVisited(this.seriesKey, this.index) ? -1 as number :
+    // The visit color (-1) while visited, unless the halo marks it instead
+    return this.paraview.paraState.isVisited(this.seriesKey, this.index) && !this._usesVisitedHalo ? -1 as number :
       this.colorIndex; //undefined; // set the color so the highlights layer can clone it
   }
 
@@ -367,6 +431,31 @@ export class DatapointView extends DataView {
     }
   }
 
+  // Make, update or drop the halo: shown while this point is visited, with
+  // the halo style, on a chart type that draws it, and not during a whole
+  // series' visit (showsVisitedHalo()). A hollow copy of the symbol,
+  // HALO_SCALE times its size, in the series color, at
+  // highlight.haloOpacity.
+  protected _contentUpdateHalo() {
+    const state = this.paraview.paraState;
+    const shown = !!this._symbol
+      && !this._symbol.hidden
+      && state.isVisited(this.seriesKey, this.index)
+      && showsVisitedHalo(state.config.highlight.visitedStyle, state.type,
+        state.chartInfo?.navMap?.cursor?.type);
+    if (!shown) {
+      this._halo = null;
+      return;
+    }
+    this._halo ??= this._symbol!.clone();
+    this._halo.x = this._x;
+    this._halo.y = this._y;
+    this._halo.fill = 'empty';
+    this._halo.colorIndex = this.colorIndex;
+    this._halo.scale = HALO_SCALE * this._baseSymbolScale;
+    this._halo.opacity = state.config.highlight.haloOpacity;
+  }
+
   protected _contentUpdateLabels() {
   }
 
@@ -375,6 +464,8 @@ export class DatapointView extends DataView {
     // originally came from: xAxis.tickLabelIds[j]
     this._contentUpdateShapes();
     this._contentUpdateSymbol();
+    // After the symbol, which the halo copies
+    this._contentUpdateHalo();
     this._contentUpdateLabels();
     const classInfo = this.classInfo;
     if (this._children.length === 1) {
@@ -396,6 +487,8 @@ export class DatapointView extends DataView {
           role="datapoint"
         >
           ${super.content()}
+          <!-- The visited halo, around the symbol (_contentUpdateHalo()) -->
+          ${this._halo ? this._halo.render() : ''}
         </g>`;
 
   }
@@ -406,7 +499,28 @@ export class DatapointView extends DataView {
 
 
   addDatapointPopup(options: DatapointPopupOptions = {}) {
-    const { text, xInput, yInput, focus, select } = options;
+    // `owner = 'hover'` gives `owner` a default when options leaves it out
+    const { text, xInput, yInput, owner = 'hover', id = this.id, note } = options;
+    // What this popup shows, for persistent popups: this datapoint, and
+    // its text only if the caller gave one (left out, it's the value
+    // summary below, worked out again whenever it's built)
+    const source: PopupSource = {
+      target: { kind: 'datapoint', datapointId: makeDatapointId(this.seriesKey, this.index) },
+      text,
+      note,
+    };
+    // A persistent popup already showing the same thing here: leave this
+    // one out, so the same content isn't drawn twice in one place. A
+    // popup with different content still shows.
+    if (owner !== 'persistent' && this.paraview.paraState.isShownPersistent(source)) {
+      return;
+    }
+    // Likewise a hover or keyboard popup on a selected point whose
+    // selection popup shows (only possible under 'all')
+    if (coveredBySelection(this.paraview.paraState.config, owner,
+      this.paraview.paraState.isSelected(this.seriesKey, this.index))) {
+      return;
+    }
     let datapointText = `${this.index + 1}/${this.series.datapoints.length}: ${this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar')}`;
     if (this.paraview.paraState.model!.multi) {
       datapointText = `${this.series.label} ${datapointText}`;
@@ -464,14 +578,17 @@ export class DatapointView extends DataView {
     let y = this.y;
     let color = this.colorIndex;
     let fill = undefined;
-    let shape = "boxWithArrow";
+    // The popup shape setting (default 'boxWithArrow'); this was always a
+    // box with an arrow, so popup.shape did nothing for a point's popup
+    let shape = this.paraview.paraState.config.popup.shape;
     let pointerControlled = false;
     if (['bar', 'column', 'waterfall', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
       x = this.x + this.width / 2
       if (this.paraview.paraState.type === 'bar') {
         y = this.y + this.height / 2;
       }
-      if (this.paraview.paraState.config.popup.activation == "onHover") {
+      // Popups on hover? (one shared check: popup_activation.ts)
+      if (popupsOn(this.paraview.paraState.config, 'onHover')) {
         pointerControlled = true;
       }
     }
@@ -497,30 +614,42 @@ export class DatapointView extends DataView {
       const angle = 2 * Math.PI - ((params.accum * 2 * Math.PI) + (params.percentage * Math.PI) - (chart.config.orientationAngleOffset * 2 * Math.PI / 360))
       x = this.x + chart.radius * (1 - chart.config.annularThickness / 2) * Math.cos(angle)
       y = this.y - chart.radius * (1 - chart.config.annularThickness / 2) * Math.sin(angle)
-      if (this.paraview.paraState.config.popup.activation == "onHover") {
+      // Popups on hover? (one shared check: popup_activation.ts)
+      if (popupsOn(this.paraview.paraState.config, 'onHover')) {
         pointerControlled = true;
       }
     }
     const popup = new Popup(this.paraview,
       {
-        text: text ?? datapointText,
+        // The note (an annotation's text) on a line of its own after it
+        text: (text ?? datapointText) + (note ? `\n${note}` : ''),
         x: xInput ?? x,
         y: yInput ?? y,
-        id: this.id,
+        // This datapoint's id, unless the caller gave one (options.id)
+        id,
         colorIndex: color,
         points: [this],
         angle: 0,
         arrowPosition: options.arrowPosition,
+        // Dashed outline: it is, or shows, an annotation. (`!!note` turns
+        // the note into a boolean: true for any non-empty text.)
+        hasAnnotation: options.hasAnnotation || !!note,
         pointerControlled
       },
       {
         shape: shape as ShapeTypes,
         fill: fill
       });
-    focus ? this.paraview.paraState.focusPopups.push(popup) :
-      select ? this.paraview.paraState.selectPopups.push(popup) :
-        this.paraview.paraState.popups.push(popup);
-    this._popup = popup;
+    // So it can be made persistent (ParaState.persist())
+    popup.source = source;
+    // Into its owner's group. A popup already there with this datapoint's
+    // id is replaced, so a popup added again can't stack a copy.
+    this.paraview.paraState.popupStore.add(owner, popup);
+    // _popup is the hover popup that movePopupAction() moves with the
+    // pointer; a persistent popup stays put, so it isn't recorded there
+    if (owner !== 'persistent') {
+      this._popup = popup;
+    }
   }
 
   shouldAddHoverPopup(): boolean {
@@ -529,15 +658,18 @@ export class DatapointView extends DataView {
     // a datapoint target, PlanePlotView.pointerMove() draws the crosshair
     // and, when popups are on, the datapoint's popup. A crosshair that
     // follows the pointer leaves the popups to hover, as with no crosshair.
-    if (['bar', 'column', 'scatter', 'waterfall', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
+    if (['bar', 'column', 'scatter', 'waterfall', 'histogram', 'heatmap', 'bubble'].includes(this.paraview.paraState.type)) {
       return (this.paraview.paraState.config.chart.isShowPopups
-        && this.paraview.paraState.config.popup.activation == 'onHover'
+        // Popups on hover? (one shared check: popup_activation.ts)
+        && popupsOn(this.paraview.paraState.config, 'onHover')
+        && !(this.paraview.paraState.config.ui.isTourGuideEnabled || this.paraview.paraState.config.ui.isTourGuidePaused)
         && (!this.paraview.paraState.config.crosshair.isShown
           || this.paraview.paraState.config.crosshair.target === 'pointer'));
     }
     else if (['pie', 'donut'].includes(this.paraview.paraState.type)) {
       return (this.paraview.paraState.config.chart.isShowPopups
-        && this.paraview.paraState.config.popup.activation == 'onHover');
+        // Popups on hover? (one shared check: popup_activation.ts)
+        && popupsOn(this.paraview.paraState.config, 'onHover'));
     }
     else {
       return false;

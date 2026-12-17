@@ -31,7 +31,7 @@
             "control": "checkbox",
             "advanced": false,
             "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.captions.dialog",
+            "parentView": "controlPanel.tabs.audio.guide.dialog",
             "keywords": ["audio", "tourguide", "highlight"]
         },
         "isAnnouncementEnabled": {
@@ -46,7 +46,7 @@
             "keywords": ["audio", "selfvoicing"]
         },
         "liveUpdateDelay": {
-            "label": "Live update delay",
+            "label": "cpanel.tabs.controls.live_update_delay",
             "description": "Delay in seconds between live update announcements",
             "type": "number",
             "default": 1,
@@ -66,13 +66,72 @@
         },
         "isCustomLanguageEnabled": {
             "label": "cpanel.tabs.controls.custom_language",
-            "description": "Experimental. Custom language: a placeholder for using the Language dialog's choices instead of the browser's language; it has no effect yet",
+            "description": "Use the language chosen in Language Options instead of the browser's languages",
             "type": "boolean",
             "default": false,
             "control": "checkbox",
             "advanced": false,
             "panel": "controls",
             "parentView": "controlPanel.tabs.controls.language",
+            "keywords": ["controls", "language"]
+        },
+        "language": {
+            "label": "cpanel.tabs.controls.language_dialog.language",
+            "description": "Language for chart descriptions, the chart, the controls and the voice, when Custom language is on: en, es, de, zh or ja. A part that doesn't support the language yet uses English.",
+            "type": "'en' | 'es' | 'de' | 'zh' | 'ja'",
+            "default": "en",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": ["English", "Español", "Deutsch", "中文", "日本語"],
+                "values": ["en", "es", "de", "zh", "ja"]
+            },
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language.dialog",
+            "keywords": ["controls", "language"]
+        },
+        "isDescriptionLanguageEnabled": {
+            "label": "cpanel.tabs.controls.language_dialog.descriptions",
+            "description": "Use the chosen language for chart descriptions when Custom language is on",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language.dialog",
+            "keywords": ["controls", "language"]
+        },
+        "isChartLanguageEnabled": {
+            "label": "cpanel.tabs.controls.language_dialog.chart",
+            "description": "Use the chosen language for the chart's own text when Custom language is on",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language.dialog",
+            "keywords": ["controls", "language"]
+        },
+        "isControlsLanguageEnabled": {
+            "label": "cpanel.tabs.controls.language_dialog.controls",
+            "description": "Use the chosen language for the controls when Custom language is on",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language.dialog",
+            "keywords": ["controls", "language"]
+        },
+        "isVoiceLanguageEnabled": {
+            "label": "cpanel.tabs.controls.language_dialog.voice",
+            "description": "Use the chosen language for the voice (otherwise the voice follows the description language) when Custom language is on",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.language.dialog",
             "keywords": ["controls", "language"]
         },
         "isLowVisionModeEnabled": {
@@ -88,7 +147,7 @@
         },
         "isDyslexiaModeEnabled": {
             "label": "cpanel.tabs.controls.dyslexia_mode",
-            "description": "Dyslexia mode: applies the Dyslexia Settings typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off",
+            "description": "Dyslexia mode: applies the Dyslexia Options typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off",
             "type": "boolean",
             "default": false,
             "control": "checkbox",
@@ -98,9 +157,9 @@
             "keywords": ["controls", "accessibility", "dyslexia"]
         },
         "lowVisionFontScale": {
-            "description": "Font scale multiplier to apply when low-vision mode is enabled",
+            "description": "Low-vision mode: multiplies the chart's text size base (chart.fontSize) while the mode is on, 1 to 2.5; the setting itself isn't changed",
             "type": "number",
-            "default": 2,
+            "default": 1.7,
             "advanced": true
         },
         "lowVisionIsVertGridlines": {
@@ -121,8 +180,18 @@
             "default": true,
             "advanced": true
         },
+        "isHideSystemFocusRing": {
+            "label": "cpanel.tabs.colors.highlight_dialog.hide_focus_ring",
+            "description": "Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default; Minimal mode turns it on",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.highlight.dialog.focus",
+            "keywords": ["focus", "outline", "ring", "highlight"]
+        },
         "isFocusRingEnabled": {
-            "label": "Show focus ring",
+            "label": "cpanel.tabs.controls.focus_ring",
             "description": "Show focus ring around active elements",
             "type": "boolean",
             "default": false,
@@ -130,7 +199,7 @@
             "advanced": true
         },
         "focusRingGap": {
-            "label": "Focus ring gap",
+            "label": "cpanel.tabs.controls.focus_ring_gap",
             "description": "Gap size around focus ring in pixels",
             "type": "number",
             "default": 10,
@@ -138,23 +207,35 @@
             "advanced": true
         },
         "focusRingHaloColor": {
-            "label": "Focus halo color",
-            "description": "Color of the wide halo around the focus ring (set in the Low Vision dialog)",
+            "label": "cpanel.tabs.controls.focus_halo_color",
+            "description": "Color of the wide halo around the focus ring outside low-vision mode, when the page turns the ring on (isFocusRingEnabled); low-vision mode has its own (lowVisionFocusRingHaloColor)",
             "type": "string",
             "default": "#ffff00",
             "control": "colorPicker",
             "advanced": true
         },
         "focusRingInnerColor": {
-            "label": "Focus ring color",
-            "description": "Color of the thin line inside the focus halo (set in the Low Vision dialog)",
+            "label": "cpanel.tabs.controls.focus_ring_color",
+            "description": "Color of the thin line inside the focus halo outside low-vision mode, when the page turns the ring on (isFocusRingEnabled); low-vision mode has its own (lowVisionFocusRingInnerColor)",
             "type": "string",
             "default": "#000000",
             "control": "colorPicker",
             "advanced": true
         },
+        "lowVisionFocusRingHaloColor": {
+            "description": "Low-vision mode: color of the wide halo around the focus ring (set in Low Vision Options)",
+            "type": "string",
+            "default": "#ffff00",
+            "advanced": true
+        },
+        "lowVisionFocusRingInnerColor": {
+            "description": "Low-vision mode: color of the thin line inside the focus halo (set in Low Vision Options)",
+            "type": "string",
+            "default": "#000000",
+            "advanced": true
+        },
         "navRunTimeoutMs": {
-            "label": "Navigation run timeout (ms)",
+            "label": "cpanel.tabs.controls.nav_run_timeout",
             "description": "Timeout in milliseconds for navigation runs",
             "type": "number",
             "default": 125,

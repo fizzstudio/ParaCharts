@@ -1,17 +1,20 @@
-import { SettingControl } from '.';
+import { SettingControl, settingControlHostStyles } from '.';
 
 import { customElement } from 'lit/decorators.js';
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 
 export interface CheckboxSettingControlOptions {
   instanceID?: string;
+  /** No visible label; the label names it by aria-label (where headings
+   * around it show what it is, as in Text Options) */
+  hideLabel?: boolean;
 }
 
 @customElement('para-checkbox-setting-control')
 export class CheckboxSettingControl extends SettingControl<'checkbox'> {
 
   static styles = [
-    //styles,
+    settingControlHostStyles,
     css`
       span {
         display: inline-block;
@@ -45,13 +48,15 @@ export class CheckboxSettingControl extends SettingControl<'checkbox'> {
         <input
           type="checkbox"
           id="${id}"
+          aria-label=${this.info.options?.hideLabel ? this.label : nothing}
+          aria-description=${this.description ?? nothing}
           .checked=${!!this._value}
           @change=${(e: Event) => {
             this._updateSetting(
               this.info.key, (e.target as HTMLInputElement).checked, this.info.instanceID);
           }}
         >
-        <span>${this.label}</span>
+        ${this.info.options?.hideLabel ? '' : html`<span>${this.label}</span>`}
       </label>
     `;
   }

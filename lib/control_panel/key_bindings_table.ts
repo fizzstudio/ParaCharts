@@ -98,16 +98,21 @@ export class KeyBindingsTable extends ParaComponent {
   // What the user typed in Find
   @state() protected _query = '';
 
-  // KNOWN ISSUE: the host's max-height and overflow make the table scroll
-  // inside the dialog, which scrolls too (a scroll within a scroll). Fixed
-  // later in the stack: the table fills the dialog's height and only it
-  // scrolls.
   // The panel's button style, then the keycaps' own look over it
   static styles = [panelButtonStyles, css`
     :host {
       display: block;
-      max-height: 60vh;
+      /* Fills the room the dialog has (its content column is capped at the
+         window's height; see Overlay in lib/ui/dialog.ts) and scrolls, so
+         the dialog itself doesn't scroll too */
+      min-height: 0;
       overflow-y: auto;
+      /* The containing block for the .visually-hidden text (position:
+         absolute), so the scroll clips it. Otherwise its containing block is
+         the dialog's content box, outside this scroll, and the hidden status
+         text below the table stretches the dialog's scroll area to the
+         table's full height. */
+      position: relative;
     }
     table {
       border-collapse: collapse;
@@ -538,18 +543,11 @@ export class KeyBindingsTable extends ParaComponent {
   }
 
   // Give a row a key that no other action needs settling for: a free key,
-  // or the Shift+letter the row's own letter already answers to
+  // or the Shift+letter the row's own letter already answers to. _choose(),
+  // the only caller, sends any key another action has to the conflict
+  // dialog instead, so no other action changes here.
   protected _apply(row: Row, keyId: string, replace?: string) {
     const keymap = this._paraState.keymapManager;
-    const owner = keymap.actionForKey(keyId);
-    // KNOWN ISSUE: dead code. _choose, the only caller, sends every key
-    // another action owns to the conflict dialog, so owner.action is never
-    // another action here, and the branch below never runs.
-    // Take the key from another action that lists it (an implicit
-    // Shift+letter key isn't listed, so there's nothing to take)
-    if (owner && owner.action !== row.action && keymap.keysForAction(owner.action).some(b => b.keyId === keyId)) {
-      this._save(owner.action, keymap.keysForAction(owner.action).filter(b => b.keyId !== keyId));
-    }
     // This action: drop the key being replaced (from this row) and the new
     // key wherever it is (another row of this action), then add it here
     const rowLabel = (args?: ActionArgumentMap) => this._rowLabel(row.action, args);

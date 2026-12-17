@@ -23,7 +23,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  @property() btnText = 'Close';
+  @property() btnText = 'OK';
 
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
@@ -63,17 +63,9 @@ export class LowVisionModeDialog extends SettingControlContainer {
       min-width: 2.5rem;
       text-align: right;
     }
-    .font-scale-row {
-      display: flex;
-      gap: 0.5rem;
-      align-items: center;
-    }
-    .font-scale-row input[type="range"] {
-      flex: 1;
-    }
-    .font-scale-row output {
-      min-width: 2rem;
-      text-align: right;
+    /* The font size slider, with its value in the legend above it */
+    .font-scale {
+      width: 10rem;
     }
     label.radio-label {
       display: flex;
@@ -86,11 +78,6 @@ export class LowVisionModeDialog extends SettingControlContainer {
       align-items: center;
       gap: 0.4rem;
       cursor: pointer;
-    }
-    .hint {
-      font-size: 0.85em;
-      color: #666;
-      margin: 0 0 0.5rem;
     }
     /* The two focus ring pickers side by side */
     .color-row {
@@ -106,7 +93,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
     }
     /* Two top-aligned columns, colors (theme, contrast, palette) and then
        focus ring, size and layout, with a faint border between them, as on
-       the Control Panel tabs. The hint above stays full width. */
+       the Control Panel tabs. */
     .columns {
       display: flex;
       align-items: flex-start;
@@ -136,17 +123,16 @@ export class LowVisionModeDialog extends SettingControlContainer {
     const vertGridlines   = uic.lowVisionIsVertGridlines   as boolean;
     const disableAnim     = uic.lowVisionDisableAnimations as boolean;
     const fullscreen      = uic.lowVisionIsFullscreen      as boolean;
-    const haloColor       = uic.focusRingHaloColor;
-    const innerColor      = uic.focusRingInnerColor;
+    const haloColor       = uic.lowVisionFocusRingHaloColor;
+    const innerColor      = uic.lowVisionFocusRingInnerColor;
 
     return html`
+      <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Customize Low Vision Mode"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+        heading="Low Vision Options"
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
-        <p class="hint">These are defaults applied when low-vision mode is enabled. Your explicit preferences always take priority.</p>
-
         <!-- Two columns: theme, contrast and color palette; then focus
              ring, font size, and layout and behavior -->
         <div class="columns">
@@ -204,38 +190,39 @@ export class LowVisionModeDialog extends SettingControlContainer {
         </section>
 
         <section>
-        <!-- The focus ring's halo and inner line colors
-             (ui.focusRingHaloColor, ui.focusRingInnerColor) -->
-        <!-- KNOWN ISSUE: these colors apply all the time, not only in
-             low-vision mode, though the hint at the top of the dialog
-             calls everything here low-vision defaults. The labels are
-             English only, like the rest of this dialog. -->
+        <!-- The focus ring's halo and inner line colors in low-vision mode
+             (ui.lowVisionFocusRingHaloColor, ui.lowVisionFocusRingInnerColor).
+             A focus ring the page turns on outside the mode
+             (ui.isFocusRingEnabled) has its own colors (ui.focusRingHaloColor,
+             ui.focusRingInnerColor; FocusRing).
+             KNOWN ISSUE: English only, like the rest of this dialog (the
+             localization issue). -->
         <fieldset>
           <legend>Focus ring</legend>
           <div class="color-row">
             <label class="color-label">
               <input type="color"
                 .value=${haloColor}
-                @input=${(e: Event) => this._setFocusRingColor('focusRingHaloColor', (e.target as HTMLInputElement).value)}>
+                @input=${(e: Event) => this._setFocusRingColor('lowVisionFocusRingHaloColor', (e.target as HTMLInputElement).value)}>
               Halo
             </label>
             <label class="color-label">
               <input type="color"
                 .value=${innerColor}
-                @input=${(e: Event) => this._setFocusRingColor('focusRingInnerColor', (e.target as HTMLInputElement).value)}>
+                @input=${(e: Event) => this._setFocusRingColor('lowVisionFocusRingInnerColor', (e.target as HTMLInputElement).value)}>
               Line
             </label>
           </div>
         </fieldset>
 
+        <!-- A multiplier of the chart's text size base (ui.lowVisionFontScale),
+             its value in the legend, beside the name -->
         <fieldset>
-          <legend>Font size</legend>
-          <div class="font-scale-row">
-            <input type="range" min="1" max="4" step="0.5"
-              .value=${String(fontScale)}
-              @input=${(e: Event) => this._setFontScale(+(e.target as HTMLInputElement).value)}>
-            <output>${fontScale}×</output>
-          </div>
+          <legend>Font size: <output for="lv-font-scale">${fontScale}×</output></legend>
+          <input id="lv-font-scale" class="font-scale" type="range" min="1" max="2.5" step="0.1"
+            aria-label="Font size"
+            .value=${String(fontScale)}
+            @input=${(e: Event) => this._setFontScale(+(e.target as HTMLInputElement).value)}>
         </fieldset>
 
         <fieldset>
@@ -288,7 +275,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
   // The focus ring pickers set the setting directly. FocusRing reads both
   // colors each time it's built, and UserPreferenceManager saves them while
   // they differ from the defaults.
-  private _setFocusRingColor(key: 'focusRingHaloColor' | 'focusRingInnerColor', color: string) {
+  private _setFocusRingColor(key: 'lowVisionFocusRingHaloColor' | 'lowVisionFocusRingInnerColor', color: string) {
     this._paraState.updateConfig(draft => { draft.ui[key] = color; });
   }
 
@@ -311,7 +298,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
       'color.lowVisionContrastLevel', 'color.lowVisionColorPalette',
       'ui.lowVisionFontScale', 'ui.lowVisionIsVertGridlines',
       'ui.lowVisionDisableAnimations', 'ui.lowVisionIsFullscreen',
-      'ui.focusRingHaloColor', 'ui.focusRingInnerColor',
+      'ui.lowVisionFocusRingHaloColor', 'ui.lowVisionFocusRingInnerColor',
     ]);
     this.requestUpdate();
   }

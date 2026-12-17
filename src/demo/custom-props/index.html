@@ -4,109 +4,144 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
-  <title>Custom Properties for ParaCharts</title>
+  <title>Chart settings in CSS -- ParaCharts</title>
   <link rel="icon"
-    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22white%22/><text y=%22.9em%22 font-size=%2290%22>🍲</text></svg>">
-  <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./para-style.css">
-  <link rel="stylesheet" href="./para-style-basic.css">
+    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22white%22/><text y=%22.9em%22 font-size=%2290%22>🎨</text></svg>">
 
+  <!-- Stands in for an organization's style sheet; one on another site works the same -->
+  <link rel="stylesheet" href="./charts.css">
 
   <style>
-    /* This approach works for internal style blocks too */
     body {
-      --color-internal: #b42634;
+      font-family: system-ui, sans-serif;
+      color: hsl(0, 0%, 15%);
+      max-width: 60rem;
+      margin: 0 auto;
+      padding: 1rem;
+      line-height: 1.4;
     }
 
-    textarea {
-      display: block;
-      width: 30rem;
-      height: 40rem;
-      background-color: hsl(0, 0%, 18%);
-      color: ghostwhite;
-
-      display: block;
-      width: 30rem;
-      height: 40rem;
-      background-color: hsl(0, 0%, 18%);
-      color: ghostwhite;
-
-            
-      /*
-      --para-test-40: foo;
-      --para-test-40: foo;
-      --para-test-409-number: bar;
-      --para-487-number: baz; 
-      */
-
+    section {
+      margin-block: 2rem 3rem;
     }
 
-
-    .parachart {
-      background-color: blue;
-/* 
-      --para-color-series-0: hsl(38, 96%, 58%), "orange";
-      --para-color-series-1: hsl(82, 77%, 40%), "green";
-      --para-color-series-2: hsl(54, 81%, 73%), "yellow";
-      --para-color-series-3: hsl(22, 97%, 51%), "red";
-      --para-color-series-4: hsl(77, 98%, 25%), "forest green";
-       */
-    }
-/* 
-    .chart {
-      --para-test-40: foo;
-      --para-test-409-number: bar;
-      --para-487-number: baz;
+    pre {
+      background: hsl(0, 0%, 95%);
+      padding: 0.75rem;
+      overflow-x: auto;
     }
 
-    .test1 {
-      --para-test-foo: foo;
-      --para-test-bar: bar;
-      --para-test-bar: baz;
-      --para-test-fizz: buzz;
+    /* 2. Inherited from a container: series colors and symbols, named as a
+       palette. Every chart inside .brand gets them. */
+    .brand {
+      --para-palette: "brand", "Our colors";
+      --para-series-0-color: hsl(38, 96%, 45%), "orange";
+      --para-series-1-color: hsl(273, 70%, 50%), "purple";
+      --para-series-0-symbol: "star", "outline";
+      --para-series-1-symbol: "diamond", "solid";
     }
 
-    .test1 {
-      --para-test-bar: freen;
-      --para-test-fizz: buzz;
+    /* 4. A data table inside the chart, no manifest: a few lines of CSS are
+       all the chart needs */
+    #visitors {
+      --para-chart-font-size: 16px;
+      --para-color-color-palette: warm;
     }
-     */
+
+    /* Media queries work too; they're read when the page loads */
+    @media print {
+      para-chart {
+        --para-color-color-palette: grayscale;
+      }
+    }
   </style>
-
 </head>
 
 <body>
-  <h1>Custom Props</h1>
-  <main>
-    <section class="chart-area">
-      <para-chart id="main-chart" manifest="../../demo-data/line-multi-manifest-261.json"></para-chart>
-    </section>
+  <h1>Chart settings in CSS</h1>
+  <p>
+    Each chart reads its settings from its own computed style, so CSS selectors,
+    inheritance, inline <code>style</code>, media queries, and style sheets from other
+    sites all work, as they do for any CSS. Under each chart is what it read
+    (<code>chart.api.getCustomProperties()</code>). A value that isn't valid is left out,
+    with a warning in the console naming the property.
+  </p>
+  <p>
+    A chart's own manifest beats CSS, and the reader's choices in the Control Panel
+    beat both. If a chart doesn't show its CSS palette, the Control Panel may have one
+    saved from earlier: choose Reset all.
+  </p>
 
-    
-    <label for="output_text_area"><code>--para-</code> Custom Props on this page:</label>
-    <textarea id="output_text_area"></textarea>
-    <!-- 
-	<section id="content_container">
-		<para-props></para-props>
-	</section> 
-  -->
+  <section>
+    <h2>1. A style sheet, by class and by chart type</h2>
+    <p>
+      <code>charts.css</code> gives every chart with the <code>report</code> class Georgia
+      and the Cold palette, and every line chart thicker lines with symbols.
+    </p>
+    <para-chart class="report" manifest="../../demo-data/line-multi-manifest-128.json"></para-chart>
+    <pre data-readout></pre>
+  </section>
 
-  </main>
+  <section class="brand">
+    <h2>2. Inherited from a container</h2>
+    <p>
+      The section around this chart sets series colors and symbols as a palette named
+      "Our colors". It's a line chart, so it also gets the line chart rules from
+      <code>charts.css</code>.
+    </p>
+    <para-chart manifest="../../demo-data/line-multi-manifest-128.json"></para-chart>
+    <pre data-readout></pre>
+  </section>
+
+  <section>
+    <h2>3. Inline style</h2>
+    <p>
+      A <code>style</code> attribute on the chart itself, for one chart on a page. It's a
+      column chart, so the line chart rules don't reach it.
+    </p>
+    <!-- The one inline style on this page, since it's what this example shows -->
+    <para-chart style="--para-chart-font-size: 18px; --para-color-color-palette: rainbow;"
+      manifest="../../demo-data/bar-multi-manifest-48.json"></para-chart>
+    <pre data-readout></pre>
+  </section>
+
+  <section>
+    <h2>4. A data table, no manifest</h2>
+    <p>
+      The simplest way to make a chart: put a table inside <code>&lt;para-chart&gt;</code>,
+      give it a <code>type</code>, and style it with CSS. Here the page's own style sheet sets
+      a larger font and the Warm palette.
+    </p>
+    <para-chart id="visitors" type="line">
+      <table>
+        <tr>
+          <th data-type="date" data-independent="true">Year</th>
+          <th data-type="number">Visitors (thousands)</th>
+        </tr>
+        <tr><td>2019</td><td>412</td></tr>
+        <tr><td>2020</td><td>198</td></tr>
+        <tr><td>2021</td><td>264</td></tr>
+        <tr><td>2022</td><td>371</td></tr>
+        <tr><td>2023</td><td>445</td></tr>
+        <tr><td>2024</td><td>489</td></tr>
+      </table>
+    </para-chart>
+    <pre data-readout></pre>
+  </section>
 
   <script type="module" src="/dist/paracharts.js"></script>
   <script type="module">
-    const chart = document.getElementById('main-chart');
-    const textarea = document.getElementById('output_text_area');
-
-    chart.loaded.then(() => {
-      const props = chart.api.getCustomProperties();
-      const lines = Object.entries(props)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([path, value]) => `${path}: ${JSON.stringify(value)}`);
-      textarea.value = lines.length
-        ? lines.join('\n')
-        : '(no --para-* custom properties found on this page)';
-    });
+    // Under each chart, the settings it read from CSS
+    for (const chart of document.querySelectorAll('para-chart')) {
+      const readout = chart.parentElement.querySelector('[data-readout]');
+      chart.loaded.then(() => {
+        const settings = Object.entries(chart.api.getCustomProperties())
+          .map(([path, value]) => `${path}: ${JSON.stringify(value)}`);
+        readout.textContent = settings.length
+          ? settings.join('\n')
+          : '(no CSS settings)';
+      });
+    }
   </script>
 </body>
 

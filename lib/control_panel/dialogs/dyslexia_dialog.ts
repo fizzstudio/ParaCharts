@@ -72,7 +72,7 @@ export class DyslexiaDialog extends SettingControlContainer {
         heading=${l10n.localize('cpanel.tabs.controls.dyslexia_dialog.title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
-          { tag: 'cancel', text: this.btnText },
+          { tag: 'ok', text: this.btnText },
         ]}
       >
         <p>${l10n.localize('cpanel.tabs.controls.dyslexia_dialog.intro')}</p>

@@ -91,8 +91,8 @@ const ORDINAL_SUFFIX: Record<string, Partial<Record<Intl.LDMLPluralRule, string>
 const UNIT_SYMBOLS: Record<string, string> = {
   'km/h': 'kilometer-per-hour', 'kph': 'kilometer-per-hour', 'mph': 'mile-per-hour', 'm/s': 'meter-per-second',
   '°C': 'celsius', '℃': 'celsius', '°F': 'fahrenheit', '℉': 'fahrenheit',
-  // KNOWN ISSUE: 'm' also matches a lowercase "m" for million, so "$5m"
-  // is spoken as "$5 meters". Not yet handled.
+  // 'm' is also a lowercase "m" for million ("$5m"); unitRule() skips a
+  // number after a currency symbol, so that isn't read as meters
   'km': 'kilometer', 'cm': 'centimeter', 'mm': 'millimeter', 'm': 'meter', 'mi': 'mile', 'ft': 'foot', 'yd': 'yard',
   'kg': 'kilogram', 'g': 'gram', 'lb': 'pound', 'lbs': 'pound', 'oz': 'ounce',
   'L': 'liter', 'l': 'liter', 'mL': 'milliliter', 'ml': 'milliliter', 'gal': 'gallon',
@@ -313,8 +313,13 @@ function unitRule(text: string, data: LocaleData): Rewrite[] {
   const symbols = Object.keys(UNIT_SYMBOLS).sort((a, b) => b.length - a.length).map(escape).join('|');
   const out: Rewrite[] = [];
   // The symbol mustn't run on into a letter, digit, square, cube or "/":
-  // "m²" and "m/x" aren't meters
-  for (const m of text.matchAll(new RegExp(`${B}(${data.numberPattern})\\s?(${symbols})(?![\\p{L}\\p{N}²³/])`, 'gu'))) {
+  // "m²" and "m/x" aren't meters. A number after a currency symbol (\p{Sc},
+  // with or without a space) is money, so its suffix is a magnitude, not a
+  // unit: "$5m" is five million dollars, not five meters. It's left as
+  // written, as "$1.2M" is. The lookbehind spans digits, separators and
+  // spaces back to the symbol, so a retry partway into the amount (at the
+  // "5" of "€ 3.5m") is refused too.
+  for (const m of text.matchAll(new RegExp(`${B}(?<!\\p{Sc}[\\s\\p{N}.,\\u00a0\\u202f]*)(${data.numberPattern})\\s?(${symbols})(?![\\p{L}\\p{N}²³/])`, 'gu'))) {
     const value = parseNumber(m[1], data);
     if (!Number.isFinite(value)) continue;
     const spoken = spokenUnit(data, value, UNIT_SYMBOLS[m[2]], m[1]);

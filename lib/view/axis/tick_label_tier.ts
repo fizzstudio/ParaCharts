@@ -26,6 +26,8 @@ import { Vec2 } from '../../common/vector';
 import { Popup } from '../popup';
 import { type AxisLabelTier } from '../../chart_types';
 import { type AxisHorizConfig, type AxisVertConfig } from '../../config/config_types';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn } from '../popup_activation';
 
 export interface TickLabelTierOptions {
   orientation: AxisOrientation;
@@ -138,26 +140,30 @@ export abstract class TickLabelTier extends Container(View) {
         y: 0,
         pointerEnter: (e) => {
           if (!labelText) return;
+          this._hoverGridline(label, true);
           if (this._options.content.intervals) {
             this.paraview.paraState.highlightRange(
               this._options.content.intervals[i].start,
               this._options.content.intervals[i].end);
           }
           if (this.paraview.paraState.config.chart.isShowPopups
-            && this.paraview.paraState.config.popup.activation === "onHover"
+            // Popups on hover? (one shared check: popup_activation.ts)
+            && popupsOn(this.paraview.paraState.config, 'onHover')
             && !this.paraview.paraState.config.ui.isTourGuideEnabled) {
               this.addPopup(labelText[0] == "Q" ? tiers[i] : labelText, i);
           }
         },
         pointerLeave: (e) => {
           if (!labelText) return;
+          this._hoverGridline(label, false);
           if (this._options.content.intervals) {
             this.paraview.paraState.clearRangeHighlight(
               this._options.content.intervals[i].start,
               this._options.content.intervals[i].end);
           }
           if (this.paraview.paraState.config.chart.isShowPopups
-            && this.paraview.paraState.config.popup.activation === "onHover"
+            // Popups on hover? (one shared check: popup_activation.ts)
+            && popupsOn(this.paraview.paraState.config, 'onHover')
             && !this.paraview.paraState.config.ui.isTourGuideEnabled) {
               this.paraview.paraState.removePopup(`${this.id}-${i}`);
           }
@@ -168,6 +174,21 @@ export abstract class TickLabelTier extends Container(View) {
   }
 
   addPopup(text: string, index: number): void{}
+
+  // GRIDLINE HOVER: show the gridline at this label's place along the axis
+  // at its hover width while the label is hovered (grid.horizStrokeWidth,
+  // grid.vertStrokeWidth). The label and its axis's tick strip share their
+  // coordinates along the axis (side by side in the axis's layout), so the
+  // gridline is found by position (TickStrip.gridlineIdNear()).
+  protected _hoverGridline(label: Label, hovered: boolean) {
+    const documentView = this.paraview.documentView;
+    const axis = this._options.orientation === 'horiz' ? documentView?.horizAxis : documentView?.vertAxis;
+    const position = this._options.orientation === 'horiz' ? label.centerX : label.centerY;
+    const id = axis?.tickStrip?.gridlineIdNear(position);
+    if (id) {
+      this.paraview.paraState.setGridlineHovered(id, hovered);
+    }
+  }
 
   updateTickLabelIds() {
     // const xSeries = todo().controller.model!.indepVar;
@@ -339,7 +360,8 @@ export class HorizTickLabelTier extends TickLabelTier {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    this.paraview.paraState.popups.push(popup)
+    // A tooltip is a hover popup (owners: popup_store.ts)
+    this.paraview.paraState.popupStore.add('hover', popup)
   }
 }
 
@@ -459,7 +481,12 @@ export class VertTickLabelTier extends TickLabelTier {
         text: text ?? datapointText,
         x: this._tickLabelX(index ?? 0) + 15,
         y: this._tickLabelY(index ?? 0) + this.paraview.paraState.config.popup.margin - this.children[index ?? 0].height ,
-        id: this.id,
+        // The id the shared pointerLeave in TickLabelTier removes, as the
+        // horizontal tier already does. It was `this.id`, so the removal
+        // never found it; the popup only went away because the old
+        // removePopup() then removed the last popup instead, usually this
+        // one. Now that a missing id removes nothing, the ids must match.
+        id: `${this.id}-${index}`,
         type: "vertTick",
         fill: "hsl(0, 0%, 0%)",
         inbounds: false
@@ -468,6 +495,7 @@ export class VertTickLabelTier extends TickLabelTier {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    this.paraview.paraState.popups.push(popup)
+    // A tooltip is a hover popup (owners: popup_store.ts)
+    this.paraview.paraState.popupStore.add('hover', popup)
   }
 }

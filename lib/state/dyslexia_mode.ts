@@ -1,7 +1,11 @@
-// DYSLEXIA MODE: which settings the mode overrides, and applying or
-// restoring them on a config. ParaView runs these inside a config update
-// when the mode or its settings change; they're kept apart from ParaView so
-// they can be tested on a plain config.
+// DYSLEXIA MODE: which settings the mode sets, and their values, from its
+// own settings (ui.dyslexia.*). ParaState puts them over the chart style's
+// values while the mode is on (ParaState._rebuildKeepingChanges()), so
+// there's nothing to apply or put back: turning the mode off rebuilds
+// without them. A change the reader makes to one of them while the mode is
+// on is written back to the mode's own setting (dyslexiaWriteBack()), so
+// it's part of the reader's Dyslexia mode. Kept apart from ParaState so it
+// can be tested on a plain config.
 
 import { SettingsManager } from './settings_manager';
 import type { ConfigGroup, ConfigSetting } from '../config/config_types';
@@ -10,10 +14,14 @@ import type { ConfigGroup, ConfigSetting } from '../config/config_types';
 export type DyslexiaApplyTo = 'captions' | 'chart' | 'both';
 
 /**
- * The settings Dyslexia mode sets, each from its ui.dyslexia.* setting, for
- * what the mode applies to. The chart takes the font family and size (as its
- * font scale) only: its labels are laid out by measuring their text, and it
- * has no letter or word spacing settings.
+ * The crosshair Dyslexia mode starts, where the reader hasn't chosen their
+ * own target and width. Only while the mode is on.
+ */
+export const DYSLEXIA_CROSSHAIR = { target: 'closestDatapoint', width: 2.5 } as const;
+
+/**
+ * The typography Dyslexia mode sets, each from its ui.dyslexia.* setting,
+ * for what the mode applies to: the same for the caption and the chart.
  */
 export function dyslexiaTargets(applyTo: DyslexiaApplyTo): [target: string, source: string][] {
   const caption: [string, string][] = [
@@ -23,9 +31,13 @@ export function dyslexiaTargets(applyTo: DyslexiaApplyTo): [target: string, sour
     ['controlPanel.caption.wordSpacing', 'ui.dyslexia.wordSpacing'],
     ['controlPanel.caption.lineHeight', 'ui.dyslexia.lineHeight'],
   ];
+  // The chart's line spacing spaces its wrapped text, such as long titles
   const chart: [string, string][] = [
     ['chart.fontFamily', 'ui.dyslexia.fontFamily'],
-    ['chart.fontScale', 'ui.dyslexia.fontSize'],
+    ['chart.fontSize', 'ui.dyslexia.fontSize'],
+    ['chart.letterSpacing', 'ui.dyslexia.letterSpacing'],
+    ['chart.wordSpacing', 'ui.dyslexia.wordSpacing'],
+    ['chart.lineHeight', 'ui.dyslexia.lineHeight'],
   ];
   switch (applyTo) {
     case 'captions': return caption;
@@ -34,34 +46,38 @@ export function dyslexiaTargets(applyTo: DyslexiaApplyTo): [target: string, sour
   }
 }
 
+/** Every setting Dyslexia mode can set: its typography and the crosshair */
+export const DYSLEXIA_PATHS: ReadonlySet<string> = new Set([
+  ...dyslexiaTargets('both').map(([target]) => target),
+  'crosshair.isShown', 'crosshair.target', 'crosshair.width',
+]);
+
 /**
- * Turn Dyslexia mode's settings on or off in `config`. `saved` holds the
- * values the mode replaced; any are restored first, so re-applying (after a
- * dialog change) starts from the user's own values. Then, if on, the current
- * values are saved and the dyslexia values applied.
- *
- * KNOWN ISSUE: a target the user changes while the mode is on (say, the
- * caption font size in Caption Settings) is put back to its value from
- * before the mode when the mode turns off or re-applies, so the user's
- * change is lost.
- *
- * KNOWN ISSUE: low-vision mode also saves and restores chart.fontScale (in
- * ParaView's _modeSaved). With both modes on, turning them off in the order
- * they were turned on leaves low-vision's scale in place: low vision on
- * (saves 1, sets 2), Dyslexia on (saves 2), low vision off (restores 1),
- * Dyslexia off (restores 2).
+ * The settings Dyslexia mode sets while it's on, and their values, from
+ * its own settings in `config`: its typography, for what it applies to,
+ * and the crosshair shown, if its Show crosshair is on. The crosshair's
+ * starting target and width are left to ParaState, which uses them only
+ * where the reader hasn't chosen their own.
  */
-export function applyDyslexiaMode(
-  config: ConfigGroup, saved: Map<string, ConfigSetting>, on: boolean, applyTo: DyslexiaApplyTo
-) {
-  for (const [path, value] of saved) {
-    SettingsManager.set(path, value, config);
-  }
-  saved.clear();
-  if (on) {
-    for (const [target, source] of dyslexiaTargets(applyTo)) {
-      saved.set(target, SettingsManager.get(target, config));
-      SettingsManager.set(target, SettingsManager.get(source, config), config);
-    }
-  }
+export function dyslexiaValues(config: ConfigGroup): [path: string, value: ConfigSetting][] {
+  const get = (path: string) => SettingsManager.get(path, config);
+  const typography = dyslexiaTargets(get('ui.dyslexia.applyTo') as DyslexiaApplyTo)
+    .map(([target, source]): [string, ConfigSetting] => [target, get(source)]);
+  return get('ui.dyslexia.isCrosshairShown')
+    ? [...typography, ['crosshair.isShown', true]]
+    : typography;
+}
+
+/**
+ * The Dyslexia setting (ui.dyslexia.*) that a change to `path` is written
+ * back to, and its value, while the mode sets `path`; undefined for a
+ * setting it doesn't keep a value of its own for (the crosshair's target
+ * and width, which are the reader's own).
+ */
+export function dyslexiaWriteBack(
+  path: string, value: ConfigSetting,
+): [ownPath: string, ownValue: ConfigSetting] | undefined {
+  if (path === 'crosshair.isShown') return ['ui.dyslexia.isCrosshairShown', value];
+  const target = dyslexiaTargets('both').find(([target]) => target === path);
+  return target ? [target[1], value] : undefined;
 }

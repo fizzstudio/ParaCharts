@@ -13,6 +13,12 @@
             "default": ""
         },
         "margin": {
+            "label": "cpanel.tabs.chart.spacing_dialog.title_gap",
+            "control": "slider",
+            "controlOptions": {"min": 0, "max": 60, "step": 2, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.spacing.dialog.titles",
+            "keywords": ["title", "spacing"],
             "description": "Space between the chart title and content (in SVG units).",
             "type": "number",
             "default": 20

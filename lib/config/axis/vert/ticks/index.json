@@ -28,9 +28,26 @@
             "default": "round"
         },
         "length": {
+            "label": "cpanel.tabs.chart.axes_dialog.tick_length",
+            "control": "slider",
+            "controlOptions": {"min": 2, "max": 12, "step": 1, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.vert",
+            "keywords": ["axis", "tick"],
             "description": "Length of tick marks in pixels",
             "type": "number",
             "default": 10
+        },
+        "offsetGap": {
+            "label": "cpanel.tabs.chart.axes_dialog.tick_gap",
+            "control": "slider",
+            "controlOptions": {"min": 0, "max": 10, "step": 1, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.vert",
+            "keywords": ["axis", "tick"],
+            "description": "Space between the axis line and the near end of each tick mark, in pixels. At 0, the tick marks touch the axis line",
+            "type": "number",
+            "default": 0
         },
         "labelFormat": {
             "description": "Format for tick labels",

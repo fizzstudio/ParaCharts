@@ -132,6 +132,8 @@ export interface Config extends ConfigGroup {
   description: DescriptionConfig;
   /** Grid line display settings. */
   grid: GridConfig;
+  /** How chart highlights look. For now, the visited state: the data point (or chord) the reader is on. */
+  highlight: HighlightConfig;
   /** Legend visibility, positioning, and styling. */
   legend: LegendConfig;
   /** Marker/threshold styling. */
@@ -228,6 +230,8 @@ export interface AxisHorizTicksConfig extends ConfigGroup {
   strokeLinecap: string;
   /** Length of tick marks in pixels */
   length: number;
+  /** Space between the axis line and the near end of each tick mark, in pixels. At 0, the tick marks touch the axis line */
+  offsetGap: number;
   /** Format for tick labels */
   labelFormat: string;
   /** Interval between tick marks */
@@ -248,7 +252,7 @@ export interface AxisHorizTicksLabelsConfig extends ConfigGroup {
   fontSize: string;
   /** Rotation angle for labels in degrees */
   angle: number;
-  /** Offset distance from tick marks */
+  /** Space between the tick labels and the tick marks, in pixels */
   offsetGap: number;
   /** Gap between adjacent labels */
   gap: number;
@@ -322,6 +326,8 @@ export interface AxisVertTicksConfig extends ConfigGroup {
   strokeLinecap: string;
   /** Length of tick marks in pixels */
   length: number;
+  /** Space between the axis line and the near end of each tick mark, in pixels. At 0, the tick marks touch the axis line */
+  offsetGap: number;
   /** Format for tick labels */
   labelFormat: string;
   /** Interval between tick marks */
@@ -342,7 +348,7 @@ export interface AxisVertTicksLabelsConfig extends ConfigGroup {
   fontSize: string;
   /** Rotation angle for labels in degrees */
   angle: number;
-  /** Offset distance from tick marks */
+  /** Space between the tick labels and the tick marks, in pixels */
   offsetGap: number;
   /** Gap between adjacent labels */
   gap: number;
@@ -370,6 +376,10 @@ export interface AxisVertTitleConfig extends ConfigGroup {
 export interface ChartConfig extends ConfigGroup {
   /** The type of chart to display */
   type: ChartType;
+  /** The chart style the reader has chosen: 'author', the chart's own look as its author made it (the manifest's style and appearance settings, the page's CSS and config; on a chart without one, the same as Standard), the default; 'standard', the ParaCharts look, or 'minimal', a calmer, lighter chart; or one of the reader's own styles, by its key ('user-style-1', made with New in the Chart Style dialog); any of which drops the author's look (per-chart settings such as size and y-range stay); or 'asAuthored', the author's look with none of the reader's preferences or modes, for this page view only (never saved). Saved for every chart on the site, except the default; a chosen style of the reader's that's since been deleted is the default. The Style dropdown lists the author's style by its name, and 'As authored', only on a chart with an author's style; a style based on Minimal says so ('Desert (Minimal)'). Authors choose their style's basis with chart.styleBasis, not this. While low vision mode is on, a Minimal-based style is built as Standard, and this choice is left as it is. A change to a setting the style in effect sets is the reader's change to that style (Minimal's ui.minimal.* settings, an author's style's changes by its name, or the reader's own style) */
+  style: string;
+  /** The built-in style the author's style is based on: 'standard' or 'minimal'. Set by a manifest's extensions.paracharts.style.basedOn, the page's CSS (--para-chart-style-basis), or the page's config; Minimal's values are then the basis under the author's settings. Not the reader's: the reader chooses with chart.style */
+  styleBasis: 'standard' | 'minimal';
   /** Chart width in pixels */
   width: number;
   /** Chart height in pixels */
@@ -378,14 +388,18 @@ export interface ChartConfig extends ConfigGroup {
   orientation: CardinalDirection;
   /** Padding around chart content (CSS format) */
   padding: string;
-  /** Experimental. Custom font: a placeholder for applying the Fonts dialog's choices only when on; it has no effect yet (the Fonts dialog's settings always apply) */
-  isCustomFontEnabled: boolean;
   /** Font family for all chart text */
   fontFamily: string;
+  /** Letter spacing of the chart's text, in em */
+  letterSpacing: number;
+  /** Line spacing of the chart's wrapped text (e.g. long titles), as a multiple of the font size, like CSS line-height; it sets each line's tspan dy. Not for tactile charts, whose labels keep braille line spacing */
+  lineHeight: number;
+  /** Word spacing of the chart's text, in em */
+  wordSpacing: number;
   /** Font weight for chart text */
   fontWeight: string;
-  /** Global font size multiplier */
-  fontScale: number;
+  /** The chart's text size base, in pixels: at 16, the chart's own sizes (e.g. 10pt tick labels); all of its text scales with it */
+  fontSize: number;
   /** Enable Tactile Mode */
   isTactileEnabled: boolean;
   /** Braille grade */
@@ -412,6 +426,12 @@ export interface ChartConfig extends ConfigGroup {
   strokeHighlightScale: number;
   /** Stroke width for symbols in pixels */
   symbolStrokeWidth: number;
+  /** Size of data symbols, as the radius in pixels of a circle (other shapes have the same area as that circle). Set by Minimal mode */
+  symbolRadius: number;
+  /** How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode */
+  symbolFill: 'series' | 'solid' | 'outline' | 'empty';
+  /** While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on */
+  isDimOtherSeriesOnVisit: boolean;
   /** Scale factor for highlighted symbols */
   symbolHighlightScale: number;
   /** Show direct labels on data points */
@@ -484,8 +504,10 @@ export interface ColorConfig extends ConfigGroup {
   isDarkModeEnabled: boolean;
   /** Contrast adjustment level (0-2) */
   contrastLevel: number;
-  /** Name of the color palette to use */
+  /** Name of the color palette to use: in light mode, and in dark mode too unless a dark palette is chosen (color.darkPalette) */
   colorPalette: string;
+  /** The palette in dark mode: a palette's key, or '' for the same palette as in light mode (color.colorPalette). Chosen in Color Preference Options; Minimal mode sets 'aum' */
+  darkPalette: string;
   /** Comma-separated list of custom color names */
   colorMap: string;
   /** Custom color 1 */
@@ -504,6 +526,8 @@ export interface ColorConfig extends ConfigGroup {
   custom7: string;
   /** Custom color 8 */
   custom8: string;
+  /** Name of the author's palette (custom1 to custom8, chosen with colorPalette 'custom') on the Colors tab, such as the brand's name. Empty: 'Brand', in the user's language. The palette's card is shown only when at least one custom color is set. */
+  customPaletteName: string;
   /** Color theme preference: automatic, always light, or always dark */
   themeMode: 'auto' | 'light' | 'dark';
   /** Source of the current theme setting */
@@ -540,17 +564,21 @@ export interface ControlpanelConfig extends ConfigGroup {
   isControlPanelDefaultOpen: boolean;
   /** Style for tab labels (icon, text, or both) */
   tabLabelStyle: TabLabelStyle;
+  /** Plain tabs: when the Control Panel is open, its tabs are plain text in the panel's text color, the selected one underlined, with no tab bar and a faint frame; the panel's contents keep the theme colors. Minimal mode turns it on */
+  isPlainTabs: boolean;
+  /** Whether the Chart Style dialog shows the style's settings as one list, every group in turn, rather than side by side (the groups' names, then the chosen group's settings). Saved as the reader's preference; never part of a chart style */
+  isStyleListView: boolean;
   /** Control Panel theme color: its border, tab bar and selected text. At the default, the page's --paracharts-theme-color applies */
   themeColor: string;
   /** Control Panel highlight color: hover tints and selections. At the default, the page's --paracharts-theme-color-light applies */
   themeColorLight: string;
   /** Control Panel contrast color: text on the theme color, such as the tab labels. At the default, the page's --paracharts-theme-contrast-color applies */
   themeContrastColor: string;
-  /** Show chart caption */
+  /** Show the caption, under the chart, while the Control Panel is closed. While it's open, the caption always shows, in the Captions tab. */
   isCaptionVisible: boolean;
   /** Show exploration status bar */
   isExplorationBarVisible: boolean;
-  /** Show spark braille display */
+  /** Show the SparkBraille display. The Data tab draws its own checkbox for this; the control here is what saves it with the user's preferences. */
   isSparkBrailleVisible: boolean;
   /** Whether to use a single braille dot per datapoint */
   isSparkBrailleCompact: boolean;
@@ -586,15 +614,15 @@ export interface ControlpanelConfig extends ConfigGroup {
  * @public
  */
 export interface ControlpanelCaptionConfig extends ConfigGroup {
-  /** Move caption outside chart when control panel is closed */
-  isCaptionExternalWhenControlPanelClosed: boolean;
   /** Show border around caption box */
   hasBorder: boolean;
-  /** Place exploration bar beside caption instead of below */
-  isExplorationBarBeside: boolean;
+  /** Where the exploration bar sits around the caption: 'left', 'bottom', 'right', or 'top' */
+  explorationBarPosition: 'left' | 'bottom' | 'right' | 'top';
+  /** With the exploration bar beside the caption (left or right), the caption's share of their width, in percent; the bar takes the rest. 25 to 75, so each gets at least a quarter. Above or below the caption, the bar takes the full width */
+  captionShare: number;
   /** Caption font family; at the default, page CSS --paracharts-caption-font-family applies */
   fontFamily: string;
-  /** Caption font size, in em; at the default, page CSS --paracharts-caption-font-size applies */
+  /** Caption text size base, in pixels; at the default, page CSS --paracharts-caption-font-size applies, else the page's own size */
   fontSize: number;
   /** Caption letter spacing, in em; at the default, page CSS --paracharts-caption-letter-spacing applies */
   letterSpacing: number;
@@ -602,6 +630,20 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   wordSpacing: number;
   /** Caption line spacing (unitless line height); at the default, page CSS --paracharts-caption-line-height applies */
   lineHeight: number;
+  /** Caption text weight, 100 to 900; at the default, page CSS --paracharts-caption-font-weight applies */
+  fontWeight: string;
+  /** The caption takes the chart's font family instead of its own setting, which is kept for when this is turned off */
+  isFontSameAsChart: boolean;
+  /** The caption takes the chart's text size base instead of its own setting, which is kept for when this is turned off */
+  isSizeSameAsChart: boolean;
+  /** The caption takes the chart's text weight instead of its own setting, which is kept for when this is turned off */
+  isWeightSameAsChart: boolean;
+  /** The caption takes the chart's letter spacing instead of its own setting, which is kept for when this is turned off */
+  isLetterSpacingSameAsChart: boolean;
+  /** The caption takes the chart's word spacing instead of its own setting, which is kept for when this is turned off */
+  isWordSpacingSameAsChart: boolean;
+  /** The caption takes the chart's line spacing instead of its own setting, which is kept for when this is turned off */
+  isLineHeightSameAsChart: boolean;
   /** Tour Guide phrase highlight color; empty means page CSS --paracharts-caption-phrase-highlight-color, else the light theme color */
   phraseHighlightColor: string;
   /** Tour Guide word highlight color; empty means page CSS --paracharts-caption-word-highlight-color, else the theme color */
@@ -616,6 +658,8 @@ export interface CrosshairConfig extends ConfigGroup {
   isShown: boolean;
   /** What the crosshair marks: 'allDatapoints' snaps it to the datapoint nearest the pointer and, on multi-series line charts, also marks every other series at that x-value; 'closestDatapoint' marks only the nearest datapoint; 'pointer' follows the pointer itself. On other charts, 'allDatapoints' works like 'closestDatapoint' for now. Replaces popup.isCrosshairFollowPointer (true is 'pointer') */
   target: 'allDatapoints' | 'closestDatapoint' | 'pointer';
+  /** Where the crosshair's axis value labels go: 'axis' puts each next to its axis (following axis.horiz.position and axis.vert.position), 'opposite' on the other side of the plot, 'both' on both sides */
+  labelSide: 'axis' | 'opposite' | 'both';
   /** Crosshair line style */
   lineStyle: 'dashed' | 'solid';
   /** Crosshair line thickness in pixels */
@@ -636,14 +680,32 @@ export interface DescriptionConfig extends ConfigGroup {
  * @public
  */
 export interface GridConfig extends ConfigGroup {
-  /** Draw horizontal grid lines */
-  isDrawHorizLines: boolean;
-  /** Draw vertical grid lines */
-  isDrawVertLines: boolean;
+  /** Width of the horizontal gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma. '0' hides them; '0 2' shows them only on hover */
+  horizStrokeWidth: string;
+  /** Width of the vertical gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma. '0' hides them; '0 2' shows them only on hover */
+  vertStrokeWidth: string;
+  /** The gridlines' color, a CSS color; '' (the default) for the axis lines' gray, which follows the theme and contrast level */
+  color: string;
+  /** The gridlines' opacity, 0 to 1 (the zero line, when emphasized, keeps its own) */
+  opacity: number;
   /** Draw line opposite horizontal axis */
   isDrawHorizAxisOppositeLine: boolean;
   /** Draw line opposite vertical axis */
   isDrawVertAxisOppositeLine: boolean;
+  /** When the zero gridline is drawn darker and thicker than the others: 'inside', only when zero falls inside the plot (on an axis, the axis line marks it); 'always'; or 'never', so all gridlines look alike */
+  zeroLineEmphasis: 'inside' | 'always' | 'never';
+}
+/**
+ * How chart highlights look. For now, the visited state: the data point (or chord) the reader is on.
+ * @public
+ */
+export interface HighlightConfig extends ConfigGroup {
+  /** How the visited data point is marked: 'color', in the visit color (highlight.visitedColor), the symbol larger and the line segment wider; or 'halo', a ring around the point in its series color (highlight.haloOpacity), the point keeping its own color and size. The halo is drawn on line, step and scatter charts; other chart types keep the color change. Minimal mode chooses the halo */
+  visitedStyle: 'color' | 'halo';
+  /** The visit color, for the visited point with the 'color' style: by default the palettes' own red. Empty uses the palette's visit color */
+  visitedColor: string;
+  /** Opacity of the visited point's halo (0 to 1); 0.5 matches the ring around a point Tour Guide highlights */
+  haloOpacity: number;
 }
 /**
  * Legend visibility, positioning, and styling.
@@ -704,7 +766,7 @@ export interface MarkerConfig extends ConfigGroup {
  * @public
  */
 export interface PopupConfig extends ConfigGroup {
-  /** Background opacity (0-1) */
+  /** Opacity of the popup's fill, 0 to 1 */
   opacity: number;
   /** Left padding inside popup */
   leftPadding: number;
@@ -714,18 +776,20 @@ export interface PopupConfig extends ConfigGroup {
   upPadding: number;
   /** Bottom padding inside popup */
   downPadding: number;
-  /** Margin around popup */
+  /** Distance from the popup to its target (the point or other thing it describes), in px */
   margin: number;
   /** Maximum width before text wraps */
   maxWidth: number;
-  /** Visual style of popup */
-  shape: 'box' | 'boxWithArrow';
+  /** Font size of popup text, as a CSS font size (1em is the size around it, as before this setting) */
+  fontSize: string;
+  /** Visual style of popup: 'box', 'boxWithArrow', or 'text', the text alone, with no outline, arrow or shadow (its fill, popup.backgroundColor, is a backing behind the text) */
+  shape: 'box' | 'boxWithArrow' | 'text';
   /** When popup appears */
-  activation: 'onHover' | 'onFocus' | 'onSelect';
+  activation: 'onHover' | 'onFocus' | 'onSelect' | 'all';
   /** Corner radius for rounded popups */
   borderRadius: number;
-  /** How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color). Ignored in low-vision mode */
-  backgroundColor: 'dark' | 'light';
+  /** How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color); 'background' with the chart's own background color (outlined in the series color, the chart's text color), at popup.opacity. Ignored in low-vision mode */
+  backgroundColor: 'dark' | 'light' | 'background';
 }
 /**
  * Narrative scrolling features.
@@ -996,6 +1060,8 @@ export interface TypeLineConfig extends TypePlaneConfig {
   seriesLabelPadding: number;
   /** Length of leader lines to labels */
   leaderLineLength: number;
+  /** Width of the leader lines from direct labels to their series, in pixels (6 in low-vision mode) */
+  leaderLineWidth: number;
   /** Always show series labels regardless of space */
   isAlwaysShowSeriesLabel: boolean;
   /** Enable trend-following navigation mode */
@@ -1174,13 +1240,23 @@ export interface UiConfig extends ConfigGroup {
   liveUpdateDelay: number;
   /** Enable fullscreen mode */
   isFullscreenEnabled: boolean;
-  /** Experimental. Custom language: a placeholder for using the Language dialog's choices instead of the browser's language; it has no effect yet */
+  /** Use the language chosen in Language Options instead of the browser's languages */
   isCustomLanguageEnabled: boolean;
+  /** Language for chart descriptions, the chart, the controls and the voice, when Custom language is on: en, es, de, zh or ja. A part that doesn't support the language yet uses English. */
+  language: 'en' | 'es' | 'de' | 'zh' | 'ja';
+  /** Use the chosen language for chart descriptions when Custom language is on */
+  isDescriptionLanguageEnabled: boolean;
+  /** Use the chosen language for the chart's own text when Custom language is on */
+  isChartLanguageEnabled: boolean;
+  /** Use the chosen language for the controls when Custom language is on */
+  isControlsLanguageEnabled: boolean;
+  /** Use the chosen language for the voice (otherwise the voice follows the description language) when Custom language is on */
+  isVoiceLanguageEnabled: boolean;
   /** Enable low vision accessibility enhancements */
   isLowVisionModeEnabled: boolean;
-  /** Dyslexia mode: applies the Dyslexia Settings typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off */
+  /** Dyslexia mode: applies the Dyslexia Options typography (ui.dyslexia.*) to the caption, the chart's text, or both, and restores the previous values when turned off */
   isDyslexiaModeEnabled: boolean;
-  /** Font scale multiplier to apply when low-vision mode is enabled */
+  /** Low-vision mode: multiplies the chart's text size base (chart.fontSize) while the mode is on, 1 to 2.5; the setting itself isn't changed */
   lowVisionFontScale: number;
   /** Enable vertical gridlines when low-vision mode is enabled */
   lowVisionIsVertGridlines: boolean;
@@ -1188,18 +1264,26 @@ export interface UiConfig extends ConfigGroup {
   lowVisionDisableAnimations: boolean;
   /** Enable fullscreen when low-vision mode is enabled */
   lowVisionIsFullscreen: boolean;
+  /** Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default; Minimal mode turns it on */
+  isHideSystemFocusRing: boolean;
   /** Show focus ring around active elements */
   isFocusRingEnabled: boolean;
   /** Gap size around focus ring in pixels */
   focusRingGap: number;
-  /** Color of the wide halo around the focus ring (set in the Low Vision dialog) */
+  /** Color of the wide halo around the focus ring outside low-vision mode, when the page turns the ring on (isFocusRingEnabled); low-vision mode has its own (lowVisionFocusRingHaloColor) */
   focusRingHaloColor: string;
-  /** Color of the thin line inside the focus halo (set in the Low Vision dialog) */
+  /** Color of the thin line inside the focus halo outside low-vision mode, when the page turns the ring on (isFocusRingEnabled); low-vision mode has its own (lowVisionFocusRingInnerColor) */
   focusRingInnerColor: string;
+  /** Low-vision mode: color of the wide halo around the focus ring (set in Low Vision Options) */
+  lowVisionFocusRingHaloColor: string;
+  /** Low-vision mode: color of the thin line inside the focus halo (set in Low Vision Options) */
+  lowVisionFocusRingInnerColor: string;
   /** Timeout in milliseconds for navigation runs */
   navRunTimeoutMs: number;
   /** Dyslexia mode: what it applies to, and the typography it applies (saved on the device, like the low-vision defaults). */
   dyslexia: UiDyslexiaConfig;
+  /** Minimal mode: the values it applies (saved on the device, like the Dyslexia settings). */
+  minimal: UiMinimalConfig;
   /** Self-voicing: speaking the chart aloud, and the voices it can use. */
   voicing: UiVoicingConfig;
 }
@@ -1212,7 +1296,7 @@ export interface UiDyslexiaConfig extends ConfigGroup {
   applyTo: 'captions' | 'chart' | 'both';
   /** Dyslexia mode: caption font family */
   fontFamily: string;
-  /** Dyslexia mode: caption font size, in em */
+  /** Dyslexia mode: text size base for the caption and the chart, in pixels (controlPanel.caption.fontSize, chart.fontSize) */
   fontSize: number;
   /** Dyslexia mode: caption letter spacing, in em. Default 0.12, WCAG 2.2 text spacing (1.4.12) */
   letterSpacing: number;
@@ -1220,8 +1304,90 @@ export interface UiDyslexiaConfig extends ConfigGroup {
   wordSpacing: number;
   /** Dyslexia mode: caption line spacing (unitless line height). Default 1.5, WCAG 2.2 text spacing (1.4.12) */
   lineHeight: number;
-  /** Dyslexia mode: show the crosshair when the mode turns on, starting at the closest datapoint with 2.5px lines (crosshair options the user has already changed are kept). Its gear opens Crosshair Settings */
+  /** Dyslexia mode: show the crosshair while the mode is on, starting at the closest datapoint with 2.5px lines where the reader hasn't chosen their own target and width; turning the mode off puts back the reader's own crosshair settings. Hiding the crosshair while the mode is on turns this off. Its gear opens Crosshair Options */
   isCrosshairShown: boolean;
+  /** Where Dyslexia mode and the Minimal style set the same setting (the chart's font, size, word spacing, and line spacing), whether Dyslexia's value wins: whichever the reader turned on last wins, and this keeps that order for the next page view. Set by ParaState, not a control */
+  isOverMinimal: boolean;
+}
+/**
+ * Minimal mode: the values it applies (saved on the device, like the Dyslexia settings).
+ * @public
+ */
+export interface UiMinimalConfig extends ConfigGroup {
+  /** Minimal mode: line chart line width, in pixels (type.line.lineWidth) */
+  lineWidth: number;
+  /** Minimal mode: data symbol size, as the radius in pixels of a circle of the same area (chart.symbolRadius) */
+  symbolRadius: number;
+  /** Minimal mode: how the visited point is marked (highlight.visitedStyle): 'halo', a ring in its series color */
+  visitedStyle: 'color' | 'halo';
+  /** Minimal mode: opacity of the visited point's halo (highlight.haloOpacity). 0.85 is the lowest at which every Om color's halo still has 3:1 contrast with a white background (olive is the limit; Aum on the dark background needs 0.65) */
+  haloOpacity: number;
+  /** Minimal mode: while a series, or any point on it, is visited, dim the other series (chart.isDimOtherSeriesOnVisit) */
+  isDimOtherSeries: boolean;
+  /** Minimal mode: hide the browser's focus ring around the chart (ui.isHideSystemFocusRing) */
+  isHideSystemFocusRing: boolean;
+  /** Minimal mode: how data symbols are filled (chart.symbolFill) */
+  symbolFill: 'series' | 'solid' | 'outline' | 'empty';
+  /** Minimal mode: data symbol outline width, in pixels (chart.symbolStrokeWidth) */
+  symbolStrokeWidth: number;
+  /** Minimal mode: width of the lines from direct labels to their series, in pixels (type.line.leaderLineWidth) */
+  leaderLineWidth: number;
+  /** Minimal mode: use the muted palettes (color.colorPalette 'om', and color.darkPalette 'aum', its dark set) */
+  isMutedPalette: boolean;
+  /** Minimal mode: draw the axis lines (axis.*.line.isDrawAxisLine); the tick marks and values stay */
+  isDrawAxisLines: boolean;
+  /** Minimal mode: space between the axes and their tick marks, in pixels (axis.*.ticks.offsetGap) */
+  tickGap: number;
+  /** Minimal mode: length of the tick marks, in pixels (axis.*.ticks.length) */
+  tickLength: number;
+  /** Minimal mode: horizontal gridline width, at rest and while hovered (grid.horizStrokeWidth): '0 2' shows them only on hover, '0' hides them */
+  horizGridlineWidth: string;
+  /** Minimal mode: chart font family (chart.fontFamily) */
+  fontFamily: string;
+  /** Minimal mode: the chart's text size base, in pixels (chart.fontSize) */
+  fontSize: number;
+  /** Minimal mode: the chart's word spacing, in em (chart.wordSpacing) */
+  wordSpacing: number;
+  /** Minimal mode: the chart's line spacing, a multiple of the font size (chart.lineHeight) */
+  lineHeight: number;
+  /** Minimal mode: the caption takes the chart's font (controlPanel.caption.isFontSameAsChart) */
+  isFontSameAsChart: boolean;
+  /** Minimal mode: the caption takes the chart's text size base (controlPanel.caption.isSizeSameAsChart) */
+  isSizeSameAsChart: boolean;
+  /** Minimal mode: the caption takes the chart's text weight (controlPanel.caption.isWeightSameAsChart) */
+  isWeightSameAsChart: boolean;
+  /** Minimal mode: the caption takes the chart's letter spacing (controlPanel.caption.isLetterSpacingSameAsChart) */
+  isLetterSpacingSameAsChart: boolean;
+  /** Minimal mode: the caption takes the chart's word spacing (controlPanel.caption.isWordSpacingSameAsChart) */
+  isWordSpacingSameAsChart: boolean;
+  /** Minimal mode: the caption takes the chart's line spacing (controlPanel.caption.isLineHeightSameAsChart) */
+  isLineHeightSameAsChart: boolean;
+  /** Minimal mode: padding around the chart, as chart.padding: vertical then horizontal, in pixels */
+  padding: string;
+  /** Minimal mode: space between the chart title and the chart, in pixels (chart.title.margin) */
+  titleGap: number;
+  /** Minimal mode: space between each axis title and its axis, in pixels (axis.*.title.gap) */
+  axisTitleGap: number;
+  /** Minimal mode: the Control Panel's plain tabs (controlPanel.isPlainTabs) */
+  isPlainTabs: boolean;
+  /** Minimal mode: show popups (chart.isShowPopups) */
+  isShowPopups: boolean;
+  /** Minimal mode: popup shape (popup.shape): 'text', the text alone, with no outline, arrow or shadow */
+  popupShape: 'box' | 'boxWithArrow' | 'text';
+  /** Minimal mode: popup fill (popup.backgroundColor): 'background', the chart's own background color */
+  popupFill: 'dark' | 'light' | 'background';
+  /** Minimal mode: popup text size, as a CSS font size (popup.fontSize) */
+  popupFontSize: string;
+  /** Minimal mode: popup backing opacity (popup.opacity) */
+  popupOpacity: number;
+  /** Minimal mode: distance from the point to the popup, in pixels (popup.margin) */
+  popupMargin: number;
+  /** Minimal mode: padding inside the popup, on every side, in pixels (popup.leftPadding, rightPadding, upPadding, downPadding) */
+  popupPadding: number;
+  /** Minimal mode: caption format (description.captionFormat) */
+  captionFormat: 'full' | 'concise';
+  /** Minimal mode: show the exploration bar (controlPanel.isExplorationBarVisible) */
+  isExplorationBarVisible: boolean;
 }
 /**
  * Self-voicing: speaking the chart aloud, and the voices it can use.
@@ -1234,7 +1400,7 @@ export interface UiVoicingConfig extends ConfigGroup {
   rate: number;
   /** Self-voicing speech pitch. Range: 0.7 to 1.3. Multiplied by a downloaded voice's own pitch adjustment */
   pitch: number;
-  /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Settings dialog. Relative URLs resolve against the page. See the Downloaded Voices guide */
+  /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Options dialog. Relative URLs resolve against the page. See the Downloaded Voices guide */
   downloadedModelsUrl: string;
   /** Experimental. URL of the folder serving the downloaded voices' runtime (onnxruntime-web 1.31.1's files). Used with downloadedModelsUrl */
   downloadedRuntimeUrl: string;

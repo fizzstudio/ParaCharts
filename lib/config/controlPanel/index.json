@@ -5,7 +5,7 @@
         "isControlPanelDefaultOpen": {
             "description": "Open control panel by default",
             "type": "boolean",
-            "default": true
+            "default": false
         },
         "tabLabelStyle": {
             "label": "cpanel.tabs.controls.advanced_dialog.tab_label_style",
@@ -28,6 +28,24 @@
                 "layout": "horiz"
             },
             "parentView": "controlPanel.tabs.controls.dialog.tabLabels"
+        },
+        "isPlainTabs": {
+            "label": "cpanel.tabs.controls.advanced_dialog.plain_tabs",
+            "description": "Plain tabs: when the Control Panel is open, its tabs are plain text in the panel's text color, the selected one underlined, with no tab bar and a faint frame; the panel's contents keep the theme colors. Minimal mode turns it on",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dialog.tabLabels"
+        },
+        "isStyleListView": {
+            "label": "cpanel.tabs.chart.style_dialog.list_view",
+            "description": "Whether the Chart Style dialog shows the style's settings as one list, every group in turn, rather than side by side (the groups' names, then the chosen group's settings). Saved as the reader's preference; never part of a chart style",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal"
         },
         "themeColor": {
             "label": "cpanel.tabs.controls.advanced_dialog.theme_color",
@@ -58,11 +76,11 @@
         },
         "isCaptionVisible": {
             "label": "cpanel.tabs.controls.advanced_dialog.caption_visible",
-            "description": "Show chart caption",
+            "description": "Show the caption, under the chart, while the Control Panel is closed. While it's open, the caption always shows, in the Captions tab.",
             "type": "boolean",
             "default": true,
             "control": "checkbox",
-            "parentView": "controlPanel.tabs.audio.captions.advanced.dialog"
+            "parentView": "controlPanel.tabs.description.caption.dialog"
         },
         "isExplorationBarVisible": {
             "label": "cpanel.tabs.controls.advanced_dialog.expl_bar_visible",
@@ -70,12 +88,17 @@
             "type": "boolean",
             "default": true,
             "control": "checkbox",
-            "parentView": "controlPanel.tabs.audio.captions.advanced.dialog"
+            "parentView": "controlPanel.tabs.description.caption.dialog"
         },
         "isSparkBrailleVisible": {
-            "description": "Show spark braille display",
+            "label": "cpanel.tabs.data.sparkbraille",
+            "description": "Show the SparkBraille display. The Data tab draws its own checkbox for this; the control here is what saves it with the user's preferences.",
             "type": "boolean",
-            "default": false
+            "default": false,
+            "control": "checkbox",
+            "advanced": false,
+            "panel": "data",
+            "keywords": ["data", "sparkbraille", "braille"]
         },
         "isSparkBrailleCompact": {
             "label": "cpanel.tabs.chart.sparkbraille_dialog.sb_compact",

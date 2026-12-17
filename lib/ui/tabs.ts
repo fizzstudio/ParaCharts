@@ -24,6 +24,12 @@
 //   and is omitted while they aren't rendered. Upstream pointed it at its own container.
 // - Clicking the toggle keeps focus on it. The button is re-created on each toggle, and
 //   upstream let focus drop to the page body.
+// - Activate promises are set up once the panels are read, so each tab has one before
+//   the first selection. Upstream set them up before the panels were read, which did
+//   nothing.
+// - The closed toggle's color can be set with `--toggle-button-closed-color`, falling
+//   back to the theme color as upstream did, so ParaCharts can give it a color that
+//   shows in dark mode.
 
 import { styles } from './styles';
 
@@ -116,10 +122,11 @@ export class FizzTabs extends LitElement {
   @state()
   set selectedTab(i: number) {
     if (i >= this._tabLabels.length) throw new Error(`invalid tab index '${i}'`);
-    // KNOWN ISSUE: selecting the tab that's already selected renews its
-    // activate promise, but `updated()` resolves one only when the selection
-    // changes, so anything awaiting it never goes on. No caller does this
-    // yet; a guard for it comes later in this stack.
+    // Already selected: its activate promise has resolved (or will, in the
+    // pending updated()). Renewing the promises here would leave it unresolved,
+    // since updated() resolves one only when the selection changes, and anything
+    // awaiting it (ControlPanel.showAnnotationsTab()) would never go on.
+    if (i === this._selectedTab) return;
     this._prevSelectedTab = this._selectedTab;
     this._selectedTab = i;
     this._scrollToSelected = true;
@@ -161,13 +168,17 @@ export class FizzTabs extends LitElement {
         display: grid;
         border-radius: var(--border-radius, 0.15rem);
       }
+      /* --tabs-border-color, --tab-text-color, --tab-selected-*: hooks for
+         a tab style of the page's own, e.g. the Control Panel's plain tabs
+         (control_panel.ts); tab-only names, so setting them doesn't reach
+         the panels' contents the way the theme variables would */
       #tabs-container.open {
-        border: 1px solid var(--theme-color);
+        border: 1px solid var(--tabs-border-color, var(--theme-color));
       }
 
       /* The toggle's icon is a mask over its background color, so the
-         icon takes that color: --toggle-button-color while open, the theme
-         color while closed */
+         icon takes that color: --toggle-button-color while open,
+         --toggle-button-closed-color (else the theme color) while closed */
       button.toggle {
         width: var(--toggle-button-size, 1.1rem);
         height: var(--toggle-button-size, 1.1rem);
@@ -184,7 +195,7 @@ export class FizzTabs extends LitElement {
         align-self: center;
       }
       #tabs-container:not(.open) button.toggle {
-        background-color: var(--theme-color, ghostwhite);
+        background-color: var(--toggle-button-closed-color, var(--theme-color, ghostwhite));
       }
 
       /* The toggle in a narrow first column, the tabs beside it */
@@ -228,14 +239,16 @@ export class FizzTabs extends LitElement {
         text-transform: var(--tab-text-transform, none);
       }
 
+      /* The --tab-* hooks (see #tabs-container.open), each falling back to
+         the theme's colors */
       [role='tab'] {
-        color: var(--theme-unselected-text-color);
+        color: var(--tab-text-color, var(--theme-unselected-text-color));
       }
 
       [role='tab'][aria-selected='true'] {
-        background: var(--theme-extra-color);
-        color: var(--theme-text-color);
-        text-decoration: var(--theme-selected-text-decoration);
+        background: var(--tab-selected-background, var(--theme-extra-color));
+        color: var(--tab-selected-text-color, var(--theme-text-color));
+        text-decoration: var(--tab-selected-text-decoration, var(--theme-selected-text-decoration));
         text-underline-offset: 0.25rem;
       }
 
@@ -249,8 +262,9 @@ export class FizzTabs extends LitElement {
         display: inline-block;
       }
 
+      /* --tab-panels-background: another tab hook (see #tabs-container.open) */
       .panels {
-        background: var(--theme-contrast-color);
+        background: var(--tab-panels-background, var(--theme-contrast-color));
         padding: var(--contents-padding);
         margin: 0;
         border-radius: 0 0 var(--border-radius, 0.1rem) var(--border-radius, 0.1rem);
@@ -275,14 +289,12 @@ export class FizzTabs extends LitElement {
   connectedCallback() {
     super.connectedCallback();
     this._selectedTab = this.default;
-    this._initActivatePromises();
   }
 
-  // Settles the selected tab's promise and leaves the others pending.
-  // Called from connectedCallback(), before the panels are read, so
-  // _tabLabels is still empty and this sets nothing: until the first
-  // selection, activatePromise() returns undefined. The only caller,
-  // ControlPanel.activateTab(), selects first, so it's unaffected.
+  // Settles the selected tab's promise and leaves the others pending, so
+  // activatePromise() has a promise for every tab before the first
+  // selection. Called once the panels are read (_onSlotChange()), since
+  // it needs _tabLabels.
   protected _initActivatePromises() {
     this._tabLabels.forEach((_label, i) => {
       if (i === this._selectedTab) {
@@ -332,8 +344,9 @@ export class FizzTabs extends LitElement {
 
   /**
    * A promise that resolves once tab `tabIndex` is selected and rendered.
-   * Get it right after setting `selectedTab`; undefined before the first
-   * selection.
+   * Get it right after setting `selectedTab`. Undefined only before the
+   * panels are read; before the first selection, the default tab's promise
+   * is already resolved.
    */
   activatePromise(tabIndex: number): Promise<void> | undefined {
     return this._activatePromises.get(tabIndex);
@@ -482,6 +495,8 @@ export class FizzTabs extends LitElement {
     if (this._tabLabels.length) return;
 
     this._tabLabels = this._panelEls.map(panel => panel.tabLabel);
+    // Now that there are tabs, each gets its activate promise
+    this._initActivatePromises();
 
     if (this._panelEls[0]?.icon) {
       this._tabIcons = this._panelEls.map(panel => {

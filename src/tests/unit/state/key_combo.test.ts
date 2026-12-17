@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   normalizeKeyId, keyIdFromEvent, splitKeyId, formatKeyId, typedCharacter, physicalCode,
 } from '../../../../lib/state/key_combo';
@@ -158,6 +158,24 @@ describe('formatKeyId', () => {
   it('uses Mac modifier names, in Control, Option, Shift, Command order', () => {
     expect(formatKeyId('Alt+Shift+arrowleft', lookup, true)).toBe('Option+Shift+Left Arrow');
     expect(formatKeyId('Alt+Ctrl+Shift+Meta+k', lookup, true)).toBe('Control+Option+Shift+Command+K');
+  });
+
+  it('calls Meta the Windows key on Windows, and Meta elsewhere', () => {
+    // The platform is read from navigator on each call, so a stand-in
+    // navigator picks it
+    vi.stubGlobal('navigator', { platform: 'Win32' });
+    try {
+      expect(formatKeyId('Meta+k', lookup, false)).toBe('Windows+K');
+      expect(formatKeyId('Ctrl+Shift+v', lookup, false)).toBe('Ctrl+Shift+V');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    vi.stubGlobal('navigator', { platform: 'Linux x86_64' });
+    try {
+      expect(formatKeyId('Meta+k', lookup, false)).toBe('Meta+K');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

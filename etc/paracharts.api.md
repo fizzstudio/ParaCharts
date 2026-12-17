@@ -12,6 +12,7 @@ import { ClassInfo as ClassInfo_2 } from 'lit-html/directives/class-map.js';
 import { clusterObject } from '@fizz/chartsignal-internal';
 import { CSSResult } from 'lit';
 import { Datapoint } from '@fizz/chartsignal-internal';
+import { DatapointAnnotation } from '@fizz/chartsignal-internal';
 import { Datatype } from '@fizz/dataframe';
 import { Datatype as Datatype_2 } from '@fizz/chartsignal-internal';
 import { DirectiveResult } from 'lit-html/directive.js';
@@ -100,6 +101,7 @@ export interface AxisHorizTicksConfig extends ConfigGroup {
     labelFormat: string;
     labels: AxisHorizTicksLabelsConfig;
     length: number;
+    offsetGap: number;
     opacity: number;
     padding: number;
     step: number;
@@ -152,6 +154,7 @@ export interface AxisVertTicksConfig extends ConfigGroup {
     labelFormat: string;
     labels: AxisVertTicksLabelsConfig;
     length: number;
+    offsetGap: number;
     opacity: number;
     padding: number;
     step: number;
@@ -200,17 +203,19 @@ export interface ChartConfig extends ConfigGroup {
     directLabelFontSize: string;
     extremumWeight: number;
     fontFamily: string;
-    fontScale: number;
+    fontSize: number;
     fontWeight: string;
     hasDirectLabels: boolean;
     hasLegendWithDirectLabels: boolean;
     height: number;
-    isCustomFontEnabled: boolean;
+    isDimOtherSeriesOnVisit: boolean;
     isDrawSymbols: boolean;
     isShowPopups: boolean;
     isShowVisitedDatapointsOnly: boolean;
     isStatic: boolean;
     isTactileEnabled: boolean;
+    letterSpacing: number;
+    lineHeight: number;
     maxError: number;
     maxSegments: number;
     orientation: CardinalDirection;
@@ -223,8 +228,12 @@ export interface ChartConfig extends ConfigGroup {
     stroke: string;
     strokeHighlightScale: number;
     strokeWidth: number;
+    style: string;
+    styleBasis: 'standard' | 'minimal';
     subtitle: ChartSubtitleConfig;
+    symbolFill: 'series' | 'solid' | 'outline' | 'empty';
     symbolHighlightScale: number;
+    symbolRadius: number;
     symbolStrokeWidth: number;
     tactileBrailleGrade: 1 | 2;
     tactileLabelMode: 'Braille' | 'Latin' | 'Both' | 'None';
@@ -232,6 +241,7 @@ export interface ChartConfig extends ConfigGroup {
     title: ChartTitleConfig;
     type: ChartType;
     width: number;
+    wordSpacing: number;
 }
 
 // @public
@@ -278,6 +288,8 @@ export interface ColorConfig extends ConfigGroup {
     custom6: string;
     custom7: string;
     custom8: string;
+    customPaletteName: string;
+    darkPalette: string;
     forcedColorsMode: 'system' | 'respect';
     invertedColorsMode: 'system' | 'adapt';
     isDarkModeEnabled: boolean;
@@ -302,6 +314,7 @@ export interface Config extends ConfigGroup {
     crosshair: CrosshairConfig;
     description: DescriptionConfig;
     grid: GridConfig;
+    highlight: HighlightConfig;
     legend: LegendConfig;
     marker: MarkerConfig;
     popup: PopupConfig;
@@ -367,11 +380,18 @@ export interface ConfigSettingMetadata<T extends ConfigControlType = ConfigContr
 
 // @public
 export interface ControlpanelCaptionConfig extends ConfigGroup {
+    captionShare: number;
+    explorationBarPosition: 'left' | 'bottom' | 'right' | 'top';
     fontFamily: string;
     fontSize: number;
+    fontWeight: string;
     hasBorder: boolean;
-    isCaptionExternalWhenControlPanelClosed: boolean;
-    isExplorationBarBeside: boolean;
+    isFontSameAsChart: boolean;
+    isLetterSpacingSameAsChart: boolean;
+    isLineHeightSameAsChart: boolean;
+    isSizeSameAsChart: boolean;
+    isWeightSameAsChart: boolean;
+    isWordSpacingSameAsChart: boolean;
     letterSpacing: number;
     lineHeight: number;
     phraseHighlightColor: string;
@@ -395,10 +415,12 @@ export interface ControlpanelConfig extends ConfigGroup {
     isDataTabVisible: boolean;
     isExplorationBarVisible: boolean;
     isMDRAnnotationsVisible: boolean;
+    isPlainTabs: boolean;
     isShowAllAnnotations: boolean;
     isSparkBrailleCompact: boolean;
     isSparkBrailleControlVisible: boolean;
     isSparkBrailleVisible: boolean;
+    isStyleListView: boolean;
     tabLabelStyle: TabLabelStyle;
     themeColor: string;
     themeColorLight: string;
@@ -409,6 +431,7 @@ export interface ControlpanelConfig extends ConfigGroup {
 export interface CrosshairConfig extends ConfigGroup {
     color: string;
     isShown: boolean;
+    labelSide: 'axis' | 'opposite' | 'both';
     lineStyle: 'dashed' | 'solid';
     target: 'allDatapoints' | 'closestDatapoint' | 'pointer';
     width: number;
@@ -486,10 +509,13 @@ export type FormatContext = keyof typeof FORMAT_CONTEXT_SETTINGS;
 
 // @public
 export interface GridConfig extends ConfigGroup {
+    color: string;
+    horizStrokeWidth: string;
     isDrawHorizAxisOppositeLine: boolean;
-    isDrawHorizLines: boolean;
     isDrawVertAxisOppositeLine: boolean;
-    isDrawVertLines: boolean;
+    opacity: number;
+    vertStrokeWidth: string;
+    zeroLineEmphasis: 'inside' | 'always' | 'never';
 }
 
 // @public
@@ -501,6 +527,13 @@ export interface HeadlessRenderOptions {
     pageSize?: HeadlessPageSize;
     tactileBrailleGrade?: 1 | 2;
     tactileLabelMode?: 'Braille' | 'Latin' | 'Both' | 'None';
+}
+
+// @public
+export interface HighlightConfig extends ConfigGroup {
+    haloOpacity: number;
+    visitedColor: string;
+    visitedStyle: 'color' | 'halo';
 }
 
 // @public (undocumented)
@@ -822,7 +855,7 @@ export class ParaChart extends ParaComponent {
     // (undocumented)
     headless: boolean;
     // (undocumented)
-    protected _injectFontFace(family: string, url: string): void;
+    protected _injectFontFace(family: string, url: string, weight?: string): void;
     // (undocumented)
     isControlPanelOpen: boolean;
     // (undocumented)
@@ -944,16 +977,17 @@ export type PlaneDirection = VertDirection | HorizDirection;
 
 // @public
 export interface PopupConfig extends ConfigGroup {
-    activation: 'onHover' | 'onFocus' | 'onSelect';
-    backgroundColor: 'dark' | 'light';
+    activation: 'onHover' | 'onFocus' | 'onSelect' | 'all';
+    backgroundColor: 'dark' | 'light' | 'background';
     borderRadius: number;
     downPadding: number;
+    fontSize: string;
     leftPadding: number;
     margin: number;
     maxWidth: number;
     opacity: number;
     rightPadding: number;
-    shape: 'box' | 'boxWithArrow';
+    shape: 'box' | 'boxWithArrow' | 'text';
     upPadding: number;
 }
 
@@ -1155,6 +1189,7 @@ export interface TypeLineConfig extends TypePlaneConfig {
     isAlwaysShowSeriesLabel: boolean;
     isTrendNavigationModeEnabled: boolean;
     leaderLineLength: number;
+    leaderLineWidth: number;
     lineHighlightScale: number;
     lineWidth: number;
     lineWidthMax: number;
@@ -1259,19 +1294,28 @@ export interface UiConfig extends ConfigGroup {
     focusRingHaloColor: string;
     focusRingInnerColor: string;
     isAnnouncementEnabled: boolean;
+    isChartLanguageEnabled: boolean;
+    isControlsLanguageEnabled: boolean;
     isCustomLanguageEnabled: boolean;
+    isDescriptionLanguageEnabled: boolean;
     isDyslexiaModeEnabled: boolean;
     isFocusRingEnabled: boolean;
     isFullscreenEnabled: boolean;
+    isHideSystemFocusRing: boolean;
     isLowVisionModeEnabled: boolean;
     isTourGuideEnabled: boolean;
     isTourGuidePaused: boolean;
     isTourGuideWordHighlightEnabled: boolean;
+    isVoiceLanguageEnabled: boolean;
+    language: 'en' | 'es' | 'de' | 'zh' | 'ja';
     liveUpdateDelay: number;
     lowVisionDisableAnimations: boolean;
+    lowVisionFocusRingHaloColor: string;
+    lowVisionFocusRingInnerColor: string;
     lowVisionFontScale: number;
     lowVisionIsFullscreen: boolean;
     lowVisionIsVertGridlines: boolean;
+    minimal: UiMinimalConfig;
     navRunTimeoutMs: number;
     voicing: UiVoicingConfig;
 }
@@ -1282,8 +1326,50 @@ export interface UiDyslexiaConfig extends ConfigGroup {
     fontFamily: string;
     fontSize: number;
     isCrosshairShown: boolean;
+    isOverMinimal: boolean;
     letterSpacing: number;
     lineHeight: number;
+    wordSpacing: number;
+}
+
+// @public
+export interface UiMinimalConfig extends ConfigGroup {
+    axisTitleGap: number;
+    captionFormat: 'full' | 'concise';
+    fontFamily: string;
+    fontSize: number;
+    haloOpacity: number;
+    horizGridlineWidth: string;
+    isDimOtherSeries: boolean;
+    isDrawAxisLines: boolean;
+    isExplorationBarVisible: boolean;
+    isFontSameAsChart: boolean;
+    isHideSystemFocusRing: boolean;
+    isLetterSpacingSameAsChart: boolean;
+    isLineHeightSameAsChart: boolean;
+    isMutedPalette: boolean;
+    isPlainTabs: boolean;
+    isShowPopups: boolean;
+    isSizeSameAsChart: boolean;
+    isWeightSameAsChart: boolean;
+    isWordSpacingSameAsChart: boolean;
+    leaderLineWidth: number;
+    lineHeight: number;
+    lineWidth: number;
+    padding: string;
+    popupFill: 'dark' | 'light' | 'background';
+    popupFontSize: string;
+    popupMargin: number;
+    popupOpacity: number;
+    popupPadding: number;
+    popupShape: 'box' | 'boxWithArrow' | 'text';
+    symbolFill: 'series' | 'solid' | 'outline' | 'empty';
+    symbolRadius: number;
+    symbolStrokeWidth: number;
+    tickGap: number;
+    tickLength: number;
+    titleGap: number;
+    visitedStyle: 'color' | 'halo';
     wordSpacing: number;
 }
 

@@ -1,0 +1,23 @@
+/*
+  A style sheet for charts, as an organization might host one and every
+  site link to: <link rel="stylesheet" href="https://example.org/charts-v1.css">.
+  ParaCharts reads each chart's computed style, so a style sheet on another
+  site works the same as this one; nothing has to be the same origin.
+
+  Each setting has one custom property, named from its path with --para-
+  in front: chart.fontFamily is --para-chart-font-family. The Configuration
+  pages of the docs list every setting with its property.
+*/
+
+/* Every chart with the "report" class: a serif font and the Cold palette */
+para-chart.report {
+  --para-chart-font-family: "Georgia";
+  --para-color-color-palette: cold;
+}
+
+/* Line charts only, whatever their class. data-chart-type is set by the
+   chart once its data has loaded. */
+para-chart[data-chart-type="line"] {
+  --para-type-line-line-width: 5px;
+  --para-chart-is-draw-symbols: true;
+}

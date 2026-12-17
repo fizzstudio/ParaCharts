@@ -1,9 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ParaState } from '../../../../lib/state/parastate';
 import { GlobalState } from '../../../../lib/state';
-import { PreferenceManager, UserPreferenceManager, SAVED_SETTING_PATHS } from '../../../../lib/state/preference_manager';
+import {
+  PreferenceManager, UserPreferenceManager, SAVED_SETTING_PATHS, readerSettings, readerLayer,
+} from '../../../../lib/state/preference_manager';
+import { buildConfig } from '../../../../lib/state/config_cascade';
 import type { SettingsInput } from '../../../../lib/config/config_types';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
+import { chartTypeDefaults } from '../../../../lib/state/settings_defaults';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -196,6 +200,14 @@ describe('UserPreferenceManager', () => {
     expect(state.config.color.contrastLevel).toBeCloseTo(0.6);
   });
 
+  it('saves the level with custom contrast, and clears it for any other mode', () => {
+    state.updateConfig(draft => { draft.color.contrastMode = 'custom'; });
+    expect(manager.load().contrastLevel).toBeDefined();
+    state.updateConfig(draft => { draft.color.contrastMode = 'higher'; });
+    expect(manager.load().contrast).toBe('higher');
+    expect(manager.load().contrastLevel).toBeUndefined();
+  });
+
   it('resolves contrast from system when contrastMode is system and system prefers more', () => {
     manager.destroy();
     mqlStub = stubMatchMedia({ '(prefers-contrast: more)': true });
@@ -217,39 +229,31 @@ describe('UserPreferenceManager', () => {
   });
 
   // -------------------------------------------------------------------------
-  // setModeDefault / clearModeDefault
+  // Low vision mode's theme (ParaState's overlay, low_vision_mode.ts)
   // -------------------------------------------------------------------------
 
-  it('setModeDefault applies dark theme when no user pref is set', () => {
-    manager.setModeDefault('themeMode', 'dark');
+  it('low vision mode applies its dark theme as a mode default, without saving it', () => {
+    state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
     expect(state.config.color.isDarkModeEnabled).toBe(true);
     expect(state.config.color.themeSource).toBe('modeDefault');
+    expect(manager.load().theme).toBeUndefined();
   });
 
-  it('setModeDefault does not override an explicit user preference', () => {
+  it('low vision mode\'s theme goes over the reader\'s, which is back when it turns off', () => {
     state.updateConfig(draft => { draft.color.themeMode = 'light'; });
-    // themeSource becomes 'user' via observer
-    manager.setModeDefault('themeMode', 'dark');
+    state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+    expect(state.config.color.isDarkModeEnabled).toBe(true);
+    state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+    expect(state.config.color.themeMode).toBe('light');
+    expect(state.config.color.themeSource).toBe('user');
     expect(state.config.color.isDarkModeEnabled).toBe(false);
   });
 
-  it('clearModeDefault restores system behavior after a mode default', () => {
-    manager.setModeDefault('themeMode', 'dark');
-    manager.clearModeDefault('themeMode');
-    expect(state.config.color.themeMode).toBe('auto');
-    expect(state.config.color.themeSource).toBe('default');
-  });
-
-  it('clearModeDefault does not affect an explicit user preference', () => {
-    state.updateConfig(draft => { draft.color.themeMode = 'light'; });
-    manager.clearModeDefault('themeMode');
-    expect(state.config.color.themeMode).toBe('light');
-    expect(state.config.color.themeSource).toBe('user');
-  });
-
-  it('setModeDefault does not persist to localStorage', () => {
-    manager.setModeDefault('themeMode', 'dark');
-    expect(localStorage.getItem('paracharts:preferences:v1')).toBeNull();
+  it('low vision mode\'s theme is gone when it turns off, with no theme of the reader\'s', () => {
+    state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+    state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+    expect(state.config.color.themeMode).toBe(defaultConfig.color.themeMode);
+    expect(state.config.color.themeSource).toBe(defaultConfig.color.themeSource);
   });
 
   // -------------------------------------------------------------------------
@@ -403,6 +407,12 @@ describe('UserPreferenceManager preferences import', () => {
     localStorage.clear();
   });
 
+  it('saves every Minimal mode setting, each having a control', () => {
+    for (const key of Object.keys(defaultConfig.ui.minimal)) {
+      expect(SAVED_SETTING_PATHS).toContain(`ui.minimal.${key}`);
+    }
+  });
+
   it('saves self-voicing and its rate, but not chart size or the low-vision switch', () => {
     expect(SAVED_SETTING_PATHS).toContain('ui.voicing.isEnabled');
     expect(SAVED_SETTING_PATHS).toContain('ui.voicing.rate');
@@ -410,18 +420,45 @@ describe('UserPreferenceManager preferences import', () => {
     expect(SAVED_SETTING_PATHS).not.toContain('ui.isLowVisionModeEnabled');
   });
 
+  it('saves none of a chart type\'s own options but line widths: they\'re the chart\'s design, not a preference', () => {
+    // A pie's ring thickness chosen on one chart mustn't follow the user to
+    // every pie. Line width and the label lines' width are about seeing
+    // the chart.
+    expect(SAVED_SETTING_PATHS.filter(path => path.startsWith('type.')))
+      .toEqual(['type.line.lineWidth', 'type.line.leaderLineWidth']);
+  });
+
+  it('saves line width and datapoint symbols, which are about seeing the chart', () => {
+    expect(SAVED_SETTING_PATHS).toContain('type.line.lineWidth');
+    // In Chart Type Options, though not a type.* setting
+    expect(SAVED_SETTING_PATHS).toContain('chart.isDrawSymbols');
+    // And Symbol Options' settings (chart.*), opened from Chart Type Options
+    expect(SAVED_SETTING_PATHS).toContain('chart.symbolRadius');
+    expect(SAVED_SETTING_PATHS).toContain('chart.symbolFill');
+    expect(SAVED_SETTING_PATHS).toContain('chart.symbolStrokeWidth');
+  });
+
+  it('ignores a chart type\'s option in a saved or imported file, as one saved before this change would have', () => {
+    const result = manager.importPreferences({
+      display: { settings: { 'type.pie.annularThickness': 0.1 } },
+    });
+    // Not recognized as a preference, so not applied
+    expect(result.applied).toBe(0);
+    expect(result.skipped).toBe(1);
+  });
+
   it('applies recognized preferences, by name and by setting path', () => {
     const result = manager.importPreferences({
       display: {
         lowVisionFontScale: 1.75,
-        dyslexiaFontSize: 1.4,
+        dyslexiaFontSize: 22,
         settings: { 'ui.voicing.isEnabled': true },
       },
     });
     // A named field, a PATH_PREFS field and a prefs.settings path
     expect(result).toEqual({ ok: true, applied: 3, skipped: 0 });
     expect(state.config.ui.lowVisionFontScale).toBe(1.75);
-    expect(state.config.ui.dyslexia.fontSize).toBe(1.4);
+    expect(state.config.ui.dyslexia.fontSize).toBe(22);
     expect(state.config.ui.voicing.isEnabled).toBe(true);
   });
 
@@ -453,12 +490,12 @@ describe('UserPreferenceManager preferences import', () => {
 
   it('applies nothing, and keeps what was saved, when nothing is recognized', () => {
     // Something saved first, to show it survives the refused import
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.3 } });
+    manager.importPreferences({ display: { dyslexiaFontSize: 20 } });
     const before = localStorage.getItem('paracharts:preferences:v1');
     const result = manager.importPreferences({ display: { bogus: true }, voices: { alsoBogus: 1 } });
     expect(result).toEqual({ ok: false, applied: 0, skipped: 2 });
     expect(localStorage.getItem('paracharts:preferences:v1')).toBe(before);
-    expect(state.config.ui.dyslexia.fontSize).toBe(1.3);
+    expect(state.config.ui.dyslexia.fontSize).toBe(20);
   });
 
   it('rejects anything that isn\'t an object', () => {
@@ -467,11 +504,11 @@ describe('UserPreferenceManager preferences import', () => {
   });
 
   it('replaces: settings the file doesn\'t mention go back to their defaults', () => {
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 2 } });
+    manager.importPreferences({ display: { dyslexiaFontSize: 20, lowVisionFontScale: 2 } });
     manager.importPreferences({ display: { lowVisionFontScale: 1.5 } });
     expect(state.config.ui.lowVisionFontScale).toBe(1.5);
-    // Not in the second file: back to its default (1.1)
-    expect(state.config.ui.dyslexia.fontSize).toBe(1.1);
+    // Not in the second file: back to its default
+    expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
   });
 
   it('reads voice choices, and a bare display store with no sections', () => {
@@ -488,10 +525,10 @@ describe('UserPreferenceManager preferences import', () => {
   });
 
   it('previews every change, including saved preferences that would go back to their defaults', () => {
-    // Saved now: dyslexiaFontSize 1.3 and a speech rate of 1.5
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, settings: { 'ui.voicing.rate': 1.5 } } });
+    // Saved now: dyslexiaFontSize 20 and a speech rate of 1.5
+    manager.importPreferences({ display: { dyslexiaFontSize: 20, settings: { 'ui.voicing.rate': 1.5 } } });
     const preview = manager.previewImport({
-      display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 1.5 },
+      display: { dyslexiaFontSize: 20, lowVisionFontScale: 1.5 },
       voices: { useHostedVoices: true },
     });
     expect(preview.ok).toBe(true);
@@ -509,7 +546,7 @@ describe('UserPreferenceManager preferences import', () => {
   });
 
   it('applies only the chosen changes, keeping the rest as they are', () => {
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, settings: { 'ui.voicing.rate': 1.5 } } });
+    manager.importPreferences({ display: { dyslexiaFontSize: 20, settings: { 'ui.voicing.rate': 1.5 } } });
     const file = { display: { lowVisionFontScale: 1.5, dyslexiaLineHeight: 2 } };
     const result = manager.importPreferences(file, { only: ['display.lowVisionFontScale'] });
     expect(result.ok).toBe(true);
@@ -517,12 +554,12 @@ describe('UserPreferenceManager preferences import', () => {
     // Not chosen: the file's value isn't taken
     expect(state.config.ui.dyslexia.lineHeight).toBe(defaultConfig.ui.dyslexia.lineHeight);
     // Not in the file, and not chosen: kept, not reset
-    expect(state.config.ui.dyslexia.fontSize).toBe(1.3);
+    expect(state.config.ui.dyslexia.fontSize).toBe(20);
     expect(state.config.ui.voicing.rate).toBe(1.5);
   });
 
   it('can apply a chosen change back to a default', () => {
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.3, lowVisionFontScale: 1.5 } });
+    manager.importPreferences({ display: { dyslexiaFontSize: 20, lowVisionFontScale: 1.5 } });
     // dyslexiaFontSize isn't in this file, so choosing it means its default
     manager.importPreferences({ display: { lowVisionFontScale: 1.5 } }, { only: ['display.dyslexiaFontSize'] });
     expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
@@ -575,11 +612,11 @@ describe('UserPreferenceManager preferences import', () => {
     expect(state.config.color.contrastLevel).toBe(defaultConfig.color.contrastLevel);
   });
 
-  // setModeDefault() runs its own withoutSaving() inside this one; the
-  // panel color set after it must still not be saved
-  it('keeps the save guard on after a mode default runs inside withoutSaving', () => {
+  // Low vision mode's rebuild runs its own withoutSaving() inside this one;
+  // the panel color set after it must still not be saved
+  it('keeps the save guard on after a mode turns on inside withoutSaving', () => {
     manager.withoutSaving(() => {
-      manager.setModeDefault('themeMode', 'dark');
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
       state.updateConfig(draft => { draft.controlPanel.themeColor = '#123456'; });
     });
     expect(manager.load().panelThemeColor).toBeUndefined();
@@ -646,6 +683,29 @@ describe('UserPreferenceManager preferences import', () => {
       expect(manager.load().keymap).toEqual({ toggleDarkMode: ['Alt+k'] });
     });
 
+    it('imports under low vision mode without turning it off, and the import shows once it\'s off', () => {
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+      const events: boolean[] = [];
+      state.observeSetting('ui.isLowVisionModeEnabled', (_old, now) => events.push(now as boolean));
+      manager.importPreferences({ display: { settings: { 'color.colorPalette': 'warm' } } });
+      expect(events).toEqual([]);
+      expect(state.config.color.colorPalette).toBe('low-vision');
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+      expect(state.config.color.colorPalette).toBe('warm');
+    });
+
+    it('skips inherited names, and keeps an action whose keys are all unreadable', () => {
+      // JSON.parse makes "__proto__" an own key, as an imported file would
+      const result = manager.importPreferences({ display: { keymap: JSON.parse(
+        '{"constructor": ["a"], "__proto__": ["b"], "toggleDarkMode": ["Hyper+k"], "toggleDataTable": []}'
+      ) } });
+      // Skipped: constructor, __proto__ and Hyper+k; toggleDarkMode keeps its
+      // default key; an empty list on purpose still clears toggleDataTable
+      expect(result).toMatchObject({ ok: true, applied: 1, skipped: 3 });
+      expect(manager.load().keymap).toEqual({ toggleDataTable: [] });
+      expect(state.keymapManager.actionForKey('k')?.action).toBe('toggleDarkMode');
+    });
+
     it('applies only the chosen key changes, and an import without keys resets them', () => {
       manager.setActionKeys('toggleDarkMode', ['Alt+k']);
       const file = { display: { keymap: { toggleSonificationMode: ['Alt+s'], toggleDataTable: ['Alt+d'] } } };
@@ -700,7 +760,7 @@ describe('UserPreferenceManager preferences import', () => {
   });
 
   it('round-trips through export', () => {
-    manager.importPreferences({ display: { dyslexiaFontSize: 1.6, settings: { 'ui.voicing.rate': 2 } } });
+    manager.importPreferences({ display: { dyslexiaFontSize: 24, settings: { 'ui.voicing.rate': 2 } } });
     const file = UserPreferenceManager.exportPreferences();
     expect(file.format).toBe('paracharts-preferences');
     // A fresh device: nothing saved, everything at its default
@@ -708,7 +768,747 @@ describe('UserPreferenceManager preferences import', () => {
     manager.reapplySavedPreferences();
     expect(state.config.ui.voicing.rate).toBe(1);
     expect(manager.importPreferences(file).ok).toBe(true);
-    expect(state.config.ui.dyslexia.fontSize).toBe(1.6);
+    expect(state.config.ui.dyslexia.fontSize).toBe(24);
     expect(state.config.ui.voicing.rate).toBe(2);
+  });
+
+  // RESET ALL (Advanced Settings dialog): a clean slate
+  describe('resetAll', () => {
+    const defaults = (path: string) => {
+      const parts = path.split('.');
+      return parts.reduce((group: any, key) => group[key], defaultConfig);
+    };
+
+    it('forgets everything saved, both stores, and puts saved settings back to their defaults', () => {
+      manager.importPreferences({ display: { dyslexiaFontSize: 24, settings: { 'ui.voicing.rate': 2 } } });
+      localStorage.setItem('paracharts:voicePreferences:v1', JSON.stringify({ useHostedVoices: true }));
+      manager.resetAll([], defaults);
+      expect(manager.load()).toEqual({});
+      expect(localStorage.getItem('paracharts:voicePreferences:v1')).toBeNull();
+      expect(state.config.ui.voicing.rate).toBe(1);
+      expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
+    });
+
+    it('also resets the paths it is given, whether saved or not, without saving them', () => {
+      state.updateConfig(draft => { draft.axis.vert.line.isDrawAxisLine = false; });
+      manager.resetAll(['axis.vert.line.isDrawAxisLine'], defaults);
+      expect(state.config.axis.vert.line.isDrawAxisLine).toBe(true);
+      expect(manager.load()).toEqual({});
+    });
+
+    it('takes each value from valueOf, so a chart-type default can win', () => {
+      manager.resetAll(['chart.fontSize'], path => path === 'chart.fontSize' ? 20 : defaults(path));
+      expect(state.config.chart.fontSize).toBe(20);
+    });
+
+    it('turns low-vision and Dyslexia modes off, and the chart style back', () => {
+      state.updateConfig(draft => {
+        draft.ui.isLowVisionModeEnabled = true;
+        draft.ui.isDyslexiaModeEnabled = true;
+        draft.chart.style = 'minimal';
+      });
+      manager.resetAll([], defaults);
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+      expect(state.config.chart.style).toBe('author');
+      expect(manager.load()).toEqual({});
+    });
+  });
+
+  // RESET ALL's confirmation list, and resetting only what's chosen
+  describe('previewReset and resetSelected', () => {
+    // As Reset all gets them (defaultOf() in dialog_reset.ts): the chart
+    // type's default if it has one (a line chart's vertical gridlines,
+    // '0'), else the library-wide one
+    const defaults = (path: string) => {
+      const typeDefaults = chartTypeDefaults[state.type];
+      if (typeDefaults && Object.hasOwn(typeDefaults, path)) return typeDefaults[path];
+      return path.split('.').reduce((group: any, key) => group[key], defaultConfig);
+    };
+    const keysOf = (changes: { key: string }[]) => changes.map(change => change.key);
+
+    it('lists nothing when everything is at its default', () => {
+      expect(manager.previewReset([], defaults)).toEqual([]);
+    });
+
+    it('lists each setting not at its default, as current → default', () => {
+      manager.importPreferences({ display: { settings: { 'ui.voicing.rate': 2 } } });
+      state.updateConfig(draft => { draft.axis.vert.line.isDrawAxisLine = false; });
+      const changes = manager.previewReset(['axis.vert.line.isDrawAxisLine'], defaults);
+      expect(changes).toContainEqual(expect.objectContaining(
+        { key: 'ui.voicing.rate', path: 'ui.voicing.rate', from: 2, to: undefined, defaultValue: 1 }));
+      expect(changes).toContainEqual(expect.objectContaining(
+        { key: 'axis.vert.line.isDrawAxisLine', from: false, defaultValue: true }));
+    });
+
+    it('leaves out the settings a mode holds', () => {
+      state.updateConfig(draft => { draft.chart.fontSize = 32; });
+      expect(keysOf(manager.previewReset(['chart.fontSize'], defaults))).toContain('chart.fontSize');
+      expect(keysOf(manager.previewReset(['chart.fontSize'], defaults, ['chart.fontSize'])))
+        .not.toContain('chart.fontSize');
+    });
+
+    it('lists saved key changes and voice choices as their own entries', () => {
+      manager.applyKeymapPreset('jaws');
+      localStorage.setItem('paracharts:voicePreferences:v1', JSON.stringify({ useHostedVoices: true }));
+      const keys = keysOf(manager.previewReset([], defaults));
+      expect(keys).toContain('store:keymap');
+      expect(keys).toContain('store:voices');
+      expect(keys).not.toContain('store:palettes');
+    });
+
+    // Re-applying saved preferences (after an import, or Reset) first puts
+    // the saved settings back to this chart type's defaults, not the
+    // library's: a line chart has no vertical gridlines ('0', not '1')
+    it('keeps the chart type\'s defaults for settings an import leaves out', () => {
+      expect(state.type).toBe('line');
+      expect(state.config.grid.vertStrokeWidth).toBe('0');
+      manager.importPreferences({ display: { settings: { 'ui.voicing.rate': 2 } } });
+      expect(state.config.grid.vertStrokeWidth).toBe('0');
+    });
+
+    it('resets only the chosen entries, and forgets only those', () => {
+      manager.importPreferences({ display: { dyslexiaFontSize: 24, settings: { 'ui.voicing.rate': 2 } } });
+      manager.applyKeymapPreset('jaws');
+      manager.resetSelected(['ui.voicing.rate', 'store:keymap'], defaults);
+      expect(state.config.ui.voicing.rate).toBe(1);
+      expect(manager.load().settings).toBeUndefined();
+      expect(manager.load().keymap).toBeUndefined();
+      // Not chosen: kept, and still saved
+      expect(state.config.ui.dyslexia.fontSize).toBe(24);
+      expect(manager.load().dyslexiaFontSize).toBe(24);
+      expect(keysOf(manager.previewReset([], defaults))).toEqual(['ui.dyslexia.fontSize']);
+    });
+
+    it('saves the chart style, and keeps it unless it was chosen', () => {
+      state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+      expect(manager.load().chartStyle).toBe('minimal');
+      manager.importPreferences({ display: { chartStyle: 'minimal', settings: { 'ui.voicing.rate': 2 } } });
+      manager.resetSelected(['ui.voicing.rate'], defaults);
+      expect(state.config.chart.style).toBe('minimal');
+      manager.resetSelected(['chart.style'], defaults);
+      expect(state.config.chart.style).toBe('author');
+      expect(manager.load().chartStyle).toBeUndefined();
+    });
+
+    it('doesn\'t save the default style or As authored, and choosing the default forgets a saved one', () => {
+      state.updateConfig(draft => { draft.chart.style = 'standard'; });
+      expect(manager.load().chartStyle).toBe('standard');
+      state.updateConfig(draft => { draft.chart.style = 'asAuthored'; });
+      expect(manager.load().chartStyle).toBe('standard');
+      state.updateConfig(draft => { draft.chart.style = 'author'; });
+      expect(manager.load().chartStyle).toBeUndefined();
+    });
+
+    it('keeps Dyslexia mode on unless it was chosen', () => {
+      manager.importPreferences({ display: { dyslexiaMode: true, settings: { 'ui.voicing.rate': 2 } } });
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);
+      manager.resetSelected(['ui.voicing.rate'], defaults);
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);
+      manager.resetSelected(['ui.isDyslexiaModeEnabled'], defaults);
+      expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+      expect(manager.load().dyslexiaMode).toBeUndefined();
+    });
+  });
+});
+
+// CUSTOM PALETTE: saving, choosing, editing, deleting, exporting and
+// importing the user's own palettes, and the fallback when a chosen one is
+// gone. Each test starts from empty storage.
+describe('UserPreferenceManager user palettes', () => {
+  let state: ParaState;
+  let manager: UserPreferenceManager;
+  const palette = {
+    name: 'Ocean colors',
+    colors: [{ name: 'deep blue', value: '#003366' }, { name: 'teal', value: '#008080' }],
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('matchMedia', stubMatchMedia().impl);
+    state = makeState();
+    manager = new UserPreferenceManager(state);
+    manager.init();
+  });
+
+  afterEach(() => {
+    manager.destroy();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it('saves a new palette and adds it to the chart\'s palettes, named and numbered', () => {
+    const key = manager.addUserPalette(palette);
+    expect(key).toBe('user-1');
+    expect(manager.addUserPalette({ ...palette, name: 'Second' })).toBe('user-2');
+    expect(manager.load().palettes?.['user-1']).toEqual(palette);
+    const added = state.colors.palettes.find(p => p.key === 'user-1');
+    expect(added).toMatchObject({ title: 'Ocean colors' });
+    expect(added?.colors.map(c => c.name)).toEqual(['deep blue', 'teal', 'visit']);
+  });
+
+  it('draws with a chosen palette, and with the first palette if it\'s gone', () => {
+    const key = manager.addUserPalette(palette);
+    state.updateConfig(draft => { draft.color.colorPalette = key; });
+    expect(state.colors.palette.title).toBe('Ocean colors');
+    state.updateConfig(draft => { draft.color.colorPalette = 'user-9'; });
+    expect(state.colors.palette).toBe(state.colors.palettes[0]);
+  });
+
+  it('on loading, a saved choice of a palette that isn\'t there goes back to the default', () => {
+    manager.save({ settings: { 'color.colorPalette': 'user-9' } });
+    manager.destroy();
+    state = makeState();
+    manager = new UserPreferenceManager(state);
+    manager.init();
+    expect(state.config.color.colorPalette).toBe('diva');
+    // Not saved over, so the choice returns if the palette does
+    expect(manager.load().settings?.['color.colorPalette']).toBe('user-9');
+  });
+
+  it('edits a palette in place, and deletes one, going back to the default if it was in use', () => {
+    const key = manager.addUserPalette(palette);
+    manager.addUserPalette({ ...palette, name: 'Second' });
+    state.updateConfig(draft => { draft.color.colorPalette = key; });
+    manager.updateUserPalette(key, { ...palette, name: 'Sea' });
+    expect(Object.keys(manager.userPalettes)).toEqual(['user-1', 'user-2']);
+    expect(state.colors.palette.title).toBe('Sea');
+    manager.deleteUserPalette(key);
+    expect(Object.keys(manager.userPalettes)).toEqual(['user-2']);
+    expect(state.colors.palettes.some(p => p.key === key)).toBe(false);
+    expect(state.config.color.colorPalette).toBe('diva');
+    manager.deleteUserPalette('user-2');
+    expect(manager.load().palettes).toBeUndefined();
+  });
+
+  it('exports and imports palettes, listed by name in the preview, skipping bad ones', () => {
+    manager.addUserPalette(palette);
+    const file = UserPreferenceManager.exportPreferences();
+    expect(file.display.palettes).toEqual({ 'user-1': palette });
+    localStorage.clear();
+    const preview = manager.previewImport(file);
+    expect(preview.changes.find(c => c.key === 'palettes.user-1')?.label).toContain('Ocean colors');
+    const result = manager.importPreferences({ display: { palettes: {
+      ...file.display.palettes, diva: palette, 'user-3': { name: 'No colors', colors: [] },
+    } } });
+    expect(result.skipped).toBe(2);
+    expect(Object.keys(manager.userPalettes)).toEqual(['user-1']);
+    expect(state.colors.palettes.some(p => p.key === 'user-1')).toBe(true);
+  });
+});
+
+// SAVING AGAINST THE AUTHOR: a reader's value is forgotten only when it's
+// both ParaCharts' default and the chart's author's value (_isUnchosen()),
+// and the mode switches are always saved, so the reader's choice beats the
+// author's on the next load.
+describe('UserPreferenceManager saving against the author\'s values', () => {
+  let manager: UserPreferenceManager;
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('matchMedia', stubMatchMedia().impl);
+  });
+
+  afterEach(() => {
+    manager?.destroy();
+    vi.unstubAllGlobals();
+  });
+
+  // A chart whose page sets `authored`, with its preference manager
+  function load(authored: SettingsInput = {}) {
+    manager?.destroy();
+    const state = makeState(authored);
+    manager = new UserPreferenceManager(state);
+    manager.init();
+    return state;
+  }
+
+  it('saves a choice of ParaCharts\' default palette under an author\'s style as a change to that style, and it wins on reload', () => {
+    let state = load({ 'color.colorPalette': 'warm' });
+    state.updateConfig(draft => { draft.color.colorPalette = defaultConfig.color.colorPalette; });
+    // The author's style is unnamed here ('')
+    expect(manager.load().styleEdits?.['']?.['color.colorPalette']).toBe(defaultConfig.color.colorPalette);
+    expect(manager.load().settings?.['color.colorPalette']).toBeUndefined();
+    state = load({ 'color.colorPalette': 'warm' });
+    expect(state.config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
+  });
+
+  it('still forgets a value that\'s both the default and the author\'s', () => {
+    const state = load();
+    state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+    state.updateConfig(draft => { draft.color.colorPalette = defaultConfig.color.colorPalette; });
+    expect(manager.load().settings?.['color.colorPalette']).toBeUndefined();
+  });
+
+  it('keeps a change under an author\'s style with that style, and forgets it back at the author\'s value', () => {
+    let state = load({ 'color.colorPalette': 'warm' });
+    state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+    // Not on a chart without that style
+    expect(load().config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
+    state = load({ 'color.colorPalette': 'warm' });
+    expect(state.config.color.colorPalette).toBe('cold');
+    state.updateConfig(draft => { draft.color.colorPalette = 'warm'; });
+    expect(manager.load().styleEdits).toBeUndefined();
+  });
+
+  it('applies a saved preference over the author\'s style, under the reader\'s change to the style', () => {
+    let state = load();
+    state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+    state = load({ 'color.colorPalette': 'warm' });
+    expect(state.config.color.colorPalette).toBe('cold');
+    state.updateConfig(draft => { draft.color.colorPalette = 'diva'; });
+    expect(manager.load().styleEdits?.['']?.['color.colorPalette']).toBe('diva');
+    expect(load({ 'color.colorPalette': 'warm' }).config.color.colorPalette).toBe('diva');
+    // Elsewhere, the saved preference
+    expect(load().config.color.colorPalette).toBe('cold');
+  });
+
+  // STEP 6, PART 2: the Chart Style dialog's list (ParaState.styleSettings())
+  // and its Reset, and the reader's changes to an author's style, saved by
+  // the style's name (styleEdits)
+  it('lists what the author\'s style sets, marking the reader\'s changes and preferences, and Reset forgets the changes', () => {
+    let state = load();
+    state.updateConfig(draft => { draft.chart.fontSize = 20; });
+    state = load({ 'color.colorPalette': 'warm', 'chart.fontFamily': 'Georgia', 'chart.fontSize': 18 });
+    state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+    const list = new Map(state.styleSettings().map(s => [s.path, s]));
+    expect(list.get('color.colorPalette')).toMatchObject({ value: 'cold', from: 'change' });
+    expect(list.get('chart.fontFamily')).toMatchObject({ value: 'Georgia', from: 'style' });
+    // A saved preference beats the author's, and isn't the style's to reset
+    expect(list.get('chart.fontSize')).toMatchObject({ value: 20, from: 'preference' });
+    expect(state.resettableStyle).toBe('author');
+    state.resetAuthorStyleEdits();
+    expect(state.config.color.colorPalette).toBe('warm');
+    expect(state.config.chart.fontSize).toBe(20);
+    expect(manager.load().styleEdits).toBeUndefined();
+  });
+
+  it('keeps the reader\'s changes to Minimal out of an author\'s style based on it, and theirs out of Minimal', () => {
+    const state = load({ 'chart.styleBasis': 'minimal', 'color.colorPalette': 'warm' });
+    const minimalRadius = defaultConfig.ui.minimal.symbolRadius;
+    expect(state.config.chart.symbolRadius).toBe(minimalRadius);
+    state.updateConfig(draft => { draft.chart.symbolRadius = 9; });
+    expect(manager.load().styleEdits?.['']?.['chart.symbolRadius']).toBe(9);
+    expect(state.config.ui.minimal.symbolRadius).toBe(minimalRadius);
+    state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+    expect(state.config.chart.symbolRadius).toBe(minimalRadius);
+    state.updateConfig(draft => { draft.chart.symbolRadius = 7; });
+    expect(state.config.ui.minimal.symbolRadius).toBe(7);
+    expect(state.styleSettings().find(s => s.path === 'chart.symbolRadius'))
+      .toMatchObject({ value: 7, from: 'change' });
+    state.updateConfig(draft => { draft.chart.style = 'author'; });
+    expect(state.config.chart.symbolRadius).toBe(9);
+  });
+
+  it('lists the reader\'s saved preferences for Standard, with nothing to reset', () => {
+    const state = load();
+    state.updateConfig(draft => { draft.chart.fontFamily = 'Georgia'; });
+    expect(state.styleSettings()).toEqual([{ path: 'chart.fontFamily', value: 'Georgia', from: 'preference' }]);
+    expect(state.resettableStyle).toBeUndefined();
+  });
+
+  it('saves the Chart Style dialog\'s list view, but never as part of a style', () => {
+    const state = load();
+    state.updateConfig(draft => { draft.controlPanel.isStyleListView = true; });
+    expect(manager.load().settings?.['controlPanel.isStyleListView']).toBe(true);
+    // Not in Standard's list of the reader's preferences
+    expect(state.styleSettings().map(s => s.path)).not.toContain('controlPanel.isStyleListView');
+    // Not put into one of the reader's own styles, even from a dialog the
+    // Chart Style dialog opened
+    const key = state.newCustomStyle('Mine')!;
+    state.isEditingStyle = true;
+    state.updateConfig(draft => { draft.controlPanel.isStyleListView = false; });
+    state.isEditingStyle = false;
+    expect(manager.customStyles[key].settings).toEqual({});
+    expect(load().config.controlPanel.isStyleListView).toBe(false);
+  });
+
+  it('leaves values worked out rather than chosen out of Standard\'s list, such as where the theme came from', () => {
+    const state = load();
+    state.updateConfig(draft => { draft.color.themeMode = 'dark'; });
+    const paths = state.styleSettings().map(s => s.path);
+    expect(paths).toContain('color.themeMode');
+    expect(paths).not.toContain('color.themeSource');
+    expect(paths).not.toContain('color.isDarkModeEnabled');
+  });
+
+  it('imports the reader\'s changes to authors\' styles, each style as one preference, and drops what can\'t be used', () => {
+    load();
+    const file ={ display: { styleEdits: {
+      Calm: { 'color.colorPalette': 'cold', 'chart.style': 'minimal', 'no.such.setting': 1 },
+      Empty: { 'chart.fontSize': 'big' },
+    } } };
+    const preview = manager.previewImport(file);
+    expect(preview.changes.map(c => c.key)).toEqual(['styleEdits.Calm']);
+    const result = manager.importPreferences(file);
+    expect(result).toMatchObject({ ok: true, applied: 1, skipped: 1 });
+    expect(manager.styleEdits('Calm')).toEqual({ 'color.colorPalette': 'cold' });
+    expect(manager.styleEdits('Empty')).toEqual({});
+  });
+
+  // STEP 6, PART 3: the reader's own styles (New, rename, Delete), saved
+  // like palettes, and chosen like Standard or Minimal
+  it('makes a new style as a copy of the one in effect, with the reader\'s changes, and chooses it on every chart', () => {
+    let state = load({ 'chart.styleBasis': 'minimal', 'color.colorPalette': 'warm' });
+    state.updateConfig(draft => { draft.chart.symbolRadius = 9; });
+    const key = state.newCustomStyle('Warm copy')!;
+    expect(key).toBe('user-style-1');
+    const style = manager.customStyles[key];
+    expect(style).toMatchObject({ name: 'Warm copy', basis: 'minimal' });
+    // Where it differs from Minimal, its basis
+    expect(style.settings).toEqual({ 'color.colorPalette': 'warm', 'chart.symbolRadius': 9 });
+    expect(state.config.chart.style).toBe(key);
+    expect(manager.load().chartStyle).toBe(key);
+    // Its own name, for New's copy name, and its basis, for the dialog;
+    // the dropdown shows the basis since it's Minimal
+    expect(state.styleName(k => k)).toBe('Warm copy');
+    expect(state.styleBasis).toBe('minimal');
+    expect(state.styleChoices(k => k).options).toContain('Warm copy (Minimal)');
+    // On a chart without an author's style, too
+    state = load();
+    expect(state.config.chart.style).toBe(key);
+    expect(state.config.color.colorPalette).toBe('warm');
+    expect(state.config.chart.symbolRadius).toBe(9);
+    expect(state.styleChoices(k => k).values).toContain(key);
+  });
+
+  it('takes changes to its settings, and others only from a dialog the Chart Style dialog opened', () => {
+    const state = load();
+    const key = state.newCustomStyle('Mine')!;
+    expect(manager.customStyles[key].settings).toEqual({});
+    // Not one it sets, and not from the Chart Style dialog: a preference
+    state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; });
+    expect(manager.load().settings?.['chart.fontFamily']).toBe('Verdana');
+    expect(manager.customStyles[key].settings).toEqual({});
+    // From the Chart Style dialog: into the style
+    state.isEditingStyle = true;
+    state.updateConfig(draft => { draft.chart.fontSize = 22; });
+    state.isEditingStyle = false;
+    expect(manager.customStyles[key].settings).toEqual({ 'chart.fontSize': 22 });
+    // Now it sets it, so a change anywhere goes into it
+    state.updateConfig(draft => { draft.chart.fontSize = 24; });
+    expect(manager.customStyles[key].settings).toEqual({ 'chart.fontSize': 24 });
+    expect(state.styleSettings()).toContainEqual({ path: 'chart.fontSize', value: 24, from: 'style' });
+    // Reset: back to its basis
+    expect(state.resettableStyle).toBe('custom');
+    state.resetCustomStyle();
+    expect(manager.customStyles[key].settings).toEqual({});
+    expect(state.config.chart.fontSize).toBe(defaultConfig.chart.fontSize);
+  });
+
+  it('renames a style, marks one named like the author\'s, and deleting the one in use goes back to the author\'s', () => {
+    let state = load({ 'color.colorPalette': 'warm' });
+    const key = state.newCustomStyle('Copy')!;
+    state.renameCustomStyle(key, 'Calm');
+    expect(manager.customStyles[key].name).toBe('Calm');
+    state = load({ 'color.colorPalette': 'warm' });
+    // (The page's author's style here is unnamed, so no clash)
+    expect(state.styleChoices(k => k === 'cpanel.tabs.chart.style_mine' ? 'mine' : k).options)
+      .toContain('Calm');
+    state.deleteCustomStyle(key);
+    expect(manager.customStyles).toEqual({});
+    expect(state.config.chart.style).toBe('author');
+    expect(manager.load().chartStyle).toBeUndefined();
+  });
+
+  it('goes to the author\'s style when the chosen style of the reader\'s is missing', () => {
+    manager?.destroy();
+    localStorage.setItem('paracharts:preferences:v1', JSON.stringify({ chartStyle: 'user-style-7' }));
+    const state = load({ 'color.colorPalette': 'warm' });
+    expect(state.config.chart.style).toBe('author');
+    expect(state.config.color.colorPalette).toBe('warm');
+  });
+
+  it('imports the reader\'s styles, each as one preference, and drops ones that can\'t be used', () => {
+    load();
+    const result = manager.importPreferences({ display: { styles: {
+      'user-style-1': { name: 'Mine', basis: 'minimal', settings: { 'chart.fontSize': 20, 'chart.style': 'minimal' } },
+      'minimal': { name: 'Not mine', basis: 'standard', settings: {} },
+      'user-style-2': { name: 'No basis', settings: {} },
+    } } });
+    expect(result).toMatchObject({ ok: true, applied: 1, skipped: 2 });
+    expect(manager.customStyles).toEqual({
+      'user-style-1': { name: 'Mine', basis: 'minimal', settings: { 'chart.fontSize': 20 } },
+    });
+  });
+
+  // STEP 6, PART 4: what the Chart Style dialog exports, and importing a
+  // style file as one of the reader's own
+  it('exports the style in effect with the reader\'s changes but not their saved preferences, and nothing for Standard', () => {
+    let state = load();
+    state.updateConfig(draft => { draft.chart.fontSize = 20; });
+    expect(state.styleDefinition()).toBeUndefined();
+    state = load({ 'color.colorPalette': 'warm', 'chart.fontFamily': 'Georgia' });
+    state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+    expect(state.styleDefinition()).toEqual({
+      name: '', basis: 'standard', settings: { 'color.colorPalette': 'cold', 'chart.fontFamily': 'Georgia' },
+    });
+  });
+
+  it('imports a style as one of the reader\'s own, without mode switches, and chooses it', () => {
+    const state = load();
+    const key = state.importCustomStyle({ name: 'Desert', basis: 'minimal',
+      settings: { 'color.colorPalette': 'warm', 'ui.isDyslexiaModeEnabled': true } })!;
+    expect(manager.customStyles[key]).toEqual({ name: 'Desert', basis: 'minimal',
+      settings: { 'color.colorPalette': 'warm' } });
+    expect(state.config.chart.style).toBe(key);
+    expect(state.config.color.colorPalette).toBe('warm');
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+  });
+
+  // MUST-FIX 3: low vision steps aside quietly when preferences are reset
+  // or imported under it, or the config is rebuilt (ParaState.
+  // lowVisionStepsAside, which ParaView reads to skip its announcement and
+  // keep fullscreen); turned off for real, it's not quiet
+  // RESETS AND IMPORTS UNDER A STYLE OR DYSLEXIA MODE: they leave the
+  // settings the chart style or Dyslexia mode sets alone, and work them out
+  // again after (ParaState.reapplyOverlays()), so the style's and the mode's
+  // values stay, and Dyslexia mode isn't turned off and back on
+  describe('resets and imports under a style or Dyslexia mode', () => {
+    const authorsValue = (state: ParaState) => (path: string) => state.authoredValue(path)!;
+
+    it('keep the reader\'s change to the author\'s style', () => {
+      let state = load();
+      state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+      state = load({ 'color.colorPalette': 'warm' });
+      state.updateConfig(draft => { draft.color.colorPalette = 'diva'; });
+      expect(manager.load().styleEdits?.['']?.['color.colorPalette']).toBe('diva');
+      // Resetting the saved preference under it: the change to the style stays
+      manager.resetSelected(['color.colorPalette'], authorsValue(state));
+      expect(state.config.color.colorPalette).toBe('diva');
+      expect(manager.load().settings?.['color.colorPalette']).toBeUndefined();
+      // An import that brings the change to the style
+      manager.importPreferences({ display: { styleEdits: { '': { 'color.colorPalette': 'cold' } } } });
+      expect(state.config.color.colorPalette).toBe('cold');
+    });
+
+    it('keep the reader\'s own style\'s settings and Minimal\'s values', () => {
+      let state = load();
+      state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+      const minimalRadius = state.config.chart.symbolRadius;
+      expect(minimalRadius).not.toBe(defaultConfig.chart.symbolRadius);
+      manager.reapplySavedPreferences();
+      expect(state.config.chart.symbolRadius).toBe(minimalRadius);
+      state = load();
+      const key = state.newCustomStyle('Mine')!;
+      manager.setCustomStyleSetting(key, 'color.colorPalette', 'cold');
+      state = load();
+      expect(state.config.color.colorPalette).toBe('cold');
+      manager.reapplySavedPreferences();
+      expect(state.config.color.colorPalette).toBe('cold');
+    });
+
+    it('keep Dyslexia mode\'s values without turning it off and back on', () => {
+      const state = load();
+      state.updateConfig(draft => { draft.chart.fontFamily = 'Georgia'; });
+      state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = true; });
+      const dyslexiaFont = state.config.chart.fontFamily;
+      expect(dyslexiaFont).not.toBe('Georgia');
+      const switches: boolean[] = [];
+      state.observeSetting('ui.isDyslexiaModeEnabled', (_old, now) => switches.push(now as boolean));
+      // Resetting the reader's saved font under Dyslexia mode
+      manager.resetSelected(['chart.fontFamily'], authorsValue(state));
+      expect(state.config.chart.fontFamily).toBe(dyslexiaFont);
+      // An import that keeps Dyslexia mode on
+      manager.importPreferences({ display: { dyslexiaMode: true, settings: { 'ui.voicing.rate': 2 } } });
+      expect(state.config.chart.fontFamily).toBe(dyslexiaFont);
+      expect(switches).toEqual([]);
+      // Turned off, the font under it is the author's, since the saved one was reset
+      state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = false; });
+      expect(state.config.chart.fontFamily).toBe(defaultConfig.chart.fontFamily);
+    });
+  });
+
+  // MUST-FIX 1: low vision mode as a layer (ParaState._overlays(),
+  // low_vision_mode.ts). Its values go over everything while it's on, a
+  // reset, an import, or a rebuild works them out again, and the mode is
+  // never turned off and back on along the way
+  describe('low vision mode as a layer', () => {
+    // Each change of the mode's switch
+    function watch(state: ParaState) {
+      const changes: boolean[] = [];
+      state.observeSetting('ui.isLowVisionModeEnabled', (_old, value) => changes.push(value as boolean));
+      return changes;
+    }
+    const lowVisionOn = (state: ParaState) =>
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = true; });
+
+    it('sets its values over the chart style and puts back what was under them', () => {
+      const state = load({ 'color.colorPalette': 'warm' });
+      lowVisionOn(state);
+      expect(state.config.color.colorPalette).toBe('low-vision');
+      expect(state.config.color.darkPalette).toBe('');
+      expect(state.config.grid.vertStrokeWidth).toBe('1');
+      expect(state.config.animation.isAnimationEnabled).toBe(false);
+      expect(state.config.ui.isFullscreenEnabled).toBe(true);
+      expect(manager.load().settings).toBeUndefined();
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+      expect(state.config.color.colorPalette).toBe('warm');
+      expect(state.config.grid.vertStrokeWidth).toBe('0');
+      expect(state.config.animation.isAnimationEnabled).toBe(defaultConfig.animation.isAnimationEnabled);
+      expect(state.config.ui.isFullscreenEnabled).toBe(false);
+    });
+
+    it('follows its own options while it\'s on', () => {
+      const state = load();
+      lowVisionOn(state);
+      state.updateConfig(draft => { draft.color.lowVisionColorPalette = false; });
+      expect(state.config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
+      state.updateConfig(draft => { draft.color.lowVisionContrastDefault = 'custom'; });
+      expect(state.config.color.contrastMode).toBe('custom');
+      expect(manager.load().lowVisionColorPalette).toBe(false);
+    });
+
+    it('saves a change the reader makes to one of its settings, which stays after it turns off', () => {
+      const state = load();
+      lowVisionOn(state);
+      state.updateConfig(draft => { draft.color.colorPalette = 'cold'; });
+      expect(manager.load().settings?.['color.colorPalette']).toBe('cold');
+      // Kept while the mode is on, through a rebuild
+      state.updateConfig(draft => { draft.chart.style = 'standard'; });
+      expect(state.config.color.colorPalette).toBe('cold');
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+      expect(state.config.color.colorPalette).toBe('cold');
+    });
+
+    it('builds a Minimal-based style as Standard while it\'s on, keeping the reader\'s choice', () => {
+      const state = load();
+      state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+      const minimalRadius = state.config.chart.symbolRadius;
+      lowVisionOn(state);
+      expect(state.config.chart.style).toBe('minimal');
+      expect(state.config.chart.symbolRadius).toBe(defaultConfig.chart.symbolRadius);
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+      expect(state.config.chart.symbolRadius).toBe(minimalRadius);
+    });
+
+    it('stays on, with its values, through an import, a reset, and a rebuild from scratch', () => {
+      const state = load();
+      lowVisionOn(state);
+      const changes = watch(state);
+      const check = () => {
+        expect(state.config.ui.isLowVisionModeEnabled).toBe(true);
+        expect(state.config.color.colorPalette).toBe('low-vision');
+        expect(state.config.color.themeSource).toBe('modeDefault');
+        expect(state.config.color.isDarkModeEnabled).toBe(true);
+      };
+      manager.importPreferences({ display: { theme: 'light', settings: { 'chart.fontSize': 20 } } });
+      check();
+      expect(state.config.chart.fontSize).toBe(20);
+      manager.resetSelected(['chart.fontSize', 'color.themeMode'], path => state.authoredValue(path)!);
+      check();
+      expect(state.config.chart.fontSize).toBe(defaultConfig.chart.fontSize);
+      (state as unknown as { _createSettings(input: object): void })._createSettings({});
+      check();
+      expect(changes).toEqual([]);
+    });
+
+    it('turns off when a reset chooses it, and with Reset all', () => {
+      let state = load();
+      lowVisionOn(state);
+      manager.resetSelected(['ui.isLowVisionModeEnabled'], () => false);
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
+      expect(state.config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
+      state = load();
+      lowVisionOn(state);
+      manager.resetAll([], path => state.authoredValue(path)!);
+      expect(state.config.ui.isLowVisionModeEnabled).toBe(false);
+      expect(state.config.color.colorPalette).toBe(defaultConfig.color.colorPalette);
+    });
+
+    it('leaves its values off the Reset list', () => {
+      const state = load();
+      lowVisionOn(state);
+      expect(state.modePaths).toEqual(expect.arrayContaining(['color.colorPalette', 'grid.vertStrokeWidth']));
+    });
+  });
+
+  it('saves turning a mode off, so it stays off on a chart whose author starts in it', () => {
+    let state = load({ 'ui.isDyslexiaModeEnabled': true });
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);
+    state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = false; });
+    expect(manager.load().dyslexiaMode).toBe(false);
+    state = load({ 'ui.isDyslexiaModeEnabled': true });
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+  });
+
+  it('saves the Standard style chosen again, on a chart authored in Standard too', () => {
+    const state = load();
+    state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+    state.updateConfig(draft => { draft.chart.style = 'standard'; });
+    expect(manager.load().chartStyle).toBe('standard');
+  });
+});
+
+// THE READER'S LAYER: the saved preferences as settings (readerSettings(),
+// readerLayer()), which the cascade's reader layer is built from
+describe('readerSettings', () => {
+  it('turns the fields stored by name into settings, with where the theme and contrast came from', () => {
+    const { byName } = readerSettings({
+      theme: 'dark', contrast: 'custom', contrastLevel: 0.8,
+      backgroundColorDark: '#101010', lowVisionFontScale: 2,
+    });
+    expect(byName).toEqual({
+      'color.themeMode': 'dark', 'color.themeSource': 'user',
+      'color.contrastMode': 'custom', 'color.contrastSource': 'user', 'color.contrastLevel': 0.8,
+      'color.backgroundColorDark': '#101010', 'ui.lowVisionFontScale': 2,
+    });
+  });
+
+  it('follows the system for "auto" and "system", and uses a level only with custom contrast', () => {
+    expect(readerSettings({ theme: 'auto', contrast: 'system', contrastLevel: 0.9 }).byName).toEqual({
+      'color.themeMode': 'auto', 'color.themeSource': 'system',
+      'color.contrastMode': 'system', 'color.contrastSource': 'system',
+    });
+    // Custom with no saved level (saved before levels were): the default level
+    expect(readerSettings({ contrast: 'custom' }).byName['color.contrastLevel'])
+      .toBe(defaultConfig.color.contrastLevel);
+  });
+
+  it('puts the preferences kept by path in order, the modes last, and the panel colors by setting', () => {
+    const { byPath, panelColors } = readerSettings({
+      chartStyle: 'standard', dyslexiaMode: true, dyslexiaFontSize: 20, crosshairWidth: 3,
+      panelThemeColor: '#663399',
+    });
+    expect(byPath).toEqual({
+      'ui.dyslexia.fontSize': 20, 'crosshair.width': 3,
+      'ui.isDyslexiaModeEnabled': true, 'chart.style': 'standard',
+    });
+    expect(Object.keys(byPath).slice(-2)).toEqual(['ui.isDyslexiaModeEnabled', 'chart.style']);
+    expect(panelColors).toEqual({ 'controlPanel.themeColor': '#663399' });
+  });
+
+  it('keeps only saved settings with values of the right kind, by their current paths', () => {
+    const { settings } = readerSettings({
+      settings: {
+        'color.colorPalette': 'warm',
+        // Not a saved setting: a chart's width is per-chart
+        'chart.width': 900,
+        // The wrong kind of value
+        'chart.isDrawSymbols': 'yes' as never,
+        // Not a setting at all
+        'chart.notASetting': 1,
+      },
+    });
+    expect(settings).toEqual({ 'color.colorPalette': 'warm' });
+  });
+
+  it('is empty for no saved preferences', () => {
+    expect(readerSettings({})).toEqual({ byName: {}, byPath: {}, panelColors: {}, settings: {} });
+    expect(readerLayer({})).toEqual({});
+  });
+
+  it('makes the cascade\'s reader layer: over the author\'s style, and left out for "As authored"', () => {
+    const style = { 'color.colorPalette': 'acme', 'chart.isDrawSymbols': true };
+    const reader = readerLayer({
+      dyslexiaMode: false,
+      settings: { 'color.colorPalette': 'diva', 'chart.isDrawSymbols': false },
+    });
+    const withReader = buildConfig(defaultConfig, { style, reader }).config;
+    expect(withReader.color.colorPalette).toBe('diva');
+    expect(withReader.chart.isDrawSymbols).toBe(false);
+    const asAuthored = buildConfig(defaultConfig, { style }).config;
+    expect(asAuthored.color.colorPalette).toBe('acme');
+    expect(asAuthored.chart.isDrawSymbols).toBe(true);
   });
 });

@@ -24,6 +24,7 @@ import ControlpanelCaptionJson from "./controlPanel/caption.json" with { type: "
 import CrosshairJson from "./crosshair.json" with { type: "json" };
 import DescriptionJson from "./description.json" with { type: "json" };
 import GridJson from "./grid.json" with { type: "json" };
+import HighlightJson from "./highlight.json" with { type: "json" };
 import LegendJson from "./legend/index.json" with { type: "json" };
 import LegendBoxstyleJson from "./legend/boxStyle.json" with { type: "json" };
 import MarkerJson from "./marker.json" with { type: "json" };
@@ -56,6 +57,7 @@ import TypeVennOutsidelabelsJson from "./type/venn/outsideLabels.json" with { ty
 import TypeWaterfallJson from "./type/waterfall.json" with { type: "json" };
 import UiJson from "./ui/index.json" with { type: "json" };
 import UiDyslexiaJson from "./ui/dyslexia.json" with { type: "json" };
+import UiMinimalJson from "./ui/minimal.json" with { type: "json" };
 import UiVoicingJson from "./ui/voicing.json" with { type: "json" };
 
 import { type ConfigGroupMetadata, type ConfigMetadata } from './config_metadata_types';
@@ -83,6 +85,7 @@ export const configMetadata: ConfigMetadata = {
   'crosshair': CrosshairJson as unknown as ConfigGroupMetadata,
   'description': DescriptionJson as unknown as ConfigGroupMetadata,
   'grid': GridJson as unknown as ConfigGroupMetadata,
+  'highlight': HighlightJson as unknown as ConfigGroupMetadata,
   'legend': LegendJson as unknown as ConfigGroupMetadata,
   'legend.boxStyle': LegendBoxstyleJson as unknown as ConfigGroupMetadata,
   'marker': MarkerJson as unknown as ConfigGroupMetadata,
@@ -115,6 +118,7 @@ export const configMetadata: ConfigMetadata = {
   'type.waterfall': TypeWaterfallJson as unknown as ConfigGroupMetadata,
   'ui': UiJson as unknown as ConfigGroupMetadata,
   'ui.dyslexia': UiDyslexiaJson as unknown as ConfigGroupMetadata,
+  'ui.minimal': UiMinimalJson as unknown as ConfigGroupMetadata,
   'ui.voicing': UiVoicingJson as unknown as ConfigGroupMetadata,
 }
 

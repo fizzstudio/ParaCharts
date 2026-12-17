@@ -1,6 +1,13 @@
 // Vendored from @fizz/ui-components 0.74.1 (fizzstudio/ui-components), 2026-12-05.
-// Changes from upstream: unused imports and commented-out code removed.
-import { LitElement, html, css } from 'lit';
+// Changes from upstream: unused imports and commented-out code removed; an
+// empty-string placeholder counts as none everywhere (upstream didn't render it but
+// still shifted the option indices by one); a `disabled` property, passed to the
+// select (ParaCharts, 2026-12-12, for Text Options); a `hideLabel`
+// property, which leaves the label text out and names the select with
+// aria-label instead (ParaCharts, 2026-12-12, for the Text Options table); a
+// `description` property, passed to the select as its aria-description
+// (ParaCharts, 2026-12-16, for the Chart Style dialog's highlights).
+import { LitElement, html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 
@@ -15,6 +22,11 @@ export class Dropdown extends LitElement {
   @property()
   label = 'LABEL';
 
+  /** Leave the label text out, naming the select by aria-label instead,
+   * where headings around it show what it is (as in Text Options) */
+  @property({type: Boolean})
+  hideLabel = false;
+
   /** Optional text for the initial descriptive option. */
   @property()
   placeholder?: string;
@@ -26,6 +38,14 @@ export class Dropdown extends LitElement {
   /** Index of initially selected option; -1 is the placeholder */
   @property({type: Number})
   selected!: number;
+
+  /** Whether the select is disabled: shown, but can't be changed */
+  @property({type: Boolean})
+  disabled = false;
+
+  /** An accessible description for the focusable element (its
+   * aria-description), such as "set by the chart style" */
+  @property() description?: string;
 
   private selectRef = createRef<HTMLSelectElement>();
 
@@ -39,12 +59,19 @@ export class Dropdown extends LitElement {
       }
   `;
 
+  // Whether the placeholder option is rendered. Every placeholder test uses
+  // this, so an empty-string placeholder counts as none everywhere, not
+  // only in render().
+  protected get _hasPlaceholder(): boolean {
+    return !!this.placeholder;
+  }
+
   // With no selection given, start on the placeholder if there is one, else
   // on the first option
   connectedCallback() {
     super.connectedCallback();
     if (this.selected === undefined) {
-      this.selected = this.placeholder !== undefined ? -1 : 0;
+      this.selected = this._hasPlaceholder ? -1 : 0;
     }
   }
 
@@ -63,10 +90,13 @@ export class Dropdown extends LitElement {
   render() {
     return html`
       <label>
-        ${this.label}
+        ${this.hideLabel ? '' : this.label}
         <select
           ${ref(this.selectRef)}
+          aria-label=${this.hideLabel ? this.label : nothing}
+          aria-description=${this.description ?? nothing}
           autocomplete="off"
+          ?disabled=${this.disabled}
           @change=${(e: Event) => {
             // Option values are 'opt0', 'opt1', …; the placeholder's is '',
             // reported as -1. (The target is the select, not an option; both
@@ -76,7 +106,7 @@ export class Dropdown extends LitElement {
           }
         }>
           ${
-            this.placeholder ? html`
+            this._hasPlaceholder ? html`
               <option value="">${this.placeholder}</option>
             ` : ''
           }
@@ -99,12 +129,8 @@ export class Dropdown extends LitElement {
    * The selected option's index, not counting the placeholder (-1 if the
    * placeholder is selected).
    */
-  // KNOWN ISSUE: this and select() test for a placeholder with
-  // `!== undefined`, but render() and select()'s range check test it for
-  // truthiness. An empty-string placeholder isn't rendered yet still shifts
-  // the indices by one. ParaCharts never passes one.
   get selectedIndex() {
-    return this.placeholder !== undefined ?
+    return this._hasPlaceholder ?
       this.selectRef.value!.selectedIndex - 1 : this.selectRef.value!.selectedIndex;
   }
 
@@ -115,11 +141,11 @@ export class Dropdown extends LitElement {
    * If a placeholder is set, passing -1 as the index will select it.
    */
   select(index: number) {
-    const min = this.placeholder ? -1 : 0;
+    const min = this._hasPlaceholder ? -1 : 0;
     if (index < min || index >= this.options.length) {
       throw new Error(`invalid selection index '${index}'`);
     }
-    this.selectRef.value!.selectedIndex = this.placeholder !== undefined ? index + 1 : index;
+    this.selectRef.value!.selectedIndex = this._hasPlaceholder ? index + 1 : index;
     this.optionSelected(index);
   }
 

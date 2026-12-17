@@ -46,12 +46,6 @@ export class HotkeyEvent extends Event {
   }
 }
 
-/**
- * Keyboard event manager enables:
- * - registering/unregistering custom keyboard events
- * - generating documentations listing keyboard events
- * @internal
- */
 /** A key binding as written in the action map: a key ID, or one with arguments */
 export type KeyBinding = string | { keyID: string; args?: ActionArgumentMap };
 
@@ -61,9 +55,12 @@ export type KeyBinding = string | { keyID: string; args?: ActionArgumentMap };
  */
 export type KeymapOverlay = Partial<Record<string, KeyBinding[]>>;
 
-// KNOWN ISSUE: the class's JSDoc ("Keyboard event manager enables…") sits
-// above KeyBinding, not here, because the two types were added between
-// them, so doc tools attach it to KeyBinding. Moving it down fixes that.
+/**
+ * Keyboard event manager enables:
+ * - registering/unregistering custom keyboard events
+ * - generating documentations listing keyboard events
+ * @internal
+ */
 export class KeymapManager extends EventTarget {
   protected log: Logger = getLogger("KeymapManager");
   protected _keyDetails: {

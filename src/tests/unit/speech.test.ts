@@ -427,6 +427,24 @@ describe('Voicing on a mock provider', () => {
       expect(speech.last.text).toBe('Hello');
       warn.mockRestore();
     });
+
+    it('release the old provider when another offer replaces it, loaded or still loading', async () => {
+      hostedVoices.setEnabled(true);
+      await settle();
+      expect(hostedVoices.status).toBe('ready');
+      // Loaded: released as soon as it's replaced
+      const second = new MockSpeechProvider();
+      let finishSecond!: (provider: MockSpeechProvider) => void;
+      hostedVoices.offer({ load: () => new Promise(resolve => { finishSecond = resolve; }) });
+      expect(hosted.disposeCount).toBe(1);
+      expect(hostedVoices.status).toBe('loading');
+      // Still loading when replaced: released when its load finishes
+      hostedVoices.offer({ load: async () => new MockSpeechProvider() });
+      finishSecond(second);
+      await settle();
+      expect(second.disposeCount).toBe(1);
+      expect(hostedVoices.status).toBe('ready');
+    });
   });
 
   it('speaks nothing, and resolves at once, when the provider is unsupported', async () => {

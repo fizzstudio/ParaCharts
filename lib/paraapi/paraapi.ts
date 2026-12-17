@@ -21,9 +21,9 @@ import {
 } from '../state/preference_manager';
 import { ORIENTATION_SENTENCES, PASTRY_ORIENTATION_SENTENCES, type BaseChartInfo } from '../chart_types';
 import { type ParaChart } from '../parachart/parachart';
-import { HotkeyEvent, makeSequenceId, SettingsManager } from '../state';
+import { HotkeyEvent, SettingsManager } from '../state';
 import { CardinalDirection, Direction, SettingsInput, ConfigSetting, HorizDirection, PlaneDirection } from '../config/config_types';
-import { CustomPropertyLoader } from '../state/custom_property_loader';
+import { readCssSettings } from '../state/css_settings';
 import { ActionArgumentMap, AvailableActions } from '../state/action_map';
 import explainers from '../explainers';
 import { type ConfigGroupMetadata, type ConfigGroupSettingsMetadata, configMetadata } from '../config/config_metadata';
@@ -189,7 +189,7 @@ export class ParaAPI {
           }
         });
       },
-      /** Toggle dyslexia mode; ParaView applies or restores its settings and announces the change. */
+      /** Toggle dyslexia mode; its values go over the chart style's while it's on, and the change is announced. */
       toggleDyslexiaMode() {
         paraView.paraState.updateConfig(draft => {
           draft.ui.isDyslexiaModeEnabled = !draft.ui.isDyslexiaModeEnabled;
@@ -286,18 +286,8 @@ export class ParaAPI {
       },
       /** Toggle SparkBraille */
       toggleSparkBraille() {
-        if (paraView.paraState.config.controlPanel.isSparkBrailleVisible) {
-          _paraChart.controlPanel.dataPanel.toggleSparkBraille();
-        } else if (_paraChart.controlPanel.isTabActive(1)) {
-          _paraChart.controlPanel.dataPanel.toggleSparkBraille();
-        } else {
-          // We can't just select the tab and then click the button;
-          // the tab is hidden until Lit re-renders, so we can't
-          // focus on the SparkBraille field.
-          _paraChart.controlPanel.activateTab(1).then(() => {
-            _paraChart.controlPanel.dataPanel.toggleSparkBraille();
-          });
-        }
+        // Opens the panel on the Data tab first if SparkBraille is off
+        _paraChart.controlPanel.toggleSparkBraille();
       },
       /** Play or pause audio. */
       playPauseMedia() {
@@ -592,13 +582,17 @@ export class ParaAPI {
 
 
   /**
-   * Return all `--para-*` CSS custom properties found in the page's stylesheets,
-   * as a flat dot-path map (e.g. `{ 'chart.type': 'line', 'type.line.lineWidth': 5 }`).
-   * Useful for debugging and verifying which CSS properties are being picked up.
+   * The settings the page's CSS sets on this chart, read now from the
+   * chart's computed style, as a flat map by setting path (for example
+   * `{ 'chart.fontFamily': 'Georgia', 'type.line.lineWidth': 5 }`). Each
+   * setting's property is named from its path: `--para-chart-font-family`,
+   * `--para-type-line-line-width`. Values that aren't valid for their
+   * setting are left out. Useful for checking which CSS settings a chart
+   * picks up.
    */
   getCustomProperties(): SettingsInput {
-    const loader = new CustomPropertyLoader();
-    return loader.processProperties();
+    const style = getComputedStyle(this._paraChart);
+    return readCssSettings(property => style.getPropertyValue(property)).settings;
   }
 
 
@@ -843,19 +837,7 @@ export class ParaAPI {
   }
 
   arrowBetweenPoints(seriesKey1: string, seriesKey2: string, datapointIndex1: number, datapointIndex2: number) {
-    if (!this.paraChart.paraView.documentView?.chartLayers.dataLayer) {
-      throw new Error("DataLayer not yet loaded")
-    }
-    const dataLayer = this.paraChart.paraView.documentView?.chartLayers.dataLayer!
-    const datapoint1 = dataLayer.datapointView(seriesKey1, datapointIndex1)!
-    const datapoint2 = dataLayer.datapointView(seriesKey2, datapointIndex2)!
-    const width = this.paraChart.paraView.documentView?.chartLayers.dataLayer.width;
-    const height = this.paraChart.paraView.documentView?.chartLayers.dataLayer.height;
-    const x1 = datapoint1.x / width;
-    const y1 = 1 - (datapoint1.y / height)
-    const x2 = datapoint2.x / width;
-    const y2 = 1 - (datapoint2.y / height)
-    this.paraChart.paraState.addArrowAnnotation(x1, y1, x2, y2, '', true, getAnnotationCreator(this))
+   this.paraChart.paraState.addDatapointArrowAnnotation(seriesKey1, datapointIndex1, seriesKey2, datapointIndex2, '', true, getAnnotationCreator(this));
   }
 
   refresh() {
@@ -1256,9 +1238,13 @@ export class ParaAPIPointGroup {
     this._datapoints.forEach(datapoint => {
       this._apiSeriesGroup.api.paraChart.paraState.clearDatapointHighlight(
         datapoint.seriesKey, datapoint.datapointIndex);
-      const id = this._apiSeriesGroup.api.paraChart.paraView.documentView!.chartLayers.dataLayer.datapointView(datapoint.seriesKey, datapoint.datapointIndex)?.id ?? '';
-      this._apiSeriesGroup.api.paraChart.paraState.removePopup(id);
-      this._apiSeriesGroup.api.paraChart.paraState.removeCrosshair(id);
+      // A highlight is a temporary annotation, and clearDatapointHighlight()
+      // removes its popup too, so there's nothing more to do here. (This
+      // removed a popup by the datapoint's id, which annotation popups no
+      // longer use: they're by annotation, so a point can have several. A
+      // highlight makes no crosshair, so the crosshair removal that was
+      // here is gone; crosshairs added with addCrosshair() are removed by
+      // removeCrosshair().)
     }
     );
   }
@@ -1353,7 +1339,10 @@ export class ParaAPISequenceGroup {
     this._apiSeriesGroup.keys.forEach(key => {
       this._boundaryPairs.forEach(pair => {
         this._apiSeriesGroup.api.paraChart.paraState.clearSequenceHighlight(key, pair[0], pair[1]);
-        this._apiSeriesGroup.api.paraChart.paraState.removePopup(makeSequenceId(key, pair[0], pair[1]))
+        // A sequence highlight is a temporary sequence annotation, and
+        // clearSequenceHighlight() removes its popup too. (This removed a
+        // popup by the sequence's id, which annotation popups no longer
+        // use: they're by annotation.)
       });
     });
   }

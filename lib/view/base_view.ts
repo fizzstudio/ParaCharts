@@ -28,6 +28,8 @@ import { HIGHLIGHT_PADDING, fixed } from '../common';
 import { type ConfigSetting } from '../config/config_types';
 import { Interval } from '@fizz/chartsignal-internal';
 import { ParaView } from '../paraview';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn } from './popup_activation';
 
 export type SnapLocation = 'start' | 'end' | 'center';
 
@@ -801,7 +803,8 @@ export class View extends BaseView {
 
   shouldAddHoverPopup() {
     if (this.paraview.paraState.config.chart.isShowPopups
-      && this.paraview.paraState.config.popup.activation === "onHover"
+      // Popups on hover? (one shared check: popup_activation.ts)
+      && popupsOn(this.paraview.paraState.config, 'onHover')
       && !this.paraview.paraState.config.ui.isTourGuideEnabled) {
       return true
     }

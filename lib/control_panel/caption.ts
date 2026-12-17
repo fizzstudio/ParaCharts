@@ -1,4 +1,3 @@
-import { panelButtonStyles } from '../ui';
 import { html, css, TemplateResult, PropertyValues } from 'lit';
 import { property, customElement, state } from 'lit/decorators.js';
 import { type Unsubscribe } from '@lit-app/state';
@@ -11,7 +10,6 @@ import { ParaChart } from '../parachart/parachart';
 import { ConfigSetting } from '../config/config_types';
 // WORD HIGHLIGHT: payload type of the 'wordStart' notice
 import { type WordHighlight } from '../components/aria_live/voicing';
-
 type HoverListener = (event: PointerEvent) => void;
 
 // FONT UNIFICATION (Plan A): CAPTION_FONT_STACKS was here. It moved to
@@ -39,38 +37,61 @@ export class ParaCaptionBox extends ParaComponent {
   protected _wordRange: Range | null = null;
 
   static styles = [
-    // The History button matches the Control Panel's buttons
-    panelButtonStyles,
     css`
       figcaption.external {
         border: var(--caption-border);
       }
+      /* EXPLORATION BAR POSITION: the caption and the exploration bar in
+         named grid areas, the bar on the side the bar-* class names
+         (controlPanel.caption.explorationBarPosition). Beside the caption,
+         the caption takes --caption-share of the width (set by ParaChart
+         from controlPanel.caption.captionShare), and the bar the rest. */
       #caption-box {
         display: grid;
-        grid-template-columns: var(--caption-grid-template-columns);
+        grid-template-columns: 1fr;
+      }
+      #caption-box.bar-right {
+        grid-template-areas: "caption bar";
+        grid-template-columns: var(--caption-share, 67%) 1fr;
+      }
+      #caption-box.bar-left {
+        grid-template-areas: "bar caption";
+        grid-template-columns: 1fr var(--caption-share, 67%);
+      }
+      #caption-box.bar-bottom {
+        grid-template-areas: "caption" "bar";
+      }
+      #caption-box.bar-top {
+        grid-template-areas: "bar" "caption";
+      }
+      /* The bar off or empty: the caption alone, in one column, so it
+         takes the full width */
+      #caption-box.solo {
+        grid-template-areas: none;
+        grid-template-columns: 1fr;
       }
       #caption {
+        grid-area: caption;
         padding: 0.25rem;
       }
-      /* CAPTIONS DIALOG: caption typography. The --caption-* properties are
-         set on para-chart's :host by ParaChart (from controlPanel.caption.*),
+      #caption-box.solo > * {
+        grid-area: auto;
+      }
+      /* TEXT OPTIONS: caption typography. The --caption-* properties are
+         set on para-chart's :host by ParaChart (from controlPanel.caption.*,
+         or the chart's values where the caption is "same as chart"),
          deferring to page CSS --paracharts-caption-* while a setting is at
          its default. */
       #caption, #exploration-bar-text {
         font-family: var(--caption-font-family);
         font-size: var(--caption-font-size);
+        font-weight: var(--caption-font-weight);
         letter-spacing: var(--caption-letter-spacing);
         word-spacing: var(--caption-word-spacing);
         line-height: var(--caption-line-height);
       }
-      /* Capitalize the localized History label, as the panel's buttons do */
-      #exploration-bar button::first-letter {
-        text-transform: capitalize;
-      }
-      #caption.solo {
-        grid-column: 1 / 3
-      }
       #exploration-bar {
+        grid-area: bar;
         background-color: var(--fizz-theme-color-light);
         padding: 0.2rem;
         display: var(--exploration-bar-display);
@@ -82,8 +103,13 @@ export class ParaCaptionBox extends ParaComponent {
       #exploration-bar-text {
         align-self: flex-start;
       }
+      /* Shown in the empty bar while the Control Panel is open */
+      #exploration-bar-text .placeholder {
+        font-style: italic;
+      }
       #caption span.highlight {
-        /* CAPTIONS DIALOG: was var(--fizz-theme-color-light); now configurable */
+        /* Configurable (controlPanel.caption.phraseHighlightColor); was
+           var(--fizz-theme-color-light) */
         background-color: var(--caption-phrase-highlight-color, var(--fizz-theme-color-light));
       }
       #exploration-bar span.highlight {
@@ -96,7 +122,7 @@ export class ParaCaptionBox extends ParaComponent {
       /* WORD HIGHLIGHT: per-word Tour Guide mark, drawn with the CSS Custom
          Highlight API. ::highlight() supports only color, background-color,
          text-decoration, text-shadow and a few others.
-         CAPTIONS DIALOG: colors now come from --caption-word-highlight-color
+         The colors come from --caption-word-highlight-color
          and --caption-word-highlight-text-color, set by ParaChart (page CSS:
          --paracharts-caption-word-highlight-color / -text-color). This
          replaces the earlier --paracharts-tour-word-highlight-* names. */
@@ -321,15 +347,21 @@ export class ParaCaptionBox extends ParaComponent {
     this._isEBarVisible = sendToEBar
       && !!this._paraState.announcement.text
       && this._paraState.announcement.text !== this._paraState.caption.text;
-    const isCaptionSolo = !this._isEBarVisible || !this._paraState.config.controlPanel.isExplorationBarVisible;
+    // The bar shows when it's on and has something to say, or, while the
+    // Control Panel is open, always, with an "Exploration bar" placeholder
+    // when it's empty
+    const isBarShown = this._paraState.config.controlPanel.isExplorationBarVisible
+      && (this._isEBarVisible || this.parachart.isControlPanelOpen);
+    const isCaptionSolo = !isBarShown;
+    // Where the bar goes. With the bar hidden, the caption is solo: one
+    // column, the full width.
+    const position = this._paraState.config.controlPanel.caption.explorationBarPosition;
     return html`
       <figcaption class=${this.parachart.isControlPanelOpen ? '' : 'external'}>
-        <div id="caption-box">
+        <div id="caption-box" class="bar-${position}${isCaptionSolo ? ' solo' : ''}">
           <div
             ${ref(this._captionRef)}
             id="caption"
-            class=${isCaptionSolo ? 'solo' : ''}
-            ?hidden=${!this._paraState.config.controlPanel.isCaptionVisible}
           >
             ${this.renderSummary(this._paraState.caption, 'caption')}
           </div>
@@ -341,22 +373,15 @@ export class ParaCaptionBox extends ParaComponent {
               id="exploration-bar-text"
               aria-hidden="true"
             >
-              ${this._paraState.announcement.text === this._paraState.caption.text
-                ? ''
+              ${
+                // Empty (shown only while the panel is open): the
+                // italic placeholder, until there's something to say
+                !this._isEBarVisible
+                ? html`<span class="placeholder">${this._globalState.l10n.localize('cpanel.tabs.description.exploration_bar')}</span>`
                 : this.renderSummary(this._paraState.announcement, 'statusbar')}
             </div>
-            ${!this._paraState.config.controlPanel.caption.isCaptionExternalWhenControlPanelClosed
-              || this.parachart.isControlPanelOpen
-              ? html`
-                <button
-                  @click=${() => {
-                    this.parachart.showAriaLiveHistory();
-                  }}
-                >
-                  ${this._globalState.l10n.localize('cpanel.tabs.description.history')}
-                </button>`
-              : ''
-            }
+            <!-- The History button moved to the Captions tab
+                 (description.ts), under the caption -->
           </div>
         </div>
       </figcaption>

@@ -193,9 +193,18 @@ export class ParadeeProvider implements SpeechProvider {
       pitchRatio: Math.min(PITCH_MAX, Math.max(PITCH_MIN, options.pitch || 1)),
     };
     this._current = u;
-    // KNOWN ISSUE: text with no sentences (empty or only whitespace) never
-    // ends: _play() schedules nothing, and no onEnd or onError fires.
-    // Today's callers never pass such text. Fix deferred.
+    // Nothing to say (empty or only whitespace): start and end at once, as
+    // _play() would schedule nothing and no event would ever fire. After
+    // this call returns, as for real speech, so the caller has the handle.
+    if (!u.sentences.length) {
+      setTimeout(() => {
+        if (this._current !== u || u.finished) return;
+        u.started = true;
+        u.handlers.onStart?.();
+        this._finish(u);
+      }, 0);
+      return u;
+    }
     void this._play(u);
     return u;
   }
@@ -222,6 +231,22 @@ export class ParadeeProvider implements SpeechProvider {
   resume() {
     this._paused = false;
     void this._ctx?.resume();
+  }
+
+  // Stop speaking, end the worker (failing any calls still waiting on it,
+  // so a load in progress rejects) and close the audio context. A later
+  // load() would start over, but HostedVoices drops a disposed provider.
+  dispose() {
+    this.cancel();
+    this._worker?.terminate();
+    this._worker = null;
+    const pending = [...this._calls.values()];
+    this._calls.clear();
+    for (const settle of pending) settle({ error: 'Paradee provider disposed' });
+    this._loaded = null;
+    this._ready = false;
+    void this._ctx?.close().catch(() => {});
+    this._ctx = null;
   }
 
   get speaking(): boolean {
@@ -312,11 +337,13 @@ export class ParadeeProvider implements SpeechProvider {
       }
       u.scheduledAll = true;
     } catch (e) {
-      // KNOWN ISSUE: if a later sentence fails, the sentences already
-      // scheduled keep playing after onError, and the next speak() can't
-      // stop them (they're no longer _current). This should stop u.sources,
-      // as _watchClock() does. Fix deferred.
       if (this._current !== u) return;
+      // A later sentence can fail after earlier ones are scheduled. Stop
+      // them, as _watchClock() does: once this utterance is no longer
+      // _current, nothing else could.
+      for (const s of u.sources) {
+        try { s.stop(); } catch {}
+      }
       u.finished = true;
       this._current = null;
       this._clearWake(u);
@@ -415,16 +442,23 @@ export class ParadeeProvider implements SpeechProvider {
     if (!this._worker) {
       // Vite recognizes this exact `new Worker(new URL(...))` form and builds
       // the worker as its own file (see vite.config.ts)
-      // KNOWN ISSUE: there's no onerror. If the worker script itself fails
-      // (a 404, a CSP worker-src refusal, a wrong MIME type), no reply ever
-      // comes, so load() never settles and the status stays 'loading'
-      // instead of 'failed'. The Downloaded Voices guide says this failure
-      // is reported. Fix deferred: reject every pending call on error.
       this._worker = new Worker(new URL('./paradee_worker.ts', import.meta.url), { type: 'module' });
       this._worker.onmessage = ({ data }) => {
         const resolve = this._calls.get(data.id);
         this._calls.delete(data.id);
         resolve?.(data);
+      };
+      // If the worker script fails (a 404, a CSP worker-src refusal, a wrong
+      // MIME type) or the worker throws, no reply will come. Fail every
+      // pending call, so load() rejects (status 'failed', as the Downloaded
+      // Voices guide says) and a waiting sentence reports synthesis-failed.
+      this._worker.onerror = (e: ErrorEvent) => {
+        // Handled here: don't also report it as an uncaught page error
+        e.preventDefault();
+        const pending = [...this._calls.values()];
+        this._calls.clear();
+        const error = `Paradee worker failed${e.message ? `: ${e.message}` : ''}`;
+        for (const settle of pending) settle({ error });
       };
     }
     const id = this._nextId++;

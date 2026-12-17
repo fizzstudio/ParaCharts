@@ -14,6 +14,8 @@ export class ParaViewController {
     const keyId = keyIdFromEvent(event);
     // No ID while an input method is composing text: let the key through
     if (!keyId) return;
+    // The keyboard is the input in use now (for popup.activation 'all')
+    this._paraState.setActiveInput('keyboard');
     // if (this._paraState.paraChart.command('key', [keyId])) {
     if (this._paraState.keymapManager.onKeydown(keyId)) {
       event.stopPropagation();

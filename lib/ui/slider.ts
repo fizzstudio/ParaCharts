@@ -1,5 +1,12 @@
 // Vendored from @fizz/ui-components 0.74.1 (fizzstudio/ui-components), 2026-12-05.
-// Changes from upstream: unused imports and commented-out code removed.
+// Changes from upstream: unused imports and commented-out code removed; a
+// `disabled` property, passed to the input (ParaCharts, 2026-12-12, for
+// Captions & Descriptions Options); a `hideLabel` property, which leaves the
+// label out and names the input with aria-label instead (ParaCharts,
+// 2026-12-12, for the Text Options table); a `unit` property, a suffix for
+// the shown value, e.g. 'px' (ParaCharts, 2026-12-12); a `description`
+// property, passed to the input as its aria-description (ParaCharts,
+// 2026-12-16, for the Chart Style dialog's highlights).
 
 import { styles } from './styles';
 
@@ -35,6 +42,14 @@ export class Slider extends LitElement {
   @property({type: Boolean})
   showValue = false;
 
+  /** Leave the label out, naming the input by aria-label instead, where
+   * headings around it show what it is (as in Text Options) */
+  @property({type: Boolean}) hideLabel = false;
+
+  /** An accessible description for the focusable element (its
+   * aria-description), such as "set by the chart style" */
+  @property() description?: string;
+
   /** Put the label above the slider instead of beside it */
   @property({type: Boolean})
   compact = false;
@@ -59,9 +74,17 @@ export class Slider extends LitElement {
   @property({type: Number})
   step = 1;
 
+  /** A unit shown after the value, e.g. 'px' (not with percent) */
+  @property()
+  unit = '';
+
   /** Show the value as a percentage (0.5 shows as 50%) */
   @property({type: Boolean})
   percent = false;
+
+  /** Shown but not usable, when the setting has no effect for now */
+  @property({type: Boolean})
+  disabled = false;
 
   private inputRef = createRef<HTMLInputElement>();
   private _value = 50;
@@ -100,7 +123,7 @@ export class Slider extends LitElement {
 
   private formatLabel() {
     const val = this.value;
-    return this.percent ? `${Math.round(val*100)}%` : `${val}`;
+    return this.percent ? `${Math.round(val*100)}%` : `${val}${this.unit}`;
   }
 
   protected render() {
@@ -108,19 +131,25 @@ export class Slider extends LitElement {
       <div
         class=${this.compact ? 'compact' : nothing}
       >
-        <span>
-          <label for=${this.key}>${this.label}:</label>
-          ${this.showValue && this.compact ? html`
-            <output for=${this.key}>
-              ${this.formatLabel()}
-            </output>
-          ` : ''}
-        </span>
+        <!-- No label shown with hideLabel; aria-label on the input names it -->
+        ${this.hideLabel ? '' : html`
+          <span>
+            <label for=${this.key}>${this.label}:</label>
+            ${this.showValue && this.compact ? html`
+              <output for=${this.key}>
+                ${this.formatLabel()}
+              </output>
+            ` : ''}
+          </span>
+        `}
         <input
           ${ref(this.inputRef)}
           id=${this.key}
+          aria-label=${this.hideLabel ? this.label : nothing}
+          aria-description=${this.description ?? nothing}
           type="range"
           min=${this.min} max=${this.max} step=${this.step}
+          ?disabled=${this.disabled}
           .value=${this.value}
           @input=${() => {
             // Fires continuously while dragging, so `update` does too
@@ -137,7 +166,7 @@ export class Slider extends LitElement {
             }
           }}
         >
-        ${this.showValue && !this.compact ? html`
+        ${this.showValue && (!this.compact || this.hideLabel) ? html`
             <output for=${this.key}>
               ${this.formatLabel()}
             </output>

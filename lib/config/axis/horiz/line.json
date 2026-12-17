@@ -3,6 +3,11 @@
     "family": "axis",
     "settings": {
         "isDrawAxisLine": {
+            "label": "cpanel.tabs.chart.axes_dialog.axis_line",
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.horiz",
+            "keywords": ["axis", "line"],
             "description": "Draw the main axis line",
             "type": "boolean",
             "default": true

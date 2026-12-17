@@ -194,5 +194,6 @@ describe('SettingsManager', () => {
       SettingsManager.applySettings({ ui: { speechRate: 0.8 } } as never, d);
       expect(SettingsManager.get('ui.voicing.rate', d)).toBe(0.8);
     });
+
   });
 });

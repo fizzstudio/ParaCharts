@@ -14,6 +14,7 @@ import {
 import { SettingsManager } from '../../../../lib/state/settings_manager';
 import { configMetadata } from '../../../../lib/config/config_metadata';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
+import { chartTypeDefault } from '../../../../lib/state/settings_defaults';
 import type { ConfigGroup } from '../../../../lib/config/config_types';
 
 /** One saved preference: where it's stored, its setting, and two non-default values (or one, for a boolean) */
@@ -44,8 +45,15 @@ function settingMeta(path: string): Meta | undefined {
   return undefined;
 }
 
-// A setting's default, the value "not saved" stands for
-const defaultOf = (path: string) => SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
+// The chart these tests make: a ParaState with no manifest is a line chart
+// (checked in beforeEach)
+const CHART_TYPE = 'line';
+
+// A setting's default, the value "not saved" stands for: the chart type's
+// own where it has one (a line chart's vertical gridlines, '0'), as
+// re-applying preferences resets to, else the library-wide one
+const defaultOf = (path: string) => chartTypeDefault(CHART_TYPE, path)
+  ?? SettingsManager.get(path, defaultConfig as unknown as ConfigGroup);
 
 // Values a user could choose: from the control's options or the type's
 // literals, within a slider's range; never the default
@@ -154,9 +162,18 @@ describe('every saved preference through import', () => {
   function mismatches(expected: Map<Entry, unknown>): string[] {
     const saved = manager.load() as Record<string, unknown> & { settings?: Record<string, unknown> };
     const out: string[] = [];
+    // The settings Minimal or Dyslexia mode sets show their values (from
+    // ui.minimal.* and ui.dyslexia.*, checked as entries of their own); a
+    // saved value for one of them is the reader's for Standard. The files
+    // here keep Dyslexia mode on (BACKGROUND).
+    const overlay = (state as unknown as { _overlayValues: Map<string, unknown> })._overlayValues;
     for (const [entry, value] of expected) {
       const inConfig = SettingsManager.get(entry.path, state.config as unknown as ConfigGroup);
-      const want = value === undefined ? defaultOf(entry.path) : value;
+      // Not saved: the value as authored, which is the default here unless
+      // Minimal is the chart style, whose values sit under the reader's
+      // (ParaState._buildAuthoredConfig())
+      const want = overlay.has(entry.path) ? overlay.get(entry.path)
+        : value === undefined ? state.authoredValue(entry.path) ?? defaultOf(entry.path) : value;
       // The live contrast level is the saved one only for custom contrast;
       // other contrast modes set it themselves
       const resolved = entry.path === 'color.contrastLevel' && state.config.color.contrastMode !== 'custom';
@@ -190,8 +207,14 @@ describe('every saved preference through import', () => {
     localStorage.clear();
     vi.stubGlobal('matchMedia', stubMatchMedia());
     state = new ParaState(new GlobalState({}), {});
+    expect(state.type).toBe(CHART_TYPE);
     manager = new UserPreferenceManager(state);
     manager.init();
+    // As ParaView does: a rebuild for a new chart style asks the preference
+    // manager which settings are the reader's (ParaState.
+    // _rebuildKeepingChanges()), so a chosen value isn't replaced by the
+    // style's
+    state.preferences = manager;
   });
 
   afterEach(() => {
@@ -200,8 +223,64 @@ describe('every saved preference through import', () => {
     localStorage.clear();
   });
 
+  // Not an import, but it needs the same real manager: a change under
+  // Minimal is the reader's for Minimal (ParaState.writeBackToMinimal())
+  it('saves a change made under Minimal as Minimal\'s, not as Standard\'s', () => {
+    state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+    state.updateConfig(draft => { draft.chart.fontFamily = 'Georgia'; });
+    const saved = manager.load() as { settings?: Record<string, unknown> };
+    expect(saved.settings?.['ui.minimal.fontFamily']).toBe('Georgia');
+    expect(saved.settings?.['chart.fontFamily']).toBeUndefined();
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+    // Standard keeps its own font; Minimal gets the reader's back
+    state.updateConfig(draft => { draft.chart.style = 'standard'; });
+    expect(state.config.chart.fontFamily).toBe(defaultOf('chart.fontFamily'));
+    state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+  });
+
+  // The same for Dyslexia mode, with the order of it and Minimal saved
+  it('saves a change made in Dyslexia mode as the mode\'s, and which of it and Minimal was last', () => {
+    state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = true; });
+    state.updateConfig(draft => { draft.chart.fontSize = 24; });
+    let saved = manager.load() as { settings?: Record<string, unknown>; dyslexiaFontSize?: number; dyslexiaOverMinimal?: boolean };
+    expect(saved.dyslexiaFontSize).toBe(24);
+    expect(saved.settings?.['chart.fontSize']).toBeUndefined();
+    state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+    saved = manager.load() as typeof saved;
+    expect(saved.dyslexiaOverMinimal).toBe(false);
+    expect(state.config.chart.fontSize).toBe(defaultConfig.ui.minimal.fontSize);
+    state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = false; });
+    state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = true; });
+    saved = manager.load() as typeof saved;
+    expect(saved.dyslexiaOverMinimal).toBe(true);
+    expect(state.config.chart.fontSize).toBe(24);
+  });
+
+  // As authored, with the real manager: nothing saved changes, and leaving
+  // it puts the reader's preferences and modes back
+  it('shows the chart as authored without touching what\'s saved, and puts it all back', () => {
+    state.updateConfig(draft => {
+      draft.color.colorPalette = 'cold';
+      draft.ui.isDyslexiaModeEnabled = true;
+    });
+    const before = manager.load();
+    state.updateConfig(draft => { draft.chart.style = 'asAuthored'; });
+    expect(state.config.color.colorPalette).toBe(defaultOf('color.colorPalette'));
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(false);
+    expect(manager.load()).toEqual(before);
+    state.updateConfig(draft => { draft.chart.style = 'author'; });
+    expect(state.config.color.colorPalette).toBe('cold');
+    expect(state.config.ui.isDyslexiaModeEnabled).toBe(true);
+    expect(state.config.chart.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
+    expect(manager.load()).toEqual(before);
+  });
+
   it('covers every saved preference, each with a value to choose', () => {
-    expect(ENTRIES.length).toBeGreaterThan(100);
+    // A floor, so a broken list (none found) can't pass. It was 100 when
+    // every chart type's options (type.*) were saved too; they're the
+    // chart's design now, not preferences, and there are 100 left.
+    expect(ENTRIES.length).toBeGreaterThan(80);
     expect(ENTRIES.filter(entry => !entry.values.length).map(entry => entry.key)).toEqual([]);
     expect(new Set(ENTRIES.map(entry => entry.key)).size).toBe(ENTRIES.length);
   });

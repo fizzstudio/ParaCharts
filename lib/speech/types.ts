@@ -100,4 +100,10 @@ export interface SpeechProvider {
   /** True from speak() until the utterance ends, including while paused */
   readonly speaking: boolean;
   readonly paused: boolean;
+  /**
+   * Release what the provider holds (workers, audio contexts) once it's no
+   * longer used, e.g. when another downloaded-voice offer replaces it. It
+   * isn't used afterward. Optional: Web Speech has nothing to release.
+   */
+  dispose?(): void;
 }

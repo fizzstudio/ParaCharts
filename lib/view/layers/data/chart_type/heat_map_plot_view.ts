@@ -28,7 +28,10 @@ export class HeatMapPlotView extends PlanePlotView {
 
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting): void {
     if (['type.heatmap.resolution', 'type.heatmap.xFacet', 'type.heatmap.yFacet',
-      'color.colorVisionMode', 'color.colorPalette', 'color.isDarkModeEnabled'].includes(path)) {
+      // The palette in effect can change with any of these, dark mode's
+      // own palette included (palette_choice.ts)
+      'color.colorVisionMode', 'color.colorPalette', 'color.darkPalette',
+      'color.isDarkModeEnabled'].includes(path)) {
       this.paraview.paraState.setManifest(this.paraview.paraState.originalManifest!, undefined, false);
       this.paraview.paraState.setCaption();
       this.paraview.paraState.clearSelected();

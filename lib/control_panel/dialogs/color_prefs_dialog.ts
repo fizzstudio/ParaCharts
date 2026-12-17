@@ -6,8 +6,10 @@ import { hexToOklch, oklchToHex, formatOklch, parseOklch } from '../../common/co
 import * as ui from '../../ui';
 
 import warningIcon from '../../assets/warning-icon.svg?raw';
+// The palettes to choose from, as the Colors tab lists them
+import { paletteChoices } from '../palette_cards';
 
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
@@ -68,6 +70,25 @@ export class ColorPrefsDialog extends SettingControlContainer {
       gap: 0.25rem;
       cursor: pointer;
     }
+    /* The palette pickers: each a label and its dropdown, on one line */
+    .palettes {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .palettes label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .palettes legend::first-letter,
+    .palettes span::first-letter {
+      text-transform: capitalize;
+    }
+    /* ::first-letter only applies to block containers */
+    .palettes span {
+      display: inline-block;
+    }
     label.bg-color-label {
       display: flex;
       align-items: center;
@@ -119,12 +140,15 @@ export class ColorPrefsDialog extends SettingControlContainer {
   render() {
     const { contrastMode, contrastLevel } = this._paraState.config.color;
     return html`
+      <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Color Preference Settings"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+        heading="Color Preference Options"
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent(THEME_VIEW)}
+
+        ${this._renderPalettes()}
 
         <fieldset>
           <legend>Contrast preference</legend>
@@ -204,6 +228,53 @@ export class ColorPrefsDialog extends SettingControlContainer {
     `;
   }
 
+  // PALETTES: one for light mode (color.colorPalette, the same one the
+  // Colors tab's cards choose) and one for dark mode (color.darkPalette),
+  // whose first choice, "same as light" (''), keeps the one palette for
+  // both themes. The chart draws with the one for the theme showing
+  // (palette_choice.ts). Plain <select>s built here, since their choices
+  // come from the chart's palettes (paletteChoices(), as on the Colors tab)
+  // and the dark one adds "same as light"; the dark palette still has its
+  // metadata control, so it's saved as a preference.
+  private _renderPalettes() {
+    const l10n = this._globalState.l10n;
+    const key = (k: string) => l10n.localize(`cpanel.tabs.colors.color_dialog.${k}`);
+    const color = this._paraState.config.color;
+    const { labels, keys } = paletteChoices(this._paraState.colors.palettes, color, {
+      brand: l10n.localize('cpanel.tabs.colors.brand_palette'),
+      newPalette: l10n.localize('cpanel.tabs.colors.custom_palette'),
+      edit: l10n.localize('cpanel.tabs.colors.custom_palette_dialog.edit'),
+    });
+    const options = (chosen: string) => keys.map((k, i) => html`
+      <option value=${k} ?selected=${k === chosen}>${labels[i]}</option>`);
+    return html`
+      <!-- Highlighted while opened from the Chart Style dialog, where the
+           style sets a palette (dialogLayoutStyles) -->
+      <fieldset class="palettes"
+        aria-description=${this._paraState.styleSetDescription('color.colorPalette') ?? nothing}>
+        <legend>${key('palettes')}</legend>
+        <label>
+          <span>${key('light_palette')}</span>
+          <select @change=${(e: Event) => this._setPalette('colorPalette', (e.target as HTMLSelectElement).value)}>
+            ${options(color.colorPalette)}
+          </select>
+        </label>
+        <label>
+          <span>${key('dark_palette')}</span>
+          <select @change=${(e: Event) => this._setPalette('darkPalette', (e.target as HTMLSelectElement).value)}>
+            <option value="" ?selected=${!color.darkPalette}>${key('same_as_light')}</option>
+            ${options(color.darkPalette)}
+          </select>
+        </label>
+      </fieldset>
+    `;
+  }
+
+  // A palette chosen: saved as the reader's preference, like any control's
+  private _setPalette(name: 'colorPalette' | 'darkPalette', value: string) {
+    this._paraState.updateConfig(draft => { draft.color[name] = value; });
+  }
+
   private _bgHex(): string {
     const oklch = parseOklch(this._paraState.config.color.backgroundColor);
     return oklch ? oklchToHex(oklch) : '#ffffff';
@@ -229,10 +300,11 @@ export class ColorPrefsDialog extends SettingControlContainer {
   }
 
   protected _resetToDefaults() {
-    // The theme control, then the settings of the hand-built contrast and
-    // background controls
+    // The theme control, then the settings of the hand-built palette,
+    // contrast and background controls
     resetViews(this._paraState, [THEME_VIEW]);
-    resetSettings(this._paraState, ['color.contrastMode', 'color.contrastLevel',
+    resetSettings(this._paraState, ['color.colorPalette', 'color.darkPalette',
+      'color.contrastMode', 'color.contrastLevel',
       'color.backgroundColorLight', 'color.backgroundColorDark']);
     this.requestUpdate();
   }

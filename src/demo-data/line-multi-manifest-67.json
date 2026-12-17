@@ -265,7 +265,7 @@
         },
         "settings": {
           "controlPanel.isControlPanelDefaultOpen": false,
-          "controlPanel.caption.isCaptionExternalWhenControlPanelClosed": true,
+          "controlPanel.isCaptionVisible": true,
           "chart.isShowPopups": true,
           "popup.activation": "onSelect",
           "animation.isAnimationEnabled": false

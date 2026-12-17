@@ -5,31 +5,52 @@ import {
 } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { createRef, ref } from 'lit/directives/ref.js';
-import { FontSettingsDialog } from '../dialogs/font_dialog';
+// Text Options is hosted by the Control Panel (control_panel.ts), so its
+// Preview caption button can close the panel; this tab opens it through it
 // The SparkBraille settings are on the Data tab, beside its checkbox, and
 // the Marker settings on the Annotations tab
 import { TactileSettingsDialog } from '../dialogs';
+// Dyslexia mode's dialog (moved here from the Controls tab)
+import { DyslexiaDialog } from '../dialogs';
 import { settingWithGear, gearStyles } from '../../ui';
 import { PopupSettingsDialog } from '../../view/popup';
 import { LegendSettingsDialog } from '../dialogs/legend_dialog';
 import { CrosshairSettingsDialog } from '../dialogs/crosshair_dialog';
+// Axes and Grid Options, and the charts that have axes for it
+import { AxesDialog } from '../dialogs/axes_dialog';
+// Spacing Options: padding and titles' spacing
+import { SpacingDialog } from '../dialogs/spacing_dialog';
+import { PlaneChartInfo } from '../../chart_types/plane_chart';
+// This chart type's own options, in their own dialog (Chart Type Options)
+import { ChartTypeSettingsDialog, CHART_TYPE_VIEW, chartTypeOptionsText } from '../dialogs/chart_type_dialog';
 
 // Chart types that draw a crosshair
 const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatter', 'histogram', 'heatmap'];
 
 
 /**
- * The Chart tab, in three columns: size and y range; this chart type's own
- * options and popups (gear: Popup Settings); and the chart-wide dialogs:
- * Tactile mode and Custom font with gears, and a Legend settings button.
+ * The Chart tab, in three columns: size and y range, with a button for
+ * the axes and gridlines (Axes and Grid Options); a button for this chart
+ * type's own options (Chart Type Options), then popups (gear: Popup
+ * Options), the crosshair, and the legend; and the chart-wide modes and
+ * dialogs: Dyslexia mode, Tactile mode, and the chart style, each with a gear,
+ * and a Text button for Text Options. (The caption's options are on the
+ * Captions tab.)
  */
 @customElement('para-chart-panel')
 export class ChartPanel extends ControlPanelTabPanel {
-  protected _fontDialogRef = createRef<FontSettingsDialog>();
+  // Dyslexia Settings, opened by Dyslexia mode's gear
+  protected _dyslexiaDialogRef = createRef<DyslexiaDialog>();
   protected _tactileDialogRef = createRef<TactileSettingsDialog>();
   protected _popupDialogRef = createRef<PopupSettingsDialog>();
   protected _legendDialogRef = createRef<LegendSettingsDialog>();
   protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
+  // Axes and Grid Options, Spacing Options, and Chart Type Options (which
+  // opens Symbol Options), opened by this tab's buttons and by Minimal
+  // Options (showDialog())
+  protected _axesDialogRef = createRef<AxesDialog>();
+  protected _spacingDialogRef = createRef<SpacingDialog>();
+  protected _chartTypeDialogRef = createRef<ChartTypeSettingsDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -54,6 +75,39 @@ export class ChartPanel extends ControlPanelTabPanel {
       .tab-content > section + section {
         border-inline-start: 1px solid color-mix(in srgb, currentColor 12%, transparent);
         padding-inline-start: 0.75rem;
+      }
+      /* Size and y-range: two groups side by side, each a label on top
+         and its two fields one above the other, the fields' inputs lined up
+         at the right */
+      .pairs {
+        display: flex;
+        gap: 0.9rem;
+      }
+      /* The Axes & grid and Spacing buttons side by side */
+      .size-buttons {
+        display: flex;
+        gap: 0.5rem;
+      }
+      fieldset.pair {
+        /* Each field just wide enough for four digits (about 0.55em each,
+           measured in the browser) and the number input's up and down
+           arrows (about 16px) */
+        --textfield-width: calc(2.2em + 16px);
+        --textfield-max-width: none;
+        border: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.5em;
+      }
+      fieldset.pair legend {
+        padding: 0;
+        margin-bottom: 0.25rem;
+      }
+      fieldset.pair legend::first-letter {
+        text-transform: capitalize;
       }
       button::first-letter {
         text-transform: capitalize;
@@ -82,10 +136,11 @@ export class ChartPanel extends ControlPanelTabPanel {
     super.connectedCallback();
     // The legend's master switch; the Legend dialog renders its control
     this._paraState.settingControls.insert('legend.isDrawLegend');
+    // Dyslexia mode, first (it was on the Controls tab), then the chart style
+    this._paraState.settingControls.insert('ui.isDyslexiaModeEnabled');
+    this._paraState.settingControls.insert('chart.style');
     // Tactile mode is also in the Tactile dialog, which inserts it too
     this._paraState.settingControls.insert('chart.isTactileEnabled');
-    // Custom font: a placeholder for now, with no effect yet
-    this._paraState.settingControls.insert('chart.isCustomFontEnabled');
     // Show crosshair (also in Crosshair Settings, which inserts it too)
     this._paraState.settingControls.insert('crosshair.isShown');
   }
@@ -124,21 +179,117 @@ export class ChartPanel extends ControlPanelTabPanel {
     });
   }
 
+  // SIZE AND Y-RANGE: two small groups side by side, each a label on top
+  // and its two fields one above the other: "Size", width and height; and
+  // "Y-axis", min and max (charts with a y-range only; the minY and maxY
+  // views are empty on the others). The y-range's fields show only "min"
+  // and "max"; screen readers hear the full name ("min y-value") from
+  // aria-label, after the group's name.
+  protected _renderSizeAndRange() {
+    const controls = this._paraState.settingControls;
+    const l10n = this._globalState.l10n;
+    const field = (view: string, labelKey?: string, nameKey?: string) =>
+      controls.getContent(`controlPanel.tabs.chart.general.${view}`, [], labelKey
+        ? { textfield: { labelKey, ariaLabel: l10n.localize(nameKey!) } }
+        : {});
+    const minY = field('minY', 'cpanel.tabs.chart.min', 'cpanel.tabs.chart.min_y');
+    const maxY = field('maxY', 'cpanel.tabs.chart.max', 'cpanel.tabs.chart.max_y');
+    return html`
+      <div class="pairs">
+        <fieldset class="pair">
+          <legend>${l10n.localize('cpanel.tabs.chart.size')}</legend>
+          ${field('width')}
+          ${field('height')}
+        </fieldset>
+        ${minY.length || maxY.length
+          ? html`
+            <fieldset class="pair">
+              <legend>${l10n.localize('cpanel.tabs.chart.y_axis')}</legend>
+              ${minY}${maxY}
+            </fieldset>`
+          : ''}
+      </div>
+    `;
+  }
+
+  // MINIMAL OPTIONS' SUMMARY: this tab's dialogs, by name, for its gears
+  // (ParaControlPanel.openSettingsDialog). hasDialog() says whether this
+  // chart has the dialog at all: the line widths are in Chart Type Options
+  // for line charts only, symbols only for chart types that draw them, and
+  // axes only for charts with axes.
+  hasDialog(id: string): boolean {
+    switch (id) {
+      case 'chartType':
+        return !!this._paraState.settingControls.info('type.line.lineWidth');
+      case 'symbols':
+        return !!this._chartTypeDialogRef.value?.hasSymbols;
+      case 'axes':
+        return this._paraState.chartInfo instanceof PlaneChartInfo;
+      case 'spacing':
+      case 'popup':
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  // Open one of them; the promise settles when it closes
+  showDialog(id: string): Promise<void> | undefined {
+    switch (id) {
+      case 'chartType': return this._chartTypeDialogRef.value?.show();
+      case 'symbols': return this._chartTypeDialogRef.value?.showSymbolsDialog();
+      case 'axes': return this._axesDialogRef.value?.show();
+      case 'spacing': return this._spacingDialogRef.value?.show();
+      case 'popup': return this._popupDialogRef.value?.show();
+      default: return undefined;
+    }
+  }
+
   render() {
-    const chartContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.chart`);
-    const popupsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.popups`);
+    // This chart type's own controls, only to see whether it has any: they're
+    // shown in Chart Type Options, not here
+    const hasChartTypeOptions = this._paraState.settingControls.getContent(CHART_TYPE_VIEW).length > 0;
+    // The popups, crosshair and legend checkboxes are labeled without
+    // "show" here ("Popups"): beside their gears they read as switches.
+    // Their dialogs keep "show crosshair" and the like.
+    const popupsContent = this._paraState.settingControls.getContent(`controlPanel.tabs.chart.popups`,
+      [], { checkbox: { labelKey: 'cpanel.tabs.chart.popups' } });
     const l10n = this._globalState.l10n;
     return html`
       <div class="tab-content">
         <section id="size">
-          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.width`)}
-          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.height`)}
-          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.minY`)}
-          ${this._paraState.settingControls.getContent(`controlPanel.tabs.chart.general.maxY`)}
+          ${this._renderSizeAndRange()}
+          <!-- Under the size and y-axis, side by side: an Axes & grid
+               button for Axes and Grid Options, on charts with axes (not
+               pie, donut or Venn), and a Spacing button for Spacing
+               Options, on every chart: the room around it and around its
+               titles -->
+          <div class="size-buttons">
+            ${this._paraState.chartInfo instanceof PlaneChartInfo
+              ? html`
+                <button @click=${() => this._axesDialogRef.value?.show()}>
+                  ${l10n.localize('cpanel.tabs.chart.axes_and_grid')}
+                </button>`
+              : ''}
+            <button @click=${() => this._spacingDialogRef.value?.show()}>
+              ${l10n.localize('cpanel.tabs.chart.spacing')}
+            </button>
+          </div>
         </section>
-        <!-- This chart's own options (they vary by chart type), then popups -->
+        <!-- A button for this chart type's own options, which vary from one
+             chart type to the next (they were listed here, so the column
+             changed shape with the chart type); then popups -->
         <section id="chart-options">
-          ${chartContent}
+          ${hasChartTypeOptions
+            ? html`
+              <button @click=${() => this._chartTypeDialogRef.value?.show()}>
+                <!-- Named for the chart type ("line options"), or "chart
+                     options" where the locale has no name for it -->
+                ${chartTypeOptionsText(path => l10n.localize(path), this._paraState.type,
+                  'cpanel.tabs.chart.chart_type_settings_for',
+                  'cpanel.tabs.chart.chart_type_settings')}
+              </button>`
+            : ''}
           <!-- Show popups with a gear for Popup Settings. Some chart types
                don't offer popups; then only the gear shows. -->
           ${settingWithGear(
@@ -149,7 +300,8 @@ export class ChartPanel extends ControlPanelTabPanel {
                types that draw a crosshair -->
           ${CROSSHAIR_TYPES.includes(this._paraState.type)
             ? settingWithGear(
-                this._paraState.settingControls.info('crosshair.isShown')?.render(),
+                this._paraState.settingControls.info('crosshair.isShown')
+                  ?.render({ labelKey: 'cpanel.tabs.chart.crosshair' }),
                 l10n.localize('cpanel.gear.crosshair'),
                 () => this._crosshairDialogRef.value?.show())
             : ''}
@@ -164,28 +316,68 @@ export class ChartPanel extends ControlPanelTabPanel {
                   .checked=${this._isLegendShown}
                   @change=${(e: Event) => this._setLegendShown((e.target as HTMLInputElement).checked)}
                 >
-                <span>${l10n.localize('cpanel.tabs.chart.show_legend')}</span>
+                <span>${l10n.localize('cpanel.tabs.chart.legend')}</span>
               </label>
             `,
             l10n.localize('cpanel.gear.legend'),
             () => this._legendDialogRef.value?.show())}
         </section>
-        <!-- Tactile mode and Custom font with gears for their dialogs -->
+        <!-- Dyslexia mode, Tactile mode, and the chart style, with gears
+             for their dialogs, then the Text button -->
         <section id="dialogs">
+          <!-- Dyslexia mode (also the P key) with a gear for Dyslexia
+               Settings. ParaState puts the mode's values over the style's
+               while it's on (_overlays()). -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('ui.isDyslexiaModeEnabled')?.render(),
+            l10n.localize('cpanel.gear.dyslexia'),
+            () => this._dyslexiaDialogRef.value?.show())}
+          <!-- Tactile mode, under Dyslexia mode, with a gear for Tactile
+               Settings -->
           ${settingWithGear(
             // "Tactile mode" here; the Tactile dialog keeps "Enable tactile mode"
             this._paraState.settingControls.info('chart.isTactileEnabled')
               ?.render({ labelKey: 'cpanel.tabs.chart.tactile_mode' }),
             l10n.localize('cpanel.gear.tactile'),
             () => this._tactileDialogRef.value?.show())}
-          <!-- The Custom font checkbox is a placeholder for now: the Fonts
-               dialog's settings apply whether it's on or off -->
+          <!-- The chart style, under Tactile mode, with a gear for the Chart
+               Style dialog (hosted by the Control Panel, since its Open
+               buttons open dialogs on other tabs). Choosing a style rebuilds
+               the config (ParaState._restyleIfNeeded()). -->
           ${settingWithGear(
-            this._paraState.settingControls.info('chart.isCustomFontEnabled')?.render(),
-            l10n.localize('cpanel.gear.font'),
-            () => this._fontDialogRef.value?.show())}
+            // This chart's choices: its author's style by name, and As
+            // authored, where it has one (ParaState.styleChoices())
+            this._paraState.settingControls.info('chart.style')
+              ?.render(this._paraState.styleChoices(key => l10n.localize(key))),
+            l10n.localize('cpanel.gear.style'),
+            () => this.controlPanel.showStyleDialog())}
+          <!-- Text Options: the chart's and the caption's text. It replaces
+               the Custom font checkbox, a placeholder with no effect that
+               was only there to carry the gear. -->
+          <button @click=${() => this.controlPanel.showTextDialog()}>
+            ${l10n.localize('cpanel.tabs.chart.text')}
+          </button>
         </section>
       </div>
+      <!-- Spacing Options, opened by the Spacing button -->
+      <para-spacing-dialog
+        ${ref(this._spacingDialogRef)}
+        id="spacing-dialog"
+        .globalState=${this._globalState}
+      ></para-spacing-dialog>
+      <!-- Axes and Grid Options, opened by the Axes and grid button -->
+      <para-axes-dialog
+        ${ref(this._axesDialogRef)}
+        id="axes-dialog"
+        .globalState=${this._globalState}
+      ></para-axes-dialog>
+      <!-- Chart Type Options, opened by the "Line options" (and so on)
+           button -->
+      <para-chart-type-settings-dialog
+        ${ref(this._chartTypeDialogRef)}
+        id="chart-type-settings-dialog"
+        .globalState=${this._globalState}
+      ></para-chart-type-settings-dialog>
       <para-crosshair-settings-dialog
         ${ref(this._crosshairDialogRef)}
         id="crosshair-settings-dialog"
@@ -196,11 +388,12 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="popup-settings-dialog"
         .globalState=${this._globalState}
       ></para-popup-settings-dialog>
-      <para-font-settings-dialog
-        ${ref(this._fontDialogRef)}
-        id="font-settings-dialog"
+      <!-- Dyslexia Settings, opened by Dyslexia mode's gear -->
+      <para-dyslexia-dialog
+        ${ref(this._dyslexiaDialogRef)}
+        id="dyslexia-dialog"
         .globalState=${this._globalState}
-      ></para-font-settings-dialog>
+      ></para-dyslexia-dialog>
       <para-tactile-settings-dialog
         ${ref(this._tactileDialogRef)}
         id="tactile-settings-dialog"

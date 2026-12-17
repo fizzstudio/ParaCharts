@@ -1,0 +1,55 @@
+{
+    "description": "How chart highlights look. For now, the visited state: the data point (or chord) the reader is on.",
+    "family": "highlight",
+    "settings": {
+        "visitedStyle": {
+            "label": "cpanel.tabs.colors.highlight_dialog.visited_style",
+            "description": "How the visited data point is marked: 'color', in the visit color (highlight.visitedColor), the symbol larger and the line segment wider; or 'halo', a ring around the point in its series color (highlight.haloOpacity), the point keeping its own color and size. The halo is drawn on line, step and scatter charts; other chart types keep the color change. Minimal mode chooses the halo",
+            "type": "'color' | 'halo'",
+            "default": "color",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "color": {
+                        "label": "Color and size",
+                        "title": "The visited point in the highlight color, larger"
+                    },
+                    "halo": {
+                        "label": "Halo",
+                        "title": "A ring around the visited point, in its series color"
+                    }
+                },
+                "layout": "vert"
+            },
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.highlight.dialog.visited",
+            "keywords": ["highlight", "visited", "halo"]
+        },
+        "visitedColor": {
+            "label": "cpanel.tabs.colors.highlight_dialog.visited_color",
+            "description": "The visit color, for the visited point with the 'color' style: by default the palettes' own red. Empty uses the palette's visit color",
+            "type": "string",
+            "default": "#ff0000",
+            "control": "colorPicker",
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.highlight.dialog.visited",
+            "keywords": ["highlight", "visited", "color"]
+        },
+        "haloOpacity": {
+            "label": "cpanel.tabs.colors.highlight_dialog.halo_opacity",
+            "description": "Opacity of the visited point's halo (0 to 1); 0.5 matches the ring around a point Tour Guide highlights",
+            "type": "number",
+            "default": 0.5,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0.1,
+                "max": 1,
+                "step": 0.05,
+                "showValue": true
+            },
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.highlight.dialog.visited",
+            "keywords": ["highlight", "visited", "halo"]
+        }
+    }
+}

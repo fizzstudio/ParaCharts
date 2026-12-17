@@ -80,10 +80,12 @@ export class Threshold extends View {
                     const interval = (this.chartInfo as PlaneChartInfo).xRangeInfo?.interval;
                     if (!interval) {
                         let xAxis = (this.paraview.documentView?.xAxis! as HorizAxis);
-                        let xVals = [0];
-                        for (let i = 0; i < xAxis.tickLabelTierValues[0].labels.length - 1; i++) {
-                            xVals.push((xAxis.tickStrip as HorizTickStrip).ruleXs[i]);
-                        }
+                        // One tick position per label, label k at position
+                        // k (horizTickIndices(), tick_indices.ts). This added
+                        // its own 0 when the origin had no tick, and with the
+                        // origin's tick drawn, snapped one label off.
+                        const labelCount = xAxis.tickLabelTierValues[0].labels.length;
+                        const xVals = (xAxis.tickStrip as HorizTickStrip).ruleXs.slice(0, labelCount);
                         const xDiff = xVals.map(x => Math.abs(x - this.paraview.paraState.pointerCoords.x));
                         const nearest = xAxis.tickLabelTierValues[0].labels[xDiff.indexOf(Math.min(...xDiff))];
                         this.align = Number(nearest);

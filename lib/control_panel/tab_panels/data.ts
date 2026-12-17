@@ -7,7 +7,6 @@ import { live } from 'lit/directives/live.js';
 import * as sb from '../../components/sparkbraille';
 import '../../components/sparkbraille';
 import { ControlPanelTabPanel } from './tab_panel';
-import { type ParaView } from '../../paraview';
 // SparkBraille's settings dialog, opened by a gear beside its checkbox
 import { SparkBrailleSettingsDialog } from '../dialogs';
 import { settingWithGear, gearStyles } from '../../ui';
@@ -241,38 +240,26 @@ export class DataPanel extends ControlPanelTabPanel {
     `
   ];
 
-  // The toggleSparkBraille keyboard action (paraapi.ts) comes here. It
-  // clicks the checkbox, so the action and the checkbox share one path.
-  // KNOWN ISSUE: when controlPanel.isSparkBrailleControlVisible is off, the
-  // checkbox isn't rendered and the `!` below throws. This predates the
-  // checkbox; the button it replaced had the same guard.
-  toggleSparkBraille() {
-    // Clicking the checkbox toggles it and runs _onSparkBrailleToggle()
-    this._sparkBrailleButtonRef.value!.click();
-  }
-
-  // Run when the SparkBraille checkbox changes
-  protected _onSparkBrailleToggle(paraView: ParaView) {
-    this.isSparkBrailleVisible = !this.isSparkBrailleVisible;
-    // XXX Does this work?
-    paraView.paraState.updateConfig(draft => {
-      draft.controlPanel.isSparkBrailleVisible = this.isSparkBrailleVisible;
-    })
-    // In order to set focus on the sparkbraille element, it needs to
-    // be currently visible, which is why we remove the hidden attribute
-    // here rather than letting Lit do so on a re-render.
-    if (this._sparkBrailleWrapperRef.value!.hasAttribute('hidden')) {
-      this._sparkBrailleWrapperRef.value!.removeAttribute('hidden');
-    } else {
-      this._sparkBrailleWrapperRef.value!.setAttribute('hidden', '');
-    }
-    this._sparkBrailleRef.value!.focus();
+  /**
+   * Show or hide SparkBraille, keeping the checkbox and the config
+   * (controlPanel.isSparkBrailleVisible, which ParaAPI reads) in step.
+   * Showing it focuses it. The checkbox and the toggleSparkBraille key
+   * (ParaControlPanel.toggleSparkBraille(), which first shows this tab) both
+   * come here.
+   */
+  setSparkBrailleVisible(isVisible: boolean) {
+    if (isVisible === this.isSparkBrailleVisible) return;
+    this.isSparkBrailleVisible = isVisible;
+    this._paraState.updateConfig(draft => {
+      draft.controlPanel.isSparkBrailleVisible = isVisible;
+    });
+    // The strip has to be visible to take focus, so its hidden attribute is
+    // set here, at once, rather than on Lit's next render
+    this._sparkBrailleWrapperRef.value!.toggleAttribute('hidden', !isVisible);
+    if (isVisible) this._sparkBrailleRef.value!.focus();
   }
 
   render() {
-    // The chart's ParaView is the first child of the element that holds the
-    // Control Panel
-    const paraView = this.controlPanel.parentElement!.firstElementChild as ParaView;
     return html`
       <div
         id="data-page"
@@ -318,7 +305,7 @@ export class DataPanel extends ControlPanelTabPanel {
                       type="checkbox"
                       ${ref(this._sparkBrailleButtonRef)}
                       .checked=${this.isSparkBrailleVisible}
-                      @change=${() => this._onSparkBrailleToggle(paraView)}
+                      @change=${(e: Event) => this.setSparkBrailleVisible((e.target as HTMLInputElement).checked)}
                     >
                     ${this._globalState.l10n.localize('cpanel.tabs.data.sparkbraille')}
                   </label>

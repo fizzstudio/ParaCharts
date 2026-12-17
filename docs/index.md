@@ -14,6 +14,7 @@ This site contains information on how to get the most out of ParaCharts as an en
 
 - [Custom Elements](customElements.md): the `para-chart` and `para-chart-ai` elements.
 - [Manifest](manifest.md): a description of the manifest format used by ParaCharts.
+- [Styling with CSS](css.md): setting a chart's settings in your site's CSS, with no manifest needed.
 - [Config](config.md): chart configuration settings, defaults, and valid values.
 - [ParaAPI](paraapi.md): the JavaScript API for controlling a ParaChart.
 - [API Reference](api/index.md): generated package API documentation.

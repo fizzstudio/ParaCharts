@@ -14,7 +14,7 @@ import {
 } from '../components/settings';
 import { ParaState } from './parastate';
 
-import { type TemplateResult } from 'lit';
+import { type TemplateResult, nothing } from 'lit';
 import { html, literal } from 'lit/static-html.js';
 import { State, property } from '@lit-app/state';
 import { produce } from 'immer';
@@ -143,7 +143,11 @@ export class SettingControlManager extends State {
       controlInfo.refresh = metadata.refresh;
       controlInfo.render = (optionsOverride?: Record<string, unknown>) => {
         // use instance-aware getter
-        let value = SettingsManager.getForInstance(key, this._paraState.config, instanceID);
+        // optionsOverride.valueKey shows another setting's value in one place
+        // (e.g. Text Options' caption cells show the chart's while "same as
+        // chart"; they're disabled then, so they never write it)
+        let value = SettingsManager.getForInstance(
+          (optionsOverride?.valueKey as string | undefined) ?? key, this._paraState.config, instanceID);
         if (valueTransformer) value = valueTransformer(value);
         // include instanceID in element id to avoid collisions
         const idSuffix = instanceID ? `.${instanceID}` : '';
@@ -163,6 +167,13 @@ export class SettingControlManager extends State {
             .info=${info}
             .globalState=${this._paraState.globalState}
             ?hidden=${metadata.hidden}
+            aria-description=${
+              // "Set by the chart style" while its dialog is opened from the
+              // Chart Style dialog, where the style sets it
+              // (ParaState.styleSetDescription()). The control passes it on to
+              // its focusable element, for screen readers, and the attribute
+              // draws the highlight (dialogLayoutStyles)
+              this._paraState.styleSetDescription(key) ?? nothing}
             id="setting-${strToId(key + idSuffix)}"
           ></${tag}>
       `;
@@ -183,6 +194,14 @@ export class SettingControlManager extends State {
   infosForViews(parentViews: string[]): SettingControlInfo[] {
     return Object.values(this._settingControlInfo)
       .filter(settingInfo => parentViews.includes(settingInfo.parentView));
+  }
+
+  /**
+   * Every control the Control Panel has, in every tab and dialog, including
+   * per-instance ones, for the Advanced Settings dialog's Reset all
+   */
+  allInfos(): SettingControlInfo[] {
+    return Object.values(this._settingControlInfo);
   }
 
   // value<T extends Setting>(key: string) {

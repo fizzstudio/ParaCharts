@@ -1,58 +1,78 @@
 {
     "description": "Control panel caption layout and styling.",
     "settings": {
-        "isCaptionExternalWhenControlPanelClosed": {
-            "label": "cpanel.tabs.controls.advanced_dialog.caption_external",
-            "description": "Move caption outside chart when control panel is closed",
-            "type": "boolean",
-            "default": true,
-            "control": "checkbox",
-            "parentView": "controlPanel.tabs.audio.captions.advanced.dialog"
-        },
         "hasBorder": {
             "description": "Show border around caption box",
             "type": "boolean",
             "default": false
         },
-        "isExplorationBarBeside": {
-            "label": "cpanel.tabs.controls.advanced_dialog.expl_bar_beside",
-            "description": "Place exploration bar beside caption instead of below",
-            "type": "boolean",
-            "default": true,
-            "control": "checkbox",
-            "parentView": "controlPanel.tabs.audio.captions.advanced.dialog"
+        "explorationBarPosition": {
+            "label": "cpanel.tabs.chart.caption_dialog.expl_bar_position",
+            "description": "Where the exploration bar sits around the caption: 'left', 'bottom', 'right', or 'top'",
+            "type": "'left' | 'bottom' | 'right' | 'top'",
+            "default": "right",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "left": {"label": "Left", "title": "The exploration bar to the left of the caption"},
+                    "bottom": {"label": "Bottom", "title": "The exploration bar below the caption"},
+                    "right": {"label": "Right", "title": "The exploration bar to the right of the caption"},
+                    "top": {"label": "Top", "title": "The exploration bar above the caption"}
+                },
+                "layout": "horiz"
+            },
+            "panel": "description",
+            "parentView": "controlPanel.tabs.description.caption.dialog",
+            "keywords": ["caption", "exploration bar", "position"]
+        },
+        "captionShare": {
+            "label": "cpanel.tabs.chart.caption_dialog.caption_share",
+            "description": "With the exploration bar beside the caption (left or right), the caption's share of their width, in percent; the bar takes the rest. 25 to 75, so each gets at least a quarter. Above or below the caption, the bar takes the full width",
+            "type": "number",
+            "default": 67,
+            "control": "slider",
+            "controlOptions": {
+                "min": 25,
+                "max": 75,
+                "step": 1,
+                "showValue": true
+            },
+            "panel": "description",
+            "parentView": "controlPanel.tabs.description.caption.dialog",
+            "keywords": ["caption", "exploration bar", "width"]
         },
         "fontFamily": {
-            "label": "cpanel.tabs.audio.captions_dialog.font_family",
+            "label": "cpanel.tabs.chart.text_dialog.caption_font",
             "description": "Caption font family; at the default, page CSS --paracharts-caption-font-family applies",
             "type": "string",
             "default": "Atkinson Hyperlegible",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["Atkinson Hyperlegible", "Arial", "Helvetica", "Verdana", "Tahoma", "Calibri", "Times New Roman", "Georgia", "Courier", "Comic Sans"]
+                "options": ["Atkinson Hyperlegible", "Inter", "Arial", "Helvetica", "Verdana", "Tahoma", "Calibri", "Times New Roman", "Georgia", "Courier", "Comic Sans"]
             },
-            "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.captions.dialog",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
             "keywords": ["caption", "font"]
         },
         "fontSize": {
-            "label": "cpanel.tabs.audio.captions_dialog.font_size",
-            "description": "Caption font size, in em; at the default, page CSS --paracharts-caption-font-size applies",
+            "label": "cpanel.tabs.chart.text_dialog.caption_size",
+            "description": "Caption text size base, in pixels; at the default, page CSS --paracharts-caption-font-size applies, else the page's own size",
             "type": "number",
-            "default": 1,
+            "default": 16,
             "control": "slider",
             "controlOptions": {
-                "min": 0.75,
-                "max": 2,
-                "step": 0.05,
-                "showValue": true
+                "min": 12,
+                "max": 32,
+                "step": 1,
+                "showValue": true,
+                "unit": "px"
             },
-            "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.captions.dialog",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
             "keywords": ["caption", "font"]
         },
         "letterSpacing": {
-            "label": "cpanel.tabs.audio.captions_dialog.letter_spacing",
+            "label": "cpanel.tabs.chart.text_dialog.caption_letter_spacing",
             "description": "Caption letter spacing, in em; at the default, page CSS --paracharts-caption-letter-spacing applies",
             "type": "number",
             "default": 0,
@@ -63,12 +83,12 @@
                 "step": 0.01,
                 "showValue": true
             },
-            "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.captions.dialog",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
             "keywords": ["caption", "spacing"]
         },
         "wordSpacing": {
-            "label": "cpanel.tabs.audio.captions_dialog.word_spacing",
+            "label": "cpanel.tabs.chart.text_dialog.caption_word_spacing",
             "description": "Caption word spacing, in em; at the default, page CSS --paracharts-caption-word-spacing applies",
             "type": "number",
             "default": 0,
@@ -79,12 +99,12 @@
                 "step": 0.05,
                 "showValue": true
             },
-            "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.captions.dialog",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
             "keywords": ["caption", "spacing"]
         },
         "lineHeight": {
-            "label": "cpanel.tabs.audio.captions_dialog.line_spacing",
+            "label": "cpanel.tabs.chart.text_dialog.caption_line_spacing",
             "description": "Caption line spacing (unitless line height); at the default, page CSS --paracharts-caption-line-height applies",
             "type": "number",
             "default": 1.2,
@@ -95,9 +115,80 @@
                 "step": 0.1,
                 "showValue": true
             },
-            "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.captions.dialog",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
             "keywords": ["caption", "spacing"]
+        },
+        "fontWeight": {
+            "label": "cpanel.tabs.chart.text_dialog.caption_weight",
+            "description": "Caption text weight, 100 to 900; at the default, page CSS --paracharts-caption-font-weight applies",
+            "type": "string",
+            "default": "400",
+            "control": "dropdown",
+            "controlOptions": {"options": ["thin (100)", "extra light (200)", "light (300)", "regular (400)", "medium (500)", "semibold (600)", "bold (700)", "extra bold (800)", "black (900)"], "values": ["100", "200", "300", "400", "500", "600", "700", "800", "900"]},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
+            "keywords": ["caption", "font", "weight", "bold"]
+        },
+        "isFontSameAsChart": {
+            "label": "cpanel.tabs.chart.text_dialog.same_font",
+            "description": "The caption takes the chart's font family instead of its own setting, which is kept for when this is turned off",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
+            "keywords": ["caption", "font", "same", "chart"]
+        },
+        "isSizeSameAsChart": {
+            "label": "cpanel.tabs.chart.text_dialog.same_size",
+            "description": "The caption takes the chart's text size base instead of its own setting, which is kept for when this is turned off",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
+            "keywords": ["caption", "font", "same", "chart"]
+        },
+        "isWeightSameAsChart": {
+            "label": "cpanel.tabs.chart.text_dialog.same_weight",
+            "description": "The caption takes the chart's text weight instead of its own setting, which is kept for when this is turned off",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
+            "keywords": ["caption", "font", "same", "chart"]
+        },
+        "isLetterSpacingSameAsChart": {
+            "label": "cpanel.tabs.chart.text_dialog.same_letter_spacing",
+            "description": "The caption takes the chart's letter spacing instead of its own setting, which is kept for when this is turned off",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
+            "keywords": ["caption", "font", "same", "chart"]
+        },
+        "isWordSpacingSameAsChart": {
+            "label": "cpanel.tabs.chart.text_dialog.same_word_spacing",
+            "description": "The caption takes the chart's word spacing instead of its own setting, which is kept for when this is turned off",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
+            "keywords": ["caption", "font", "same", "chart"]
+        },
+        "isLineHeightSameAsChart": {
+            "label": "cpanel.tabs.chart.text_dialog.same_line_spacing",
+            "description": "The caption takes the chart's line spacing instead of its own setting, which is kept for when this is turned off",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.caption",
+            "keywords": ["caption", "font", "same", "chart"]
         },
         "phraseHighlightColor": {
             "description": "Tour Guide phrase highlight color; empty means page CSS --paracharts-caption-phrase-highlight-color, else the light theme color",

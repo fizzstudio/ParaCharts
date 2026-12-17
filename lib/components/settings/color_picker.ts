@@ -1,7 +1,7 @@
-import { SettingControl } from '.';
+import { SettingControl, settingControlHostStyles } from '.';
 
 import { customElement } from 'lit/decorators.js';
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 
 export interface ColorPickerSettingControlOptions {
   instanceID?: string;
@@ -11,7 +11,7 @@ export interface ColorPickerSettingControlOptions {
 export class ColorPickerSettingControl extends SettingControl<'colorPicker'> {
 
   static styles = [
-    //styles,
+    settingControlHostStyles,
     css`
       span {
         display: inline-block;
@@ -28,6 +28,7 @@ export class ColorPickerSettingControl extends SettingControl<'colorPicker'> {
       <label>
         <input
           type="color"
+          aria-description=${this.description ?? nothing}
           id="color-${this.info.instanceID ?? ''}"
           .value=${this.value}
           @change=${(e: Event) => {

@@ -1,4 +1,4 @@
-import { SettingControl } from '.';
+import { SettingControl, settingControlHostStyles } from '.';
 
 import { Slider } from '../../ui';
 
@@ -20,6 +20,13 @@ export interface SliderSettingControlOptions {
   width?: string;
   /** The track fills the control's width (with compact, in the settings dialogs) */
   fullWidth?: boolean;
+  /** Shown but not usable, when the setting has no effect for now */
+  disabled?: boolean;
+  /** No visible label; the label names it by aria-label (where headings
+   * around it show what it is, as in Text Options) */
+  hideLabel?: boolean;
+  /** A unit shown after the value, e.g. 'px' */
+  unit?: string;
   instanceID?: string;
 }
 
@@ -27,7 +34,7 @@ export interface SliderSettingControlOptions {
 export class SliderSettingControl extends SettingControl<'slider'> {
 
   static styles = [
-    //styles,
+    settingControlHostStyles,
     css`
       fizz-slider {
         --first-letter-text-transform: capitalize;
@@ -63,9 +70,13 @@ export class SliderSettingControl extends SettingControl<'slider'> {
         step=${opts?.step ?? nothing}
         lowbound=${opts?.lowBound ?? nothing}
         highbound=${opts?.highBound ?? nothing}
+        unit=${opts?.unit ?? nothing}
         ?percent=${opts?.percent}
         ?showvalue=${opts?.showValue}
         ?compact=${opts?.compact}
+        ?disabled=${opts?.disabled}
+        ?hidelabel=${opts?.hideLabel}
+        description=${this.description ?? nothing}
         @update=${(e: CustomEvent) => this._updateSetting(
           this.info.key, e.detail, this.info.instanceID)}
       ></fizz-slider>

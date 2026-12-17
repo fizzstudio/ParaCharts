@@ -1,19 +1,17 @@
 import { ControlPanelTabPanel } from './tab_panel';
-import { ColorPrefsDialog, LowVisionModeDialog } from '../dialogs';
+import { ColorPrefsDialog, LowVisionModeDialog, CustomPaletteDialog } from '../dialogs';
+// Highlight Options, opened by the Highlights button under Low vision mode
+import { HighlightDialog } from '../dialogs';
+import { paletteCards, paletteChoices, type PaletteCardText } from '../palette_cards';
+// Which palette a card shows as chosen, and which setting choosing one
+// changes, with dark mode's own palette
+import { chosenPaletteKey, palettePathForTheme } from '../../common/palette_choice';
 import { settingWithGear, gearStyles } from '../../ui';
 import '../dialogs';
-import { type CardDescriptor } from '../../components/settings/card_selector';
-
-const SHORT_LABELS: Record<string, string> = {
-  'low-vision': 'Low-Vis',
-};
-
-function _capitalize(key: string): string {
-  return SHORT_LABELS[key] ?? key.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-}
+import { type CardDescriptor, type CardSelector } from '../../components/settings/card_selector';
 
 import {
-  html, css, svg, nothing
+  html, css, nothing
 } from 'lit';
 import { customElement } from 'lit/decorators.js';
 import { StateController } from '@lit-app/state';
@@ -30,6 +28,12 @@ export class ColorsPanel extends ControlPanelTabPanel {
   protected _state!: StateController;
   protected _colorPrefsDialogRef = createRef<ColorPrefsDialog>();
   protected _lowVisionDialogRef = createRef<LowVisionModeDialog>();
+  // Highlight Options, opened by the Highlights button
+  protected _highlightDialogRef = createRef<HighlightDialog>();
+  protected _customPaletteDialogRef = createRef<CustomPaletteDialog>();
+  // The palette cards, so focus can go back to them after a palette is
+  // deleted (_onPaletteEdit)
+  protected _paletteCardsRef = createRef<CardSelector>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -41,6 +45,12 @@ export class ColorsPanel extends ControlPanelTabPanel {
 
       para-card-selector {
         margin-top: 0.6rem;
+      }
+
+      /* Button text from the strings starts lowercase ("highlights"), as on
+         the Chart and Controls tabs */
+      button::first-letter {
+        text-transform: capitalize;
       }
 
       .control-column {
@@ -60,14 +70,17 @@ export class ColorsPanel extends ControlPanelTabPanel {
       .section + .section {
         margin-top: 0.5rem;
       }
+
     `
   ];
 
   connectedCallback() {
     super.connectedCallback();
-    const nonCvdPalettes = this._paraState.colors.palettes.filter(palette => !palette.cvd);
-    const colorPaletteLabels = [...nonCvdPalettes.map(p => p.title), 'Custom'];
-    const colorPaletteKeys = [...nonCvdPalettes.map(p => p.key), 'custom'];
+    // The palettes to choose from; the author's palette ('custom') only
+    // when the author has set its colors, under its name (paletteChoices(),
+    // shared with Color Preference Options' pickers)
+    const { labels: colorPaletteLabels, keys: colorPaletteKeys } = paletteChoices(
+      this._paraState.colors.palettes, this._paraState.config.color, this._paletteCardText());
 
     this._paraState.settingControls.insert('color.themeMode');
     //this._paraState.settingControls.insert('color.isDarkModeEnabled');
@@ -106,50 +119,50 @@ export class ColorsPanel extends ControlPanelTabPanel {
     this._state = new StateController(this, this._paraState.settingControls);
   }
 
+  // The palette cards, built by paletteCards() (palette_cards.ts). That
+  // logic (which cards, in what order, labels and swatches) lives outside
+  // this Lit component so it can be unit-tested on plain data, without
+  // rendering the panel (src/tests/unit/control_panel/palette_cards.test.ts).
+  // This panel supplies the data: the chart's palettes, its color settings,
+  // and the strings in the controls language.
   private get _palettesAsButtons(): { [key: string]: CardDescriptor } {
-    const buttons: { [key: string]: CardDescriptor } = {};
-    for (const palette of this._paraState.colors.palettes.filter(p => !p.cvd)) {
-      const c4 = palette.colors.slice(0, 4).map(c => c.value);
-      if (palette.isPattern) {
-        const p = palette.patterns!;
-        buttons[palette.key] = {
-          label: _capitalize(palette.key),
-          title: palette.title,
-          svgSwatches: svg`
-            <svg viewBox="0 0 62 14" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                ${p[0].value}${p[1].value}${p[2].value}${p[3].value}
-              </defs>
-              <rect x="0"  y="0" width="14" height="14" rx="2" fill="url(#Pattern0)" stroke="rgba(0,0,0,0.15)" stroke-width="0.5"/>
-              <rect x="16" y="0" width="14" height="14" rx="2" fill="url(#Pattern1)" stroke="rgba(0,0,0,0.15)" stroke-width="0.5"/>
-              <rect x="32" y="0" width="14" height="14" rx="2" fill="url(#Pattern2)" stroke="rgba(0,0,0,0.15)" stroke-width="0.5"/>
-              <rect x="48" y="0" width="14" height="14" rx="2" fill="url(#Pattern3)" stroke="rgba(0,0,0,0.15)" stroke-width="0.5"/>
-            </svg>
-          `,
-        };
-        continue;
-      }
-      buttons[palette.key] = {
-        label: _capitalize(palette.key),
-        title: palette.title,
-        swatches: c4,
-      };
-    }
-    const cc = this._paraState.config.color;
-    const customSwatches = (
-      [cc.custom1, cc.custom2, cc.custom3, cc.custom4] as string[]
-    ).filter(Boolean);
-    const PLACEHOLDER = '#ccc';
-    buttons['custom'] = {
-      label: 'Custom',
-      title: 'Custom palette',
-      swatches: customSwatches.length ? customSwatches : [PLACEHOLDER, PLACEHOLDER, PLACEHOLDER, PLACEHOLDER],
-    };
-    return buttons;
+    return paletteCards(this._paraState.colors.palettes, this._paraState.config.color,
+      this._paletteCardText());
   }
 
+  // The cards' strings, read on each render so a language change shows
+  private _paletteCardText(): PaletteCardText {
+    const l10n = this._globalState.l10n;
+    return {
+      brand: l10n.localize('cpanel.tabs.colors.brand_palette'),
+      newPalette: l10n.localize('cpanel.tabs.colors.custom_palette'),
+      edit: l10n.localize('cpanel.tabs.colors.custom_palette_dialog.edit'),
+    };
+  }
+
+  // A card chosen: the palette for the theme showing. In dark mode with a
+  // dark palette chosen, that's the dark palette; otherwise the palette,
+  // for both themes, as before (palettePathForTheme())
   private _onPaletteSelect(e: CustomEvent<string>) {
-    this._paraState.updateConfig(draft => { draft.color.colorPalette = e.detail; });
+    const path = palettePathForTheme(this._paraState.config.color);
+    this._paraState.updateConfig(draft => {
+      if (path === 'color.darkPalette') draft.color.darkPalette = e.detail;
+      else draft.color.colorPalette = e.detail;
+    });
+  }
+
+  // Edit one of the user's palettes. If it's deleted, its card (and edit
+  // button) are gone, so focus goes to the chosen card.
+  private async _onPaletteEdit(e: CustomEvent<string>) {
+    const palette = this._paraState.colors.palettes.find(p => p.key === e.detail);
+    if (!palette) return;
+    const result = await this._customPaletteDialogRef.value?.show(palette, e.detail);
+    if (result === 'deleted') {
+      this.requestUpdate();
+      await this.updateComplete;
+      await this._paletteCardsRef.value?.updateComplete;
+      this._paletteCardsRef.value?.focusSelected();
+    }
   }
 
   showColorPrefsDialog() {
@@ -158,6 +171,20 @@ export class ColorsPanel extends ControlPanelTabPanel {
 
   showLowVisionDialog() {
     return this._lowVisionDialogRef.value?.show();
+  }
+
+  // MINIMAL OPTIONS' SUMMARY: this tab's dialogs, by name, for its gears
+  // (ParaControlPanel.openSettingsDialog); the promise settles when it closes
+  hasDialog(id: string): boolean {
+    return id === 'highlight' || id === 'colorPrefs';
+  }
+
+  showDialog(id: string): Promise<void> | undefined {
+    switch (id) {
+      case 'highlight': return this._highlightDialogRef.value?.show();
+      case 'colorPrefs': return this._colorPrefsDialogRef.value?.show();
+      default: return undefined;
+    }
   }
 
   render() {
@@ -184,6 +211,14 @@ export class ColorsPanel extends ControlPanelTabPanel {
             ${this._paraState.settingControls.getContent('controlPanel.tabs.color.lowVision',
               ['ui.isLowVisionModeEnabled'])}
           </div>
+
+          <!-- How chart highlights look (Highlight Options): a button, like
+               Color preferences, since there's nothing to turn on or off -->
+          <div class="section">
+            <button @click=${() => this._highlightDialogRef.value?.show()}>
+              ${this._globalState.l10n.localize('cpanel.tabs.colors.highlights')}
+            </button>
+          </div>
         </div>
         <div>
           ${this.controlPanel.config.isCVDControlVisible
@@ -192,11 +227,16 @@ export class ColorsPanel extends ControlPanelTabPanel {
           }
           ${this.controlPanel.config.isColorPaletteControlVisible
             ? html`
+              <!-- @action is the Custom card: a new palette, starting from
+                   the one in use. @edit is a user palette's pen. -->
               <para-card-selector
+                ${ref(this._paletteCardsRef)}
                 .buttons=${this._palettesAsButtons}
-                selected=${this._paraState.config.color.colorPalette}
+                selected=${chosenPaletteKey(this._paraState.config.color)}
                 ?wrap=${true}
                 @select=${this._onPaletteSelect}
+                @action=${() => this._customPaletteDialogRef.value?.show(this._paraState.colors.palette)}
+                @edit=${this._onPaletteEdit}
               >
                 <span slot="legend">Color palette</span>
               </para-card-selector>
@@ -215,6 +255,17 @@ export class ColorsPanel extends ControlPanelTabPanel {
         ${ref(this._lowVisionDialogRef)}
         .globalState=${this._globalState}
       ></para-low-vision-dialog>
+
+      <!-- Highlight Options (highlight_dialog.ts) -->
+      <para-highlight-dialog
+        ${ref(this._highlightDialogRef)}
+        .globalState=${this._globalState}
+      ></para-highlight-dialog>
+
+      <para-custom-palette-dialog
+        ${ref(this._customPaletteDialogRef)}
+        .globalState=${this._globalState}
+      ></para-custom-palette-dialog>
     `;
   }
 

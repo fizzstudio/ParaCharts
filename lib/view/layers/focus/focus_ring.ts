@@ -12,10 +12,12 @@ export class FocusRing extends Container(View) {
   constructor(paraview: ViewContext, focusView: View) {
     super(paraview);
     const gap = paraview.paraState.config.ui.focusRingGap;
-    // The halo and inner line colors are settings, set with pickers in the
-    // Low Vision dialog. One halo color for every ring.
-    const haloColor = paraview.paraState.config.ui.focusRingHaloColor;
-    const innerColor = paraview.paraState.config.ui.focusRingInnerColor;
+    // The halo and inner line colors: low-vision mode's own (set in Low
+    // Vision Options) while it's on, else the ones for a ring the page
+    // turns on (ui.isFocusRingEnabled). One halo color for every ring.
+    const ui = paraview.paraState.config.ui;
+    const haloColor = ui.isLowVisionModeEnabled ? ui.lowVisionFocusRingHaloColor : ui.focusRingHaloColor;
+    const innerColor = ui.isLowVisionModeEnabled ? ui.lowVisionFocusRingInnerColor : ui.focusRingInnerColor;
     let shape = focusView.focusRingShape();
     if (shape) {
       // `shape` may have been the child of a previous focus ring

@@ -16,6 +16,20 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { svg, TemplateResult } from 'lit';
 import { type ParaState } from '../state';
+// The visit color: the palette's, or Highlight Options' choice
+import { visitColorValue } from '../view/visited_style';
+// The palette in effect, with dark mode's own palette (palette_choice.ts)
+import { effectivePaletteKey } from './palette_choice';
+
+/** The user's own palettes' keys start with this (see UserPreferenceManager) */
+export const USER_PALETTE_PREFIX = 'user-';
+
+/**
+ * The visit color every built-in palette ends with. A palette added without
+ * one gets it (addPalette(), setUserPalettes()), since drawing the chart and
+ * the Highlight dialog look the palette's 'visit' color up and fail without it.
+ */
+export const VISIT_COLOR: Readonly<Color> = { value: 'hsl(0, 100%, 50%)', name: 'visit' };
 
 export interface Palette {
   key: string;
@@ -813,16 +827,125 @@ export class Colors {
           }
         ]
       },
+      // MINIMAL MODE: Om, muted colors for a light background. Dusty,
+      // low-chroma colors, each meeting WCAG 3:1 and APCA Lc 30 on white (the
+      // chart's data color checks), and differing in lightness as well as
+      // hue, so neighbors stay apart, for color-blind readers too. Minimal
+      // mode uses it, or Aum when the chart is dark.
+      {
+        key: 'om',
+        title: 'Om',
+        description: 'Muted colors for a light background.',
+        colors: [
+          {
+            value: 'hsl(213, 37%, 44%)',
+            name: 'blue',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(22, 39%, 46%)',
+            name: 'clay',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(132, 18%, 39%)',
+            name: 'sage',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(331, 27%, 38%)',
+            name: 'plum',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(48, 29%, 43%)',
+            name: 'olive',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(262, 19%, 36%)',
+            name: 'violet',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(186, 31%, 39%)',
+            name: 'teal',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(4, 19%, 41%)',
+            name: 'rosewood',
+            contrastValue: `hsl(0, 0%, 100%)`
+          },
+          {
+            value: 'hsl(0, 100%, 50%)',
+            name: 'visit'
+          }
+        ]
+      },
+      // MINIMAL MODE: Aum, Om's colors, lighter, for a dark background, each
+      // meeting WCAG 3:1 and APCA Lc 30 on the chart's dark background
+      {
+        key: 'aum',
+        title: 'Aum',
+        description: 'The same muted colors, lighter, for a dark background.',
+        colors: [
+          {
+            value: 'hsl(213, 59%, 70%)',
+            name: 'blue',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(21, 56%, 66%)',
+            name: 'clay',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(131, 21%, 64%)',
+            name: 'sage',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(332, 40%, 71%)',
+            name: 'plum',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(48, 31%, 60%)',
+            name: 'olive',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(259, 29%, 72%)',
+            name: 'violet',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(187, 33%, 62%)',
+            name: 'teal',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(5, 30%, 70%)',
+            name: 'rosewood',
+            contrastValue: `hsl(0, 0%, 0%)`
+          },
+          {
+            value: 'hsl(0, 100%, 50%)',
+            name: 'visit'
+          }
+        ]
+      },
     ];
     if (_paraState.config.color.colorMap) {
       this.setColorMap(..._paraState.config.color.colorMap.split(',').map(c => c.trim()));
     }
   }
 
+  // The color-vision palette, or else the one chosen for the theme
+  // showing: the dark palette in dark mode when one is chosen
   get paletteKey() {
-    return this._paraState.config.color.colorVisionMode === 'normal'
-      ? this._paraState.config.color.colorPalette
-      : this._paraState.config.color.colorVisionMode;
+    return effectivePaletteKey(this._paraState.config.color);
   }
 
   get palette() {
@@ -831,6 +954,13 @@ export class Colors {
       : this.palettes[this.indexOfPalette(this.paletteKey)];
     if (palette) {
       return palette;
+    }
+    // A user's palette that isn't here (removed, or saved on another
+    // device): the first palette, rather than failing to draw. Loading the
+    // preferences also resets such a choice to the default palette
+    // (UserPreferenceManager._loadAndApply()), so the Colors tab agrees.
+    if (this.paletteKey.startsWith(USER_PALETTE_PREFIX)) {
+      return this.palettes[0];
     }
     throw new Error(`no palette named '${this.paletteKey}'`);
   }
@@ -901,8 +1031,48 @@ export class Colors {
     }
   }
 
+  /**
+   * Add a palette (from CSS's --para-series-N-color, or the API), replacing
+   * one with the same key (CSS read again after a change). With no 'visit'
+   * color of its own, it gets the one the built-in palettes have
+   * (VISIT_COLOR).
+   */
   addPalette(palette: Palette) {
-    this.palettes.push(palette);
+    if (!palette.colors.some(c => c.name === 'visit')) {
+      palette.colors.push({ ...VISIT_COLOR });
+    }
+    const index = this.indexOfPalette(palette.key);
+    if (index >= 0) this.palettes.splice(index, 1, palette);
+    else this.palettes.push(palette);
+  }
+
+  /**
+   * Replace the user's own palettes (made in the Custom Palette dialog and
+   * saved with their preferences; see UserPreferenceManager). They go after
+   * the built-in palettes, in the order given, each with the visited color
+   * the built-in palettes have.
+   */
+  // (Written without Record, which this file defines as an interface)
+  setUserPalettes(palettes: { readonly [key: string]: {
+    name: string; colors: readonly Color[];
+  } }) {
+    // Drop the old set first. Backward, so splicing doesn't skip an entry.
+    for (let i = this.palettes.length - 1; i >= 0; i--) {
+      if (this.palettes[i].key.startsWith(USER_PALETTE_PREFIX)) this.palettes.splice(i, 1);
+    }
+    for (const [key, palette] of Object.entries(palettes)) {
+      this.palettes.push({
+        key,
+        title: palette.name,
+        colors: [
+          // Copies, so the palette doesn't share objects with the stored
+          // preferences
+          ...palette.colors.map(c => ({ name: c.name, value: c.value })),
+          // The same 'visit' color every built-in palette ends with
+          { ...VISIT_COLOR },
+        ],
+      });
+    }
   }
 
   indexOfPalette(key: string) {
@@ -948,7 +1118,11 @@ export class Colors {
     if (!c) {
       throw new Error(`no color named '${color}'`);
     }
-    return c.value;
+    // The visit color can be chosen in Highlight Options
+    // (highlight.visitedColor), over the palette's own
+    return color === 'visit'
+      ? visitColorValue(this._paraState.config.highlight.visitedColor, c.value)
+      : c.value;
   }
 
   colorValueAt(index: number) {
@@ -956,8 +1130,8 @@ export class Colors {
       ? this._colorMap.map(i => this.palette.colors[i])
       : this.palette.colors;
     if (index === -1) {
-      // visit
-      return colors.at(-1)!.value;
+      // visit: the palette's own, or the one chosen in Highlight Options
+      return visitColorValue(this._paraState.config.highlight.visitedColor, colors.at(-1)!.value);
     }
     // Never use 'visit' for any series/datapoint color
     return colors[index % (colors.length - 1)].value;

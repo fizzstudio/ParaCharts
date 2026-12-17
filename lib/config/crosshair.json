@@ -22,6 +22,18 @@
             },
             "parentView": "controlPanel.tabs.chart.dialog.crosshair"
         },
+        "labelSide": {
+            "label": "cpanel.tabs.chart.crosshair_dialog.label_side",
+            "description": "Where the crosshair's axis value labels go: 'axis' puts each next to its axis (following axis.horiz.position and axis.vert.position), 'opposite' on the other side of the plot, 'both' on both sides",
+            "type": "'axis' | 'opposite' | 'both'",
+            "default": "axis",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": ["axis side", "opposite side", "both sides"],
+                "values": ["axis", "opposite", "both"]
+            },
+            "parentView": "controlPanel.tabs.chart.dialog.crosshair"
+        },
         "lineStyle": {
             "label": "cpanel.tabs.chart.crosshair_dialog.line_style",
             "description": "Crosshair line style",

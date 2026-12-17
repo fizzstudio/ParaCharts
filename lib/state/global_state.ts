@@ -23,7 +23,12 @@ export class GlobalState extends BaseState {
 
   init() {
     // this._l10n = await Localization.make(navigator.languages, {defaultLocale: 'en', path: '/lib/assets/locales'});
-    this._l10n = new Localization();
+    // LANGUAGE OPTIONS: strings follow the current chart's controls language
+    // There's one Localization per page, so with several charts each renders
+    // in the language of whichever chart is current. English until a chart's
+    // state, with its config, exists.
+    this._l10n = new Localization(() =>
+      this._currentParaState?.config ? this._currentParaState.languages.controls : 'en');
   }
 
   get paraState(): ParaState {

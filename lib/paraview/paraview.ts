@@ -30,7 +30,14 @@ import { AvailableActions } from '../state/action_map';
 import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
-import { applyDyslexiaMode } from '../state/dyslexia_mode';
+import { primaryFamily } from '../common/fonts';
+// Whether focus is on something inside the chart, which its visited
+// highlight shows (Minimal mode's chart outline steps aside then)
+import { isFocusInsideChart } from '../view/layers/focus/focus_layer';
+// The axis gray and the gridlines' color, set as CSS variables (_rootStyles())
+import { axisLineColor, gridColor } from '../view/axis_colors';
+// The gridline widths, at rest and on hover ('0 2')
+import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
 import { type ViewContext } from '../view/view_context';
@@ -95,6 +102,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   protected _hotkeyListener: (e: HotkeyEvent) => void;
   protected _storeChangeUnsub!: Unsubscribe;
 
+  // The values fullscreen will put back when it ends (the chart's width)
   protected _modeSaved = new Map<string, any>();
   // Saves the user's preferences on the device and restores them; created
   // in connectedCallback(), and shared through paraState.preferences
@@ -143,6 +151,11 @@ export class ParaView extends ParaComponent implements ViewContext {
         /* FONT UNIFICATION (Plan A): chart text family, set on para-chart's
            :host (parachart.ts); was an inline style from _rootStyle() */
         font-family: var(--chart-font-family);
+        /* TEXT OPTIONS: the chart's letter and word spacing (parachart.ts);
+           labels are measured as drawn, so DocumentView rebuilds on a
+           change */
+        letter-spacing: var(--chart-letter-spacing);
+        word-spacing: var(--chart-word-spacing);
       }
       svg.scalable {
         width: 100%;
@@ -159,13 +172,16 @@ export class ParaView extends ParaComponent implements ViewContext {
       #chart-layers {
         cursor: var(--data-cursor);
       }
+      /* Gridlines in their own color and opacity (grid.color, grid.opacity,
+         set as variables in _rootStyles()): by default the axis lines' gray
+         at 0.2 */
       .grid-horiz {
-        stroke: var(--axis-line-color);
-        opacity: 0.2;
+        stroke: var(--grid-color);
+        opacity: var(--grid-opacity);
       }
       .grid-vert {
-        stroke: var(--axis-line-color);
-        opacity: 0.2;
+        stroke: var(--grid-color);
+        opacity: var(--grid-opacity);
       }
       .grid-zero {
         opacity: 0.6;
@@ -258,8 +274,10 @@ export class ParaView extends ParaComponent implements ViewContext {
         stroke: white;
         stroke-width: 2;
       }
+      /* Leader lines from direct labels: type.line.leaderLineWidth, or 6
+         in low-vision mode (--leader-line-width, set by ParaChart) */
       .label-leader {
-        stroke-width: 2;
+        stroke-width: var(--leader-line-width, 2);
       }
       #vert-axis-line {
         fill: none;
@@ -403,7 +421,10 @@ export class ParaView extends ParaComponent implements ViewContext {
         stroke: var(--color-palette-series-2);
         fill: var(--color-palette-series-2);
       }
-      .datapoint.visited:not(.highlighted) {
+      /* The visited point's color change; not with the halo style
+         (.visited-halo, highlight.visitedStyle), where it keeps its color
+         and size and gets a ring instead (DatapointView) */
+      .datapoint.visited:not(.highlighted):not(.visited-halo) {
         stroke: var(--visited-color, hsl(0, 100%, 50%)) !important;
         fill: var(--visited-color, hsl(0, 100%, 50%));
         stroke-width: var(--visited-stroke-width);
@@ -420,6 +441,50 @@ export class ParaView extends ParaComponent implements ViewContext {
       }
       .popup-text {
         pointer-events: none;
+        font-size: var(--popup-font-size);
+      }
+      /* MINIMAL MODE: the chart's own focus ring, a thin line in the label
+         color instead of the browser's thick blue one, when the chart itself
+         has keyboard focus at its top level; none once the reader is on a
+         point, chord or series (.focus-inside), where the visited highlight
+         shows focus, so there's always one focus indicator (WCAG 2.4.7) and
+         never two */
+      svg.canvas.minimal-mode:focus-visible {
+        outline: 1px solid var(--label-color);
+        outline-offset: 2px;
+      }
+      svg.canvas.minimal-mode.focus-inside:focus-visible {
+        outline: none;
+      }
+      /* No focus ring around the chart at all, the browser's or Minimal
+         mode's, when the reader hides it (ui.isHideSystemFocusRing, on in
+         Minimal mode). The reader's own choice, so it's theirs to make;
+         after the rules above so it wins over them */
+      svg.canvas.hide-focus-ring:focus-visible {
+        outline: none;
+      }
+      /* The 'text' popup shape: no outline or shadow */
+      .popup-box.popup-box-text {
+        stroke: none;
+        filter: none;
+      }
+      /* The 'background' popup fill, and the 'text' shape's: the chart's own
+         background color, at popup.opacity (the other fills put the opacity
+         in their color, inline) */
+      .popup-box.popup-box-background {
+        fill: var(--background-color);
+        fill-opacity: var(--popup-opacity);
+      }
+      /* A popup that is, or shows, an annotation (Popup.hasAnnotation):
+         a dashed outline, with rounded dashes, a little thicker than other
+         popups' (which set no width, so draw at SVG's default of 1) */
+      .has-annotation .popup-box {
+        stroke-dasharray: 4 4;
+        stroke-linecap: round;
+        stroke-width: 1.5;
+        /* A glow in the chart's theme color, all round, instead of other
+           popups' dark shadow below and to the right (.popup-box above) */
+        filter: drop-shadow(0 0 4px var(--fizz-theme-color, navy));
       }
       .underlay-rect {
         pointer-events: none;
@@ -590,9 +655,16 @@ export class ParaView extends ParaComponent implements ViewContext {
   connectedCallback() {
     super.connectedCallback();
     this._preferenceManager = new UserPreferenceManager(this._paraState);
+    // Fullscreen's held setting (the chart's width), so a rebuild for a new
+    // chart style or new CSS leaves it on top
+    // (ParaState._rebuildKeepingChanges())
+    this._paraState.modeHolder = {
+      heldPaths: () => [...this._modeSaved.keys()],
+      retarget: (path, from, to) => this._retargetModeSaved(path, from, to),
+    };
+    // init() also gives it to the state, as paraState.preferences, for the
+    // Control Panel and the API (exporting and importing preferences)
     this._preferenceManager.init();
-    // For the Control Panel and the API (exporting and importing preferences)
-    this._paraState.preferences = this._preferenceManager;
     // create a default view box so the SVG element can have a size
     // while any data is loading
     this._controller ??= new ParaViewController(this._paraState);
@@ -677,7 +749,38 @@ export class ParaView extends ParaComponent implements ViewContext {
         this._handleFullscreen(newValue);
         break;
       case 'ui.isLowVisionModeEnabled':
+        // ParaState rebuilds the config with or without the mode's values
+        // once the settings observers have run (its _restyleIfNeeded(),
+        // low_vision_mode.ts), announcing what changes, so each change is
+        // handled as usual: fullscreen, the palette, the theme. While the
+        // mode is on, a Minimal-based chart style is built as Standard.
         this._handleLowVisionMode(newValue);
+        break;
+      case 'chart.style':
+        // Chosen by the reader: a Minimal-based style turns low vision mode
+        // off, since the two are opposites (not a style applied by a reset,
+        // an import, or the saved preferences at load, which low vision
+        // mode, if on, just builds as Standard)
+        if (!this._preferenceManager?.isProgrammaticUpdate
+          && this._paraState.isMinimalChoice(newValue as string)
+          && this._paraState.config.ui.isLowVisionModeEnabled) {
+          this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+        }
+        // ParaState rebuilds the config for the new style once the settings
+        // observers have run (its _restyleIfNeeded()), announcing what it
+        // changes, so each change is handled below as usual. One redraw
+        // after all of them. Announced only when the reader chooses it: not
+        // when a saved style is applied as the chart loads (or after Reset
+        // or an import), which the preference manager does as a
+        // programmatic update.
+        // By the name the Style dropdown shows ("Acme Calm", "Minimal")
+        if (this._ariaLiveRegionRef.value && !this._preferenceManager?.isProgrammaticUpdate) {
+          const l10n = this._globalState.l10n;
+          const { options, values } = this._paraState.styleChoices(key => l10n.localize(key));
+          const name = options[values.indexOf(newValue as string)] ?? options[0];
+          this._paraState.announce(l10n.localize('cpanel.announce.chart_style').replace('{style}', name));
+        }
+        this._redrawSoon();
         break;
       case 'ui.voicing.isEnabled':
         this._handleVoicing();
@@ -689,93 +792,162 @@ export class ParaView extends ParaComponent implements ViewContext {
         this._handleTourGuidePaused();
         break;
       case 'ui.isDyslexiaModeEnabled':
+        // A saved preference restored before the chart has rendered (its
+        // aria-live region doesn't exist yet) is the starting state, not a
+        // change, so it isn't announced, as in _handleVoicing().
         // KNOWN ISSUE: the announcement is English only
-        this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
-        this._applyDyslexiaMode(!!newValue);
-        // Turning the mode on shows the crosshair, if the Dyslexia dialog's
-        // Show crosshair is on; turning it off puts crosshair.isShown back
-        this._showDyslexiaCrosshair(!!newValue && this._paraState.config.ui.dyslexia.isCrosshairShown);
+        if (this._ariaLiveRegionRef.value) {
+          this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
+        }
+        // ParaState rebuilds the config with or without the mode's values
+        // once the settings observers have run (its _restyleIfNeeded()),
+        // announcing what changes, so each change is handled as usual
+        break;
+      case 'crosshair.isShown':
+        // A crosshair that's hidden (as when Dyslexia mode turns off) goes
+        // at once, not on the next pointer move
+        if (!newValue) {
+          this._paraState.clearCrosshairs();
+          this.requestUpdate();
+        }
         break;
       default:
-        // While Dyslexia mode is on, a change in the Dyslexia dialog applies
-        // at once: its Show crosshair shows or hides the crosshair; anything
-        // else (what it applies to, or its typography) re-applies the mode
-        if (path.startsWith('ui.dyslexia.') && this._paraState.config.ui.isDyslexiaModeEnabled) {
-          if (path === 'ui.dyslexia.isCrosshairShown') {
-            this._showDyslexiaCrosshair(!!newValue);
-          } else {
-            this._applyDyslexiaMode(true);
-          }
+        // Highlight Options (highlight.*, and dimming the other series on a
+        // visit): the visited style changes the data points' classes,
+        // symbols and halos, and the dimming the series', so redraw the chart. Only
+        // once the chart exists: at load, a saved chart style or mode is
+        // applied (setting these) before there's a chart to draw, which then draws
+        // with them anyway. (Redrawing then failed in DocumentView, with no
+        // chart info yet.)
+        // The axes and gridlines (Axes and Grid Options: axis.*, grid.*) are
+        // built when the chart is drawn (a gridline at width '0' is made
+        // hidden), so they need the redraw too.
+        // One redraw however many of these change together (_redrawSoon()),
+        // as when re-applying saved preferences resets them all.
+        // (Not the gridlines' color and opacity, which are CSS variables
+        // the chart follows without one.)
+        // The symbols' size, fill and outline (Symbol Options) likewise.
+        if ((path.startsWith('highlight.') || path === 'chart.isDimOtherSeriesOnVisit'
+          || ['chart.symbolRadius', 'chart.symbolFill', 'chart.symbolStrokeWidth'].includes(path)
+          // The padding and the chart title's spacing (Spacing Options; the
+          // axis titles' gaps are axis.*)
+          || ['chart.padding', 'chart.title.margin'].includes(path)
+          || path.startsWith('axis.')
+          || (path.startsWith('grid.') && path !== 'grid.color' && path !== 'grid.opacity'))) {
+          this._redrawSoon();
+        }
+        // A new chart font: DocumentView rebuilds at once, but labels are
+        // measured in code, so redraw again once the font has loaded, in
+        // case it hadn't (_redrawInFamily())
+        if (path === 'chart.fontFamily') {
+          this._redrawInFamily(this._paraState.config.chart.fontFamily);
         }
         break;
     }
   }
 
-  // DYSLEXIA MODE: the settings it overrides, and their values before it did,
-  // so turning it off restores them. Kept apart from low-vision mode's
-  // _modeSaved, so neither mode restores the other's values.
-  // Both do save chart.fontScale, though: see the KNOWN ISSUE in
-  // applyDyslexiaMode (dyslexia_mode.ts).
-  protected _dyslexiaSaved = new Map<string, ConfigSetting>();
-  // crosshair.isShown before Dyslexia mode showed the crosshair (null when
-  // it hasn't). Kept apart from _dyslexiaSaved, which applyDyslexiaMode
-  // replays and clears whenever the typography changes.
-  protected _dyslexiaCrosshairSaved: boolean | null = null;
+  // A rebuild changed the value fullscreen would put back for `path` from
+  // `from` to `to` (ParaState._rebuildKeepingChanges()): if fullscreen
+  // holds it and would put back `from` (or whatever it would put back, when
+  // `from` is undefined: a style or mode now sets it), it puts back `to`
+  // instead, so ending fullscreen lands on the new chart style or CSS, not
+  // the old one.
+  protected _retargetModeSaved(path: string, from: ConfigSetting | undefined, to: ConfigSetting) {
+    const matches = (value: ConfigSetting) => from === undefined || value === from;
+    if (this._modeSaved.has(path) && matches(this._modeSaved.get(path)!)) {
+      this._modeSaved.set(path, to);
+    }
+  }
 
-  // Turn Dyslexia mode's settings on or off, in one update (see
-  // applyDyslexiaMode). The mode's changes aren't saved as the user's
-  // preferences.
-  protected _applyDyslexiaMode(on: boolean) {
-    this._withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        applyDyslexiaMode(draft as unknown as ConfigGroup, this._dyslexiaSaved, on,
-          draft.ui.dyslexia.applyTo);
-      });
+  // Whether a redraw from _redrawSoon() is waiting to run
+  protected _redrawPending = false;
+
+  // Redraw the chart once, after the settings changes now under way (the
+  // settings observers run synchronously, inside the config update), so a
+  // group of settings changed together draws the chart once. Only once the
+  // chart exists, checked when the redraw runs: at load, saved settings
+  // change before there's a chart to draw, which then draws with them
+  // anyway. (Redrawing then failed in DocumentView, with no chart info
+  // yet.)
+  protected _redrawSoon() {
+    if (this._redrawPending) return;
+    this._redrawPending = true;
+    queueMicrotask(() => {
+      this._redrawPending = false;
+      if (this._documentView && this._paraState.chartInfo) {
+        this.createDocumentView();
+      }
     });
   }
 
-  // Dyslexia mode shows the crosshair the way low-vision mode changes its
-  // settings (_modeSaved): the previous crosshair.isShown is kept in
-  // _dyslexiaCrosshairSaved and put back when the mode (or its Show
-  // crosshair checkbox) turns off, so the Chart tab's checkbox shows the
-  // truth. The mode's change isn't saved as the user's preference, so a
-  // reload doesn't keep it. Showing also starts the crosshair at the closest
-  // datapoint with 2.5px lines where the user hasn't already changed those;
-  // those, and any change the user makes, are saved as usual and stay when
-  // the mode turns off.
-  // KNOWN ISSUE: crosshair.isShown is the exception. Turning the mode off
-  // always puts back its value from before the mode, even if the user has
-  // set Show crosshair themselves in the meantime (as applyDyslexiaMode
-  // does for the typography).
-  protected _showDyslexiaCrosshair(show: boolean) {
-    if (show) {
-      if (this._dyslexiaCrosshairSaved === null) {
-        this._dyslexiaCrosshairSaved = this._paraState.config.crosshair.isShown;
+  // Redraw the chart in `family` (a font family setting, such as 'Inter'),
+  // once that font has loaded, so its labels are measured in it, not in a
+  // fallback; a font that fails to load still redraws. Only once the chart
+  // exists.
+  protected _redrawInFamily(family: string) {
+    if (!this._documentView || !this._paraState.chartInfo) return;
+    if (!document.fonts?.load) {
+      this.createDocumentView();
+      return;
+    }
+    document.fonts.load(`16px "${primaryFamily(family)}"`)
+      .catch(() => { /* drawn in the fallback font */ })
+      .finally(() => this.createDocumentView());
+  }
+
+  /**
+   * The settings the modes have set for now: fullscreen's, which it puts
+   * back when it ends, and Dyslexia mode's and low vision mode's
+   * (ParaState.modePaths). The Preferences dialog's Reset all leaves them
+   * off its list, since their current values aren't the user's own.
+   */
+  get modeHeldPaths(): string[] {
+    return [...new Set([...this._modeSaved.keys(), ...this._paraState.modePaths])];
+  }
+
+  // GRIDLINE HOVER, in the plot: the gridlines the pointer is near, by id,
+  // so the next move can un-hover them. Tick labels hover their gridlines
+  // separately (TickLabelTier._hoverGridline()).
+  protected _plotHoveredGridlines: string[] = [];
+
+  /**
+   * Hover the gridlines within a few pixels of `point` (in the plot's
+   * coordinates, as paraState.pointerCoords; null when the pointer leaves
+   * the chart), drawing them at their hover width (grid.horizStrokeWidth,
+   * grid.vertStrokeWidth), and un-hover the ones it hovered before. Only
+   * for directions whose hover width differs from their rest width (so
+   * other charts don't redraw on every pointer move; both 0 isn't drawn,
+   * and so is left out too). Called
+   * by the pointer manager on each move.
+   */
+  updatePlotGridlineHover(point: { x: number, y: number } | null) {
+    const REACH = 6;
+    const documentView = this._documentView;
+    const grid = this._paraState.config.grid;
+    const next: string[] = [];
+    const layers = documentView?.chartLayers;
+    if (point && layers && point.x >= 0 && point.y >= 0 && point.x <= layers.width && point.y <= layers.height) {
+      const changes = (setting: string) => {
+        const { rest, hover } = parseStrokeWidths(setting);
+        return rest !== hover;
+      };
+      // Horizontal gridlines belong to the vertical axis, and the reverse
+      if (changes(grid.horizStrokeWidth)) {
+        const id = documentView.vertAxis?.tickStrip?.gridlineIdNear(point.y, REACH);
+        if (id) next.push(id);
       }
-      this._withoutSaving(() => {
-        this._paraState.updateConfig(draft => { draft.crosshair.isShown = true; });
-      });
-      this._paraState.updateConfig(draft => {
-        if (draft.crosshair.target === defaultConfig.crosshair.target) {
-          draft.crosshair.target = 'closestDatapoint';
-        }
-        if (draft.crosshair.width === defaultConfig.crosshair.width) {
-          draft.crosshair.width = 2.5;
-        }
-      });
-    } else if (this._dyslexiaCrosshairSaved !== null) {
-      const previous = this._dyslexiaCrosshairSaved;
-      this._dyslexiaCrosshairSaved = null;
-      this._withoutSaving(() => {
-        this._paraState.updateConfig(draft => { draft.crosshair.isShown = previous; });
-      });
-      if (!previous) {
-        // A crosshair the mode was showing goes at once, not on the next
-        // pointer move
-        this._paraState.clearCrosshairs();
-        this.requestUpdate();
+      if (changes(grid.vertStrokeWidth)) {
+        const id = documentView.horizAxis?.tickStrip?.gridlineIdNear(point.x, REACH);
+        if (id) next.push(id);
       }
     }
+    for (const id of this._plotHoveredGridlines) {
+      if (!next.includes(id)) this._paraState.setGridlineHovered(id, false);
+    }
+    for (const id of next) {
+      this._paraState.setGridlineHovered(id, true);
+    }
+    this._plotHoveredGridlines = next;
   }
 
   // A settings change made by a mode, not the user, so it isn't saved as
@@ -857,102 +1029,19 @@ export class ParaView extends ParaComponent implements ViewContext {
     }
   }
 
+  // Low vision mode's own settings are worked out by ParaState
+  // (low_vision_mode.ts); here, only what isn't a setting: the announcement,
+  // and stopping an animation that's running when the mode turns animation
+  // off
   protected _handleLowVisionMode(newValue?: ConfigSetting) {
-    const cc = this._paraState.config.color;
-    const ui = this._paraState.config.ui;
-    this._paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
-    if (newValue) {
-      const themeDefault = cc.lowVisionThemeDefault as 'system' | 'light' | 'dark';
-      if (themeDefault !== 'system') {
-        this._modeSaved.set('color.themeMode', cc.themeMode);
-        this._modeSaved.set('color.themeSource', cc.themeSource);
-        this._preferenceManager.setModeDefault('themeMode', themeDefault, true);
-      }
-      const contrastDefault = cc.lowVisionContrastDefault as 'system' | 'lower' | 'normal' | 'higher' | 'custom';
-      if (contrastDefault !== 'system') {
-        this._modeSaved.set('color.contrastMode', cc.contrastMode);
-        this._modeSaved.set('color.contrastLevel', cc.contrastLevel);
-        this._modeSaved.set('color.contrastSource', cc.contrastSource);
-        this._preferenceManager.setContrastModeDefault(contrastDefault, cc.lowVisionContrastLevel as number, true);
-      }
-    } else {
-      if (this._modeSaved.has('color.themeMode')) {
-        this._preferenceManager.restoreTheme(
-          this._modeSaved.get('color.themeMode') as 'auto' | 'light' | 'dark',
-          this._modeSaved.get('color.themeSource') as any,
-        );
-        this._modeSaved.delete('color.themeMode');
-        this._modeSaved.delete('color.themeSource');
-      } else {
-        this._preferenceManager.clearModeDefault('themeMode');
-      }
-      if (this._modeSaved.has('color.contrastMode')) {
-        this._preferenceManager.restoreContrast(
-          this._modeSaved.get('color.contrastMode') as any,
-          this._modeSaved.get('color.contrastLevel') as number,
-          this._modeSaved.get('color.contrastSource') as any,
-        );
-        this._modeSaved.delete('color.contrastMode');
-        this._modeSaved.delete('color.contrastLevel');
-        this._modeSaved.delete('color.contrastSource');
-      } else {
-        this._preferenceManager.clearContrastModeDefault();
-      }
+    // Not announced when the mode is set before the chart has rendered (an
+    // author's config turning it on at load), as in _handleVoicing()
+    if (this._ariaLiveRegionRef.value) {
+      this._paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
     }
-
-    // --- Config (updateConfig path: palette, font scale, gridlines, fullscreen) ---
-    // The mode's changes aren't saved as the user's preferences
-    // Palette, gridlines and the rest are saved settings, so without
-    // this, turning the mode on would save its values as the user's own,
-    // and they'd come back after a reload with the mode off.
-    this._withoutSaving(() => {
-      this._paraState.updateConfig(draft => {
-        if (newValue) {
-          if (ui.lowVisionDisableAnimations) {
-            this._modeSaved.set('animation.isAnimationEnabled', draft.animation.isAnimationEnabled);
-            this._documentView!.chartLayers.dataLayer.stopAnimation();
-            draft.animation.isAnimationEnabled = false;
-          }
-          if (ui.lowVisionIsFullscreen) {
-            this._modeSaved.set('ui.isFullscreenEnabled', draft.ui.isFullscreenEnabled);
-            draft.ui.isFullscreenEnabled = true;
-          }
-          if (cc.lowVisionColorPalette) {
-            this._modeSaved.set('color.colorPalette', draft.color.colorPalette);
-            draft.color.colorPalette = 'low-vision';
-          }
-          if (ui.lowVisionFontScale !== 1) {
-            this._modeSaved.set('chart.fontScale', draft.chart.fontScale);
-            draft.chart.fontScale = ui.lowVisionFontScale as number;
-          }
-          if (ui.lowVisionIsVertGridlines) {
-            this._modeSaved.set('grid.isDrawVertLines', draft.grid.isDrawVertLines);
-            draft.grid.isDrawVertLines = true;
-          }
-        } else {
-          if (this._modeSaved.has('animation.isAnimationEnabled')) {
-            draft.animation.isAnimationEnabled = this._modeSaved.get('animation.isAnimationEnabled');
-            this._modeSaved.delete('animation.isAnimationEnabled');
-          }
-          if (this._modeSaved.has('ui.isFullscreenEnabled')) {
-            draft.ui.isFullscreenEnabled = this._modeSaved.get('ui.isFullscreenEnabled');
-            this._modeSaved.delete('ui.isFullscreenEnabled');
-          }
-          if (this._modeSaved.has('color.colorPalette')) {
-            draft.color.colorPalette = this._modeSaved.get('color.colorPalette');
-            this._modeSaved.delete('color.colorPalette');
-          }
-          if (this._modeSaved.has('chart.fontScale')) {
-            draft.chart.fontScale = this._modeSaved.get('chart.fontScale');
-            this._modeSaved.delete('chart.fontScale');
-          }
-          if (this._modeSaved.has('grid.isDrawVertLines')) {
-            draft.grid.isDrawVertLines = this._modeSaved.get('grid.isDrawVertLines');
-            this._modeSaved.delete('grid.isDrawVertLines');
-          }
-        }
-      });
-    });
+    if (newValue && this._paraState.config.ui.lowVisionDisableAnimations) {
+      this._documentView?.chartLayers.dataLayer.stopAnimation();
+    }
   }
 
   protected _handleVoicing() {
@@ -1435,14 +1524,15 @@ export class ParaView extends ParaComponent implements ViewContext {
       style.width = "100vw";
       style.height = "100vh";
     }
-    const contrast = this._paraState.config.color.contrastLevel * 50;
-    if (this._paraState.config.color.isDarkModeEnabled) {
-      style["--axis-line-color"] = `hsl(0, 0%, ${50 + contrast}%)`;
-      style["--label-color"] = `hsl(0, 0%, ${50 + contrast}%)`;
-    } else {
-      style["--axis-line-color"] = `hsl(0, 0%, ${50 - contrast}%)`;
-      style["--label-color"] = `hsl(0, 0%, ${50 - contrast}%)`;
-    }
+    // The axis lines' and labels' gray, from the theme and contrast level,
+    // and the gridlines' color, that gray unless the reader picked one
+    // (axis_colors.ts), and their opacity (grid.opacity)
+    const { isDarkModeEnabled, contrastLevel } = this._paraState.config.color;
+    const axisGray = axisLineColor(isDarkModeEnabled, contrastLevel);
+    style["--axis-line-color"] = axisGray;
+    style["--label-color"] = axisGray;
+    style["--grid-color"] = gridColor(this._paraState.config.grid.color, isDarkModeEnabled, contrastLevel);
+    style["--grid-opacity"] = this._paraState.config.grid.opacity;
     // backgroundColor is always set by UserPreferenceManager._resolve() to the
     // theme-appropriate default (white / computed dark) unless the user has
     // explicitly chosen a custom color, in which case their choice wins.
@@ -1480,6 +1570,15 @@ export class ParaView extends ParaComponent implements ViewContext {
     return {
       canvas: true,
       darkmode: this._paraState.config.color.isDarkModeEnabled,
+      // MINIMAL MODE: its quieter focus ring (static styles), hidden while
+      // the reader is on something inside the chart, which its visited
+      // highlight shows instead (isFocusInsideChart())
+      // The style the chart is built with: Minimal or one based on it (not
+      // while low vision mode builds it as Standard)
+      'minimal-mode': this._paraState.styleInEffect === 'minimal',
+      'focus-inside': isFocusInsideChart(this._paraState.chartInfo?.navMap?.cursor?.type),
+      // No focus ring around the chart (static styles), the reader's choice
+      'hide-focus-ring': this._paraState.config.ui.isHideSystemFocusRing,
       // These JS classes mirror the @media (forced-colors: active) and
       // @media (inverted-colors: inverted) blocks in static styles. The @media blocks
       // handle standard browser support. These classes exist as the fallback hook for
@@ -1561,7 +1660,11 @@ export class ParaView extends ParaComponent implements ViewContext {
         @pointerup=${(ev: PointerEvent) => this._pointerEventManager?.handleEnd(ev)}
         @pointercancel=${(ev: PointerEvent) => this._pointerEventManager?.handleCancel(ev)}
         @pointermove=${(ev: PointerEvent) => this._pointerEventManager?.handleMove(ev)}
-        @pointerleave=${(ev: PointerEvent) => this.requestUpdate()}
+        @pointerleave=${(ev: PointerEvent) => {
+          // The pointer has left the chart: no gridline is near it any more
+          this.updatePlotGridlineHover(null);
+          this.requestUpdate();
+        }}
         @click=${(ev: PointerEvent | MouseEvent) => this._pointerEventManager?.handleClick(ev)}
         @dblclick=${(ev: PointerEvent | MouseEvent) => this._pointerEventManager?.handleDoubleClick(ev)}
       >
@@ -1593,7 +1696,14 @@ export class ParaView extends ParaComponent implements ViewContext {
           y="0"
           width="100%"
           height="100%"
-          @pointerleave=${(ev: PointerEvent) => { this.paraState.clearPopups() }}
+          @pointerleave=${(ev: PointerEvent) => {
+            // Only what the pointer was showing goes; keyboard, selection
+            // and annotation popups stay (this cleared every popup before)
+            this.paraState.clearHoverPopups()
+            // With the pointer gone, the keyboard is the input in use, so
+            // under 'all' the keyboard's popup comes back
+            this.paraState.setActiveInput('keyboard');
+          }}
         >
         </rect>
         ${this._svgViews.keys().toArray().sort().map(id => {

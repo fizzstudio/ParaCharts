@@ -7,6 +7,8 @@ import { PlaneChartInfo, type ScatterChartInfo } from '../../../../chart_types';
 import { fixed } from '../../../../common/utils';
 import { ConfigSetting } from '../../../../config/config_types';
 import { PointDatapointView, PointPlotView, type PointSeriesView, type TrendLineView } from './point_plot_view';
+// A symbol type with the fill Symbol Options chose
+import { symbolTypeWithFill, symbolScaleForRadius } from '../../../symbol_style';
 
 
 export class ScatterPlotView extends PointPlotView {
@@ -215,8 +217,15 @@ export class ScatterPointView extends PointDatapointView {
         symbolType = types[8]
       }
     }
+    // The chosen shape (the series', a cluster's, or the outliers'), with
+    // chart.symbolFill's fill if it sets one, at chart.symbolRadius's size
+    // (Symbol Options; symbol_style.ts), as other charts' points are
+    // (DatapointView._createSymbol())
+    const chart = this.paraview.paraState.config.chart;
+    symbolType = symbolTypeWithFill(symbolType, chart.symbolFill);
     this._symbol = DataSymbol.fromType(this.paraview, symbolType, {
-      strokeWidth: this.paraview.paraState.config.chart.symbolStrokeWidth,
+      strokeWidth: chart.symbolStrokeWidth,
+      baseSize: symbolScaleForRadius(chart.symbolRadius),
       lighten: true,
       pointerEnter: (e) => {
         this.shouldAddHoverPopup() ? this.addDatapointPopup() : undefined

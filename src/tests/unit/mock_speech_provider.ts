@@ -23,6 +23,12 @@ export class MockSpeechProvider implements SpeechProvider {
   /** Every speak() call, in order */
   spoken: MockUtterance[] = [];
   cancelCount = 0;
+  /** How many times dispose() was called (for downloaded-voice offers) */
+  disposeCount = 0;
+
+  dispose() {
+    this.disposeCount++;
+  }
 
   voices(): readonly SpeechVoice[] {
     return this.voiceList;

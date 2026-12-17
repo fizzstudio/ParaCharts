@@ -39,7 +39,7 @@ export class LineBreakControlsDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         heading="Line break controls"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'cancel', text: this.btnText }]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
        <div>
           <button
@@ -86,10 +86,8 @@ export class LineBreakControlsDialog extends SettingControlContainer {
       this._paraState.clearUserLineBreaks();
       this._paraState.clearUserTrendLines();
       resetSettings(this._paraState, ['controlPanel.isMDRAnnotationsVisible']);
-      // KNOWN ISSUE: on a line chart this removes the trend annotations (the
-      // default is off). On any other chart type, showMDRAnnotations() flips
-      // the setting, as if undoing a toggle, so Reset leaves it on. Fixed
-      // later in this stack.
+      // With the setting back to its default (off), this removes the trend
+      // annotations on a line chart and changes nothing on other types
       this._paraState.showMDRAnnotations();
     }
 

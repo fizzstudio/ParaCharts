@@ -15,7 +15,8 @@ function fontFamilySetting(file: string) {
 }
 
 describe('font family options', () => {
-  for (const file of ['chart/index.json', 'controlPanel/caption.json']) {
+  // Dyslexia mode's and Minimal mode's font settings offer the same list
+  for (const file of ['chart/index.json', 'controlPanel/caption.json', 'ui/dyslexia.json', 'ui/minimal.json']) {
     it(`${file} offers exactly FONT_FAMILIES, in order`, () => {
       expect(fontFamilySetting(file).controlOptions.options).toEqual(FONT_FAMILIES);
     });

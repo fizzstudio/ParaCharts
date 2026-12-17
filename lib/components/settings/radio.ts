@@ -1,4 +1,4 @@
-import { SettingControl } from '.';
+import { SettingControl, settingControlHostStyles } from '.';
 
 import { ButtonDescriptor } from '../../ui';
 
@@ -16,7 +16,7 @@ export interface RadioSettingControlOptions {
 export class RadioSettingControl extends SettingControl<'radio'> {
 
   static styles = [
-    //styles,
+    settingControlHostStyles,
     css`
       span {
         display: inline-block;
@@ -36,6 +36,7 @@ export class RadioSettingControl extends SettingControl<'radio'> {
         selected=${this._value}
         layout=${opts!.layout ?? nothing}
         ?wrap=${opts!.wrap}
+        description=${this.description ?? nothing}
         @select=${(e: CustomEvent) => this._updateSetting(
           this.info.key, e.detail, this.info.instanceID)}
       >

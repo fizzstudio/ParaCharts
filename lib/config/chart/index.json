@@ -7,6 +7,26 @@
             "type": "ChartType",
             "default": "bar"
         },
+        "style": {
+            "label": "cpanel.tabs.chart.chart_style",
+            "description": "The chart style the reader has chosen: 'author', the chart's own look as its author made it (the manifest's style and appearance settings, the page's CSS and config; on a chart without one, the same as Standard), the default; 'standard', the ParaCharts look, or 'minimal', a calmer, lighter chart; or one of the reader's own styles, by its key ('user-style-1', made with New in the Chart Style dialog); any of which drops the author's look (per-chart settings such as size and y-range stay); or 'asAuthored', the author's look with none of the reader's preferences or modes, for this page view only (never saved). Saved for every chart on the site, except the default; a chosen style of the reader's that's since been deleted is the default. The Style dropdown lists the author's style by its name, and 'As authored', only on a chart with an author's style; a style based on Minimal says so ('Desert (Minimal)'). Authors choose their style's basis with chart.styleBasis, not this. While low vision mode is on, a Minimal-based style is built as Standard, and this choice is left as it is. A change to a setting the style in effect sets is the reader's change to that style (Minimal's ui.minimal.* settings, an author's style's changes by its name, or the reader's own style)",
+            "type": "string",
+            "default": "author",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": ["Author", "Standard", "Minimal", "As authored"],
+                "values": ["author", "standard", "minimal", "asAuthored"]
+            },
+            "advanced": false,
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.minimal",
+            "keywords": ["style", "minimal", "standard", "calm", "simple", "author", "as authored"]
+        },
+        "styleBasis": {
+            "description": "The built-in style the author's style is based on: 'standard' or 'minimal'. Set by a manifest's extensions.paracharts.style.basedOn, the page's CSS (--para-chart-style-basis), or the page's config; Minimal's values are then the basis under the author's settings. Not the reader's: the reader chooses with chart.style",
+            "type": "'standard' | 'minimal'",
+            "default": "standard"
+        },
         "width": {
             "label": "cpanel.tabs.chart.width",
             "description": "Chart width in pixels",
@@ -41,51 +61,113 @@
             "default": "north"
         },
         "padding": {
+            "label": "cpanel.tabs.chart.spacing_dialog.padding",
+            "control": "textfield",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.spacing.dialog.around",
+            "keywords": ["padding", "spacing"],
             "description": "Padding around chart content (CSS format)",
             "type": "string",
             "default": "8 30"
         },
-        "isCustomFontEnabled": {
-            "label": "cpanel.tabs.chart.custom_font",
-            "description": "Experimental. Custom font: a placeholder for applying the Fonts dialog's choices only when on; it has no effect yet (the Fonts dialog's settings always apply)",
-            "type": "boolean",
-            "default": false,
-            "control": "checkbox",
-            "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.font",
-            "keywords": ["chart", "font"]
-        },
         "fontFamily": {
-            "label": "cpanel.tabs.chart.font_dialog.font_family",
+            "label": "cpanel.tabs.chart.text_dialog.chart_font",
             "description": "Font family for all chart text",
             "type": "string",
             "default": "Atkinson Hyperlegible",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["Atkinson Hyperlegible", "Arial", "Helvetica", "Verdana", "Tahoma", "Calibri", "Times New Roman", "Georgia", "Courier", "Comic Sans"]
+                "options": [
+                    "Atkinson Hyperlegible",
+                    "Inter",
+                    "Arial",
+                    "Helvetica",
+                    "Verdana",
+                    "Tahoma",
+                    "Calibri",
+                    "Times New Roman",
+                    "Georgia",
+                    "Courier",
+                    "Comic Sans"
+                ]
             },
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.font.dialog"
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart"
         },
-        "fontWeight": {
-            "description": "Font weight for chart text",
-            "type": "string",
-            "default": "300"
-        },
-        "fontScale": {
-            "label": "cpanel.tabs.chart.font_dialog.font_scale",
-            "description": "Global font size multiplier",
+        "letterSpacing": {
+            "label": "cpanel.tabs.chart.text_dialog.chart_letter_spacing",
+            "description": "Letter spacing of the chart's text, in em",
             "type": "number",
-            "default": 1,
+            "default": 0,
             "control": "slider",
             "controlOptions": {
-                "min": 0.5,
+                "min": 0,
+                "max": 0.3,
+                "step": 0.01,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart",
+            "keywords": ["font", "spacing", "letter"]
+        },
+        "lineHeight": {
+            "label": "cpanel.tabs.chart.text_dialog.chart_line_spacing",
+            "description": "Line spacing of the chart's wrapped text (e.g. long titles), as a multiple of the font size, like CSS line-height; it sets each line's tspan dy. Not for tactile charts, whose labels keep braille line spacing",
+            "type": "number",
+            "default": 1.2,
+            "control": "slider",
+            "controlOptions": {
+                "min": 1,
                 "max": 3,
                 "step": 0.1,
                 "showValue": true
             },
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.font.dialog"
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart",
+            "keywords": ["font", "spacing", "line"]
+        },
+        "wordSpacing": {
+            "label": "cpanel.tabs.chart.text_dialog.chart_word_spacing",
+            "description": "Word spacing of the chart's text, in em",
+            "type": "number",
+            "default": 0,
+            "control": "slider",
+            "controlOptions": {
+                "min": 0,
+                "max": 1,
+                "step": 0.05,
+                "showValue": true
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart",
+            "keywords": ["font", "spacing", "word"]
+        },
+        "fontWeight": {
+            "label": "cpanel.tabs.chart.text_dialog.chart_weight",
+            "control": "dropdown",
+            "controlOptions": {"options": ["thin (100)", "extra light (200)", "light (300)", "regular (400)", "medium (500)", "semibold (600)", "bold (700)", "extra bold (800)", "black (900)"], "values": ["100", "200", "300", "400", "500", "600", "700", "800", "900"]},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart",
+            "keywords": ["font", "weight", "bold"],
+            "description": "Font weight for chart text",
+            "type": "string",
+            "default": "300"
+        },
+        "fontSize": {
+            "label": "cpanel.tabs.chart.text_dialog.chart_size",
+            "description": "The chart's text size base, in pixels: at 16, the chart's own sizes (e.g. 10pt tick labels); all of its text scales with it",
+            "type": "number",
+            "default": 16,
+            "control": "slider",
+            "controlOptions": {
+                "min": 8,
+                "max": 48,
+                "step": 1,
+                "showValue": true,
+                "unit": "px"
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.text.dialog.chart"
         },
         "isTactileEnabled": {
             "label": "cpanel.tabs.chart.tactile_dialog.enabled",
@@ -103,8 +185,14 @@
             "default": 1,
             "control": "dropdown",
             "controlOptions": {
-                "options": ["1", "2"],
-                "values": [1, 2]
+                "options": [
+                    "1",
+                    "2"
+                ],
+                "values": [
+                    1,
+                    2
+                ]
             },
             "parentView": "controlPanel.tabs.chart.tactile.dialog"
         },
@@ -115,7 +203,12 @@
             "default": "Braille",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["Braille", "Latin", "Both", "None"]
+                "options": [
+                    "Braille",
+                    "Latin",
+                    "Both",
+                    "None"
+                ]
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.tactile.dialog"
@@ -132,7 +225,21 @@
             "default": "letter_landscape",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["auto", "letter_portrait", "letter_landscape", "tractor_us_standard", "tractor_us_rotated", "tractor_de_standard", "tractor_de_rotated", "a4_portrait", "a4_landscape", "tabloid_portrait", "tabloid_landscape", "monarch_portrait", "monarch_landscape"]
+                "options": [
+                    "auto",
+                    "letter_portrait",
+                    "letter_landscape",
+                    "tractor_us_standard",
+                    "tractor_us_rotated",
+                    "tractor_de_standard",
+                    "tractor_de_rotated",
+                    "a4_portrait",
+                    "a4_landscape",
+                    "tabloid_portrait",
+                    "tabloid_landscape",
+                    "monarch_portrait",
+                    "monarch_landscape"
+                ]
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.tactile.dialog"
@@ -201,9 +308,47 @@
             "default": 1.5
         },
         "symbolStrokeWidth": {
+            "label": "cpanel.tabs.chart.symbols_dialog.symbol_stroke_width",
+            "control": "slider",
+            "controlOptions": {"min": 0, "max": 4, "step": 0.5, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.symbols.dialog",
+            "keywords": ["symbol", "outline"],
             "description": "Stroke width for symbols in pixels",
             "type": "number",
             "default": 2
+        },
+        "symbolRadius": {
+            "label": "cpanel.tabs.chart.symbols_dialog.symbol_size",
+            "control": "slider",
+            "controlOptions": {"min": 1, "max": 8, "step": 0.5, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.symbols.dialog",
+            "keywords": ["symbol", "size"],
+            "description": "Size of data symbols, as the radius in pixels of a circle (other shapes have the same area as that circle). Set by Minimal mode",
+            "type": "number",
+            "default": 5.5
+        },
+        "symbolFill": {
+            "label": "cpanel.tabs.chart.symbols_dialog.symbol_fill",
+            "control": "radio",
+            "controlOptions": {"buttons": {"series": {"label": "As each series", "title": "Keep each series' own symbol fill"}, "solid": {"label": "Filled", "title": "Fill every symbol"}, "outline": {"label": "Outlined", "title": "Outline every symbol"}, "empty": {"label": "Empty", "title": "Every symbol empty, with no outline fill"}}, "layout": "vert"},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.symbols.dialog",
+            "keywords": ["symbol", "fill"],
+            "description": "How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode",
+            "type": "'series' | 'solid' | 'outline' | 'empty'",
+            "default": "series"
+        },
+        "isDimOtherSeriesOnVisit": {
+            "label": "cpanel.tabs.colors.highlight_dialog.dim_other_series",
+            "description": "While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.highlight.dialog.series",
+            "keywords": ["highlight", "visited", "series", "dim"]
         },
         "symbolHighlightScale": {
             "description": "Scale factor for highlighted symbols",
@@ -216,7 +361,7 @@
             "default": true
         },
         "directLabelFontSize": {
-            "description":  "Font size for direct labels",
+            "description": "Font size for direct labels",
             "type": "string",
             "default": "10pt"
         },

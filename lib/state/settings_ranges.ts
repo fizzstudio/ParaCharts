@@ -83,7 +83,8 @@ export const settingRanges: Record<string, NumericRange> = {
   'chart.width': { min: 1, type: 'int' },
   'chart.height': { min: 1, type: 'int' },
   'chart.title.margin': { min: 0, type: 'int' },
-  'chart.fontScale': { min: 0.5, type: 'float' },
+  // The chart's text size base, in px (Text Options)
+  'chart.fontSize': { min: 1, type: 'float' },
   'chart.strokeWidth': { min: 0, type: 'float' },
   // Negative scale would mirror/flip; 0 means no highlight effect
   'chart.strokeHighlightScale': { min: 0, type: 'float' },

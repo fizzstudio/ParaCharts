@@ -8,7 +8,8 @@ const categoryPages = categories
       ...category,
       title: displayName(category.name),
       backLabel: 'Back to configuration',
-      backLink: '../config.md'
+      backLink: '../config.md',
+      cssLink: '../css.md'
     }
   }));
 
@@ -18,7 +19,8 @@ const typePages = typeGroups.map(group => ({
     ...group,
     title: `${group.displayName} Type`,
     backLabel: 'Back to chart-type configuration',
-    backLink: '../type.md'
+    backLink: '../type.md',
+    cssLink: '../../css.md'
   }
 }));
 

@@ -14,7 +14,7 @@ const chart = document.querySelector('para-chart')!;
 chart.api.setConfigSetting('ui.voicing.isEnabled', true);
 chart.api.setConfigSettings({
   'chart.fontScale': 1.5,
-  'grid.isDrawVertLines': false
+  'grid.vertStrokeWidth': '0'
 });
 
 const fontScale = chart.api.getConfigSetting('chart.fontScale');

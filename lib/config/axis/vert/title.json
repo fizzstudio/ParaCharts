@@ -3,6 +3,11 @@
     "family": "axis",
     "settings": {
         "isDrawTitle": {
+            "label": "cpanel.tabs.chart.axes_dialog.axis_title",
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.vert",
+            "keywords": ["axis", "title", "label"],
             "description": "Draw axis title",
             "type": "boolean",
             "default": true
@@ -13,6 +18,12 @@
             "default": ""
         },
         "gap": {
+            "label": "cpanel.tabs.chart.spacing_dialog.vert_axis_title_gap",
+            "control": "slider",
+            "controlOptions": {"min": 0, "max": 40, "step": 1, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.spacing.dialog.titles",
+            "keywords": ["axis", "title", "spacing"],
             "description": "Gap between title and axis",
             "type": "number",
             "default": 8

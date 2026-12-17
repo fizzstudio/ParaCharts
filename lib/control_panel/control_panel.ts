@@ -18,13 +18,13 @@ import {
   AnnotationPanel, ControlsPanel
 } from '.';
 import { Popup } from '../view/popup';
-import { AnnotationDialog } from './dialogs/annotation_dialog';
-// The caption, voice and Tour Guide dialogs live here, outside the tabs (see
-// renderAudioDialogs)
-import { CaptionsDialog } from './dialogs/captions_dialog';
+// The text, caption, voice and Tour Guide dialogs live here, outside the
+// tabs (see renderHostedDialogs)
+import { TextDialog } from './dialogs/text_dialog';
+import { CaptionDialog } from './dialogs/caption_dialog';
+import { ChartStyleDialog } from './dialogs/style_dialog';
 import { VoicesDialog } from './dialogs/voices_dialog';
-import { AdvancedCaptionsDialog } from './dialogs/advanced_captions_dialog';
-import { GuideOptionsDialog } from './dialogs/options_shell_dialogs';
+import { GuideOptionsDialog } from './dialogs/guide_options_dialog';
 import '.';
 
 import tabDescriptionIcon from '../assets/tab-description-icon.svg';
@@ -37,9 +37,22 @@ import tabAnalysisIcon from '../assets/tab-analysis-icon.svg';
 import cpanelIcon from '../assets/info-icon.svg';
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import warningIcon from '../assets/warning-icon.svg?raw';
+// The one check of popup.activation (see popup_activation.ts)
+import { popupsOn } from '../view/popup_activation';
+
+/** A Control Panel tab, by name */
+export type ControlPanelTab =
+  'captions' | 'notes' | 'data' | 'colors' | 'audio' | 'chart' | 'controls';
 
 @customElement('para-control-panel')
 export class ParaControlPanel extends ParaComponent {
+  // TAB ORDER: render() draws the tabs in this order, and activateTab() and
+  // isTabActive() find a tab's position here, since <fizz-tabs> selects tabs
+  // by position. To move a tab, move its name; nothing else depends on the
+  // order. A tab the author hides keeps its place.
+  private static readonly TAB_ORDER: readonly ControlPanelTab[] =
+    ['captions', 'notes', 'data', 'colors', 'audio', 'chart', 'controls'];
+
   private log: Logger = getLogger("ParaControlPanel");
   @property() sparkBrailleData!: string;
 
@@ -47,7 +60,7 @@ export class ParaControlPanel extends ParaComponent {
   @state() private _panelOpenOverride: boolean | null = null;
 
   private get _panelOpen(): boolean {
-    return this._panelOpenOverride ?? this._paraState?.config?.controlPanel?.isControlPanelDefaultOpen ?? true;
+    return this._panelOpenOverride ?? this._paraState?.config?.controlPanel?.isControlPanelDefaultOpen ?? false;
   }
   dataError?: unknown;
   paraChart!: ParaChart;
@@ -60,10 +73,10 @@ export class ParaControlPanel extends ParaComponent {
   protected _annotationPanelRef = createRef<AnnotationPanel>();
   protected _controlsPanelRef = createRef<ControlsPanel>();
   protected _dialogRef = createRef<ParaDialog>();
-  protected _annotationDialogRef = createRef<AnnotationDialog>();
-  protected _captionsDialogRef = createRef<CaptionsDialog>();
+  protected _textDialogRef = createRef<TextDialog>();
+  protected _captionDialogRef = createRef<CaptionDialog>();
+  protected _styleDialogRef = createRef<ChartStyleDialog>();
   protected _voicesDialogRef = createRef<VoicesDialog>();
-  protected _advancedCaptionsDialogRef = createRef<AdvancedCaptionsDialog>();
   protected _guideOptionsDialogRef = createRef<GuideOptionsDialog>();
   protected _msgDialogRef = createRef<MessageDialog>();
   // TEMP FIX (contrast badge): FizzTabs builds its tab buttons and absorbs its
@@ -80,8 +93,12 @@ export class ParaControlPanel extends ParaComponent {
         font-family: "Trebuchet MS", Helvetica, sans-serif;
         font-size: var(--control-panel-font-size, 1rem);
       }
+      /* --closed-panel-lift: how far the closed panel's toggle sits up inside
+         the chart, from the chart's bottom; the contrast warning badge beside
+         it is lifted by the same amount */
       #wrapper {
         position: relative;
+        --closed-panel-lift: 10px;
       }
       fizz-tabs {
         --background: #eee;
@@ -90,9 +107,17 @@ export class ParaControlPanel extends ParaComponent {
         --toggle-button-size: 1.5em;
         --contents-margin: 2px 0 0 0;
       }
+      /* Closed, the panel is just its toggle, lifted up inside the bottom left
+         of the chart, about level with the x axis labels: out of the layout
+         (so #wrapper has no height), its bottom --closed-panel-lift above the
+         wrapper's top, which is the chart's bottom. This was the panel's
+         design; the rule was commented out in 2026-05 and later deleted as
+         dead code, which left the toggle below the chart. */
       fizz-tabs.collapsed {
         border: 2px solid transparent;
-        margin: 4px 0 0 4px;
+        position: absolute;
+        bottom: var(--closed-panel-lift);
+        left: 4px;
       }
 
       fizz-tabs.expanded {
@@ -104,8 +129,32 @@ export class ParaControlPanel extends ParaComponent {
         --summary-margin: -2px 0;
       }
 
-      fizz-tabs.collapsed.darkmode  {
-        --control-panel-icon-color: ghostwhite;
+      /* PLAIN TABS (controlPanel.isPlainTabs; Minimal mode turns it on): the
+         open panel's tabs as plain text in the panel's text color, the
+         selected one underlined, no tab bar, and a faint 1px frame instead
+         of the theme-colored one. The panel's contents keep the theme
+         colors. The --tab-* hooks are in tabs.ts. */
+      fizz-tabs.expanded.plain {
+        border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+        --tablist-background: transparent;
+        --tabs-border-color: transparent;
+        --tab-text-color: currentColor;
+        --tab-selected-text-color: currentColor;
+        --tab-selected-background: transparent;
+        --tab-selected-text-decoration: underline;
+        /* The open panel the same as the tab row: no background of its own */
+        --tab-panels-background: transparent;
+        /* The toggle and panel icons, ghostwhite for the theme-colored tab
+           bar, would vanish with none */
+        --toggle-button-color: currentColor;
+        --control-panel-icon-color: currentColor;
+      }
+
+      /* The closed toggle sits on the chart, so its icon takes the chart's
+         toggle color, which is light in dark mode (ParaChart sets
+         --para-toggle-color); navy would vanish on the dark background */
+      fizz-tabs.collapsed {
+        --toggle-button-closed-color: var(--para-toggle-color, var(--theme-color));
       }
 
     `,
@@ -120,9 +169,10 @@ export class ParaControlPanel extends ParaComponent {
       }
     `,
     css`
+      /* Beside the closed panel's toggle, lifted with it */
       .contrast-warning-badge {
         position: absolute;
-        bottom: 1px;
+        bottom: calc(var(--closed-panel-lift) + 1px);
         left: 1.9rem;
         width: 1.1rem;
         height: 1.3rem;
@@ -176,10 +226,6 @@ export class ParaControlPanel extends ParaComponent {
     return this._dialogRef.value!;
   }
 
-  get annotationDialog() {
-    return this._annotationDialogRef.value!;
-  }
-
   connectedCallback() {
     super.connectedCallback();
     //this._isOpen = this.settings.isControlPanelDefaultOpen;
@@ -201,8 +247,9 @@ export class ParaControlPanel extends ParaComponent {
       if (toggleButton) {
         toggleButton.addEventListener("pointerenter", () => {
           this._paraState.config.chart.isShowPopups
-            && this._paraState.config.popup.activation === "onHover"
-            && !this._paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen) : undefined
+            // Popups on hover? (one shared check: popup_activation.ts)
+            && popupsOn(this._paraState.config, 'onHover')
+            && !this._paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen, toggleButton) : undefined
         })
         toggleButton.addEventListener("pointerleave", () => {
           this.paraChart.paraView.paraState.removePopup(this.id);
@@ -239,14 +286,27 @@ export class ParaControlPanel extends ParaComponent {
       }
     } else if (shortKey === 'isControlPanelDefaultOpen'
       || shortKey === 'tabLabelStyle'
+      // Plain tabs are a class on <fizz-tabs>, set in render()
+      || shortKey === 'isPlainTabs'
     ) {
       if (shortKey === 'isControlPanelDefaultOpen') {
         this._panelOpenOverride = value as boolean;
         this.paraChart.isControlPanelOpen = value as boolean;
       }
       this.requestUpdate();
-    } else if (shortKey === 'isCaptionVisible'
-      || shortKey === 'isExplorationBarVisible') {
+    } else if (shortKey === 'isCaptionVisible') {
+      // While the panel is closed, the caption moves out from it (visible)
+      // or back into it (hidden); while it's open, the caption stays in the
+      // Captions tab either way
+      if (!this.paraChart.isControlPanelOpen) {
+        if (value) {
+          this.externalizeCaptionBox();
+        } else {
+          this._descriptionPanelRef.value!.internalizeCaptionBox();
+        }
+      }
+      this._descriptionPanelRef.value!.requestUpdate();
+    } else if (shortKey === 'isExplorationBarVisible') {
         this._descriptionPanelRef.value!.requestUpdate();
     } else if (shortKey === 'isSparkBrailleVisible') {
       this._dataPanelRef.value!.isSparkBrailleVisible = value;
@@ -263,6 +323,14 @@ export class ParaControlPanel extends ParaComponent {
   }
 
   protected updated(changedProperties: PropertyValues) {
+    // Keep ParaChart's isControlPanelOpen, which the caption box reads, in
+    // step with whether the panel is really open. ParaChart sets it from
+    // isControlPanelDefaultOpen when it connects, but a manifest's settings
+    // are applied without notifying observers, so a manifest that starts
+    // the panel closed left it true while the panel was closed.
+    if (this.paraChart && this.paraChart.isControlPanelOpen !== this._panelOpen) {
+      this.paraChart.isControlPanelOpen = this._panelOpen;
+    }
     if (changedProperties.has('dataState') && this.dataState === 'complete') {
       //this.todo.signalManager.signal('controlPanelDataLoadComplete');
       // Any panels that need updating in response to changed data should
@@ -277,13 +345,21 @@ export class ParaControlPanel extends ParaComponent {
     }
   }
 
-  activateTab(tabIndex: number): Promise<void> {
-    this._tabsRef.value!.selectedTab = tabIndex;
-    return this._tabsRef.value!.activatePromise(tabIndex)!;
+  /** Select the tab named `tab`; settles once it's showing */
+  activateTab(tab: ControlPanelTab): Promise<void> {
+    const i = ParaControlPanel.TAB_ORDER.indexOf(tab);
+    this._tabsRef.value!.selectedTab = i;
+    return this._tabsRef.value!.activatePromise(i)!;
   }
 
-  isTabActive(tabIndex: number): boolean {
-    return this._tabsRef.value!.selectedTab === tabIndex;
+  /** Whether the tab named `tab` is the one selected */
+  isTabActive(tab: ControlPanelTab): boolean {
+    return this._tabsRef.value!.selectedTab === ParaControlPanel.TAB_ORDER.indexOf(tab);
+  }
+
+  // The name of the tab selected now
+  private get _selectedTab(): ControlPanelTab {
+    return ParaControlPanel.TAB_ORDER[this._tabsRef.value!.selectedTab];
   }
 
   externalizeCaptionBox() {
@@ -312,7 +388,7 @@ export class ParaControlPanel extends ParaComponent {
     // (_tabRefs[i].value.focus()). Wait for 'ready', then for the tabs to render.
     await this._tabsReady;
     await tabs.updateComplete;
-    tabs.selectedTab = 2;
+    tabs.selectedTab = ParaControlPanel.TAB_ORDER.indexOf('colors');
     // TEMP FIX (contrast badge): when the panel is closed, FizzTabs doesn't render
     // the sections holding the absorbed panel content, so the dialog is detached.
     // Wait for the tabs (not just this element) to render it before showing it.
@@ -343,33 +419,70 @@ export class ParaControlPanel extends ParaComponent {
     return false;
   }
 
-  /**
-   * Open the panel if it's closed and switch to the Description tab (index
-   * 0), where the caption is.
-   */
-  async showDescriptionTab() {
+  // Open the panel if it's closed, switch to the tab named `tab`, and let
+  // the tabs render its content, so a control in it can be used or focused
+  private async _showTab(tab: ControlPanelTab) {
     const tabs = this._tabsRef.value!;
     if (!this._panelOpen) {
+      // Setting `open` doesn't send the event the panel's own toggle sends;
+      // sending it runs the @open handler in render() (marks the panel open,
+      // moves the caption inside)
       tabs.open = true;
       tabs.dispatchEvent(new CustomEvent('open', { bubbles: true, composed: true }));
       await this.updateComplete;
     }
-    // As in openColorPrefsViaAlert(): on first open, wait until the tab
-    // buttons exist before selecting one
+    // On first open the tab buttons don't exist until 'ready' (see the TEMP
+    // FIX in openColorPrefsViaAlert())
     await this._tabsReady;
     await tabs.updateComplete;
-    await this.activateTab(0);
+    await this.activateTab(tab);
+    // As in openColorPrefsViaAlert(): let the tabs render the panel content
+    await tabs.updateComplete;
+  }
+
+  /**
+   * Open the panel if it's closed and switch to the Captions tab, where the
+   * caption is.
+   */
+  async showDescriptionTab() {
+    await this._showTab('captions');
+  }
+
+  // Open the panel if it's closed and switch to the Notes tab. Does nothing
+  // if the author has hidden that tab.
+  async showAnnotationsTab() {
+    if (!this.config.isAnnotationsTabVisible) return;
+    await this._showTab('notes');
+  }
+
+  /**
+   * The toggleSparkBraille key (B) and ParaAPI action. When SparkBraille is
+   * off, open the panel if it's closed, switch to the Data tab, and turn
+   * SparkBraille on, focused; when it's on, turn it off. Does nothing if the
+   * author has hidden the Data tab or the SparkBraille control.
+   */
+  async toggleSparkBraille() {
+    if (!this.config.isDataTabVisible || !this.config.isSparkBrailleControlVisible) return;
+    const dataPanel = this._dataPanelRef.value!;
+    if (dataPanel.isSparkBrailleVisible) {
+      dataPanel.setSparkBrailleVisible(false);
+      return;
+    }
+    await this._showTab('data');
+    await dataPanel.updateComplete;
+    dataPanel.setSparkBrailleVisible(true);
   }
 
   // PREVIEW CAPTION: close the Control Panel, so just the chart, its caption
-  // and the Captions dialog show. Closing moves the caption outside the panel
-  // only when controlPanel.caption.isCaptionExternalWhenControlPanelClosed is
-  // on (the default); when it's off, closing would hide the caption, so the
-  // Description tab is shown instead. Closes the same way the fizz-tabs
+  // and the dialog that asked (Text Options or Captions & Descriptions
+  // Options) show. Closing moves the caption outside the panel only when
+  // controlPanel.isCaptionVisible is on (the default); when it's off,
+  // closing would hide the caption, so the
+  // Captions tab is shown instead. Closes the same way the fizz-tabs
   // toggle does: open = false, then its 'close' event, which the @close
   // handler below uses to move the caption out.
   async previewCaption() {
-    if (!this.config.caption.isCaptionExternalWhenControlPanelClosed) {
+    if (!this.config.isCaptionVisible) {
       return this.showDescriptionTab();
     }
     if (this._panelOpen) {
@@ -380,9 +493,32 @@ export class ParaControlPanel extends ParaComponent {
     }
   }
 
-  addPopup(isOpen: boolean) {
+  // The toggle's tooltip: a chart popup, so it's drawn in the chart's SVG.
+  // For the box shapes, at fixed offsets from the chart's bottom left, made
+  // for the box with an arrow pointing down at the toggle. For the 'text'
+  // shape, placed from where the toggle (`anchor`) actually is: its left
+  // edge at the toggle's left edge, and its bottom at the chart's bottom
+  // edge, which is just above the toggle (the SVG can't draw below its own
+  // edge).
+  addPopup(isOpen: boolean, anchor?: Element) {
     let paraview = this.paraChart.paraView
     let text = isOpen ? "Close control panel" : "Customize settings"
+    const near = this.paraChart.paraState.config.popup.shape === 'text' && anchor
+      ? this._chartPointAbove(anchor)
+      : null;
+    if (near) {
+      const popup = new Popup(paraview,
+        { text, x: near.x, y: near.y, margin: 0, id: this.id, type: "controlPanelIcon", inbounds: true },
+        {});
+      // A popup centers itself on its x; move it so its left edge is the
+      // toggle's (the box is drawn at the grid's x, so both move)
+      const shift = near.left - popup.grid.x;
+      popup.grid.x += shift;
+      popup.box.x += shift;
+      // A hover popup, as below (owners: popup_store.ts)
+      paraview.paraState.popupStore.add('hover', popup);
+      return;
+    }
     let y = paraview.documentView!.height! - 70
     let x = 0 - this.paraChart.paraView.documentView!.chartLayers.x
     let popup = new Popup(paraview,
@@ -399,13 +535,41 @@ export class ParaControlPanel extends ParaComponent {
         fill: "hsl(0, 0%, 100%)",
         shape: "boxWithArrow"
       })
-    paraview.paraState.popups.push(popup)
+    // A tooltip is a hover popup (owners: popup_store.ts). A second
+    // hover before this popup is removed replaces it rather than stacking
+    // a copy.
+    paraview.paraState.popupStore.add('hover', popup)
+  }
+
+  // Where `element`'s center and left edge would be, horizontally, in the
+  // chart's plot coordinates (the popups'), and the chart's bottom edge, or
+  // the element's top if that's higher. Screen to SVG with the frame's screen
+  // transform, as the pointer manager does, then less the padding and the
+  // plot's offset. Null if the chart isn't drawn yet.
+  protected _chartPointAbove(element: Element): { x: number, y: number, left: number } | null {
+    const paraview = this.paraChart.paraView;
+    const documentView = paraview.documentView;
+    const toChart = paraview.frame?.getScreenCTM()?.inverse();
+    if (!documentView || !paraview.root || !toChart) return null;
+    const box = element.getBoundingClientRect();
+    const chartBottom = paraview.root.getBoundingClientRect().bottom;
+    const screen = paraview.root.createSVGPoint();
+    screen.x = box.left + box.width / 2;
+    screen.y = Math.min(box.top, chartBottom);
+    const point = screen.matrixTransform(toChart);
+    screen.x = box.left;
+    const leftPoint = screen.matrixTransform(toChart);
+    const offsetX = documentView.padding.left + documentView.chartLayers.x;
+    return {
+      x: point.x - offsetX,
+      y: point.y - documentView.padding.top - documentView.chartLayers.y,
+      left: leftPoint.x - offsetX,
+    };
   }
 
   render() {
     const description = this._globalState.l10n?.localize('cpanel.tabs.description.title') ?? '';
-    let deetsState = this._panelOpen ? 'expanded' : 'collapsed';
-//    deetsState += this.todo.darkMode ? ' darkmode' : '';
+    const deetsState = this._panelOpen ? 'expanded' : 'collapsed';
 
     const tabBarStyle = {
       //['--background-selected']: 'white'
@@ -433,10 +597,11 @@ export class ParaControlPanel extends ParaComponent {
     // }}
     return html`
       <div id="wrapper">
+        <!-- With plain tabs on, the class 'plain' too (CSS: fizz-tabs.expanded.plain) -->
         <fizz-tabs
           ${ref(this._tabsRef)}
           ?open=${this.config.isControlPanelDefaultOpen}
-          class=${deetsState}
+          class=${deetsState + (this.config.isPlainTabs ? ' plain' : '')}
           tablabelmode=${tabLabelModes[this.config.tabLabelStyle]}
 		      openbuttonarialabel="ParaCharts control panel"
           style="--tab-text-transform: capitalize"
@@ -461,7 +626,9 @@ export class ParaControlPanel extends ParaComponent {
             () => {
               this.paraChart.isControlPanelOpen = true;
               this._panelOpenOverride = true;
-              if (this.config.caption.isCaptionExternalWhenControlPanelClosed) {
+              // The caption always shows in the panel while it's open; it
+              // was outside, under the chart, if it's visible
+              if (this.config.isCaptionVisible) {
                 this._descriptionPanelRef.value!.internalizeCaptionBox();
               }
             }
@@ -470,7 +637,9 @@ export class ParaControlPanel extends ParaComponent {
             () => {
               this.paraChart.isControlPanelOpen = false;
               this._panelOpenOverride = false;
-              if (this.config.caption.isCaptionExternalWhenControlPanelClosed) {
+              // Visible: the caption moves out, under the chart; else it
+              // stays in the closed panel, out of sight
+              if (this.config.isCaptionVisible) {
                 this.externalizeCaptionBox();
               }
             }
@@ -490,11 +659,28 @@ export class ParaControlPanel extends ParaComponent {
             //this.isReady = true;
           }}
         >
-          <!-- Tab order: Description, Data, Colors, Audio, Annotations, Chart,
-               Controls. Some code selects tabs by index: Description is 0
-               (showDescriptionTab), Data is 1 (toggleSparkBraille in
-               paraapi.ts), Colors is 2 (openColorPrefsViaAlert). Moving
-               those tabs means updating the indices too. -->
+          <!-- One tab per name, in TAB_ORDER's order (see _renderTab()) -->
+          ${ParaControlPanel.TAB_ORDER.map(tab => this._renderTab(tab))}
+        </fizz-tabs>
+        ${!this._panelOpen && this._paraState.colorContrastWarnings.length > 0 ? html`
+          <button
+            class="contrast-warning-badge"
+            title="Color contrast issues detected — click to review"
+            aria-label="Color contrast issues detected"
+            @click=${() => this.openColorPrefsViaAlert()}
+          >${unsafeSVG(warningIcon)}</button>
+        ` : nothing}
+      </div>
+      ${this.renderDialog()}
+      ${this.renderHostedDialogs()}
+    `;
+  }
+
+  // One tab: its label, icon, whether the author hides it, and its panel
+  private _renderTab(tab: ControlPanelTab) {
+    switch (tab) {
+      case 'captions':
+        return html`
           <fizz-tab-panel
             tablabel=${this._globalState.l10n.localize('cpanel.tabs.description.title')}
             icon=${tabDescriptionIcon}
@@ -504,6 +690,22 @@ export class ParaControlPanel extends ParaComponent {
               .controlPanel=${this}
             ></para-description-panel>
           </fizz-tab-panel>
+        `;
+      case 'notes':
+        return html`
+          <fizz-tab-panel
+            tablabel=${this._globalState.l10n.localize('cpanel.tabs.annotations.title')}
+            icon=${tabAnalysisIcon}
+            ?hidden=${!this.config.isAnnotationsTabVisible}
+          >
+            <para-annotation-panel
+              ${ref(this._annotationPanelRef)}
+              .controlPanel=${this}
+            ></para-annotation-panel>
+          </fizz-tab-panel>
+        `;
+      case 'data':
+        return html`
           <fizz-tab-panel
             tablabel=${this._globalState.l10n.localize('cpanel.tabs.data.title')}
             icon=${tabDataIcon}
@@ -516,6 +718,9 @@ export class ParaControlPanel extends ParaComponent {
               .isSparkBrailleVisible=${this.config.isSparkBrailleVisible}
             ></para-data-panel>
           </fizz-tab-panel>
+        `;
+      case 'colors':
+        return html`
           <fizz-tab-panel
             tablabel=${this._globalState.l10n.localize('cpanel.tabs.colors.title')}
             icon=${tabColorsIcon}
@@ -526,7 +731,9 @@ export class ParaControlPanel extends ParaComponent {
               .controlPanel=${this}
             ></para-colors-panel>
           </fizz-tab-panel>
-
+        `;
+      case 'audio':
+        return html`
           <fizz-tab-panel
             tablabel=${this._globalState.l10n.localize('cpanel.tabs.audio.title')}
             icon=${tabAudioIcon}
@@ -536,18 +743,9 @@ export class ParaControlPanel extends ParaComponent {
               .controlPanel=${this}
             ></para-audio-panel>
           </fizz-tab-panel>
-
-          <fizz-tab-panel
-            tablabel=${this._globalState.l10n.localize('cpanel.tabs.annotations.title')}
-            icon=${tabAnalysisIcon}
-            ?hidden=${!this.config.isAnnotationsTabVisible}
-          >
-            <para-annotation-panel
-              ${ref(this._annotationPanelRef)}
-              .controlPanel=${this}
-            ></para-annotation-panel>
-          </fizz-tab-panel>
-
+        `;
+      case 'chart':
+        return html`
           <fizz-tab-panel
             tablabel=${this._globalState.l10n.localize('cpanel.tabs.chart.title')}
             icon=${tabChartIcon}
@@ -558,7 +756,9 @@ export class ParaControlPanel extends ParaComponent {
               .controlPanel=${this}
             ></para-chart-panel>
           </fizz-tab-panel>
-
+        `;
+      case 'controls':
+        return html`
           <fizz-tab-panel
             tablabel=${this._globalState.l10n.localize('cpanel.tabs.controls.title')}
             icon=${tabControlsIcon}
@@ -569,37 +769,32 @@ export class ParaControlPanel extends ParaComponent {
               .controlPanel=${this}
             ></para-controls-panel>
           </fizz-tab-panel>
-        </fizz-tabs>
-        ${!this._panelOpen && this._paraState.colorContrastWarnings.length > 0 ? html`
-          <button
-            class="contrast-warning-badge"
-            title="Color contrast issues detected — click to review"
-            aria-label="Color contrast issues detected"
-            @click=${() => this.openColorPrefsViaAlert()}
-          >${unsafeSVG(warningIcon)}</button>
-        ` : nothing}
-      </div>
-      ${this.renderDialog()}
-      ${this.renderAnnotationDialog()}
-      ${this.renderAudioDialogs()}
-    `;
+        `;
+    }
   }
 
-  // The Captions, Voice Settings, Advanced Caption Settings and Tour Guide
-  // Options dialogs. A dialog inside a tab panel is hidden whenever another
-  // tab is shown (fizz-tabs hides inactive panels with display: none), so
-  // these live here, where they stay on screen whatever tab is showing. The
-  // Audio tab's gears open them through the show*Dialog() methods below.
-  private renderAudioDialogs() {
+  // Text Options, Captions & Descriptions Options, Voice Settings, Tour
+  // Guide Options, and the Chart Style dialog.
+  // A dialog inside a tab panel is hidden whenever another tab is shown
+  // (fizz-tabs hides inactive panels with display: none), or when the panel
+  // closes, so these live here, where they stay on screen whatever tab is
+  // showing, and through Preview caption, which closes the panel. The Chart
+  // and Audio tabs open them through the show*Dialog() methods below.
+  private renderHostedDialogs() {
     return html`
-      <para-captions-dialog
-        ${ref(this._captionsDialogRef)}
-        id="captions-dialog"
+      <para-text-dialog
+        ${ref(this._textDialogRef)}
+        id="text-dialog"
         .globalState=${this._globalState}
-        @open-voices=${() => this.showVoicesDialog()}
-        @open-advanced-captions=${() => this.showAdvancedCaptionsDialog()}
         @preview-caption=${() => this.previewCaption()}
-      ></para-captions-dialog>
+      ></para-text-dialog>
+      <para-caption-dialog
+        ${ref(this._captionDialogRef)}
+        id="caption-dialog"
+        .globalState=${this._globalState}
+        @preview-caption=${() => this.previewCaption()}
+        @show-text-dialog=${() => this.showTextDialog()}
+      ></para-caption-dialog>
       <!-- VOICE SELECTION: .parachart gives the dialog the chart's Voicing,
            for the voice preview and the speech language -->
       <para-voices-dialog
@@ -608,36 +803,115 @@ export class ParaControlPanel extends ParaComponent {
         .globalState=${this._globalState}
         .parachart=${this.paraChart}
       ></para-voices-dialog>
-      <para-advanced-captions-dialog
-        ${ref(this._advancedCaptionsDialogRef)}
-        id="advanced-captions-dialog"
-        .globalState=${this._globalState}
-      ></para-advanced-captions-dialog>
       <para-guide-options-dialog
         ${ref(this._guideOptionsDialogRef)}
         id="guide-options-dialog"
         .globalState=${this._globalState}
       ></para-guide-options-dialog>
+      <!-- CHART STYLE: hosted here, not on the Chart tab, since its Open
+           buttons switch tabs to open other tabs' dialogs over it -->
+      <para-style-dialog
+        ${ref(this._styleDialogRef)}
+        id="style-dialog"
+        .globalState=${this._globalState}
+        .controlPanel=${this}
+      ></para-style-dialog>
     `;
   }
 
-  // Open the dialogs above, for the Audio tab's gears and the Captions
-  // dialog's buttons. Each returns the dialog's show() promise, or
-  // undefined if the dialog hasn't rendered yet.
-  showCaptionsDialog() {
-    return this._captionsDialogRef.value?.show();
+  // Open the dialogs above, for the Chart and Audio tabs' buttons and
+  // gears, and the Chart Style dialog's Open buttons. Each returns the dialog's show() promise, or undefined if the
+  // dialog hasn't rendered yet.
+  showTextDialog() {
+    return this._textDialogRef.value?.show();
+  }
+
+  showCaptionDialog() {
+    return this._captionDialogRef.value?.show();
   }
 
   showVoicesDialog() {
     return this._voicesDialogRef.value?.show();
   }
 
-  showAdvancedCaptionsDialog() {
-    return this._advancedCaptionsDialogRef.value?.show();
-  }
-
   showGuideOptionsDialog() {
     return this._guideOptionsDialogRef.value?.show();
+  }
+
+  // The Chart Style dialog (style_dialog.ts), from the Chart tab's style gear
+  showStyleDialog() {
+    return this._styleDialogRef.value?.show();
+  }
+
+  // THE CHART STYLE DIALOG: the options dialogs its Open buttons open,
+  // by name, and the tab each is in. Text Options and Captions &
+  // Descriptions Options are hosted here instead, so they're not listed.
+  private static readonly SETTINGS_DIALOG_TABS: Record<string, ControlPanelTab> = {
+    highlight: 'colors', colorPrefs: 'colors',
+    chartType: 'chart', symbols: 'chart', axes: 'chart', spacing: 'chart',
+    popup: 'chart',
+    controlPanel: 'controls',
+  };
+
+  // The tab panel that holds the dialog named `id`, which opens it
+  // (hasDialog(), showDialog() on the Colors, Chart and Controls panels)
+  private _settingsDialogPanel(id: string) {
+    const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
+    return tab === 'colors' ? this._colorsPanelRef.value
+      : tab === 'chart' ? this._chartPanelRef.value
+      : tab === 'controls' ? this._controlsPanelRef.value
+      : undefined;
+  }
+
+  /** Whether this chart has the options dialog named `id` */
+  hasSettingsDialog(id: string): boolean {
+    if (id === 'text' || id === 'caption') return true;
+    // Not on a tab the page hides
+    const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
+    const isTabShown = tab === 'colors' ? this.config.isColorsTabVisible
+      : tab === 'chart' ? this.config.isChartTabVisible
+      : tab === 'controls' ? this.config.isControlsTabVisible
+      : false;
+    return isTabShown && !!this._settingsDialogPanel(id)?.hasDialog(id);
+  }
+
+  /**
+   * Open the options dialog named `id` over the Chart Style dialog, with the
+   * controls for `highlight` (setting paths) highlighted
+   * (ParaState.highlightedSettings). A tab's dialog shows only while its
+   * tab does, so that tab is shown meanwhile, and the one before put back
+   * when the dialog closes; the highlights go then too.
+   */
+  async openSettingsDialog(id: string, highlight: readonly string[]): Promise<void> {
+    const paraState = this._paraState;
+    // Reactive: the dialogs re-render with these controls highlighted
+    // (settings_controls.ts, dialogLayoutStyles)
+    paraState.highlightedSettings = new Set(highlight);
+    // While it shows, a change goes into the reader's own style, if that's
+    // the chart style (ParaState.writeBackToOverlay())
+    paraState.isEditingStyle = true;
+    const tabs = this._tabsRef.value!;
+    const previousTab = this._selectedTab;
+    try {
+      // Each show() settles when its dialog closes
+      if (id === 'text') {
+        await this.showTextDialog();
+      } else if (id === 'caption') {
+        await this.showCaptionDialog();
+      } else {
+        const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
+        if (tab === undefined) return;
+        // Show the dialog's tab first, and let it render, so the dialog
+        // isn't inside a hidden panel
+        if (tab !== previousTab) await this.activateTab(tab);
+        await tabs.updateComplete;
+        await this._settingsDialogPanel(id)?.showDialog(id);
+      }
+    } finally {
+      paraState.isEditingStyle = false;
+      paraState.highlightedSettings = new Set();
+      if (this._selectedTab !== previousTab) await this.activateTab(previousTab);
+    }
   }
 
   private renderDialog() {
@@ -649,15 +923,6 @@ export class ParaControlPanel extends ParaComponent {
       <fizz-msg-dialog
         ${ref(this._msgDialogRef)}
       ></fizz-msg-dialog>
-    `;
-  }
-
-  private renderAnnotationDialog() {
-    return html`
-      <para-annotation-dialog
-        ${ref(this._annotationDialogRef)}
-        id="generic-annotation-dialog"
-      ></para-annotation-dialog>
     `;
   }
 

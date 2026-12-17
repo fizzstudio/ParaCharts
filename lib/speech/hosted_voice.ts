@@ -79,10 +79,11 @@ class HostedVoices {
   /** Offer a source (or withdraw it with null). Loads at once if already switched on. */
   offer(source: HostedVoiceSource | null) {
     this._source = source;
-    // KNOWN ISSUE: the old provider is dropped without being shut down, so
-    // its worker and AudioContext stay alive. Happens only when a page
-    // offers different URLs (offer.ts ignores the same ones). Needs a
-    // dispose() on SpeechProvider; deferred.
+    // The old provider is shut down (its worker and AudioContext), not just
+    // dropped. Happens only when a page offers different URLs (offer.ts
+    // ignores the same ones). A load still in progress is disposed when it
+    // finishes, in _load().
+    this._provider?.dispose?.();
     this._provider = null;
     this._loading = null;
     this._failed = false;
@@ -125,7 +126,12 @@ class HostedVoices {
     // Each callback first checks that this load is still the current one;
     // offer() replaces or clears _loading
     const loading = this._loading = source.load().then(provider => {
-      if (this._loading !== loading) return; // withdrawn meanwhile
+      // Withdrawn or replaced meanwhile: nobody will use this provider, so
+      // release it
+      if (this._loading !== loading) {
+        provider.dispose?.();
+        return;
+      }
       this._provider = provider;
     }, e => {
       if (this._loading !== loading) return;

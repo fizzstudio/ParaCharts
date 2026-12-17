@@ -28,7 +28,7 @@ import { type ParaView } from '../paraview';
 import { type ParaControlPanel, type ParaCaptionBox } from '../control_panel';
 import { DataTable } from '../components/data_table';
 import { load, LoadError, LoadErrorCode, type SourceKind } from '../loader/paraloader';
-import { CustomPropertyLoader } from '../state/custom_property_loader';
+import { readCssSettings, readCssSeries, describeCssProblem } from '../state/css_settings';
 import '../components/aria_live';
 import { StyleManager, StyleManagerDeclarationValue } from './style_manager';
 import { ParaAPI } from '../paraapi/paraapi';
@@ -47,7 +47,14 @@ import { fontStack, primaryFamily } from '../common/fonts';
 import { defaultConfig } from '../config/config_defaults';
 import { SlotLoader } from '../loader/slotloader';
 import { TourBus } from './tour_bus';
+// Atkinson Hyperlegible, the chart's default font, by the Braille Institute,
+// under the SIL Open Font License, whose text is in
+// lib/assets/Atkinson-Hyperlegible-LICENSE.txt
 import hyperFont from '../assets/Atkinson-Hyperlegible-Regular-102a.woff2';
+// Inter, Minimal mode's font: the variable font, Latin only (from Google
+// Fonts' Inter, v21), under the SIL Open Font License, whose text is in
+// lib/assets/Inter-LICENSE.txt
+import interFont from '../assets/Inter-Latin-Variable.woff2';
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import { type BrailleGrade, type BrailleTranslationProvider } from '../braille/braille_translation_provider';
 import { BrailleTranslationService } from '../braille/braille_translation_service';
@@ -97,13 +104,10 @@ export class ParaChart extends ParaComponent {
 
   constructor() {
     super();
-    const customPropLoader = new CustomPropertyLoader();
-    const cssProps = customPropLoader.processProperties();
-    const globalState = new GlobalState(
-      // XXX config won't get set until connectedCallback()
-      Object.assign(cssProps, this.config),
-      // this._suppleteSettingsWith
-    );
+    // No settings yet: the page's `config` arrives with each load
+    // (runLoader()), and its CSS is read once the chart is in the page
+    // (_readCss(), from connectedCallback())
+    const globalState = new GlobalState({});
     // Create 2 ParaStates: one for the main chart, one for the explainer
     globalState.createParaState();
     globalState.createParaState();
@@ -143,10 +147,6 @@ export class ParaChart extends ParaComponent {
 
     this._tourBus = new TourBus(this._globalState.paraState, this.captionBox);
 
-    customPropLoader.paraState = this.paraState;
-    customPropLoader.registerColors();
-    customPropLoader.registerSymbols();
-
     this._loaderPromise = new Promise((resolve, reject) => {
       this._loaderResolver = resolve;
       this._loaderRejector = reject;
@@ -176,6 +176,8 @@ export class ParaChart extends ParaComponent {
             this.log.info('loaded manifest')
             if (loadresult.result === 'success') {
               await this.paraState.setManifest(loadresult.manifest!);
+              // The chart's type is known now: data-chart-type for CSS
+              this._afterManifest();
               this._paraState.dataState = 'complete';
               this._controlPanelRef.value?.descriptionPanel.positionCaptionBox();
               this._dataTableRef.value?.init();
@@ -293,22 +295,87 @@ export class ParaChart extends ParaComponent {
     }, this.pollInterval * 1000);
   }
 
+  // CSS SETTINGS (lib/state/css_settings.ts): chart settings set in the
+  // page's CSS as custom properties (--para-chart-font-family), read from
+  // the chart's computed style, so selectors, inheritance from containers,
+  // media queries, inline style, and style sheets from other origins all
+  // work as CSS does. They go to both ParaStates (the chart and the
+  // explainer) as the lowest of the author's layers, under the manifest's
+  // settings (ParaState.setCssSettings()). Ignored values are warned about
+  // in the console, naming the property. Series colors and symbols
+  // (--para-series-N-color, --para-series-N-symbol) aren't settings: the
+  // palette is added to each ParaState's palettes and chosen through the
+  // CSS settings (color.colorPalette), so a manifest or the reader can
+  // still choose another; the symbols replace the series symbols. Read in
+  // connectedCallback(), again when the page's load event fires, and again
+  // once a chart's data has loaded (_afterManifest()); a re-read that finds
+  // nothing changed does nothing.
+  private _cssSeries = '';
+  private _cssWarned = new Set<string>();
+
+  private _readCss() {
+    if (!this.isConnected) return;
+    const style = getComputedStyle(this);
+    const getValue = (property: string) => style.getPropertyValue(property);
+    const { settings, problems } = readCssSettings(getValue);
+    const { palette, symbols, problems: symbolProblems } = readCssSeries(getValue);
+    const series = JSON.stringify({ palette, symbols });
+    const isNewSeries = series !== this._cssSeries;
+    this._cssSeries = series;
+    // Warned once, not again on each re-read
+    const ignored = [...problems, ...symbolProblems];
+    const warnings = ignored.map(describeCssProblem);
+    for (const warning of warnings) {
+      if (!this._cssWarned.has(warning)) this.log.warn(warning);
+    }
+    this._cssWarned = new Set(warnings);
+    if (palette) settings['color.colorPalette'] ??= palette.key;
+    for (const paraState of this._globalState.paraStates) {
+      // Added, or replaced if a re-read found it changed. A copy for each
+      // ParaState, since addPalette() adds the visit color to it.
+      if (isNewSeries && palette) paraState.colors.addPalette(structuredClone(palette));
+      if (isNewSeries && symbols) paraState.symbols.types = symbols;
+      paraState.setCssSettings(settings, ignored);
+    }
+  }
+
+  // After a manifest loads: the chart's type, as data-chart-type, so the
+  // page's CSS can style each type (para-chart[data-chart-type="line"]);
+  // the type is known only now, so the CSS is read again. (A
+  // data- attribute, so as not to fight a `type` the page sets itself.)
+  private _afterManifest() {
+    const type = this._paraState.type;
+    if (type && this.dataset.chartType !== type) {
+      this.dataset.chartType = type;
+      this._readCss();
+    }
+  }
+
   connectedCallback() {
     super.connectedCallback();
     this._startPolling();
     if (this._styleManager) return;
+    // The page's CSS settings, first, so the settings read below include
+    // them; again once the page has loaded, in case a style sheet was late
+    this._readCss();
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', () => this._readCss(), { once: true });
+    }
     this._globalState.init();
     this.isControlPanelOpen = this._paraState.config.controlPanel.isControlPanelDefaultOpen;
     this._injectFontFace('Atkinson Hyperlegible', hyperFont);
+    // A variable font, so its weight range is declared: otherwise the browser
+    // takes the file for weight 400 only, and chart.fontWeight 300 isn't light
+    this._injectFontFace('Inter', interFont, '100 900');
     this._styleManager = new StyleManager();
     this.shadowRoot!.adoptedStyleSheets = [
       ...this.shadowRoot!.adoptedStyleSheets,
       this._styleManager.stylesheet
     ];
-    // CAPTIONS DIALOG: caption typography and highlight colors. While a
+    // CAPTION TYPOGRAPHY AND HIGHLIGHT COLORS (Text Options). While a
     // setting is at its default, the property defers to page CSS
     // (--paracharts-caption-<name>) and then to the built-in default; once the
-    // user (Captions dialog) or config changes it, the setting wins over page
+    // user (Text Options) or config changes it, the setting wins over page
     // CSS. NB: choosing the default value again hands control back to CSS.
     const captionConfig = () => this._paraState.config.controlPanel.caption;
     const captionDefaults = defaultConfig.controlPanel.caption;
@@ -333,6 +400,21 @@ export class ParaChart extends ParaComponent {
         ? `var(--paracharts-${name}, ${cssDefault})`
         : value;
     };
+    // Each font's own value, from its setting: at the default, page CSS
+    // (--paracharts-chart-font-family, --paracharts-caption-font-family)
+    // applies; otherwise the setting wins.
+    const chartFontOwn = () => {
+      const family = this._paraState.config.chart.fontFamily;
+      return family === defaultConfig.chart.fontFamily
+        ? `var(--paracharts-chart-font-family, ${fontStack(family)})`
+        : fontStack(family);
+    };
+    const captionFontOwn = captionVar('fontFamily', 'font-family',
+      fontStack(captionDefaults.fontFamily), fontStack);
+    // TEXT OPTIONS: a caption text property that can be "same as chart":
+    // the chart's value while linked, else its own
+    const captionLinkedVar = (isSame: () => boolean, own: () => string, chartValue: () => string) =>
+      () => isSame() ? chartValue() : own();
     const hostDeclarations: Record<string, StyleManagerDeclarationValue> = {
       '--background-color': 'white',
       '--fizz-theme-color': themeVar('themeColor', 'theme-color', 'navy'),
@@ -353,6 +435,13 @@ export class ParaChart extends ParaComponent {
       //   ? 'var(--paracharts-gear-color-dark, var(--fizz-theme-color-light))'
       //   : 'var(--paracharts-gear-color, var(--fizz-theme-color))',
       '--para-gear-color': 'var(--paracharts-gear-color, var(--fizz-theme-color))',
+      // The closed Control Panel's toggle (control_panel.ts), which sits on
+      // the chart: the theme color, or in dark mode the light theme color,
+      // so it shows against the dark background. Pages can set
+      // --paracharts-toggle-color-dark.
+      '--para-toggle-color': () => this._paraState.config.color.isDarkModeEnabled
+        ? 'var(--paracharts-toggle-color-dark, var(--fizz-theme-color-light))'
+        : 'var(--fizz-theme-color)',
       '--visited-color': () => this._paraState.colors.colorValue('visit'),
       '--visited-stroke-width': () =>
         this._paraViewRef.value?.documentView?.chartLayers.dataLayer.visitedStrokeWidth ?? 0,
@@ -362,12 +451,12 @@ export class ParaChart extends ParaComponent {
       '--caption-border': () => this._paraState.config.controlPanel.caption.hasBorder
         ? 'solid 2px var(--fizz-theme-color)'
         : 'none',
-      '--caption-grid-template-columns': () =>
-        this._paraState.config.controlPanel.isExplorationBarVisible
-          && this._paraState.config.controlPanel.isCaptionVisible
-          && this._paraState.config.controlPanel.caption.isExplorationBarBeside
-          ? '2fr 1fr' //'auto auto'
-          : '1fr',
+      // The caption box's columns (--caption-grid-template-columns) were set
+      // here; the caption box now lays itself out from the exploration bar's
+      // position (caption.ts). With the bar beside it, the caption's share of
+      // the width (Captions & Descriptions Options), kept to 25-75%
+      '--caption-share': () =>
+        `${Math.min(75, Math.max(25, this._paraState.config.controlPanel.caption.captionShare))}%`,
       '--exploration-bar-display': () => this._paraState.config.controlPanel.isExplorationBarVisible
         ? 'flex'
         : 'none',
@@ -378,13 +467,19 @@ export class ParaChart extends ParaComponent {
       // inline style from ParaView._rootStyle()). Same precedence as the
       // caption properties: at the default, page CSS
       // --paracharts-chart-font-family applies; otherwise the setting wins.
-      '--chart-font-family': () => {
-        const family = this._paraState.config.chart.fontFamily;
-        return family === defaultConfig.chart.fontFamily
-          ? `var(--paracharts-chart-font-family, ${fontStack(family)})`
-          : fontStack(family);
+      '--chart-font-family': chartFontOwn,
+      // The chart's own text sizes (in pt) are for a 16px base; its text
+      // size base (chart.fontSize, px) scales them all, and low-vision mode
+      // multiplies that by its own scale (ui.lowVisionFontScale)
+      '--chart-font-scale': () => {
+        const { chart, ui } = this._paraState.config;
+        return chart.fontSize / 16 * (ui.isLowVisionModeEnabled ? ui.lowVisionFontScale : 1);
       },
-      '--chart-font-scale': () => this._paraState.config.chart.fontScale,
+      // TEXT OPTIONS: the chart's weight (also set inline on the chart's svg,
+      // ParaView._rootStyle()) and spacing, which the caption can follow
+      '--chart-font-weight': () => this._paraState.config.chart.fontWeight,
+      '--chart-letter-spacing': () => `${this._paraState.config.chart.letterSpacing}em`,
+      '--chart-word-spacing': () => `${this._paraState.config.chart.wordSpacing}em`,
       '--chart-title-font-size': () => this._paraState.config.chart.title.fontSize,
       '--chart-subtitle-font-size': () => this._paraState.config.chart.subtitle.fontSize,
       '--horiz-axis-title-font-size': () => this._paraState.config.axis.horiz.title.fontSize,
@@ -392,18 +487,39 @@ export class ParaChart extends ParaComponent {
       '--horiz-axis-tick-label-font-size': () => this._paraState.config.axis.horiz.ticks.labels.fontSize,
       '--vert-axis-tick-label-font-size': () => this._paraState.config.axis.vert.ticks.labels.fontSize,
       '--direct-label-font-size': () => this._paraState.config.chart.directLabelFontSize,
+      // Leader lines from direct labels (.label-leader): their setting, or 6
+      // in low-vision mode
+      '--leader-line-width': () => this._paraState.config.ui.isLowVisionModeEnabled
+        ? 6 : this._paraState.config.type.line.leaderLineWidth,
+      // POPUPS: the text's size (popup.fontSize), and the opacity of the
+      // background fill (popup.opacity; the other fills put it in their
+      // color)
+      '--popup-font-size': () => this._paraState.config.popup.fontSize,
+      '--popup-opacity': () => this._paraState.config.popup.opacity,
       '--legend-label-font-size': () => this._paraState.config.legend.fontSize,
       '--bar-label-font-size': () => this._paraState.config.type.bar.labelFontSize,
       '--column-label-font-size': () => this._paraState.config.type.column.labelFontSize,
       '--waterfall-label-font-size': () => this._paraState.config.type.waterfall.labelFontSize,
-      // CAPTIONS DIALOG: consumed by ParaCaptionBox styles (caption.ts)
+      // CAPTION: consumed by ParaCaptionBox styles (caption.ts)
       // FONT UNIFICATION (Plan A): stacks now come from lib/common/fonts.ts
-      '--caption-font-family': captionVar('fontFamily', 'font-family',
-        fontStack(captionDefaults.fontFamily), fontStack),
-      '--caption-font-size': captionVar('fontSize', 'font-size', '1em', value => `${value}em`),
-      '--caption-letter-spacing': captionVar('letterSpacing', 'letter-spacing', 'normal', value => `${value}em`),
-      '--caption-word-spacing': captionVar('wordSpacing', 'word-spacing', 'normal', value => `${value}em`),
-      '--caption-line-height': captionVar('lineHeight', 'line-height', 'normal'),
+      // TEXT OPTIONS: "same as chart" (controlPanel.caption.is*SameAsChart)
+      // gives the caption the chart's value; the caption's own is kept
+      '--caption-font-family': captionLinkedVar(() => captionConfig().isFontSameAsChart,
+        captionFontOwn, () => 'var(--chart-font-family)'),
+      '--caption-font-size': captionLinkedVar(() => captionConfig().isSizeSameAsChart,
+        captionVar('fontSize', 'font-size', '1em', value => `${value}px`),
+        () => `${this._paraState.config.chart.fontSize}px`),
+      '--caption-font-weight': captionLinkedVar(() => captionConfig().isWeightSameAsChart,
+        captionVar('fontWeight', 'font-weight', 'normal'), () => 'var(--chart-font-weight)'),
+      '--caption-letter-spacing': captionLinkedVar(() => captionConfig().isLetterSpacingSameAsChart,
+        captionVar('letterSpacing', 'letter-spacing', 'normal', value => `${value}em`),
+        () => 'var(--chart-letter-spacing)'),
+      '--caption-word-spacing': captionLinkedVar(() => captionConfig().isWordSpacingSameAsChart,
+        captionVar('wordSpacing', 'word-spacing', 'normal', value => `${value}em`),
+        () => 'var(--chart-word-spacing)'),
+      '--caption-line-height': captionLinkedVar(() => captionConfig().isLineHeightSameAsChart,
+        captionVar('lineHeight', 'line-height', 'normal'),
+        () => `${this._paraState.config.chart.lineHeight}`),
       '--caption-phrase-highlight-color': captionVar('phraseHighlightColor', 'phrase-highlight-color',
         'var(--fizz-theme-color-light)'),
       '--caption-word-highlight-color': captionVar('wordHighlightColor', 'word-highlight-color',
@@ -440,6 +556,7 @@ export class ParaChart extends ParaComponent {
         document.fonts.load(`16px "${family}"`).catch(() => { }),
         document.fonts.load(`16px "${captionFamily}"`).catch(() => { }),
         document.fonts.load('16px "Atkinson Hyperlegible"').catch(() => { }),
+        document.fonts.load('16px "Inter"').catch(() => { }),
         document.fonts.load('36pt "Braille36 US"').catch(() => { })
       ];
       const timeout = new Promise(resolve => setTimeout(resolve, 500));
@@ -456,6 +573,12 @@ export class ParaChart extends ParaComponent {
   }
 
   willUpdate(changedProperties: PropertyValues<this>) {
+    // The caption box is its own element, moved in and out of the Control
+    // Panel, so it doesn't redraw with this one: tell it the panel opened or
+    // closed (it shows the exploration bar, empty, only while it's open)
+    if (changedProperties.has('isControlPanelOpen')) {
+      this.captionBox?.requestUpdate();
+    }
     const pollingChanged = changedProperties.has('manifest')
       || changedProperties.has('manifestType')
       || changedProperties.has('pollInterval');
@@ -497,7 +620,9 @@ export class ParaChart extends ParaComponent {
     `
   ];
 
-  protected _injectFontFace(family: string, url: string) {
+  // `weight`: the font-weight descriptor, for a variable font's range
+  // ('100 900'); left out, the face is the normal weight
+  protected _injectFontFace(family: string, url: string, weight?: string) {
     // @font-face rules don't work inside of shadow DOM stylesheets, so
     // we have to inject a rule into the document adopted stylesheets.
     // See https://github.com/mdn/interactive-examples/issues/887,
@@ -515,7 +640,8 @@ export class ParaChart extends ParaComponent {
       const fontFaceSheet = new CSSStyleSheet();
       fontFaceSheet.replaceSync(`@font-face {
         font-family: "${family}";
-        src: url("${url}") format('woff2');
+        src: url("${url}") format('woff2');${weight ? `
+        font-weight: ${weight};` : ''}
       }`);
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, fontFaceSheet];
     }
@@ -544,6 +670,8 @@ export class ParaChart extends ParaComponent {
         this._paraState.clearPopups();
       }
       await this._paraState.setManifest(manifest, data, resetSettings, inputSettings);
+      // The chart's type may have changed: data-chart-type for CSS
+      this._afterManifest();
       // setManifest applies manifest settings without notifying observers,
       // so check the downloaded-voice settings here
       this._offerDownloadedVoicesFromConfig();

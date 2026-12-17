@@ -1,9 +1,11 @@
 {
     "ja": {
         "cpanel": {
+            "announce": {
+                "chart_style": "チャートスタイル: {style}"
+            },
             "dialogs": {
-                "reset": "既定値に戻す",
-                "no_options": "まだオプションはありません。"
+                "reset": "既定値に戻す"
             },
             "gear": {
                 "voices": "音声のオプション",
@@ -18,7 +20,8 @@
                 "animation": "アニメーションのオプション",
                 "dyslexia": "ディスレクシアのオプション",
                 "low_vision": "ロービジョンのオプション",
-                "sparkbraille": "SparkBrailleのオプション"
+                "sparkbraille": "SparkBrailleのオプション",
+                "style": "スタイルのオプション"
             },
             "tabs": {
                 "description": {
@@ -41,7 +44,12 @@
                     "dark_mode": "ダークモード",
                     "contrast": "コントラスト",
                     "low_vision": "低視力モード",
+                    "highlights": "ハイライト",
+                    "highlight_dialog": {
+                        "title": "ハイライトのオプション"
+                    },
                     "color_palette": "色彩パレット",
+                    "brand_palette": "ブランド",
                     "cvd_colors": "CVD（色覚異常）の色彩"
                 },
                 "audio": {
@@ -56,8 +64,6 @@
                         "advanced": "詳細設定",
                         "advanced_title": "キャプションの詳細設定",
                         "preview": "キャプションをプレビュー",
-                        "phrase_highlight_color": "フレーズのハイライト色",
-                        "word_highlight_color": "単語のハイライト色",
                         "font_family": "フォント",
                         "font_size": "文字サイズ",
                         "letter_spacing": "文字間隔",
@@ -67,7 +73,9 @@
                     },
                     "voices": "音声",
                     "guide_dialog": {
-                        "title": "ツアーガイドのオプション"
+                        "title": "ツアーガイドのオプション",
+                        "phrase_highlight_color": "フレーズのハイライト色",
+                        "word_highlight_color": "単語のハイライト色"
                     },
                     "voices_dialog": {
                         "title": "音声設定",
@@ -103,9 +111,20 @@
                     "animation": "アニメーション",
                     "animation_settings": "アニメーション設定",
                     "help": "ヘルプ",
-                    "advanced_controls": "コントロールパネル",
+                    "control_panel": "コントロールパネル",
+                    "preferences": "環境設定",
+                    "control_panel_dialog": {
+                        "title": "コントロールパネル設定"
+                    },
                     "language_dialog": {
-                        "title": "言語設定"
+                        "title": "言語設定",
+                        "language": "言語",
+                        "apply_to": "適用先",
+                        "descriptions": "説明",
+                        "chart": "グラフ",
+                        "controls": "コントロール",
+                        "voice": "音声",
+                        "browser_languages": "ブラウザーの言語"
                     },
                     "dyslexia_dialog": {
                         "title": "ディスレクシア設定",
@@ -117,10 +136,64 @@
                         "animation_rate": "アニメーション速度",
                         "animation_origin": "アニメーション起点",
                         "animation_origin_value": "アニメーション起点の値"
+                    },
+                    "reset_dialog": {
+                        "style_edits": "作者のスタイルへのあなたの変更",
+                        "styles": "あなたのスタイル"
                     }
                 },
                 "chart": {
                     "title": "図表",
+                    "minimal_mode": "ミニマルモード",
+                    "minimal_dialog": {},
+                    "style_dialog": {
+                        "title": "チャートスタイル",
+                        "none": "標準から変更された設定はありません。",
+                        "list_view": "リスト表示",
+                        "top_and_bottom": "上下",
+                        "all_sides": "四辺",
+                        "left_and_right": "左右",
+                        "expand_all": "すべて展開",
+                        "collapse_all": "すべて折りたたむ",
+                        "group_chart_type": "グラフの種類",
+                        "group_symbols": "記号",
+                        "group_highlight": "ハイライト",
+                        "group_color_prefs": "色の設定",
+                        "group_axes": "軸とグリッド",
+                        "group_text": "テキスト",
+                        "group_spacing": "間隔",
+                        "group_control_panel": "コントロールパネル",
+                        "group_popups": "ポップアップ",
+                        "group_captions": "キャプションと説明",
+                        "on": "オン",
+                        "off": "オフ",
+                        "color_prefs_title": "色の設定のオプション",
+                        "popup_title": "ポップアップのオプション",
+                        "open": "開く",
+                        "your_change": "あなたの変更",
+                        "your_preference": "あなたの環境設定",
+                        "import_label": "{name} スタイルへのあなたの変更",
+                        "new": "新規",
+                        "name": "名前",
+                        "delete": "削除",
+                        "cancel": "キャンセル",
+                        "confirm_delete": "スタイル {name} を削除しますか？",
+                        "copy_name": "{name} のコピー",
+                        "import_style_label": "あなたのスタイル {name}",
+                        "export": "書き出し",
+                        "copy": "コピー",
+                        "copy_css": "CSSとしてコピー",
+                        "import": "読み込み",
+                        "exported": "{file} を書き出しました。",
+                        "copied": "コピーしました。",
+                        "copied_css": "CSSとしてコピーしました。あなたの画面では、選択したスタイルと保存した環境設定が引き続き優先して表示されます。",
+                        "copy_failed": "コピーできませんでした。このページでは許可されていません。",
+                        "imported": "{name} を読み込みました。",
+                        "imported_name": "読み込んだスタイル",
+                        "import_invalid": "このファイルはチャートスタイルではありません。",
+                        "based_on": "ベース: {basis}",
+                        "set_by_style": "チャートスタイルで設定"
+                    },
                     "tactile_mode": "触図モード",
                     "custom_font": "カスタムフォント",
                     "show_legend": "凡例を表示",
@@ -139,6 +212,12 @@
                         "title": "フォント設定",
                         "font_family": "フォント",
                         "font_scale": "文字の倍率"
+                    },
+                    "style_author": "作者",
+                    "style_mine": "自分",
+                    "style_as_authored": "作者のとおり",
+                    "axes_dialog": {
+                        "hover_width": "ホバー時の幅"
                     }
                 },
                 "annotations": {
@@ -146,6 +225,11 @@
                     "add_hint": "まずグラフのデータ点に移動してから、「注釈を追加」を押してください。",
                     "edit": "注釈を編集",
                     "delete": "注釈を削除",
+                    "datapoint": "{series}、データ点 {index}",
+                    "confirm_delete": "注釈 {annotation} を削除しますか？",
+                    "ok": "OK",
+                    "save": "注釈を保存",
+                    "confirm_cancel": "キャンセル",
                     "cancel": "新しい注釈を取り消す",
                     "annotation_text": "注釈のテキスト",
                     "advanced": "詳細設定",

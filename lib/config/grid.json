@@ -2,15 +2,46 @@
     "description": "Grid line display settings.",
     "family": "grid",
     "settings": {
-        "isDrawHorizLines": {
-            "description": "Draw horizontal grid lines",
-            "type": "boolean",
-            "default": true
+        "horizStrokeWidth": {
+            "label": "cpanel.tabs.chart.axes_dialog.horiz_gridlines",
+            "control": "textfield",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.grid",
+            "keywords": ["grid", "gridlines"],
+            "description": "Width of the horizontal gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma. '0' hides them; '0 2' shows them only on hover",
+            "type": "string",
+            "default": "1"
         },
-        "isDrawVertLines": {
-            "description": "Draw vertical grid lines",
-            "type": "boolean",
-            "default": true
+        "vertStrokeWidth": {
+            "label": "cpanel.tabs.chart.axes_dialog.vert_gridlines",
+            "control": "textfield",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.grid",
+            "keywords": ["grid", "gridlines"],
+            "description": "Width of the vertical gridlines, in pixels: one width, or two, at rest and while hovered (on the gridline or its tick label), separated by a space or comma. '0' hides them; '0 2' shows them only on hover",
+            "type": "string",
+            "default": "1"
+        },
+        "color": {
+            "label": "cpanel.tabs.chart.axes_dialog.grid_color",
+            "description": "The gridlines' color, a CSS color; '' (the default) for the axis lines' gray, which follows the theme and contrast level",
+            "type": "string",
+            "default": "",
+            "control": "colorPicker",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.gridStyle",
+            "keywords": ["grid", "gridlines", "color"]
+        },
+        "opacity": {
+            "label": "cpanel.tabs.chart.axes_dialog.grid_opacity",
+            "description": "The gridlines' opacity, 0 to 1 (the zero line, when emphasized, keeps its own)",
+            "type": "number",
+            "default": 0.2,
+            "control": "slider",
+            "controlOptions": {"min": 0.05, "max": 1, "step": 0.05, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.axes.dialog.gridStyle",
+            "keywords": ["grid", "gridlines", "opacity"]
         },
         "isDrawHorizAxisOppositeLine": {
             "description": "Draw line opposite horizontal axis",
@@ -21,6 +52,11 @@
             "description": "Draw line opposite vertical axis",
             "type": "boolean",
             "default": true
+        },
+        "zeroLineEmphasis": {
+            "description": "When the zero gridline is drawn darker and thicker than the others: 'inside', only when zero falls inside the plot (on an axis, the axis line marks it); 'always'; or 'never', so all gridlines look alike",
+            "type": "'inside' | 'always' | 'never'",
+            "default": "inside"
         }
     }
 }

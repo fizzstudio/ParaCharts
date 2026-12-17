@@ -41,13 +41,23 @@
         },
         "colorPalette": {
             "label": "cpanel.tabs.colors.color_palette",
-            "description": "Name of the color palette to use",
+            "description": "Name of the color palette to use: in light mode, and in dark mode too unless a dark palette is chosen (color.darkPalette)",
             "type": "string",
             "default": "diva",
             "control": "dropdown",
             "panel": "color",
             "parentView": "controlPanel.tabs.color.colorPalette",
             "keywords": ["color"]
+        },
+        "darkPalette": {
+            "label": "cpanel.tabs.colors.color_dialog.dark_palette",
+            "description": "The palette in dark mode: a palette's key, or '' for the same palette as in light mode (color.colorPalette). Chosen in Color Preference Options; Minimal mode sets 'aum'",
+            "type": "string",
+            "default": "",
+            "control": "dropdown",
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.colorPrefs.dialog.palettes",
+            "keywords": ["color", "palette", "dark"]
         },
         "colorMap": {
             "description": "Comma-separated list of custom color names",
@@ -95,6 +105,11 @@
             "type": "string",
             "default": ""
         },
+        "customPaletteName": {
+            "description": "Name of the author's palette (custom1 to custom8, chosen with colorPalette 'custom') on the Colors tab, such as the brand's name. Empty: 'Brand', in the user's language. The palette's card is shown only when at least one custom color is set.",
+            "type": "string",
+            "default": ""
+        },
         "themeMode": {
             "label": "cpanel.tabs.colors.color_dialog.color_theme",
             "description": "Color theme preference: automatic, always light, or always dark",
@@ -119,7 +134,7 @@
             "advanced": true
         },
         "contrastMode": {
-            "label": "Contrast preference",
+            "label": "cpanel.tabs.colors.contrast_mode",
             "description": "Contrast level preference: follow system, lower, normal, higher, or custom",
             "type": "'system' | 'lower' | 'normal' | 'higher' | 'custom'",
             "default": "system",
@@ -177,14 +192,14 @@
             "advanced": true
         },
         "backgroundColorLight": {
-            "label": "Background color (light mode)",
+            "label": "cpanel.tabs.colors.background_color_light",
             "description": "Explicit background color for light mode as an oklch() string. Empty string uses the theme default.",
             "type": "string",
             "default": "",
             "advanced": true
         },
         "backgroundColorDark": {
-            "label": "Background color (dark mode)",
+            "label": "cpanel.tabs.colors.background_color_dark",
             "description": "Explicit background color for dark mode as an oklch() string. Empty string uses the theme default.",
             "type": "string",
             "default": "",
