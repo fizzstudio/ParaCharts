@@ -1383,3 +1383,29 @@ describe('the description of a control the chart style sets', () => {
     expect(state.styleSetDescription('chart.fontSize')).toBeUndefined();
   });
 });
+
+// THE SEAL: whether the page's styles reach the chart (chart.isPageStyled)
+// is how the chart sits in its page, not its look, so a reader's choice of
+// style keeps it, as it keeps the chart's size
+describe('chart.isPageStyled under a reader\'s style', () => {
+  class SealedState extends ParaState {
+    load() {
+      (this as unknown as { _type: string })._type = 'line';
+      this._createSettings({} as never, undefined);
+      (this as unknown as { _manifest: object })._manifest = {};
+    }
+  }
+
+  it('keeps the author\'s CSS opt-in when the reader chooses Standard or Minimal', () => {
+    const state = new SealedState(new GlobalState({}), {});
+    state.setCssSettings({ 'chart.isPageStyled': true, 'chart.fontFamily': 'Georgia' });
+    state.load();
+    expect(state.config.chart.isPageStyled).toBe(true);
+    for (const style of ['standard', 'minimal'] as const) {
+      state.updateConfig(draft => { draft.chart.style = style; });
+      // The author's look goes; the opt-in stays
+      expect(state.config.chart.fontFamily, style).not.toBe('Georgia');
+      expect(state.config.chart.isPageStyled, style).toBe(true);
+    }
+  });
+});

@@ -274,7 +274,7 @@ describe('readAuthorSettings', () => {
 describe('isPerChartSetting', () => {
   it('is true for a chart\'s design and data, false for its look and the reader\'s line preferences', () => {
     for (const path of ['chart.width', 'chart.height', 'type.bar.maxYValue', 'type.scatter.xFacet',
-      'type.histogram.bins', 'type.pie.annularThickness', 'legend.isDrawLegend']) {
+      'type.histogram.bins', 'type.pie.annularThickness', 'legend.isDrawLegend', 'chart.isPageStyled']) {
       expect(isPerChartSetting(path), path).toBe(true);
     }
     for (const path of ['color.colorPalette', 'chart.fontFamily', 'type.line.lineWidth',

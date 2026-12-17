@@ -5,6 +5,7 @@
 // saved preferences beat the author's, that a mode the author starts in is
 // applied, and that settings that aren't valid are ignored.
 import { html } from 'lit';
+import { ref } from 'lit/directives/ref.js';
 import { Chart, type ChartProps } from './Chart';
 
 import type { Meta, StoryObj } from '@storybook/web-components';
@@ -241,5 +242,140 @@ export const CssInvalid: Story = {
       --para-color-theme-mode: purple;
       --para-chart-is-draw-symbols: yes;
       --para-ui-is-hide-system-focus-ring: true;
+    }`, args),
+};
+
+// THE SEAL (paraview.ts, caption.ts): the page's ordinary styles don't
+// reach the chart's text or its caption area unless the author lets them
+// in (chart.isPageStyled). Both stories put the chart in a container with
+// loud page styles: dark red text on a pale yellow background, centered,
+// italic, uppercase, underlined, letter-spaced, with a text shadow. A
+// paragraph of ordinary page text in the same container shows those
+// styles, to compare the chart and caption with. Under the container, in
+// plain text, a readout says what the chart read for the setting and
+// whether the chart and the caption box are sealed, updated twice a second.
+const loudPage = `
+    .SCOPE {
+      color: darkred;
+      background-color: lightyellow;
+      text-align: center;
+      font-style: italic;
+      text-transform: uppercase;
+      text-decoration: underline;
+      letter-spacing: 0.2em;
+      text-shadow: 1px 1px 2px orange;
+      padding: 1em;
+    }`;
+
+// What the chart read, and the caption box's state, for the readout
+interface ChartForReadout extends HTMLElement {
+  api?: { getConfigSetting(path: string): unknown };
+  captionBox?: HTMLElement;
+}
+
+// The readout's text: the CSS property as the container computes it, the
+// setting as the chart has it, and whether the caption box is sealed
+function captionReadout(container: Element): string {
+  const chart = container.querySelector('para-chart') as ChartForReadout | null;
+  const property = getComputedStyle(container)
+    .getPropertyValue('--para-chart-is-page-styled').trim() || '(not set)';
+  let setting = '(chart not ready)';
+  // The reader's style choice ('author' unless they chose one), which can
+  // drop the author's CSS look
+  let style = '';
+  try {
+    setting = String(chart?.api?.getConfigSetting('chart.isPageStyled'));
+    style = String(chart?.api?.getConfigSetting('chart.style'));
+  } catch {
+    // Not loaded yet
+  }
+  // Sealed unless the element has page-styled
+  const sealed = (element?: Element | null) => !element ? '(not drawn yet)'
+    : element.hasAttribute('page-styled') ? 'no' : 'yes';
+  const view = chart?.shadowRoot?.querySelector('para-view');
+  return `CSS --para-chart-is-page-styled: ${property} · `
+    + `chart setting chart.isPageStyled: ${setting} · `
+    + `chart sealed: ${sealed(view)} · caption sealed: ${sealed(chart?.captionBox)}`
+    + (style ? ` · style chosen: ${style}` : '');
+}
+
+const withCaptionPage = (name: string, css: string, args: ChartProps) => {
+  const scope = `css-settings-${name}`;
+  // Refreshed twice a second while the story is shown. Lit calls this while
+  // it builds the story, before the output is in the page, so it waits for
+  // that, and stops once the output has been in the page and is gone (the
+  // story closed)
+  const watch = (output?: Element) => {
+    if (!output) return;
+    let shown = false;
+    const tick = () => {
+      if (output.isConnected) {
+        shown = true;
+        const container = output.previousElementSibling;
+        if (container) output.textContent = captionReadout(container);
+      } else if (shown) {
+        return;
+      }
+      setTimeout(tick, 500);
+    };
+    tick();
+  };
+  return html`
+    <style>
+      ${css.replaceAll('.SCOPE', `.${scope}`)}
+      /* The readout, in plain text outside the loud container */
+      .caption-readout {
+        display: block;
+        margin-top: 1em;
+        font: 14px/1.4 system-ui, sans-serif;
+        color: black;
+      }
+    </style>
+    <div class=${scope}>
+      <p>
+        This paragraph is ordinary page text in the same container as the chart.
+        It shows the page's styles: dark red on pale yellow, centered, italic,
+        uppercase, underlined, letter-spaced, with an orange shadow.
+        Compare the caption under the chart with it.
+      </p>
+      ${Chart(args)}
+    </div>
+    <output class="caption-readout" ${ref(watch)}>
+      (reading…)
+    </output>
+  `;
+};
+
+/**
+ * Sealed (the default). The chart's text (title, axis titles, tick labels,
+ * direct labels) and the caption under the chart should look as they do on
+ * a plain page: not italic, uppercase, underlined, letter-spaced, or
+ * shadowed, unlike the paragraph above the chart. The caption is in the
+ * chart's colors (gray text on the chart's background, not dark red on
+ * yellow) and left-aligned. The same in the Captions tab with the Control
+ * Panel open, and in dark mode with the chart's dark background. The
+ * readout should say: not set · false · yes · yes.
+ */
+export const CaptionSealed: Story = {
+  name: '23. Chart and caption sealed against the page\'s styles',
+  args: { filename: 'manifests/autogen/line-multi/line-multi-manifest-128.json' },
+  render: (args) => withCaptionPage('caption-sealed', loudPage, args),
+};
+
+/**
+ * The same page, with the author letting the page's styles in
+ * (--para-chart-is-page-styled). The chart's text and the caption should
+ * now follow the page, like the paragraph above the chart: italic,
+ * uppercase, and shadowed, and the caption also dark red and centered.
+ * Fonts, sizes, weights, letter and word spacing, and line spacing stay
+ * their own, from Text Options, so the page's letter spacing doesn't show.
+ * The readout should say: true · true · no · no.
+ */
+export const CaptionPageStyled: Story = {
+  name: '24. Chart and caption with the page\'s styles let in',
+  args: { filename: 'manifests/autogen/line-multi/line-multi-manifest-128.json' },
+  render: (args) => withCaptionPage('caption-page-styled', `${loudPage}
+    .SCOPE {
+      --para-chart-is-page-styled: true;
     }`, args),
 };

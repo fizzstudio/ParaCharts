@@ -666,6 +666,10 @@ const PER_CHART: RegExp[] = [
   // user to every pie.) The exceptions are in CHART_TYPE_PREFS below.
   /^type\./,
   /^legend\./,
+  // Whether the page's styles reach the chart and its caption (the seal:
+  // paraview.ts, caption.ts): how the chart sits in its page, not its
+  // look, so a reader's choice of style (Standard, Minimal) keeps it
+  /^chart\.isPageStyled$/,
 ];
 
 const NOT_SAVED: RegExp[] = [

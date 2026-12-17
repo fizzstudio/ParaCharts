@@ -38,6 +38,34 @@ export class ParaCaptionBox extends ParaComponent {
 
   static styles = [
     css`
+      /* CAPTION SEAL: the page's styles don't reach the caption area. The
+         caption box is in the chart's shadow root, so the page's selectors
+         can't reach it, but inherited properties cross the shadow boundary
+         (color, text alignment, italics, text transform, indent, shadow,
+         wrapping, font features, ...). all: initial sets every one of them
+         back to its initial value here, so nothing from outside comes in;
+         then the caption's own values. It leaves custom properties alone,
+         so the --para-* settings and the --caption-* properties ParaChart
+         sets still get through, and direction, so right-to-left text works.
+         The colors are the chart's (--chart-text-color, --caption-background,
+         set by ParaChart), so the caption reads as part of the chart in
+         either theme. Our own underlines (none now) would win over the
+         text-decoration here as usual; a page's underline on an ancestor
+         isn't inherited but drawn across its content, and stops at
+         ParaChart's inline-flex figure. An author can let the page's
+         styles in (chart.isPageStyled: the page-styled attribute, set in
+         render()), for the chart's text too (ParaView's own seal). */
+      :host(:not([page-styled])) {
+        all: initial;
+        display: block;
+        /* The caption's font for anything without its own, rather than
+           the browser's initial serif */
+        font-family: var(--caption-font-family);
+        font-size: var(--caption-font-size);
+        color: var(--chart-text-color);
+        background-color: var(--caption-background);
+        text-decoration: none;
+      }
       figcaption.external {
         border: var(--caption-border);
       }
@@ -342,6 +370,9 @@ export class ParaCaptionBox extends ParaComponent {
 
   render() {
     this.style.maxWidth = `${this._paraState.config.chart.width}px`;
+    // CAPTION SEAL (static styles): sealed unless the author lets the
+    // page's styles in
+    this.toggleAttribute('page-styled', this._paraState.config.chart.isPageStyled);
     const announcementTarget = this._paraState.announcement.target;
     const sendToEBar = announcementTarget === 'all' || announcementTarget === 'explorationbar';
     this._isEBarVisible = sendToEBar

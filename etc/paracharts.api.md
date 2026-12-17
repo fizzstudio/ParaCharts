@@ -210,6 +210,7 @@ export interface ChartConfig extends ConfigGroup {
     height: number;
     isDimOtherSeriesOnVisit: boolean;
     isDrawSymbols: boolean;
+    isPageStyled: boolean;
     isShowPopups: boolean;
     isShowVisitedDatapointsOnly: boolean;
     isStatic: boolean;

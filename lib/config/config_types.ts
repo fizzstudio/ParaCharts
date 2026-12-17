@@ -430,6 +430,8 @@ export interface ChartConfig extends ConfigGroup {
   symbolRadius: number;
   /** How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode */
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
+  /** Let the page's styles reach the chart's text and its caption area (the caption and the exploration bar): text color, alignment, italics, capitals, shadows and other inherited text styles, as ordinary page content would get them. Off by default, so the chart and its caption look the same on every page, in the chart's colors and their own text settings. An author's choice (a manifest, CSS, or the page's config); not shown to readers */
+  isPageStyled: boolean;
   /** While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on */
   isDimOtherSeriesOnVisit: boolean;
   /** Scale factor for highlighted symbols */

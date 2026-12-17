@@ -44,6 +44,8 @@ import '../control_panel/caption';
 // FONT UNIFICATION (Plan A): one font-stack table for chart and caption text
 // (replaces CAPTION_FONT_STACKS from ../control_panel/caption)
 import { fontStack, primaryFamily } from '../common/fonts';
+// The chart's label gray, for the caption's sealed text color
+import { axisLineColor } from '../view/axis_colors';
 import { defaultConfig } from '../config/config_defaults';
 import { SlotLoader } from '../loader/slotloader';
 import { TourBus } from './tour_bus';
@@ -448,6 +450,17 @@ export class ParaChart extends ParaComponent {
       '--selected-color': 'var(--label-color)',
       '--chart-cursor': 'pointer',
       '--data-cursor': 'cell',
+      // THE SEAL: the chart's text color, for the sealed chart (ParaView)
+      // and caption area (caption.ts), and the caption area's background:
+      // the label gray for the chart's theme and contrast, as in
+      // ParaView._rootStyle(), and the chart's background, so the caption
+      // reads as part of the chart and follows its dark mode, whatever the
+      // page's colors (unless chart.isPageStyled)
+      '--chart-text-color': () => {
+        const { isDarkModeEnabled, contrastLevel } = this._paraState.config.color;
+        return axisLineColor(isDarkModeEnabled, contrastLevel);
+      },
+      '--caption-background': () => this._paraState.config.color.backgroundColor || '#ffffff',
       '--caption-border': () => this._paraState.config.controlPanel.caption.hasBorder
         ? 'solid 2px var(--fizz-theme-color)'
         : 'none',

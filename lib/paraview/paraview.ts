@@ -119,6 +119,24 @@ export class ParaView extends ParaComponent implements ViewContext {
   static styles = [
     //styles,
     css`
+      /* THE SEAL: the page's styles don't reach the chart's text. The chart
+         is in shadow roots, so the page's selectors can't reach it, but
+         inherited properties cross the boundary (italics, capitals, text
+         shadow, color, font features, ...). all: initial sets every one of
+         them back to its initial value on this element, so nothing from
+         outside comes in; the chart's own values (its font and spacing on
+         svg.canvas, its fills and strokes) are set below. It leaves custom
+         properties alone, so the settings and the properties ParaChart
+         sets get through, and direction. The text color is the chart's
+         (--chart-text-color, set by ParaChart), for anything drawn in
+         currentColor. Like the caption area's (caption.ts); an author can
+         let the page's styles in (chart.isPageStyled: the page-styled
+         attribute, set in render()). */
+      :host(:not([page-styled])) {
+        all: initial;
+        color: var(--chart-text-color);
+        text-decoration: none;
+      }
       #frame {
         fill: var(--background-color);
         stroke: none;
@@ -1629,6 +1647,9 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   render(): TemplateResult {
+    // THE SEAL (static styles): sealed unless the author lets the page's
+    // styles in
+    this.toggleAttribute('page-styled', this._paraState.config.chart.isPageStyled);
     return html`
     <svg role="img"
     aria-label= "Press tab to interact with ParaChart"

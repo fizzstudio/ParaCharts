@@ -430,6 +430,13 @@ describe('UserPreferenceManager preferences import', () => {
     localStorage.clear();
   });
 
+  // Letting the page's styles into the caption is the author's choice
+  // (caption.ts, the caption seal), off by default; it has no control
+  it('doesn\'t save whether the page styles the caption, which is the author\'s', () => {
+    expect(defaultConfig.chart.isPageStyled).toBe(false);
+    expect(SAVED_SETTING_PATHS).not.toContain('chart.isPageStyled');
+  });
+
   it('saves every Minimal mode setting, each having a control', () => {
     for (const key of Object.keys(defaultConfig.ui.minimal)) {
       expect(SAVED_SETTING_PATHS).toContain(`ui.minimal.${key}`);

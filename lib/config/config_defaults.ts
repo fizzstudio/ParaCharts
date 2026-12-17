@@ -122,6 +122,7 @@ export const defaultConfig: Config = {
       symbolStrokeWidth: 2,
       symbolRadius: 5.5,
       symbolFill: "series",
+      isPageStyled: false,
       isDimOtherSeriesOnVisit: false,
       symbolHighlightScale: 1.5,
       hasDirectLabels: true,
