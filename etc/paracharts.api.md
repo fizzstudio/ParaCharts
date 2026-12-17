@@ -1363,6 +1363,7 @@ export interface UiMinimalConfig extends ConfigGroup {
     lineHeight: number;
     lineWidth: number;
     padding: string;
+    popupActivation: 'onHover' | 'onFocus' | 'onSelect' | 'all';
     popupFill: 'dark' | 'light' | 'background';
     popupFontSize: string;
     popupMargin: number;

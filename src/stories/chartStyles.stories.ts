@@ -136,19 +136,6 @@ export const AuthorInvalidSettings: Story = {
   args: { filename: local('line-multi-128-invalid'), manifestType: 'url' },
 };
 
-/**
- * An author's style based on Minimal, with their own palette (Warm) and
- * font (Georgia) over Minimal's: Minimal's thin lines and halo, in Warm and
- * Georgia. The Style dropdown lists it as "Calm". Choosing Standard drops
- * the author's whole look (Warm and Georgia too); choosing Minimal gives
- * Minimal itself, without them; As authored ignores the reader's
- * preferences and modes for this page view.
- */
-export const AuthorStyleOnMinimal: Story = {
-  name: '22. Author style on Minimal, with Warm and Georgia',
-  args: { filename: local('line-multi-128-calm'), manifestType: 'url' },
-};
-
 // CSS SETTINGS (lib/state/css_settings.ts): settings from the page's CSS,
 // as custom properties named from each setting's path. Each story wraps the
 // chart in a container that sets them, so they're inherited, as from a
@@ -245,6 +232,22 @@ export const CssInvalid: Story = {
       --para-chart-is-draw-symbols: yes;
       --para-ui-is-hide-system-focus-ring: true;
     }`, args),
+};
+
+// AN AUTHOR'S STYLE ON MINIMAL, WITH THEIR OWN SETTINGS (a manifest's
+// style.basedOn and settings; after the CSS stories, in number order)
+
+/**
+ * An author's style based on Minimal, with their own palette (Warm) and
+ * font (Georgia) over Minimal's: Minimal's thin lines and halo, in Warm and
+ * Georgia. The Style dropdown lists it as "Calm". Choosing Standard drops
+ * the author's whole look (Warm and Georgia too); choosing Minimal gives
+ * Minimal itself, without them; As authored ignores the reader's
+ * preferences and modes for this page view.
+ */
+export const AuthorStyleOnMinimal: Story = {
+  name: '22. Author style on Minimal, with Warm and Georgia',
+  args: { filename: local('line-multi-128-calm'), manifestType: 'url' },
 };
 
 // THE SEAL (paraview.ts, caption.ts): the page's ordinary styles don't

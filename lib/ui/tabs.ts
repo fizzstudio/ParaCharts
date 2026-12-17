@@ -1,5 +1,9 @@
 // Vendored from @fizz/ui-components 0.74.1 (fizzstudio/ui-components), 2026-12-05.
 // Changes from upstream:
+// - 2026-12-17: a `footer` slot at the foot of the open panels, inside their
+//   frame, under the tab panels (ParaCharts' free-edition credit uses it).
+//   Only the default slot's children are read as tab panels, so a footer
+//   child isn't mistaken for one.
 // - `TabPanel` and `TabLabelMode` moved here from tabview.ts; the rest of tabview.ts
 //   (fizz-tab, fizz-tab-list, fizz-tab-panel-group) was unused and is removed.
 // - `TabPanel` trimmed to what `FizzTabs` uses: `FizzTabs` absorbs each panel's content
@@ -570,6 +574,9 @@ export class FizzTabs extends LitElement {
                 ${nodes}
               </section>
             `)}
+            <!-- A footer, under the tab panels and inside their frame
+                 (children with slot="footer"); shown only while open -->
+            <slot name="footer"></slot>
             <!-- Holds the <fizz-tab-panel> children until _absorbPanels()
                  moves their content into the sections above. It renders only
                  while open, so the panels are absorbed on first open. -->

@@ -166,6 +166,25 @@ export class ParaControlPanel extends ParaComponent {
       }
     `,
     css`
+      /* FIZZ CREDIT: the footer of the open panel, in the free edition only
+         (chart.isFizzBranded): small, quiet, in the panel's own text */
+      .fizz-credit {
+        margin: 0.5rem 0.5rem 0.2rem 0.2rem;
+        font-size: 0.8rem;
+        text-align: end;
+      }
+      .fizz-credit a {
+        color: var(--theme-color);
+      }
+      /* Read by screen readers, not shown */
+      .fizz-credit .new-tab {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
       /* Beside the closed panel's toggle, lifted with it */
       .contrast-warning-badge {
         position: absolute;
@@ -564,6 +583,22 @@ export class ParaControlPanel extends ParaComponent {
     };
   }
 
+  // FIZZ CREDIT: "ParaCharts from Fizz Studio", linking to Fizz Studio, at
+  // the foot of the open panel, inside its frame (the tabs' footer slot, so
+  // it's part of the panel, not the host page), only in the free edition
+  // (chart.isFizzBranded, edition_theme.ts). Otherwise it isn't rendered at
+  // all, so no one sees or hears it. It opens in a new tab, so the reader doesn't leave the page the
+  // chart is on, and says so to screen readers.
+  protected _renderFizzCredit() {
+    if (!this._panelOpen || !this._paraState.config.chart.isFizzBranded) return nothing;
+    const l10n = this._globalState.l10n;
+    return html`
+      <p class="fizz-credit" slot="footer">
+        <a href="https://fizz.studio" target="_blank" rel="noopener">${l10n.localize('cpanel.footer.credit')}<span
+          class="new-tab"> ${l10n.localize('cpanel.footer.new_tab')}</span></a>
+      </p>`;
+  }
+
   render() {
     const description = this._globalState.l10n?.localize('cpanel.tabs.description.title') ?? '';
     const deetsState = this._panelOpen ? 'expanded' : 'collapsed';
@@ -658,6 +693,8 @@ export class ParaControlPanel extends ParaComponent {
         >
           <!-- One tab per name, in TAB_ORDER's order (see _renderTab()) -->
           ${ParaControlPanel.TAB_ORDER.map(tab => this._renderTab(tab))}
+          <!-- In the tabs' footer slot, inside the panel's frame -->
+          ${this._renderFizzCredit()}
         </fizz-tabs>
         ${!this._panelOpen && this._paraState.colorContrastWarnings.length > 0 ? html`
           <button

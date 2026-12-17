@@ -64,8 +64,10 @@ describe('the Minimal style', () => {
     expect(get(config, 'popup.shape')).toBe('text');
     expect(get(config, 'popup.backgroundColor')).toBe('background');
     expect(get(config, 'popup.fontSize')).toBe('0.8em');
-    expect(get(config, 'popup.opacity')).toBe(0.75);
-    expect(get(config, 'popup.margin')).toBe(12);
+    expect(get(config, 'popup.opacity')).toBe(0.95);
+    expect(get(config, 'popup.margin')).toBe(14);
+    // On hover, focus, and selection, the last input winning
+    expect(get(config, 'popup.activation')).toBe('all');
     for (const side of ['left', 'right', 'up', 'down']) {
       expect(get(config, `popup.${side}Padding`)).toBe(3);
     }

@@ -1382,6 +1382,8 @@ export interface UiMinimalConfig extends ConfigGroup {
   popupFill: 'dark' | 'light' | 'background';
   /** Minimal mode: popup text size, as a CSS font size (popup.fontSize) */
   popupFontSize: string;
+  /** Minimal mode: when popups appear (popup.activation): 'all', on hover, focus, and selection, the last input winning */
+  popupActivation: 'onHover' | 'onFocus' | 'onSelect' | 'all';
   /** Minimal mode: popup backing opacity (popup.opacity) */
   popupOpacity: number;
   /** Minimal mode: distance from the point to the popup, in pixels (popup.margin) */
