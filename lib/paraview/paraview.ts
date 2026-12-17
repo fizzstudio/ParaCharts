@@ -457,9 +457,11 @@ export class ParaView extends ParaComponent implements ViewContext {
         outline: none;
       }
       /* No focus ring around the chart at all, the browser's or Minimal
-         mode's, when the reader hides it (ui.isHideSystemFocusRing, on in
-         Minimal mode). The reader's own choice, so it's theirs to make;
-         after the rules above so it wins over them */
+         mode's, when it's hidden (ParaState.isFocusRingHidden): the
+         reader's own choice, which always stands, or Minimal's, only while
+         the other series are dimmed and the visited highlight stands out,
+         since then the highlight shows focus inside the chart
+         (focus_ring_guard.ts). After the rules above, so it wins over them */
       svg.canvas.hide-focus-ring:focus-visible {
         outline: none;
       }
@@ -1577,8 +1579,9 @@ export class ParaView extends ParaComponent implements ViewContext {
       // while low vision mode builds it as Standard)
       'minimal-mode': this._paraState.styleInEffect === 'minimal',
       'focus-inside': isFocusInsideChart(this._paraState.chartInfo?.navMap?.cursor?.type),
-      // No focus ring around the chart (static styles), the reader's choice
-      'hide-focus-ring': this._paraState.config.ui.isHideSystemFocusRing,
+      // No focus ring around the chart (static styles): the reader's
+      // choice, or Minimal's while its conditions hold (focus_ring_guard.ts)
+      'hide-focus-ring': this._paraState.isFocusRingHidden,
       // These JS classes mirror the @media (forced-colors: active) and
       // @media (inverted-colors: inverted) blocks in static styles. The @media blocks
       // handle standard browser support. These classes exist as the fallback hook for

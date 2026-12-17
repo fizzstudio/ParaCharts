@@ -10,7 +10,8 @@ import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 // The warning shown under a control when its highlight has low contrast
-import { contrastAgainst, weakestHalo, NON_TEXT_MINIMUM } from '../../view/highlight_contrast';
+import { NON_TEXT_MINIMUM } from '../../view/highlight_contrast';
+import { visitColorContrast, haloContrast } from '../../state/focus_ring_guard';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 // The same icon as the Control Panel's contrast warning badge
 import warningIcon from '../../assets/warning-icon.svg?raw';
@@ -180,24 +181,16 @@ export class HighlightDialog extends ParaComponent {
   // and they don't need numbers to decide. Checked on every render, so it
   // follows the picker, the slider, the palette and the background.
 
-  // The highlight color against the chart's background
+  // The highlight color against the chart's background. The same measures
+  // decide whether Minimal may hide the focus ring (focus_ring_guard.ts),
+  // so the warning here and the guard agree.
   protected _colorContrast(): number | null {
-    return contrastAgainst(this._paraState.colors.colorValue('visit'),
-      this._paraState.config.color.backgroundColor);
+    return visitColorContrast(this._paraState);
   }
 
-  // The weakest halo among this chart's series colors (one per series, at
-  // least one before the chart has data), at the chosen opacity
+  // The weakest halo among this chart's series colors, at the chosen opacity
   protected _haloContrast(): number | null {
-    const state = this._paraState;
-    const colors = state.colors;
-    const count = Math.max(1, Math.min(state.model?.series.length ?? 1, colors.numSeriesColors));
-    const seriesColors = Array.from({ length: count }, (_, i) => ({
-      name: String(i),
-      value: colors.colorValueAt(i),
-    }));
-    return weakestHalo(seriesColors, state.config.color.backgroundColor,
-      state.config.highlight.haloOpacity)?.ratio ?? null;
+    return haloContrast(this._paraState);
   }
 
   // The warning, or nothing (also when the colors can't be read). The icon

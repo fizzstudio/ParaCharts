@@ -1264,7 +1264,7 @@ export interface UiConfig extends ConfigGroup {
   lowVisionDisableAnimations: boolean;
   /** Enable fullscreen when low-vision mode is enabled */
   lowVisionIsFullscreen: boolean;
-  /** Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default; Minimal mode turns it on */
+  /** Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default, which always stands. Otherwise only Minimal turns it on, and only while the other series are dimmed and the visited highlight stands out at 3:1 (ParaState.isFocusRingHidden); a manifest, CSS, or the page's config can't set it */
   isHideSystemFocusRing: boolean;
   /** Show focus ring around active elements */
   isFocusRingEnabled: boolean;

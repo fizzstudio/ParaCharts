@@ -749,12 +749,14 @@ describe('building the config at load', () => {
     expect(color.colourPalette).toBeUndefined();
   });
 
-  it('keeps a manifest from hiding the focus ring, but not the page', () => {
+  // Only the reader, or Minimal with its conditions, may hide it
+  // (focus_ring_guard.ts; Doug, 2026-12-17): not the manifest, nor the page
+  it('keeps the manifest and the page from hiding the focus ring', () => {
     const state = new TypedState(new GlobalState({}), {});
     state.load('line', {}, { settings: { 'ui.isHideSystemFocusRing': true } });
     expect(state.config.ui.isHideSystemFocusRing).toBe(false);
     state.load('line', { 'ui.isHideSystemFocusRing': true });
-    expect(state.config.ui.isHideSystemFocusRing).toBe(true);
+    expect(state.config.ui.isHideSystemFocusRing).toBe(false);
   });
 
   it('keeps the config as the author made it, before the reader\'s preferences and later changes', () => {

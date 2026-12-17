@@ -113,7 +113,7 @@ CSS is the lowest of the author's settings:
 
 Readers come last, and win: what a reader chooses in the Control Panel (a palette, a larger font, low vision mode) beats every author setting, CSS included. So if a chart doesn't show your CSS, check whether its manifest sets the same setting, or whether you chose something else in the Control Panel while testing (Reset all in the Control Panel goes back to the author's settings).
 
-One setting can't be set from CSS: hiding the focus ring (`ui.isHideSystemFocusRing`), since keyboard users need it to see where they are.
+One setting can't be set from CSS, a manifest, or the page's `config`: hiding the focus ring (`ui.isHideSystemFocusRing`), since keyboard users need it to see where they are. Only the reader can hide it, or Minimal, whose visited highlight shows focus instead. A style based on Minimal hides it only while the other series are dimmed on a visit and the visited highlight stands out from the background at 3:1 or more; if your style turns either off, the ring shows.
 
 ### Readers' changes to your style
 

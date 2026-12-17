@@ -52,6 +52,8 @@ import {
 import { type CssSettingProblem } from './css_settings';
 // Minimal's values, the basis of the config when it's the chart style
 import { minimalTargets, minimalWriteBack, MINIMAL_PATHS } from './minimal_mode';
+// Whether the focus ring is hidden (isFocusRingHidden)
+import { isFocusRingHidden, visitedHighlightContrast, HIGHLIGHT_PATHS } from './focus_ring_guard';
 import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR } from './dyslexia_mode';
 import { lowVisionValues, isLowVisionOption } from './low_vision_mode';
 import { isPerChartSetting, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
@@ -699,8 +701,10 @@ export class ParaState extends BaseState {
     const author = readAuthorSettings(extension, isPerChartSetting);
     const page = splitSettings(inputSettings, isPerChartSetting);
     // The page's config can't choose the reader's style either (CSS can't:
-    // CSS_FORBIDDEN)
+    // CSS_FORBIDDEN), nor hide the focus ring: only the reader, or Minimal
+    // with its conditions (focus_ring_guard.ts), can
     delete page.look['chart.style'];
+    delete page.look['ui.isHideSystemFocusRing'];
     // The page's CSS, then the manifest's settings, then the page's own
     // (its `config`): a chart's own manifest is more specific than a
     // site-wide or organization style sheet
@@ -878,6 +882,57 @@ export class ParaState extends BaseState {
    */
   overlayOwns(path: string): boolean {
     return this._overlayOwners.has(path);
+  }
+
+  /**
+   * Whether the chart's focus ring is hidden: ui.isHideSystemFocusRing,
+   * guarded (focus_ring_guard.ts). The reader's own choice to hide it
+   * always stands; otherwise only Minimal hides it, while the other series
+   * are dimmed and the visited highlight stands out. ParaView's
+   * hide-focus-ring class reads this.
+   */
+  get isFocusRingHidden(): boolean {
+    const config = this.config;
+    return isFocusRingHidden({
+      hide: config.ui.isHideSystemFocusRing,
+      isReadersHide: this.isReadersSetting('ui.isHideSystemFocusRing'),
+      isMinimal: this.styleInEffect === 'minimal',
+      dimsOtherSeries: config.chart.isDimOtherSeriesOnVisit,
+      isReadersDimming: this.isReadersSetting('chart.isDimOtherSeriesOnVisit'),
+      highlightContrast: visitedHighlightContrast(this),
+      isReadersHighlight: HIGHLIGHT_PATHS.some(path => this.isReadersSetting(path)),
+    });
+  }
+
+  /**
+   * Whether the reader chose `path`'s value, rather than ParaCharts, the
+   * author, or a style: it's one of their saved preferences; or, where
+   * Minimal or Dyslexia mode sets it, their own value for the mode (its
+   * ui.minimal.* or ui.dyslexia.* setting saved); or, under the author's
+   * style, their saved change to it; or, under one of their own styles, a
+   * value the style holds; or, where nothing above sets it, changed this
+   * page view (Advanced Settings, the API). Not low vision's values, or a
+   * mode's held ones. The focus ring guard (focus_ring_guard.ts) asks this,
+   * since the reader's own choices always stand.
+   */
+  isReadersSetting(path: string): boolean {
+    const get = SettingsManager.get;
+    const live = this.config as unknown as ConfigGroup;
+    const saved = this._savedValues();
+    if (saved.has(path)) return true;
+    const owner = this._overlayOwners.get(path);
+    if (owner === 'minimal' || owner === 'dyslexia') {
+      const back = (owner === 'minimal' ? minimalWriteBack : dyslexiaWriteBack)(path, get(path, live));
+      return !!back && saved.has(back[0]);
+    }
+    if (owner === 'author') {
+      return !!this._authorStyle && path in (this.preferences?.styleEdits(this._authorStyle.name) ?? {});
+    }
+    if (owner === 'custom') {
+      return path in (this._customStyle(this._choiceInEffect)?.settings ?? {});
+    }
+    if (owner || this.modeHolder?.heldPaths().includes(path)) return false;
+    return !!this._authoredConfig && get(path, live) !== get(path, this._authoredConfig as unknown as ConfigGroup);
   }
 
   /**
