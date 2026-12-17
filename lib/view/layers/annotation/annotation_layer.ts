@@ -599,7 +599,7 @@ export class AnnotationLayer extends PlotLayer {
         this.group('user-trend-lines')!.clearChildren();
         let tls = structuredClone(this.paraview.paraState.userTrendLines);
         if (this.paraview.paraState.visitedDatapoints.size > 0) {
-          const cursor = datapointIdToCursor(this.paraview.paraState.visitedDatapoints.values().toArray()[0]);
+          const cursor = datapointIdToCursor(this.paraview.paraState.visitedDatapoints.values().next().value!);
           tls = tls.filter(a => a.seriesKey == cursor.seriesKey)
         }
         for (const tl of tls) {
@@ -777,7 +777,7 @@ export class AnnotationLayer extends PlotLayer {
         this.group('user-linebreaker-markers')!.clearChildren();
         let lbs = structuredClone(this.paraview.paraState.userLineBreaks);
         if (this.paraview.paraState.visitedDatapoints.size > 0) {
-          const cursor = datapointIdToCursor(this.paraview.paraState.visitedDatapoints.values().toArray()[0]);
+          const cursor = datapointIdToCursor(this.paraview.paraState.visitedDatapoints.values().next().value!);
           lbs = lbs.filter(a => a.seriesKey == cursor.seriesKey);
         }
         for (const lb of lbs) {

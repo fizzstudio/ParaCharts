@@ -173,7 +173,7 @@ export class GridLayout extends Layout {
     const shifted = this._hRules.slice(gapHRule + 1).map(hr => hr - (gap - oldGap));
     this._hRules.splice(gapHRule + 1, shifted.length, ...shifted);
     this._hRules[gapHRule] -= gap;
-    this._territories.keys().forEach(view => {
+    this._territories.forEach((_territory, view) => {
       this._adjustViewToRules(view);
     })
     this.layoutViews();
@@ -201,7 +201,7 @@ export class GridLayout extends Layout {
     const shifted = this._vRules.slice(gapVRule + 1).map(vr => vr - (gap - oldGap));
     this._vRules.splice(gapVRule + 1, shifted.length, ...shifted);
     this._vRules[gapVRule] -= gap;
-    this._territories.keys().forEach(view => {
+    this._territories.forEach((_territory, view) => {
       this._adjustViewToRules(view);
     })
     this.layoutViews();
@@ -257,7 +257,7 @@ export class GridLayout extends Layout {
     this._colGaps.unshift(0);
     this._colAligns.unshift('center');
     this._rows.forEach(row => row.unshift(null));
-    this._territories.values().forEach(t => {
+    this._territories.forEach(t => {
       t.x++;
     });
     this._vRules.unshift(0);
@@ -283,7 +283,7 @@ export class GridLayout extends Layout {
       });
 
     // Any territory with x > idx gets x++
-    this._territories.values().forEach(t => {
+    this._territories.forEach(t => {
       if (t.x > idx) {
         t.x++;
       }
@@ -303,7 +303,7 @@ export class GridLayout extends Layout {
     this._rowGaps.unshift(0);
     this._rowAligns.unshift('center');
     this._rows.unshift(new Array(this._numCols).fill(null));
-    this._territories.values().forEach(t => {
+    this._territories.forEach(t => {
       t.y++;
     });
     this._hRules.unshift(0);
@@ -327,7 +327,7 @@ export class GridLayout extends Layout {
         return false;
       });
     // Any territory with y >= idx gets y++
-    this._territories.values().forEach(t => {
+    this._territories.forEach(t => {
       if (t.y >= idx) {
         t.y++;
       }
@@ -344,7 +344,7 @@ export class GridLayout extends Layout {
     this._rowGaps.splice(index, 0, rowGap);
     this._rowAligns.splice(index, 0, rowAlign);
     this._rows.splice(index, 0, new Array(this._numCols).fill(null));
-    this._territories.values().forEach(t => {
+    this._territories.forEach(t => {
       if (t.y >= index) {
         t.y++;
       }
@@ -402,7 +402,10 @@ export class GridLayout extends Layout {
   }
 
   protected _territoryView(territory: GridTerritory): View | undefined {
-    return this._territories.keys().find(view => this._territories.get(view) === territory);
+    for (const [view, t] of this._territories) {
+      if (t === territory) return view;
+    }
+    return undefined;
   }
 
   protected _territoryPhysWidth(territory: GridTerritory, includeGaps = true): number {
@@ -998,16 +1001,16 @@ export class GridLayout extends Layout {
 
     const toResize = new Map<View, {width: number, height: number}>();
     if (rowShrinkage.size) {
-      rowShrinkage.entries().forEach(([idx, shrink]) => {
+      rowShrinkage.forEach((shrink, idx) => {
         this._rows[idx].forEach(view => {
           if (view) {
             toResize.set(view, {width: view.width, height: view.height - shrink});
           }
         });
       });
-      const rowsAbove = new Map(rowShrinkage.entries().filter(([idx, shrink]) =>
+      const rowsAbove = new Map(Array.from(rowShrinkage).filter(([idx, shrink]) =>
         idx < territory.y));
-      const rowsBelow = new Map(rowShrinkage.entries().filter(([idx, shrink]) =>
+      const rowsBelow = new Map(Array.from(rowShrinkage).filter(([idx, shrink]) =>
         idx >= territory.y + territory.height));
       // Move hrules above territory up
       rowsAbove.forEach((shrink, idx) => {
@@ -1015,7 +1018,7 @@ export class GridLayout extends Layout {
           ...this._hRules.slice(idx + 1, idx + 1 + rowsAbove.size).map(hr => hr - shrink));
       });
       // Move hrules below territory down
-      rowsBelow.entries().forEach(([idx, shrink]) => {
+      rowsBelow.forEach((shrink, idx) => {
         this._hRules[idx] += shrink;
       });
       // rowsBelow.forEach((shrink, idx) => {
@@ -1024,17 +1027,17 @@ export class GridLayout extends Layout {
       // });
     }
     if (columnShrinkage.size) {
-      columnShrinkage.entries().forEach(([idx, shrink]) => {
+      columnShrinkage.forEach((shrink, idx) => {
         this._rows.map(row => row[idx]).forEach(view => {
           if (view) {
             toResize.set(view, {width: view.width - shrink, height: view.height});
           }
         });
       });
-      const colsLeft = columnShrinkage.entries().filter(([idx, shrink]) =>
-        idx < territory.x).toArray();
-      const colsRight = columnShrinkage.entries().filter(([idx, shrink]) =>
-        idx >= territory.x + territory.width).toArray().toReversed();
+      const colsLeft = Array.from(columnShrinkage).filter(([idx, shrink]) =>
+        idx < territory.x);
+      const colsRight = Array.from(columnShrinkage).filter(([idx, shrink]) =>
+        idx >= territory.x + territory.width).reverse();
       // Move vrules at territory left
       colsLeft.forEach(([idx, shrink]) => {
         const shrunk = this._vRules.slice(idx + 1, territory.x + 1).map(vr => vr - shrink);
@@ -1262,7 +1265,7 @@ export class GridLayout extends Layout {
           });
         });
 
-        apportioned.entries().forEach(([idx, shrink]) => {
+        apportioned.forEach((shrink, idx) => {
           this._rows.map(row => row[idx]).forEach(view => {
             if (view && shrink && view.canWidthFlex) {
               toResize.set(view, {width: view.width - shrink, height: view.height});
@@ -1307,7 +1310,7 @@ export class GridLayout extends Layout {
         });
       });
 
-      apportioned.entries().forEach(([idx, shrink]) => {
+      apportioned.forEach((shrink, idx) => {
         this._rows[idx].forEach(view => {
           if (view && shrink && view.canHeightFlex) {
             toResize.set(view, {width: view.width, height: view.height - shrink});
@@ -1424,7 +1427,7 @@ export class GridLayout extends Layout {
   }
 
   content(..._options: any[]) {
-    const rects = this._territories.values().map(t => {
+    const rects = Array.from(this._territories.values(), t => {
       const bbox = this._territoryBbox(t);
       const rect = new RectShape(this.paraview, {
         x: bbox.x,

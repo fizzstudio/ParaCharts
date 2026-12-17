@@ -13,7 +13,7 @@
 
     /* Language and Environment */
     "target": "ESNext",                                  /* Set the JavaScript language version for emitted JavaScript and include compatible library declarations. */
-    // "lib": [],                                        /* Specify a set of bundled library declaration files that describe the target runtime environment. */
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],           /* Built-ins capped at ES2023 so newer APIs (iterator helpers, ES2025 Set methods) fail type-checking; keeps the Safari 16.4 / Chrome 111 / Firefox 115 floor. */
     // "jsx": "preserve",                                /* Specify what JSX code is generated. */
     "experimentalDecorators": true,                   /* Enable experimental support for TC39 stage 2 draft decorators. */
     // "emitDecoratorMetadata": true,                    /* Emit design-type metadata for decorated declarations in source files. */

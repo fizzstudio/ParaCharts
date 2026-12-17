@@ -20,9 +20,8 @@ export class StyleManagerRule {
   toString() {
     return `${this._selector} {
 ${
-  this._declarations.entries()
+  Array.from(this._declarations.entries())
     .map(([key, value]) => `  ${key}: ${typeof value === 'function' ? value() : value.toString()};`)
-    .toArray()
     .join('\n')
 }
 }`;
@@ -52,7 +51,7 @@ export class StyleManager {
   }
 
   update() {
-    const text = this._rules.values().map(rule => rule.toString()).toArray().join('\n');
+    const text = Array.from(this._rules.values(), rule => rule.toString()).join('\n');
     this._stylesheet.replaceSync(text);
   }
 }
