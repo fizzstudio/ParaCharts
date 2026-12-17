@@ -35,7 +35,7 @@ export const dialogLayoutStyles = css`
      box-shadow of the same color pads it outward: unlike padding, a shadow
      takes no room, so the dialog's layout doesn't move. */
   [aria-description] {
-    --highlight-color: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
+    --highlight-color: var(--theme-color-light);
     background: var(--highlight-color);
     box-shadow: 0 0 0 0.3rem var(--highlight-color);
     border-radius: 0.2em;

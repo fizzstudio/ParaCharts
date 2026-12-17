@@ -7,6 +7,10 @@
             "dialogs": {
                 "reset": "reset to defaults"
             },
+            "footer": {
+                "credit": "ParaCharts from Fizz Studio",
+                "new_tab": "(opens in a new tab)"
+            },
             "gear": {
                 "voices": "voice options",
                 "language": "language options",
@@ -201,6 +205,7 @@
                         "theme_contrast_color": "contrast color",
                         "tab_label_style": "tab label style",
                         "plain_tabs": "plain tabs",
+                        "fizz_branded": "Fizz Studio branding",
                         "caption_visible": "caption visible",
                         "expl_bar_visible": "exploration bar is visible",
                         "preferences": "your preferences",
@@ -445,6 +450,7 @@
                         "popup_shape": "popup shape",
                         "popup_fill": "popup fill",
                         "popup_font_size": "popup text size",
+                        "popup_activation": "popups appear on",
                         "popup_opacity": "popup fill opacity",
                         "popup_margin": "popup distance from the point",
                         "popup_padding": "popup padding",

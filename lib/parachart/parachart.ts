@@ -23,7 +23,7 @@ import { Logger, getLogger } from '@fizz/logger';
 import { type ChartType } from '@fizz/chartsignal-internal'
 import { ParaComponent } from '../components';
 import { ConfigSetting, SettingsInput } from '../config/config_types';
-import { SettingsManager, GlobalState } from '../state';
+import { GlobalState } from '../state';
 import { type ParaView } from '../paraview';
 import { type ParaControlPanel, type ParaCaptionBox } from '../control_panel';
 import { DataTable } from '../components/data_table';
@@ -44,6 +44,10 @@ import '../control_panel/caption';
 // FONT UNIFICATION (Plan A): one font-stack table for chart and caption text
 // (replaces CAPTION_FONT_STACKS from ../control_panel/caption)
 import { fontStack, primaryFamily } from '../common/fonts';
+// The chart's label gray, for the caption's sealed text color
+import { axisLineColor } from '../view/axis_colors';
+// Whether the Control Panel follows its default-open setting
+import { followDefaultOpen } from '../control_panel/panel_open';
 import { defaultConfig } from '../config/config_defaults';
 import { SlotLoader } from '../loader/slotloader';
 import { TourBus } from './tour_bus';
@@ -55,7 +59,12 @@ import hyperFont from '../assets/Atkinson-Hyperlegible-Regular-102a.woff2';
 // Fonts' Inter, v21), under the SIL Open Font License, whose text is in
 // lib/assets/Inter-LICENSE.txt
 import interFont from '../assets/Inter-Latin-Variable.woff2';
+// The toggle's icons: the Fizz logo (info-icon.svg, despite its name) and
+// the circle-i (info-icon-alt.svg)
+import cpanelIcon from '../assets/info-icon.svg';
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
+// The Control Panel's theme colors and toggle icon, by edition
+import { themeColorValue, toggleIconValue, type ThemeColorKey } from './edition_theme';
 import { type BrailleGrade, type BrailleTranslationProvider } from '../braille/braille_translation_provider';
 import { BrailleTranslationService } from '../braille/braille_translation_service';
 
@@ -141,6 +150,9 @@ export class ParaChart extends ParaComponent {
         }
       });
     }
+    // A new manifest builds the config again, silently: the panel follows
+    // its default-open setting, if the reader hasn't moved the panel
+    this._paraState.onConfigReset(() => this._followDefaultOpen());
     this.captionBox = document.createElement('para-caption-box');
     this.captionBox.globalState = this._globalState;
     this.captionBox.parachart = this;
@@ -362,7 +374,9 @@ export class ParaChart extends ParaComponent {
       window.addEventListener('load', () => this._readCss(), { once: true });
     }
     this._globalState.init();
-    this.isControlPanelOpen = this._paraState.config.controlPanel.isControlPanelDefaultOpen;
+    // Open or closed as the setting says; followed again whenever the
+    // config may have changed (_followDefaultOpen())
+    this._followDefaultOpen();
     this._injectFontFace('Atkinson Hyperlegible', hyperFont);
     // A variable font, so its weight range is declared: otherwise the browser
     // takes the file for weight 400 only, and chart.fontWeight 300 isn't light
@@ -372,84 +386,87 @@ export class ParaChart extends ParaComponent {
       ...this.shadowRoot!.adoptedStyleSheets,
       this._styleManager.stylesheet
     ];
-    // CAPTION TYPOGRAPHY AND HIGHLIGHT COLORS (Text Options). While a
-    // setting is at its default, the property defers to page CSS
-    // (--paracharts-caption-<name>) and then to the built-in default; once the
-    // user (Text Options) or config changes it, the setting wins over page
-    // CSS. NB: choosing the default value again hands control back to CSS.
+    // THE CHART'S OWN CSS VARIABLES. Everything below except the last three
+    // declarations is set on the chart's <figure>, inside the shadow root,
+    // not on the host, so the page's CSS can't reach them: the only way in
+    // is the settings, each with its own derived custom property (--para-
+    // and the setting's path, css_settings.ts). That's also why they need no
+    // prefix. (There were page hooks here, --paracharts-*, and internal
+    // --fizz-* and --para-* names; replaced 2026-12-17.)
+    //
+    // CAPTION TYPOGRAPHY AND HIGHLIGHT COLORS (Text Options): the setting's
+    // value, or at its default, the built-in default for the property.
     const captionConfig = () => this._paraState.config.controlPanel.caption;
     const captionDefaults = defaultConfig.controlPanel.caption;
     const captionVar = <K extends keyof typeof captionDefaults>(
-      key: K, name: string, cssDefault: string,
+      key: K, cssDefault: string,
       format: (value: (typeof captionDefaults)[K]) => string = value => `${value}`
     ) => () => {
       const value = captionConfig()[key];
-      return value === captionDefaults[key]
-        ? `var(--paracharts-caption-${name}, ${cssDefault})`
-        : format(value);
+      return value === captionDefaults[key] ? cssDefault : format(value);
     };
-    // The Control Panel's theme colors, from the Control Panel Settings
-    // pickers (controlPanel.themeColor, themeColorLight, themeContrastColor).
-    // As with the caption properties, a setting at its default defers to page
-    // CSS, then the built-in color; a chosen color wins.
-    const themeVar = (
-      key: 'themeColor' | 'themeColorLight' | 'themeContrastColor', name: string, cssDefault: string
-    ) => () => {
-      const value = this._paraState.config.controlPanel[key];
-      return value === defaultConfig.controlPanel[key]
-        ? `var(--paracharts-${name}, ${cssDefault})`
-        : value;
-    };
-    // Each font's own value, from its setting: at the default, page CSS
-    // (--paracharts-chart-font-family, --paracharts-caption-font-family)
-    // applies; otherwise the setting wins.
-    const chartFontOwn = () => {
-      const family = this._paraState.config.chart.fontFamily;
-      return family === defaultConfig.chart.fontFamily
-        ? `var(--paracharts-chart-font-family, ${fontStack(family)})`
-        : fontStack(family);
-    };
-    const captionFontOwn = captionVar('fontFamily', 'font-family',
-      fontStack(captionDefaults.fontFamily), fontStack);
+    // The Control Panel's theme colors (controlPanel.themeColor,
+    // themeColorLight, themeContrastColor), by edition (edition_theme.ts):
+    // Fizz-branded, the free edition's colors unless the reader chose their
+    // own; otherwise the setting.
+    const themeVar = (key: ThemeColorKey) => () => themeColorValue({
+      key,
+      isFizzBranded: this._paraState.config.chart.isFizzBranded,
+      value: this._paraState.config.controlPanel[key],
+      isReaders: this._paraState.isReadersSetting(`controlPanel.${key}`),
+    });
+    // Each font's own value, from its setting
+    const chartFontOwn = () => fontStack(this._paraState.config.chart.fontFamily);
+    const captionFontOwn = captionVar('fontFamily', fontStack(captionDefaults.fontFamily), fontStack);
     // TEXT OPTIONS: a caption text property that can be "same as chart":
     // the chart's value while linked, else its own
     const captionLinkedVar = (isSame: () => boolean, own: () => string, chartValue: () => string) =>
       () => isSame() ? chartValue() : own();
-    const hostDeclarations: Record<string, StyleManagerDeclarationValue> = {
+    const chartDeclarations: Record<string, StyleManagerDeclarationValue> = {
       '--background-color': 'white',
-      '--fizz-theme-color': themeVar('themeColor', 'theme-color', 'navy'),
-      '--fizz-theme-color-light': themeVar('themeColorLight', 'theme-color-light', 'hsl(210.5, 100%, 88%)'),
-      '--fizz-theme-contrast-color': themeVar('themeContrastColor', 'theme-contrast-color', 'ghostwhite'),
+      '--theme-color': themeVar('themeColor'),
+      '--theme-color-light': themeVar('themeColorLight'),
+      '--theme-contrast-color': themeVar('themeContrastColor'),
+      // The Control Panel toggle's icon, by edition (edition_theme.ts): the
+      // Fizz logo when Fizz-branded, which the page can't change; else the
+      // page's --control-panel-icon, or the circle-i (control_panel.ts)
+      '--toggle-icon': () => toggleIconValue(this._paraState.config.chart.isFizzBranded,
+        cpanelIcon, cpanelIconAlt),
       // The Control Panel's gear buttons (lib/ui/gear.ts): the theme color.
-      // Pages can set --paracharts-gear-color.
       //
-      // TEMPORARILY DISABLED: the dark-mode variant below. It works, but it
-      // assumes a dark Control Panel, and the panel has no dark mode yet (its
-      // background stays white), so in dark mode it drew a light gear on a
-      // light panel. Restore it in the Control Panel theming PR, together
-      // with the panel's dark mode. It followed the resolved dark mode
-      // (color.isDarkModeEnabled, which includes "auto") and let pages set
-      // --paracharts-gear-color-dark.
+      // TEMPORARILY DISABLED: a dark-mode variant, the light theme color. It
+      // works, but it assumes a dark Control Panel, and the panel has no dark
+      // mode yet (its background stays white), so in dark mode it drew a
+      // light gear on a light panel. Restore it with the panel's dark mode:
       //
-      // '--para-gear-color': () => this._paraState.config.color.isDarkModeEnabled
-      //   ? 'var(--paracharts-gear-color-dark, var(--fizz-theme-color-light))'
-      //   : 'var(--paracharts-gear-color, var(--fizz-theme-color))',
-      '--para-gear-color': 'var(--paracharts-gear-color, var(--fizz-theme-color))',
+      // '--gear-color': () => this._paraState.config.color.isDarkModeEnabled
+      //   ? 'var(--theme-color-light)' : 'var(--theme-color)',
+      '--gear-color': 'var(--theme-color)',
       // The closed Control Panel's toggle (control_panel.ts), which sits on
       // the chart: the theme color, or in dark mode the light theme color,
-      // so it shows against the dark background. Pages can set
-      // --paracharts-toggle-color-dark.
-      '--para-toggle-color': () => this._paraState.config.color.isDarkModeEnabled
-        ? 'var(--paracharts-toggle-color-dark, var(--fizz-theme-color-light))'
-        : 'var(--fizz-theme-color)',
+      // so it shows against the dark background
+      '--toggle-color': () => this._paraState.config.color.isDarkModeEnabled
+        ? 'var(--theme-color-light)'
+        : 'var(--theme-color)',
       '--visited-color': () => this._paraState.colors.colorValue('visit'),
       '--visited-stroke-width': () =>
         this._paraViewRef.value?.documentView?.chartLayers.dataLayer.visitedStrokeWidth ?? 0,
       '--selected-color': 'var(--label-color)',
       '--chart-cursor': 'pointer',
       '--data-cursor': 'cell',
+      // THE SEAL: the chart's text color, for the sealed chart (ParaView)
+      // and caption area (caption.ts), and the caption area's background:
+      // the label gray for the chart's theme and contrast, as in
+      // ParaView._rootStyle(), and the chart's background, so the caption
+      // reads as part of the chart and follows its dark mode, whatever the
+      // page's colors (unless chart.isPageStyled)
+      '--chart-text-color': () => {
+        const { isDarkModeEnabled, contrastLevel } = this._paraState.config.color;
+        return axisLineColor(isDarkModeEnabled, contrastLevel);
+      },
+      '--caption-background': () => this._paraState.config.color.backgroundColor || '#ffffff',
       '--caption-border': () => this._paraState.config.controlPanel.caption.hasBorder
-        ? 'solid 2px var(--fizz-theme-color)'
+        ? 'solid 2px var(--theme-color)'
         : 'none',
       // The caption box's columns (--caption-grid-template-columns) were set
       // here; the caption box now lays itself out from the exploration bar's
@@ -464,9 +481,7 @@ export class ParaChart extends ParaComponent {
       '--chart-height': () => `${this._paraState.config.chart.height}px`,
       // FONT UNIFICATION (Plan A): chart text family as a custom property,
       // consumed by `svg.canvas` in ParaView's static styles (it used to be an
-      // inline style from ParaView._rootStyle()). Same precedence as the
-      // caption properties: at the default, page CSS
-      // --paracharts-chart-font-family applies; otherwise the setting wins.
+      // inline style from ParaView._rootStyle()), from its setting
       '--chart-font-family': chartFontOwn,
       // The chart's own text sizes (in pt) are for a 16px base; its text
       // size base (chart.fontSize, px) scales them all, and low-vision mode
@@ -507,32 +522,36 @@ export class ParaChart extends ParaComponent {
       '--caption-font-family': captionLinkedVar(() => captionConfig().isFontSameAsChart,
         captionFontOwn, () => 'var(--chart-font-family)'),
       '--caption-font-size': captionLinkedVar(() => captionConfig().isSizeSameAsChart,
-        captionVar('fontSize', 'font-size', '1em', value => `${value}px`),
+        captionVar('fontSize', '1em', value => `${value}px`),
         () => `${this._paraState.config.chart.fontSize}px`),
       '--caption-font-weight': captionLinkedVar(() => captionConfig().isWeightSameAsChart,
-        captionVar('fontWeight', 'font-weight', 'normal'), () => 'var(--chart-font-weight)'),
+        captionVar('fontWeight', 'normal'), () => 'var(--chart-font-weight)'),
       '--caption-letter-spacing': captionLinkedVar(() => captionConfig().isLetterSpacingSameAsChart,
-        captionVar('letterSpacing', 'letter-spacing', 'normal', value => `${value}em`),
+        captionVar('letterSpacing', 'normal', value => `${value}em`),
         () => 'var(--chart-letter-spacing)'),
       '--caption-word-spacing': captionLinkedVar(() => captionConfig().isWordSpacingSameAsChart,
-        captionVar('wordSpacing', 'word-spacing', 'normal', value => `${value}em`),
+        captionVar('wordSpacing', 'normal', value => `${value}em`),
         () => 'var(--chart-word-spacing)'),
       '--caption-line-height': captionLinkedVar(() => captionConfig().isLineHeightSameAsChart,
-        captionVar('lineHeight', 'line-height', 'normal'),
+        captionVar('lineHeight', 'normal'),
         () => `${this._paraState.config.chart.lineHeight}`),
-      '--caption-phrase-highlight-color': captionVar('phraseHighlightColor', 'phrase-highlight-color',
-        'var(--fizz-theme-color-light)'),
-      '--caption-word-highlight-color': captionVar('wordHighlightColor', 'word-highlight-color',
-        'var(--fizz-theme-color)'),
-      '--caption-word-highlight-text-color': 'var(--paracharts-caption-word-highlight-text-color, white)',
-      'display': 'block',
-      'font-family': '"Trebuchet MS", Helvetica, sans-serif',
-      'font-size': 'var(--chart-view-font-size, 1rem)'
+      '--caption-phrase-highlight-color': captionVar('phraseHighlightColor',
+        'var(--theme-color-light)'),
+      '--caption-word-highlight-color': captionVar('wordHighlightColor',
+        'var(--theme-color)'),
+      '--caption-word-highlight-text-color': 'white',
     };
     if (this.tagName === 'PARA-CHART-AI') {
-      hostDeclarations['--control-panel-icon'] = `url(${cpanelIconAlt})`;
+      chartDeclarations['--control-panel-icon'] = `url(${cpanelIconAlt})`;
     }
-    this._styleManager.set(':host', hostDeclarations);
+    // On the <figure> (see above); the host gets only how it lays out and
+    // its base font
+    this._styleManager.set('figure', chartDeclarations);
+    this._styleManager.set(':host', {
+      'display': 'block',
+      'font-family': '"Trebuchet MS", Helvetica, sans-serif',
+      'font-size': '1rem',
+    });
 
     if (this._paraState.config.chart.isShowVisitedDatapointsOnly) {
       this._styleManager.set('.datapoint:not(.visited)', {
@@ -595,11 +614,13 @@ export class ParaChart extends ParaComponent {
       this.runLoader(this.manifest, this.manifestType, true, undefined, true, this.config);
       this.dispatchEvent(new CustomEvent('manifestchange', { bubbles: true, composed: true, cancelable: true }));
     }
+    // The page's settings: the author's, so they rebuild the config's
+    // page layer, and are never saved as the reader's preferences
     if (changedProperties.has('config')) {
-      Object.entries(this.config).forEach(([path, value]) =>
-        this._paraState.updateConfig(draft => {
-          SettingsManager.set(path, value, draft);
-        }));
+      this._paraState.setPageSettings(this.config);
+      // Silent before a chart has loaded, so no settingDidChange: the
+      // panel follows its default-open setting here
+      this._followDefaultOpen();
     }
     if (pollingChanged) {
       this._startPolling();
@@ -697,8 +718,24 @@ export class ParaChart extends ParaComponent {
     this._startPolling();
   }
 
+  // The Control Panel open or closed as controlPanel.isControlPanelDefaultOpen
+  // says, whenever the setting arrives or changes, unless the reader has
+  // opened or closed the panel themselves (panel_open.ts). The setting can
+  // come after the chart connects: the page's config property, a manifest's
+  // settings, CSS read late.
+  protected _appliedDefaultOpen?: boolean;
+
+  protected _followDefaultOpen() {
+    const next = followDefaultOpen(
+      { open: this.isControlPanelOpen, applied: this._appliedDefaultOpen },
+      this._paraState.config.controlPanel.isControlPanelDefaultOpen);
+    this._appliedDefaultOpen = next.applied;
+    if (next.open !== this.isControlPanelOpen) this.isControlPanelOpen = next.open;
+  }
+
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting) {
     this.log.info('setting did change:', path, '=', newValue, `(was ${oldValue})`);
+    if (path === 'controlPanel.isControlPanelDefaultOpen') this._followDefaultOpen();
     // Update the style manager before the paraview so, e.g., any font scale
     // change can take effect ...
     this._styleManager.update();

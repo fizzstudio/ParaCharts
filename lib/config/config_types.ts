@@ -430,6 +430,10 @@ export interface ChartConfig extends ConfigGroup {
   symbolRadius: number;
   /** How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode */
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
+  /** Fizz Studio branding (the free edition): the Control Panel in the deeper Fizz purple, with the Fizz logo on its toggle. Authors can change neither; readers can change the panel colors, not the icon. Off: the licensed and demo editions' softer blue and circle-i, fully customizable. For now a checkbox in Control Panel Options, until the edition is known some other way; authors can't set it */
+  isFizzBranded: boolean;
+  /** Let the page's styles reach the chart's text and its caption area (the caption and the exploration bar): text color, alignment, italics, capitals, shadows and other inherited text styles, as ordinary page content would get them. Off by default, so the chart and its caption look the same on every page, in the chart's colors and their own text settings. An author's choice (a manifest, CSS, or the page's config); not shown to readers */
+  isPageStyled: boolean;
   /** While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on */
   isDimOtherSeriesOnVisit: boolean;
   /** Scale factor for highlighted symbols */
@@ -568,11 +572,11 @@ export interface ControlpanelConfig extends ConfigGroup {
   isPlainTabs: boolean;
   /** Whether the Chart Style dialog shows the style's settings as one list, every group in turn, rather than side by side (the groups' names, then the chosen group's settings). Saved as the reader's preference; never part of a chart style */
   isStyleListView: boolean;
-  /** Control Panel theme color: its border, tab bar and selected text. At the default, the page's --paracharts-theme-color applies */
+  /** Control Panel theme color: its border, tab bar and selected text. The default is the licensed edition's softer blue. Fizz-branded (chart.isFizzBranded): the free edition's purple, unless the reader chose their own */
   themeColor: string;
-  /** Control Panel highlight color: hover tints and selections. At the default, the page's --paracharts-theme-color-light applies */
+  /** Control Panel highlight color: hover tints and selections. Fizz-branded: the free edition's, unless the reader chose their own */
   themeColorLight: string;
-  /** Control Panel contrast color: text on the theme color, such as the tab labels. At the default, the page's --paracharts-theme-contrast-color applies */
+  /** Control Panel contrast color: text on the theme color, such as the tab labels. Fizz-branded: the free edition's, unless the reader chose their own */
   themeContrastColor: string;
   /** Show the caption, under the chart, while the Control Panel is closed. While it's open, the caption always shows, in the Captions tab. */
   isCaptionVisible: boolean;
@@ -620,17 +624,17 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   explorationBarPosition: 'left' | 'bottom' | 'right' | 'top';
   /** With the exploration bar beside the caption (left or right), the caption's share of their width, in percent; the bar takes the rest. 25 to 75, so each gets at least a quarter. Above or below the caption, the bar takes the full width */
   captionShare: number;
-  /** Caption font family; at the default, page CSS --paracharts-caption-font-family applies */
+  /** Caption font family */
   fontFamily: string;
-  /** Caption text size base, in pixels; at the default, page CSS --paracharts-caption-font-size applies, else the page's own size */
+  /** Caption text size base, in pixels; at the default, the chart's base size */
   fontSize: number;
-  /** Caption letter spacing, in em; at the default, page CSS --paracharts-caption-letter-spacing applies */
+  /** Caption letter spacing, in em */
   letterSpacing: number;
-  /** Caption word spacing, in em; at the default, page CSS --paracharts-caption-word-spacing applies */
+  /** Caption word spacing, in em */
   wordSpacing: number;
-  /** Caption line spacing (unitless line height); at the default, page CSS --paracharts-caption-line-height applies */
+  /** Caption line spacing (unitless line height) */
   lineHeight: number;
-  /** Caption text weight, 100 to 900; at the default, page CSS --paracharts-caption-font-weight applies */
+  /** Caption text weight, 100 to 900 */
   fontWeight: string;
   /** The caption takes the chart's font family instead of its own setting, which is kept for when this is turned off */
   isFontSameAsChart: boolean;
@@ -644,9 +648,9 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   isWordSpacingSameAsChart: boolean;
   /** The caption takes the chart's line spacing instead of its own setting, which is kept for when this is turned off */
   isLineHeightSameAsChart: boolean;
-  /** Tour Guide phrase highlight color; empty means page CSS --paracharts-caption-phrase-highlight-color, else the light theme color */
+  /** Tour Guide phrase highlight color; empty means the light theme color */
   phraseHighlightColor: string;
-  /** Tour Guide word highlight color; empty means page CSS --paracharts-caption-word-highlight-color, else the theme color */
+  /** Tour Guide word highlight color; empty means the theme color */
   wordHighlightColor: string;
 }
 /**
@@ -1264,7 +1268,7 @@ export interface UiConfig extends ConfigGroup {
   lowVisionDisableAnimations: boolean;
   /** Enable fullscreen when low-vision mode is enabled */
   lowVisionIsFullscreen: boolean;
-  /** Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default; Minimal mode turns it on */
+  /** Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default, which always stands. Otherwise only Minimal turns it on, and only while the other series are dimmed and the visited highlight stands out at 3:1 (ParaState.isFocusRingHidden); a manifest, CSS, or the page's config can't set it */
   isHideSystemFocusRing: boolean;
   /** Show focus ring around active elements */
   isFocusRingEnabled: boolean;
@@ -1378,6 +1382,8 @@ export interface UiMinimalConfig extends ConfigGroup {
   popupFill: 'dark' | 'light' | 'background';
   /** Minimal mode: popup text size, as a CSS font size (popup.fontSize) */
   popupFontSize: string;
+  /** Minimal mode: when popups appear (popup.activation): 'all', on hover, focus, and selection, the last input winning */
+  popupActivation: 'onHover' | 'onFocus' | 'onSelect' | 'all';
   /** Minimal mode: popup backing opacity (popup.opacity) */
   popupOpacity: number;
   /** Minimal mode: distance from the point to the popup, in pixels (popup.margin) */

@@ -340,6 +340,20 @@
             "type": "'series' | 'solid' | 'outline' | 'empty'",
             "default": "series"
         },
+        "isFizzBranded": {
+            "label": "cpanel.tabs.controls.advanced_dialog.fizz_branded",
+            "description": "Fizz Studio branding (the free edition): the Control Panel in the deeper Fizz purple, with the Fizz logo on its toggle. Authors can change neither; readers can change the panel colors, not the icon. Off: the licensed and demo editions' softer blue and circle-i, fully customizable. For now a checkbox in Control Panel Options, until the edition is known some other way; authors can't set it",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dialog.branding"
+        },
+        "isPageStyled": {
+            "description": "Let the page's styles reach the chart's text and its caption area (the caption and the exploration bar): text color, alignment, italics, capitals, shadows and other inherited text styles, as ordinary page content would get them. Off by default, so the chart and its caption look the same on every page, in the chart's colors and their own text settings. An author's choice (a manifest, CSS, or the page's config); not shown to readers",
+            "type": "boolean",
+            "default": false
+        },
         "isDimOtherSeriesOnVisit": {
             "label": "cpanel.tabs.colors.highlight_dialog.dim_other_series",
             "description": "While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on",

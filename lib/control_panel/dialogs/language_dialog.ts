@@ -163,7 +163,7 @@ export class LanguageDialog extends SettingControlContainer {
     .status {
       text-align: center;
       font-style: italic;
-      color: var(--fizz-theme-color, navy);
+      color: var(--theme-color);
       margin: 0;
     }
     .status:empty {

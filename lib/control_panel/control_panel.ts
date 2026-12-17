@@ -1,7 +1,7 @@
 import { type Unsubscribe } from '@lit-app/state';
 import {
   html, css, PropertyValues,
-  unsafeCSS, nothing
+  nothing
 } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
@@ -34,8 +34,6 @@ import tabAudioIcon from '../assets/tab-audio-icon.svg';
 import tabControlsIcon from '../assets/tab-controls-icon.svg';
 import tabChartIcon from '../assets/tab-chart-icon.svg';
 import tabAnalysisIcon from '../assets/tab-analysis-icon.svg';
-import cpanelIcon from '../assets/info-icon.svg';
-import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import warningIcon from '../assets/warning-icon.svg?raw';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../view/popup_activation';
@@ -152,23 +150,41 @@ export class ParaControlPanel extends ParaComponent {
 
       /* The closed toggle sits on the chart, so its icon takes the chart's
          toggle color, which is light in dark mode (ParaChart sets
-         --para-toggle-color); navy would vanish on the dark background */
+         --toggle-color); the theme color could vanish on the dark background */
       fizz-tabs.collapsed {
-        --toggle-button-closed-color: var(--para-toggle-color, var(--theme-color));
+        --toggle-button-closed-color: var(--toggle-color, var(--theme-color));
       }
 
     `,
-    // Isolated from the main css block above: Vite's build transformation of Lit
-    // css`` templates silently drops rules that follow a ${unsafeCSS()} interpolation
-    // in the same block. Keep any unsafeCSS() usage quarantined here so it cannot
-    // corrupt other rules.
     css`
+      /* The toggle's icon, by edition: set by ParaChart (--toggle-icon,
+         edition_theme.ts): the Fizz logo when Fizz-branded, else the page's
+         --control-panel-icon or the circle-i. (It used to be the Fizz logo
+         here, through unsafeCSS().) */
       fizz-tabs {
-        --toggle-button-icon: var(--control-panel-icon, url(${unsafeCSS(cpanelIcon)}));
-        /*--control-panel-icon: url(${unsafeCSS(cpanelIconAlt)});*/
+        --toggle-button-icon: var(--toggle-icon);
       }
     `,
     css`
+      /* FIZZ CREDIT: the footer of the open panel, in the free edition only
+         (chart.isFizzBranded): small, quiet, in the panel's own text */
+      .fizz-credit {
+        margin: 0.5rem 0.5rem 0.2rem 0.2rem;
+        font-size: 0.8rem;
+        text-align: end;
+      }
+      .fizz-credit a {
+        color: var(--theme-color);
+      }
+      /* Read by screen readers, not shown */
+      .fizz-credit .new-tab {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
       /* Beside the closed panel's toggle, lifted with it */
       .contrast-warning-badge {
         position: absolute;
@@ -567,6 +583,22 @@ export class ParaControlPanel extends ParaComponent {
     };
   }
 
+  // FIZZ CREDIT: "ParaCharts from Fizz Studio", linking to Fizz Studio, at
+  // the foot of the open panel, inside its frame (the tabs' footer slot, so
+  // it's part of the panel, not the host page), only in the free edition
+  // (chart.isFizzBranded, edition_theme.ts). Otherwise it isn't rendered at
+  // all, so no one sees or hears it. It opens in a new tab, so the reader doesn't leave the page the
+  // chart is on, and says so to screen readers.
+  protected _renderFizzCredit() {
+    if (!this._panelOpen || !this._paraState.config.chart.isFizzBranded) return nothing;
+    const l10n = this._globalState.l10n;
+    return html`
+      <p class="fizz-credit" slot="footer">
+        <a href="https://fizz.studio" target="_blank" rel="noopener">${l10n.localize('cpanel.footer.credit')}<span
+          class="new-tab"> ${l10n.localize('cpanel.footer.new_tab')}</span></a>
+      </p>`;
+  }
+
   render() {
     const description = this._globalState.l10n?.localize('cpanel.tabs.description.title') ?? '';
     const deetsState = this._panelOpen ? 'expanded' : 'collapsed';
@@ -661,6 +693,8 @@ export class ParaControlPanel extends ParaComponent {
         >
           <!-- One tab per name, in TAB_ORDER's order (see _renderTab()) -->
           ${ParaControlPanel.TAB_ORDER.map(tab => this._renderTab(tab))}
+          <!-- In the tabs' footer slot, inside the panel's frame -->
+          ${this._renderFizzCredit()}
         </fizz-tabs>
         ${!this._panelOpen && this._paraState.colorContrastWarnings.length > 0 ? html`
           <button

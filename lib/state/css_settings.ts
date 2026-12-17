@@ -41,10 +41,11 @@ export function cssPropertyName(path: string): string {
  * ring is safe only under the conditions Minimal mode guarantees
  * (readAuthorSettings() in config_cascade.ts); and the chart style, which
  * is the reader's choice (CSS chooses the author's basis with
- * --para-chart-style-basis). The docs leave these out of the CSS property
- * names they list.
+ * --para-chart-style-basis); and the edition's branding (chart.isFizzBranded,
+ * edition_theme.ts), which authors can't change. The docs leave these out of
+ * the CSS property names they list.
  */
-export const CSS_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style'];
+export const CSS_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style', 'chart.isFizzBranded'];
 
 /** Why a CSS setting was ignored */
 export type CssSettingProblemReason =

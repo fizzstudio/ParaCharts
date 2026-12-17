@@ -118,7 +118,10 @@ export function changedSettings(before: Config, after: Config): string[] {
 // chart.style too: it's the reader's choice of style, not the author's.
 // And chart.styleBasis: a manifest chooses its basis with style.basedOn,
 // so there's one way to say it (readAuthorSettings())
-const AUTHOR_STYLE_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style', 'chart.styleBasis'];
+// And chart.isFizzBranded: the edition's branding, which authors can't
+// change (edition_theme.ts)
+const AUTHOR_STYLE_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style', 'chart.styleBasis',
+  'chart.isFizzBranded'];
 
 // Every setting path the config has: a manifest may set only these. Read
 // from the general defaults once, on first use.
@@ -127,6 +130,29 @@ function isKnownSetting(path: string): boolean {
   knownPaths ??= new Set(Object.keys(
     SettingsManager.getAllSettings(defaultConfig as unknown as ConfigGroup)));
   return knownPaths.has(path);
+}
+
+/**
+ * Settings as flat dotted paths. A manifest or a page may write settings
+ * either way: flat (`{ "chart.isTactileEnabled": true }`) or nested by
+ * group (`{ chart: { isTactileEnabled: true } }`), or mix the two. Nested
+ * groups are joined into paths here, so both forms reach the cascade the
+ * same; a group that isn't a plain object (an array, null) is left as it
+ * is, for splitSettings() to drop.
+ */
+export function flattenSettings(
+  settings: Record<string, unknown> | undefined, prefix = '',
+): Record<string, unknown> {
+  const flat: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(settings ?? {})) {
+    const path = prefix + key;
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      Object.assign(flat, flattenSettings(value as Record<string, unknown>, `${path}.`));
+    } else {
+      flat[path] = value;
+    }
+  }
+  return flat;
 }
 
 /**
@@ -143,7 +169,8 @@ export function splitSettings(
 ): { look: SettingsInput; chart: SettingsInput } {
   const look: SettingsInput = {};
   const chart: SettingsInput = {};
-  for (const [path, value] of Object.entries(settings ?? {})) {
+  // Nested groups as paths, so a manifest written either way is read
+  for (const [path, value] of Object.entries(flattenSettings(settings))) {
     if (!['string', 'number', 'boolean'].includes(typeof value)) continue;
     const canonical = SettingsManager.canonicalPath(path);
     if (!isKnownSetting(canonical)) continue;

@@ -52,9 +52,11 @@ import {
 import { type CssSettingProblem } from './css_settings';
 // Minimal's values, the basis of the config when it's the chart style
 import { minimalTargets, minimalWriteBack, MINIMAL_PATHS } from './minimal_mode';
+// Whether the focus ring is hidden (isFocusRingHidden)
+import { isFocusRingHidden, visitedHighlightContrast, HIGHLIGHT_PATHS } from './focus_ring_guard';
 import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR } from './dyslexia_mode';
 import { lowVisionValues, isLowVisionOption } from './low_vision_mode';
-import { isPerChartSetting, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
+import { isKeptWithAnyStyle, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
 import { Colors } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
 import { joinStrArray, preciseAdd, preciseMultiply, trendTranslation } from '../common/utils';
@@ -679,8 +681,9 @@ export class ParaState extends BaseState {
    * they have; else the author's. With the author's ('author', or
    * 'asAuthored'), the basis is the author's (chart.styleBasis) and their
    * look is included. With 'standard' or 'minimal', the author's look is
-   * dropped, all of it, and only the per-chart settings (size, y-range,
-   * data columns) stay. The config keeps chart.style at its default
+   * dropped, all of it, and only what's kept with any style stays: the
+   * per-chart settings (size, y-range, data columns), the content, the page
+   * behavior, and the modes (isKeptWithAnyStyle(), #1520). The config keeps chart.style at its default
    * ('author'), so Reset all goes back to the author's style, but the other
    * settings are the chosen style's, so resetting one goes back to that
    * style's value. The reader's own changes to Minimal aren't part of it:
@@ -695,12 +698,18 @@ export class ParaState extends BaseState {
     // take the reader's choices, and CSS that arrived late, as the author's.
     this._pageSettings = inputSettings;
     this._extension = extension && structuredClone(extension);
-    const css = splitSettings(this._cssSettings, isPerChartSetting);
-    const author = readAuthorSettings(extension, isPerChartSetting);
-    const page = splitSettings(inputSettings, isPerChartSetting);
+    // Each split into the author's look and what's kept with any style
+    // (isKeptWithAnyStyle(): per-chart settings, and those that aren't look)
+    const css = splitSettings(this._cssSettings, isKeptWithAnyStyle);
+    const author = readAuthorSettings(extension, isKeptWithAnyStyle);
+    const page = splitSettings(inputSettings, isKeptWithAnyStyle);
     // The page's config can't choose the reader's style either (CSS can't:
-    // CSS_FORBIDDEN)
+    // CSS_FORBIDDEN), nor hide the focus ring: only the reader, or Minimal
+    // with its conditions (focus_ring_guard.ts), can
     delete page.look['chart.style'];
+    delete page.look['ui.isHideSystemFocusRing'];
+    // nor the edition's branding (edition_theme.ts)
+    delete page.look['chart.isFizzBranded'];
     // The page's CSS, then the manifest's settings, then the page's own
     // (its `config`): a chart's own manifest is more specific than a
     // site-wide or organization style sheet
@@ -881,6 +890,57 @@ export class ParaState extends BaseState {
   }
 
   /**
+   * Whether the chart's focus ring is hidden: ui.isHideSystemFocusRing,
+   * guarded (focus_ring_guard.ts). The reader's own choice to hide it
+   * always stands; otherwise only Minimal hides it, while the other series
+   * are dimmed and the visited highlight stands out. ParaView's
+   * hide-focus-ring class reads this.
+   */
+  get isFocusRingHidden(): boolean {
+    const config = this.config;
+    return isFocusRingHidden({
+      hide: config.ui.isHideSystemFocusRing,
+      isReadersHide: this.isReadersSetting('ui.isHideSystemFocusRing'),
+      isMinimal: this.styleInEffect === 'minimal',
+      dimsOtherSeries: config.chart.isDimOtherSeriesOnVisit,
+      isReadersDimming: this.isReadersSetting('chart.isDimOtherSeriesOnVisit'),
+      highlightContrast: visitedHighlightContrast(this),
+      isReadersHighlight: HIGHLIGHT_PATHS.some(path => this.isReadersSetting(path)),
+    });
+  }
+
+  /**
+   * Whether the reader chose `path`'s value, rather than ParaCharts, the
+   * author, or a style: it's one of their saved preferences; or, where
+   * Minimal or Dyslexia mode sets it, their own value for the mode (its
+   * ui.minimal.* or ui.dyslexia.* setting saved); or, under the author's
+   * style, their saved change to it; or, under one of their own styles, a
+   * value the style holds; or, where nothing above sets it, changed this
+   * page view (Advanced Settings, the API). Not low vision's values, or a
+   * mode's held ones. The focus ring guard (focus_ring_guard.ts) asks this,
+   * since the reader's own choices always stand.
+   */
+  isReadersSetting(path: string): boolean {
+    const get = SettingsManager.get;
+    const live = this.config as unknown as ConfigGroup;
+    const saved = this._savedValues();
+    if (saved.has(path)) return true;
+    const owner = this._overlayOwners.get(path);
+    if (owner === 'minimal' || owner === 'dyslexia') {
+      const back = (owner === 'minimal' ? minimalWriteBack : dyslexiaWriteBack)(path, get(path, live));
+      return !!back && saved.has(back[0]);
+    }
+    if (owner === 'author') {
+      return !!this._authorStyle && path in (this.preferences?.styleEdits(this._authorStyle.name) ?? {});
+    }
+    if (owner === 'custom') {
+      return path in (this._customStyle(this._choiceInEffect)?.settings ?? {});
+    }
+    if (owner || this.modeHolder?.heldPaths().includes(path)) return false;
+    return !!this._authoredConfig && get(path, live) !== get(path, this._authoredConfig as unknown as ConfigGroup);
+  }
+
+  /**
    * A change the reader makes to a setting the chart style (Minimal, or the
    * author's style) or Dyslexia mode sets is theirs for that style or mode:
    * it's written back to Minimal's or the mode's own setting (ui.minimal.*,
@@ -900,7 +960,7 @@ export class ParaState extends BaseState {
     // modes', the style choice, per-chart settings, and values worked out
     // rather than chosen), goes into it; at its basis's value, out of it
     if (custom && this.preferences && (owner === 'custom' || (!owner && this.isEditingStyle
-      && !NOT_STYLE_SETTINGS.test(path) && !isPerChartSetting(path) && !RESOLVED_PATHS.includes(path)))) {
+      && !NOT_STYLE_SETTINGS.test(path) && !isKeptWithAnyStyle(path) && !RESOLVED_PATHS.includes(path)))) {
       const basis = SettingsManager.get(path, this._authoredConfig as unknown as ConfigGroup);
       this.preferences.setCustomStyleSetting(this._choiceInEffect, path, value === basis ? undefined : value);
       this._overlayValues.set(path, value);
@@ -1238,6 +1298,24 @@ export class ParaState extends BaseState {
     // load (whether the Control Panel starts open) include the CSS. After,
     // the changes are announced, so the chart redraws.
     this._rebuildKeepingChanges(this._pageSettings, this._extension, !!this._manifest);
+    return true;
+  }
+
+  /**
+   * Set the settings the page gives the chart (ParaChart's `config`, which
+   * ParaHeadless's loadManifest() options also set): the highest of the
+   * author's layers, over the CSS and the manifest's settings. Like
+   * setCssSettings(): rebuilt silently before a chart has loaded, and after,
+   * rebuilt keeping every change since the last build, with what changed
+   * announced but not saved. So the page's settings are the author's, never
+   * the reader's preferences: they don't follow the reader to other charts,
+   * and the reader's own choices still win over them. (They used to be
+   * applied as ordinary changes, which saved them as the reader's.)
+   * Returns whether they changed.
+   */
+  setPageSettings(settings: SettingsInput): boolean {
+    if (JSON.stringify(settings) === JSON.stringify(this._pageSettings)) return false;
+    this._rebuildKeepingChanges({ ...settings }, this._extension, !!this._manifest);
     return true;
   }
 

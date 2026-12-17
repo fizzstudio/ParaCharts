@@ -248,7 +248,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             const rowCells = cells.slice(r * cols, r * cols + cols);
             return html`<tr>
                         ${rowCells.map(cellItems =>
-                html`<td style="padding:8px;border:1px solid var(--fizz-border,#e6e6e6);vertical-align:top">
+                html`<td style="padding:8px;border:1px solid #e6e6e6;vertical-align:top">
                             ${cellItems.length ? html`<div>
                                 <div style="text-align:center;margin-bottom:6px">
                                 ${cellItems[0]}

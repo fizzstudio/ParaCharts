@@ -119,6 +119,24 @@ export class ParaView extends ParaComponent implements ViewContext {
   static styles = [
     //styles,
     css`
+      /* THE SEAL: the page's styles don't reach the chart's text. The chart
+         is in shadow roots, so the page's selectors can't reach it, but
+         inherited properties cross the boundary (italics, capitals, text
+         shadow, color, font features, ...). all: initial sets every one of
+         them back to its initial value on this element, so nothing from
+         outside comes in; the chart's own values (its font and spacing on
+         svg.canvas, its fills and strokes) are set below. It leaves custom
+         properties alone, so the settings and the properties ParaChart
+         sets get through, and direction. The text color is the chart's
+         (--chart-text-color, set by ParaChart), for anything drawn in
+         currentColor. Like the caption area's (caption.ts); an author can
+         let the page's styles in (chart.isPageStyled: the page-styled
+         attribute, set in render()). */
+      :host(:not([page-styled])) {
+        all: initial;
+        color: var(--chart-text-color);
+        text-decoration: none;
+      }
       #frame {
         fill: var(--background-color);
         stroke: none;
@@ -457,9 +475,11 @@ export class ParaView extends ParaComponent implements ViewContext {
         outline: none;
       }
       /* No focus ring around the chart at all, the browser's or Minimal
-         mode's, when the reader hides it (ui.isHideSystemFocusRing, on in
-         Minimal mode). The reader's own choice, so it's theirs to make;
-         after the rules above so it wins over them */
+         mode's, when it's hidden (ParaState.isFocusRingHidden): the
+         reader's own choice, which always stands, or Minimal's, only while
+         the other series are dimmed and the visited highlight stands out,
+         since then the highlight shows focus inside the chart
+         (focus_ring_guard.ts). After the rules above, so it wins over them */
       svg.canvas.hide-focus-ring:focus-visible {
         outline: none;
       }
@@ -484,7 +504,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         stroke-width: 1.5;
         /* A glow in the chart's theme color, all round, instead of other
            popups' dark shadow below and to the right (.popup-box above) */
-        filter: drop-shadow(0 0 4px var(--fizz-theme-color, navy));
+        filter: drop-shadow(0 0 4px var(--theme-color));
       }
       .underlay-rect {
         pointer-events: none;
@@ -1577,8 +1597,9 @@ export class ParaView extends ParaComponent implements ViewContext {
       // while low vision mode builds it as Standard)
       'minimal-mode': this._paraState.styleInEffect === 'minimal',
       'focus-inside': isFocusInsideChart(this._paraState.chartInfo?.navMap?.cursor?.type),
-      // No focus ring around the chart (static styles), the reader's choice
-      'hide-focus-ring': this._paraState.config.ui.isHideSystemFocusRing,
+      // No focus ring around the chart (static styles): the reader's
+      // choice, or Minimal's while its conditions hold (focus_ring_guard.ts)
+      'hide-focus-ring': this._paraState.isFocusRingHidden,
       // These JS classes mirror the @media (forced-colors: active) and
       // @media (inverted-colors: inverted) blocks in static styles. The @media blocks
       // handle standard browser support. These classes exist as the fallback hook for
@@ -1626,6 +1647,9 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   render(): TemplateResult {
+    // THE SEAL (static styles): sealed unless the author lets the page's
+    // styles in
+    this.toggleAttribute('page-styled', this._paraState.config.chart.isPageStyled);
     return html`
     <svg role="img"
     aria-label= "Press tab to interact with ParaChart"

@@ -116,7 +116,7 @@ export class KeyConflictDialog extends ParaComponent {
       white-space: nowrap;
     }
     kbd.new {
-      border-color: var(--fizz-theme-color, currentColor);
+      border-color: var(--theme-color, currentColor);
       font-weight: bold;
     }
     /* The action's default keys, in gray, with ↺ where activating it gives
@@ -132,9 +132,9 @@ export class KeyConflictDialog extends ParaComponent {
     }
     /* The key an action gives up */
     del kbd {
-      color: var(--fizz-warning-color, #b00020);
-      background: var(--fizz-warning-color-light, #fde0e4);
-      border-color: var(--fizz-warning-color, #b00020);
+      color: var(--warning-color, #b00020);
+      background: var(--warning-color-light, #fde0e4);
+      border-color: var(--warning-color, #b00020);
     }
     .recording {
       padding: 0.1rem 0.45rem;
@@ -144,7 +144,7 @@ export class KeyConflictDialog extends ParaComponent {
       white-space: nowrap;
     }
     .recording:focus {
-      outline: 2px solid var(--fizz-theme-color, currentColor);
+      outline: 2px solid var(--theme-color, currentColor);
       outline-offset: 1px;
     }
     button::first-letter {
@@ -165,18 +165,18 @@ export class KeyConflictDialog extends ParaComponent {
       min-height: 1.2em;
       text-align: center;
       font-style: italic;
-      color: var(--fizz-theme-color, navy);
+      color: var(--theme-color);
     }
     /* "no key" is a dashed keycap: activate it to record a key. (td button
        wins over the panel's button style.) */
     td .no-key, td button.no-key {
       font: inherit;
       font-weight: bold;
-      color: var(--fizz-warning-color, #b00020);
+      color: var(--warning-color, #b00020);
       background: none;
       min-width: 0;
       padding: 0.05rem 0.4rem;
-      border: 1px dashed var(--fizz-warning-color, #b00020);
+      border: 1px dashed var(--warning-color, #b00020);
       border-radius: 0.3em;
       box-shadow: none;
       cursor: pointer;

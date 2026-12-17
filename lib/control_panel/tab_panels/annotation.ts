@@ -118,7 +118,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
       }
       ol.annotations button.annot-action:hover {
         border-color: color-mix(in srgb, currentColor 40%, transparent);
-        background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
+        background: var(--theme-color-light);
       }
 
       ol.annotations li:nth-child(even) {

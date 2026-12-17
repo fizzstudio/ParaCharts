@@ -76,6 +76,9 @@ export class ControlPanelSettingsDialog extends ParaComponent {
       { layout: 'vert' } as RadioSettingControlOptions);
     // Plain tabs, under the tab label style
     this._paraState.settingControls.insert('controlPanel.isPlainTabs');
+    // Fizz Studio branding (the free edition's look; edition_theme.ts), under
+    // plain tabs. For now: until the edition is known some other way
+    this._paraState.settingControls.insert('chart.isFizzBranded');
     // The three theme color pickers (shown in the Theme colors group)
     this._paraState.settingControls.insert('controlPanel.themeColor');
     this._paraState.settingControls.insert('controlPanel.themeColorLight');
@@ -98,6 +101,10 @@ export class ControlPanelSettingsDialog extends ParaComponent {
             ${this._paraState.settingControls.getContent(TAB_LABELS_VIEW, ['controlPanel.isPlainTabs'])}
             <div class="plain-tabs">
               ${this._paraState.settingControls.info('controlPanel.isPlainTabs')?.render()}
+            </div>
+            <!-- Fizz Studio branding, for now (chart.isFizzBranded) -->
+            <div class="plain-tabs">
+              ${this._paraState.settingControls.info('chart.isFizzBranded')?.render()}
             </div>
           </div>
           <!-- Color pickers for the Control Panel's theme colors. At their
