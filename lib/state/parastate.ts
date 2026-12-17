@@ -898,14 +898,21 @@ export class ParaState extends BaseState {
    */
   get isFocusRingHidden(): boolean {
     const config = this.config;
+    // ParaView reads this on every render of the chart's classes: with
+    // nothing hiding the ring, ask nothing else. Otherwise the reader's
+    // saved settings are read once, for all the "who chose it" questions,
+    // and the highlight's contrast is worked out only if the rule needs it.
+    if (!config.ui.isHideSystemFocusRing) return false;
+    const saved = this._savedValues();
+    const isReaders = (path: string) => this.isReadersSetting(path, saved);
     return isFocusRingHidden({
-      hide: config.ui.isHideSystemFocusRing,
-      isReadersHide: this.isReadersSetting('ui.isHideSystemFocusRing'),
+      hide: true,
+      isReadersHide: isReaders('ui.isHideSystemFocusRing'),
       isMinimal: this.styleInEffect === 'minimal',
       dimsOtherSeries: config.chart.isDimOtherSeriesOnVisit,
-      isReadersDimming: this.isReadersSetting('chart.isDimOtherSeriesOnVisit'),
-      highlightContrast: visitedHighlightContrast(this),
-      isReadersHighlight: HIGHLIGHT_PATHS.some(path => this.isReadersSetting(path)),
+      isReadersDimming: isReaders('chart.isDimOtherSeriesOnVisit'),
+      highlightContrast: () => visitedHighlightContrast(this),
+      isReadersHighlight: HIGHLIGHT_PATHS.some(isReaders),
     });
   }
 
@@ -918,12 +925,13 @@ export class ParaState extends BaseState {
    * value the style holds; or, where nothing above sets it, changed this
    * page view (Advanced Settings, the API). Not low vision's values, or a
    * mode's held ones. The focus ring guard (focus_ring_guard.ts) asks this,
-   * since the reader's own choices always stand.
+   * since the reader's own choices always stand. `saved`: the reader's saved
+   * settings, for a caller asking about several paths, so they're read from
+   * storage once.
    */
-  isReadersSetting(path: string): boolean {
+  isReadersSetting(path: string, saved: ReadonlyMap<string, ConfigSetting> = this._savedValues()): boolean {
     const get = SettingsManager.get;
     const live = this.config as unknown as ConfigGroup;
-    const saved = this._savedValues();
     if (saved.has(path)) return true;
     const owner = this._overlayOwners.get(path);
     if (owner === 'minimal' || owner === 'dyslexia') {

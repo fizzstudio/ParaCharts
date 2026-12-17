@@ -36,9 +36,10 @@ export interface FocusRingGuardInput {
   isReadersDimming: boolean;
   /**
    * The visited highlight's contrast with the background, the weakest
-   * where it varies by series (null if the colors can't be read)
+   * where it varies by series (null if the colors can't be read). A
+   * function, so it's worked out only when the rule needs it.
    */
-  highlightContrast: number | null;
+  highlightContrast: () => number | null;
   /** Whether the reader chose the highlight's look themselves */
   isReadersHighlight: boolean;
 }
@@ -48,11 +49,11 @@ export function isFocusRingHidden(input: FocusRingGuardInput): boolean {
   if (!input.hide) return false;
   if (input.isReadersHide) return true;
   if (!input.isMinimal) return false;
-  const dims = input.dimsOtherSeries || input.isReadersDimming;
+  if (!input.dimsOtherSeries && !input.isReadersDimming) return false;
+  if (input.isReadersHighlight) return true;
   // Colors that can't be read aren't taken as weak: nothing to measure
-  const stands = input.highlightContrast === null || input.highlightContrast >= NON_TEXT_MINIMUM
-    || input.isReadersHighlight;
-  return dims && stands;
+  const contrast = input.highlightContrast();
+  return contrast === null || contrast >= NON_TEXT_MINIMUM;
 }
 
 /** The settings that make up the visited highlight's look */
