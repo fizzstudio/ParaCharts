@@ -705,6 +705,8 @@ export class ParaState extends BaseState {
     // with its conditions (focus_ring_guard.ts), can
     delete page.look['chart.style'];
     delete page.look['ui.isHideSystemFocusRing'];
+    // nor the edition's branding (edition_theme.ts)
+    delete page.look['chart.isFizzBranded'];
     // The page's CSS, then the manifest's settings, then the page's own
     // (its `config`): a chart's own manifest is more specific than a
     // site-wide or organization style sheet

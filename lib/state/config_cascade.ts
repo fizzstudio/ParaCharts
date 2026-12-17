@@ -118,7 +118,10 @@ export function changedSettings(before: Config, after: Config): string[] {
 // chart.style too: it's the reader's choice of style, not the author's.
 // And chart.styleBasis: a manifest chooses its basis with style.basedOn,
 // so there's one way to say it (readAuthorSettings())
-const AUTHOR_STYLE_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style', 'chart.styleBasis'];
+// And chart.isFizzBranded: the edition's branding, which authors can't
+// change (edition_theme.ts)
+const AUTHOR_STYLE_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style', 'chart.styleBasis',
+  'chart.isFizzBranded'];
 
 // Every setting path the config has: a manifest may set only these. Read
 // from the general defaults once, on first use.

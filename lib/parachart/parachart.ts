@@ -46,6 +46,8 @@ import '../control_panel/caption';
 import { fontStack, primaryFamily } from '../common/fonts';
 // The chart's label gray, for the caption's sealed text color
 import { axisLineColor } from '../view/axis_colors';
+// Whether the Control Panel follows its default-open setting
+import { followDefaultOpen } from '../control_panel/panel_open';
 import { defaultConfig } from '../config/config_defaults';
 import { SlotLoader } from '../loader/slotloader';
 import { TourBus } from './tour_bus';
@@ -57,7 +59,12 @@ import hyperFont from '../assets/Atkinson-Hyperlegible-Regular-102a.woff2';
 // Fonts' Inter, v21), under the SIL Open Font License, whose text is in
 // lib/assets/Inter-LICENSE.txt
 import interFont from '../assets/Inter-Latin-Variable.woff2';
+// The toggle's icons: the Fizz logo (info-icon.svg, despite its name) and
+// the circle-i (info-icon-alt.svg)
+import cpanelIcon from '../assets/info-icon.svg';
 import cpanelIconAlt from '../assets/info-icon-alt.svg';
+// The Control Panel's theme colors and toggle icon, by edition
+import { themeColorValue, toggleIconValue, type ThemeColorKey } from './edition_theme';
 import { type BrailleGrade, type BrailleTranslationProvider } from '../braille/braille_translation_provider';
 import { BrailleTranslationService } from '../braille/braille_translation_service';
 
@@ -143,6 +150,9 @@ export class ParaChart extends ParaComponent {
         }
       });
     }
+    // A new manifest builds the config again, silently: the panel follows
+    // its default-open setting, if the reader hasn't moved the panel
+    this._paraState.onConfigReset(() => this._followDefaultOpen());
     this.captionBox = document.createElement('para-caption-box');
     this.captionBox.globalState = this._globalState;
     this.captionBox.parachart = this;
@@ -364,7 +374,9 @@ export class ParaChart extends ParaComponent {
       window.addEventListener('load', () => this._readCss(), { once: true });
     }
     this._globalState.init();
-    this.isControlPanelOpen = this._paraState.config.controlPanel.isControlPanelDefaultOpen;
+    // Open or closed as the setting says; followed again whenever the
+    // config may have changed (_followDefaultOpen())
+    this._followDefaultOpen();
     this._injectFontFace('Atkinson Hyperlegible', hyperFont);
     // A variable font, so its weight range is declared: otherwise the browser
     // takes the file for weight 400 only, and chart.fontWeight 300 isn't light
@@ -390,18 +402,19 @@ export class ParaChart extends ParaComponent {
         ? `var(--paracharts-caption-${name}, ${cssDefault})`
         : format(value);
     };
-    // The Control Panel's theme colors, from the Control Panel Settings
-    // pickers (controlPanel.themeColor, themeColorLight, themeContrastColor).
-    // As with the caption properties, a setting at its default defers to page
-    // CSS, then the built-in color; a chosen color wins.
-    const themeVar = (
-      key: 'themeColor' | 'themeColorLight' | 'themeContrastColor', name: string, cssDefault: string
-    ) => () => {
-      const value = this._paraState.config.controlPanel[key];
-      return value === defaultConfig.controlPanel[key]
-        ? `var(--paracharts-${name}, ${cssDefault})`
-        : value;
-    };
+    // The Control Panel's theme colors (controlPanel.themeColor,
+    // themeColorLight, themeContrastColor), by edition (edition_theme.ts):
+    // Fizz-branded, the free edition's colors unless the reader chose their
+    // own; otherwise, as with the caption properties, a setting at its
+    // default defers to page CSS, then the default; a chosen color wins.
+    const themeVar = (key: ThemeColorKey, pageProperty: string) => () => themeColorValue({
+      key,
+      pageProperty,
+      isFizzBranded: this._paraState.config.chart.isFizzBranded,
+      value: this._paraState.config.controlPanel[key],
+      defaultValue: defaultConfig.controlPanel[key],
+      isReaders: this._paraState.isReadersSetting(`controlPanel.${key}`),
+    });
     // Each font's own value, from its setting: at the default, page CSS
     // (--paracharts-chart-font-family, --paracharts-caption-font-family)
     // applies; otherwise the setting wins.
@@ -419,9 +432,14 @@ export class ParaChart extends ParaComponent {
       () => isSame() ? chartValue() : own();
     const hostDeclarations: Record<string, StyleManagerDeclarationValue> = {
       '--background-color': 'white',
-      '--fizz-theme-color': themeVar('themeColor', 'theme-color', 'navy'),
-      '--fizz-theme-color-light': themeVar('themeColorLight', 'theme-color-light', 'hsl(210.5, 100%, 88%)'),
-      '--fizz-theme-contrast-color': themeVar('themeContrastColor', 'theme-contrast-color', 'ghostwhite'),
+      '--fizz-theme-color': themeVar('themeColor', 'theme-color'),
+      '--fizz-theme-color-light': themeVar('themeColorLight', 'theme-color-light'),
+      '--fizz-theme-contrast-color': themeVar('themeContrastColor', 'theme-contrast-color'),
+      // The Control Panel toggle's icon, by edition (edition_theme.ts): the
+      // Fizz logo when Fizz-branded, which the page can't change; else the
+      // page's --control-panel-icon, or the circle-i (control_panel.ts)
+      '--para-toggle-icon': () => toggleIconValue(this._paraState.config.chart.isFizzBranded,
+        cpanelIcon, cpanelIconAlt),
       // The Control Panel's gear buttons (lib/ui/gear.ts): the theme color.
       // Pages can set --paracharts-gear-color.
       //
@@ -612,6 +630,9 @@ export class ParaChart extends ParaComponent {
     // page layer, and are never saved as the reader's preferences
     if (changedProperties.has('config')) {
       this._paraState.setPageSettings(this.config);
+      // Silent before a chart has loaded, so no settingDidChange: the
+      // panel follows its default-open setting here
+      this._followDefaultOpen();
     }
     if (pollingChanged) {
       this._startPolling();
@@ -709,8 +730,24 @@ export class ParaChart extends ParaComponent {
     this._startPolling();
   }
 
+  // The Control Panel open or closed as controlPanel.isControlPanelDefaultOpen
+  // says, whenever the setting arrives or changes, unless the reader has
+  // opened or closed the panel themselves (panel_open.ts). The setting can
+  // come after the chart connects: the page's config property, a manifest's
+  // settings, CSS read late.
+  protected _appliedDefaultOpen?: boolean;
+
+  protected _followDefaultOpen() {
+    const next = followDefaultOpen(
+      { open: this.isControlPanelOpen, applied: this._appliedDefaultOpen },
+      this._paraState.config.controlPanel.isControlPanelDefaultOpen);
+    this._appliedDefaultOpen = next.applied;
+    if (next.open !== this.isControlPanelOpen) this.isControlPanelOpen = next.open;
+  }
+
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting) {
     this.log.info('setting did change:', path, '=', newValue, `(was ${oldValue})`);
+    if (path === 'controlPanel.isControlPanelDefaultOpen') this._followDefaultOpen();
     // Update the style manager before the paraview so, e.g., any font scale
     // change can take effect ...
     this._styleManager.update();

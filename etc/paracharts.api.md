@@ -210,6 +210,7 @@ export interface ChartConfig extends ConfigGroup {
     height: number;
     isDimOtherSeriesOnVisit: boolean;
     isDrawSymbols: boolean;
+    isFizzBranded: boolean;
     isPageStyled: boolean;
     isShowPopups: boolean;
     isShowVisitedDatapointsOnly: boolean;
@@ -818,6 +819,8 @@ export class ParaChart extends ParaComponent {
     constructor();
     // (undocumented)
     get api(): ParaAPI;
+    // (undocumented)
+    protected _appliedDefaultOpen?: boolean;
     // Warning: (ae-forgotten-export) The symbol "ParaCaptionBox" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
@@ -847,6 +850,8 @@ export class ParaChart extends ParaComponent {
     disconnectedCallback(): void;
     // Warning: (ae-forgotten-export) The symbol "ScrollytellerOptions" needs to be exported by the entry point index.d.ts
     enableScrollytelling(options?: ScrollytellerOptions): void;
+    // (undocumented)
+    protected _followDefaultOpen(): void;
     // (undocumented)
     accessor forcecharttype: ChartType | undefined;
     // (undocumented)

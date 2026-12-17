@@ -7,6 +7,8 @@
 import { html } from 'lit';
 import { ref } from 'lit/directives/ref.js';
 import { Chart, type ChartProps } from './Chart';
+// The theme color lab's contrast checks
+import { wcagContrastRatio } from '../../lib/common/contrast';
 
 import type { Meta, StoryObj } from '@storybook/web-components';
 
@@ -312,7 +314,9 @@ const withCaptionPage = (name: string, css: string, args: ChartProps) => {
       if (output.isConnected) {
         shown = true;
         const container = output.previousElementSibling;
-        if (container) output.textContent = captionReadout(container);
+        // Only when it changes, so a selection in it isn't reset
+        const text = container ? captionReadout(container) : '';
+        if (text && output.textContent !== text) output.textContent = text;
       } else if (shown) {
         return;
       }
@@ -378,4 +382,241 @@ export const CaptionPageStyled: Story = {
     .SCOPE {
       --para-chart-is-page-styled: true;
     }`, args),
+};
+
+// THEME COLOR LAB: try theme colors for the Control Panel and dialogs live.
+// The colors are the chart's own settings (controlPanel.themeColor,
+// themeColorLight, themeContrastColor), given as the page's config, as an
+// author would, so they're the author's and never saved as the reader's.
+// Presets set all three; the pickers change one at a time. A table checks
+// the contrast of the pairs the panel draws. Once the chart is ready, the
+// lab opens the Control Panel and shows the chart in the author's style (a
+// Standard basis) for this page view, without saving: a saved style choice
+// would otherwise hide the
+// theme (Minimal's plain tabs mute the panel's colors, and choosing Standard
+// or Minimal drops the author's look, the page's config included).
+
+// Each preset: the theme color, its light tint, and the contrast color (text
+// on the theme color, such as the tab labels; controlPanel.themeContrastColor)
+const THEME_PRESETS: { name: string; color: string; light: string; contrast: string }[] = [
+  { name: 'Navy (now)', color: '#000080', light: '#c2e0ff', contrast: '#f8f8ff' },
+  { name: 'Fizz purple (logo)', color: '#944bbb', light: '#ecdcf5', contrast: '#fbf8fd' },
+  { name: 'Fizz violet (logo)', color: '#5a4785', light: '#e0dbee', contrast: '#f9f8fc' },
+  { name: 'Deeper Fizz purple', color: '#6f358d', light: '#ead9f2', contrast: '#fbf8fd' },
+  { name: 'Softer blue', color: '#295ca3', light: '#d3e2f7', contrast: '#f7f9fd' },
+  { name: 'Indigo', color: '#343eb2', light: '#d9dbf6', contrast: '#f8f8fd' },
+  { name: 'Teal', color: '#1f6f78', light: '#d2ecee', contrast: '#f6fbfb' },
+  { name: 'Slate', color: '#3d4a5c', light: '#dde2e9', contrast: '#f8f9fb' },
+];
+
+// What the lab uses of a chart
+interface LabChart {
+  ready: Promise<void>;
+  loaded: Promise<void> | null;
+  isControlPanelOpen: boolean;
+  paraState?: {
+    updateConfig(change: (draft: { chart: { style: string } }) => void): void;
+    preferences?: { withoutSaving(change: () => void): void } | null;
+  };
+}
+
+// The checks: [what, foreground, background, minimum]
+type ThemeColors = { color: string; light: string; contrast: string };
+const themeChecks = (c: ThemeColors): [string, string, string, number][] => [
+  ['White text on the theme color (OK buttons, selected tab)', '#ffffff', c.color, 4.5],
+  ['Contrast color text on the theme color (tab labels)', c.contrast, c.color, 4.5],
+  ['Theme color text on the light tint (hovered buttons)', c.color, c.light, 4.5],
+  ['Light tint on a dark chart (the closed panel\'s toggle in dark mode)', c.light, '#0a0a0a', 3],
+];
+
+// The author's style for this page view, not saved: the page's settings
+// (the lab's colors) on a Standard basis. Not 'standard' itself, which, like
+// Minimal, drops the author's look, and the page's config with it. Done
+// before every change of colors, since a reload of the manifest applies the
+// reader's saved style choice again.
+function useAuthorsStyle(chart: LabChart) {
+  const state = chart.paraState;
+  if (!state) return;
+  const authors = () => state.updateConfig(draft => { draft.chart.style = 'author'; });
+  if (state.preferences) state.preferences.withoutSaving(authors);
+  else authors();
+}
+
+const themeLab = (args: ChartProps) => {
+  const scope = 'theme-lab';
+  let colors: ThemeColors = { ...THEME_PRESETS[0] };
+  // Give the chart the colors, as the page's settings, and the checks to
+  // the table
+  const apply = (root: Element) => {
+    const chart = root.querySelector('para-chart') as (HTMLElement & LabChart & { config: object }) | null;
+    if (chart) {
+      useAuthorsStyle(chart);
+      chart.config = {
+        ...args.config,
+        'controlPanel.themeColor': colors.color,
+        'controlPanel.themeColorLight': colors.light,
+        'controlPanel.themeContrastColor': colors.contrast,
+      };
+    }
+    for (const [key, value] of Object.entries(colors)) {
+      const input = root.querySelector<HTMLInputElement>(`input[name="${key}"]`);
+      if (input && input.value !== value) input.value = value;
+    }
+    const rows = themeChecks(colors).map(([what, fg, bg, min]) => {
+      const ratio = wcagContrastRatio(fg, bg);
+      return `<tr><th scope="row">${what}</th><td>${ratio.toFixed(2)}:1</td>`
+        + `<td class=${ratio >= min ? 'pass' : 'fail'}>${ratio >= min ? 'passes' : 'fails'} ${min}:1</td></tr>`;
+    });
+    const body = root.querySelector('tbody');
+    if (body) body.innerHTML = rows.join('');
+  };
+  const labOf = (event: Event) => (event.currentTarget as Element).closest(`.${scope}`)!;
+  const choose = (event: Event, preset: typeof THEME_PRESETS[number]) => {
+    colors = { color: preset.color, light: preset.light, contrast: preset.contrast };
+    apply(labOf(event));
+  };
+  const pick = (event: Event) => {
+    const input = event.currentTarget as HTMLInputElement;
+    colors = { ...colors, [input.name]: input.value };
+    apply(labOf(event));
+  };
+  // A readout, refreshed twice a second: the color the lab asked for, the
+  // chart's setting, the color the chart's host actually has, any panel
+  // color the reader saved (which wins over the page's), and the style
+  // in effect
+  const watchLab = (output?: Element) => {
+    if (!output) return;
+    let shown = false;
+    const tick = () => {
+      if (output.isConnected) {
+        shown = true;
+        const chart = output.closest(`.${scope}`)?.querySelector('para-chart') as
+          (HTMLElement & { paraState?: { config: { controlPanel: { themeColor: string }; chart: { style: string } };
+            styleInEffect?: string } }) | null;
+        let saved = '(none)';
+        try {
+          const stored = JSON.parse(localStorage.getItem('paracharts:preferences:v1') ?? '{}');
+          saved = stored.panelThemeColor ?? '(none)';
+        } catch {
+          // Storage unreadable
+        }
+        const text = `asked for: ${colors.color} · `
+          + `setting controlPanel.themeColor: ${chart?.paraState?.config.controlPanel.themeColor ?? '(not ready)'} · `
+          + `chart uses --fizz-theme-color: ${chart ? getComputedStyle(chart).getPropertyValue('--fizz-theme-color').trim() || '(none)' : '(no chart)'} · `
+          + `your saved panel color: ${saved} · `
+          + `style: ${chart?.paraState?.config.chart.style ?? '?'} (in effect: ${chart?.paraState?.styleInEffect ?? '?'})`;
+        // Only when it changes, so a selection in it isn't reset
+        if (output.textContent !== text) output.textContent = text;
+      } else if (shown) {
+        return;
+      }
+      setTimeout(tick, 500);
+    };
+    tick();
+  };
+  // Once the lab is in the page (Lit calls this while it builds the story,
+  // before then) and the chart is ready: the author's style (a Standard
+  // basis) for this page view, not saved; the Control Panel open (the config's default-open setting opens
+  // it too, unless a saved setting of the reader's says closed); then the
+  // colors
+  const start = (element?: Element) => {
+    if (!element) return;
+    const fill = async () => {
+      if (!element.isConnected) {
+        requestAnimationFrame(fill);
+        return;
+      }
+      const chart = element.querySelector('para-chart') as (HTMLElement & LabChart) | null;
+      // After the manifest has loaded: loading applies the reader's saved
+      // preferences again, a saved style choice included
+      await chart?.ready;
+      await chart?.loaded;
+      if (chart) chart.isControlPanelOpen = true;
+      apply(element);
+    };
+    fill();
+  };
+  return html`
+    <style>
+      .${scope} {
+        font: 14px/1.4 system-ui, sans-serif;
+        display: grid;
+        gap: 1em;
+      }
+      .${scope} .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5em;
+      }
+      .${scope} .pickers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5em;
+        border: none;
+        padding: 0;
+      }
+      .${scope} .pickers label {
+        display: flex;
+        align-items: center;
+        gap: 0.5em;
+      }
+      .${scope} table {
+        border-collapse: collapse;
+      }
+      .${scope} th, .${scope} td {
+        text-align: start;
+        padding: 0.25em 0.75em 0.25em 0;
+        font-weight: normal;
+      }
+      .${scope} .lab-readout {
+        display: block;
+      }
+      .${scope} .pass {
+        color: green;
+      }
+      .${scope} .fail {
+        color: firebrick;
+        font-weight: bold;
+      }
+    </style>
+    <div class=${scope} ${ref(start)}>
+      <!-- The chart first, so its Control Panel is in view; the controls under it -->
+      <div class="chart-area">${Chart(args)}</div>
+      <div class="presets" role="group" aria-label="Presets">
+        ${THEME_PRESETS.map(preset => html`
+          <button type="button" @click=${(event: Event) => choose(event, preset)}>${preset.name}</button>`)}
+      </div>
+      <fieldset class="pickers">
+        <legend>Or pick each color</legend>
+        <label><input type="color" name="color" @input=${pick}> Theme color</label>
+        <label><input type="color" name="light" @input=${pick}> Light tint</label>
+        <label><input type="color" name="contrast" @input=${pick}> Contrast color (text on the theme color)</label>
+      </fieldset>
+      <table>
+        <caption>Contrast (WCAG)</caption>
+        <tbody></tbody>
+      </table>
+      <output class="lab-readout" ${ref(watchLab)}>(reading…)</output>
+    </div>
+  `;
+};
+
+/**
+ * Try theme colors for the Control Panel and dialogs: presets (navy, the
+ * Fizz logo's purple and violet, and others), or pick each of the three
+ * colors. The chart starts in the author's style, on a Standard basis (for
+ * this page view only), with the
+ * Control Panel open; open a gear's dialog to see its buttons, and try dark
+ * mode (Colors tab) for the closed panel's toggle. The table checks each
+ * pair's contrast. If the panel still doesn't change, a saved Control Panel
+ * color of yours is winning (a reader's own colors beat the author's):
+ * reset the Control Panel's colors in Advanced Settings.
+ */
+export const ThemeColorLab: Story = {
+  name: '25. Theme color lab',
+  args: {
+    filename: 'manifests/autogen/line-multi/line-multi-manifest-128.json',
+    config: { 'controlPanel.isControlPanelDefaultOpen': true },
+  },
+  render: (args) => themeLab(args),
 };

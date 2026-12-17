@@ -430,6 +430,8 @@ export interface ChartConfig extends ConfigGroup {
   symbolRadius: number;
   /** How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode */
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
+  /** Fizz Studio branding (the free edition): the Control Panel in the deeper Fizz purple, with the Fizz logo on its toggle. Authors can change neither; readers can change the panel colors, not the icon. Off: the licensed and demo editions' softer blue and circle-i, fully customizable. For now a checkbox in Control Panel Options, until the edition is known some other way; authors can't set it */
+  isFizzBranded: boolean;
   /** Let the page's styles reach the chart's text and its caption area (the caption and the exploration bar): text color, alignment, italics, capitals, shadows and other inherited text styles, as ordinary page content would get them. Off by default, so the chart and its caption look the same on every page, in the chart's colors and their own text settings. An author's choice (a manifest, CSS, or the page's config); not shown to readers */
   isPageStyled: boolean;
   /** While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on */
@@ -570,11 +572,11 @@ export interface ControlpanelConfig extends ConfigGroup {
   isPlainTabs: boolean;
   /** Whether the Chart Style dialog shows the style's settings as one list, every group in turn, rather than side by side (the groups' names, then the chosen group's settings). Saved as the reader's preference; never part of a chart style */
   isStyleListView: boolean;
-  /** Control Panel theme color: its border, tab bar and selected text. At the default, the page's --paracharts-theme-color applies */
+  /** Control Panel theme color: its border, tab bar and selected text. At the default (the licensed edition's softer blue), the page's --paracharts-theme-color applies. Fizz-branded (chart.isFizzBranded): the free edition's purple, unless the reader chose their own */
   themeColor: string;
-  /** Control Panel highlight color: hover tints and selections. At the default, the page's --paracharts-theme-color-light applies */
+  /** Control Panel highlight color: hover tints and selections. At the default, the page's --paracharts-theme-color-light applies. Fizz-branded: the free edition's, unless the reader chose their own */
   themeColorLight: string;
-  /** Control Panel contrast color: text on the theme color, such as the tab labels. At the default, the page's --paracharts-theme-contrast-color applies */
+  /** Control Panel contrast color: text on the theme color, such as the tab labels. At the default, the page's --paracharts-theme-contrast-color applies. Fizz-branded: the free edition's, unless the reader chose their own */
   themeContrastColor: string;
   /** Show the caption, under the chart, while the Control Panel is closed. While it's open, the caption always shows, in the Captions tab. */
   isCaptionVisible: boolean;

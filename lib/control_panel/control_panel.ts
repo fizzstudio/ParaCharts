@@ -1,7 +1,7 @@
 import { type Unsubscribe } from '@lit-app/state';
 import {
   html, css, PropertyValues,
-  unsafeCSS, nothing
+  nothing
 } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
@@ -34,8 +34,6 @@ import tabAudioIcon from '../assets/tab-audio-icon.svg';
 import tabControlsIcon from '../assets/tab-controls-icon.svg';
 import tabChartIcon from '../assets/tab-chart-icon.svg';
 import tabAnalysisIcon from '../assets/tab-analysis-icon.svg';
-import cpanelIcon from '../assets/info-icon.svg';
-import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import warningIcon from '../assets/warning-icon.svg?raw';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../view/popup_activation';
@@ -158,14 +156,13 @@ export class ParaControlPanel extends ParaComponent {
       }
 
     `,
-    // Isolated from the main css block above: Vite's build transformation of Lit
-    // css`` templates silently drops rules that follow a ${unsafeCSS()} interpolation
-    // in the same block. Keep any unsafeCSS() usage quarantined here so it cannot
-    // corrupt other rules.
     css`
+      /* The toggle's icon, by edition: set by ParaChart (--para-toggle-icon,
+         edition_theme.ts): the Fizz logo when Fizz-branded, else the page's
+         --control-panel-icon or the circle-i. (It used to be the Fizz logo
+         here, through unsafeCSS().) */
       fizz-tabs {
-        --toggle-button-icon: var(--control-panel-icon, url(${unsafeCSS(cpanelIcon)}));
-        /*--control-panel-icon: url(${unsafeCSS(cpanelIconAlt)});*/
+        --toggle-button-icon: var(--para-toggle-icon);
       }
     `,
     css`

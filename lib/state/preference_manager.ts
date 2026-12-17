@@ -670,6 +670,9 @@ const PER_CHART: RegExp[] = [
   // paraview.ts, caption.ts): how the chart sits in its page, not its
   // look, so a reader's choice of style (Standard, Minimal) keeps it
   /^chart\.isPageStyled$/,
+  // Whether the Control Panel starts open: how the chart behaves on its
+  // page, not its look, so a reader's choice of style keeps it too
+  /^controlPanel\.isControlPanelDefaultOpen$/,
 ];
 
 const NOT_SAVED: RegExp[] = [

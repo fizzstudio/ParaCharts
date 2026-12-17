@@ -751,6 +751,15 @@ describe('building the config at load', () => {
 
   // Only the reader, or Minimal with its conditions, may hide it
   // (focus_ring_guard.ts; Doug, 2026-12-17): not the manifest, nor the page
+  // The edition's branding is never the author's (edition_theme.ts)
+  it('keeps the manifest and the page from setting the Fizz branding', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line', {}, { settings: { 'chart.isFizzBranded': true } });
+    expect(state.config.chart.isFizzBranded).toBe(false);
+    state.load('line', { 'chart.isFizzBranded': true });
+    expect(state.config.chart.isFizzBranded).toBe(false);
+  });
+
   it('keeps the manifest and the page from hiding the focus ring', () => {
     const state = new TypedState(new GlobalState({}), {});
     state.load('line', {}, { settings: { 'ui.isHideSystemFocusRing': true } });
@@ -1395,6 +1404,18 @@ describe('chart.isPageStyled under a reader\'s style', () => {
       (this as unknown as { _manifest: object })._manifest = {};
     }
   }
+
+  it('keeps the page\'s default-open setting when the reader chooses Standard or Minimal', () => {
+    const state = new SealedState(new GlobalState({}), {});
+    state.load();
+    state.setPageSettings({ 'controlPanel.isControlPanelDefaultOpen': true, 'chart.fontFamily': 'Georgia' });
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+    for (const style of ['standard', 'minimal'] as const) {
+      state.updateConfig(draft => { draft.chart.style = style; });
+      expect(state.config.chart.fontFamily, style).not.toBe('Georgia');
+      expect(state.config.controlPanel.isControlPanelDefaultOpen, style).toBe(true);
+    }
+  });
 
   it('keeps the author\'s CSS opt-in when the reader chooses Standard or Minimal', () => {
     const state = new SealedState(new GlobalState({}), {});
