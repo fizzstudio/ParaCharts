@@ -23,7 +23,7 @@ import { Logger, getLogger } from '@fizz/logger';
 import { type ChartType } from '@fizz/chartsignal-internal'
 import { ParaComponent } from '../components';
 import { ConfigSetting, SettingsInput } from '../config/config_types';
-import { SettingsManager, GlobalState } from '../state';
+import { GlobalState } from '../state';
 import { type ParaView } from '../paraview';
 import { type ParaControlPanel, type ParaCaptionBox } from '../control_panel';
 import { DataTable } from '../components/data_table';
@@ -595,11 +595,10 @@ export class ParaChart extends ParaComponent {
       this.runLoader(this.manifest, this.manifestType, true, undefined, true, this.config);
       this.dispatchEvent(new CustomEvent('manifestchange', { bubbles: true, composed: true, cancelable: true }));
     }
+    // The page's settings: the author's, so they rebuild the config's
+    // page layer, and are never saved as the reader's preferences
     if (changedProperties.has('config')) {
-      Object.entries(this.config).forEach(([path, value]) =>
-        this._paraState.updateConfig(draft => {
-          SettingsManager.set(path, value, draft);
-        }));
+      this._paraState.setPageSettings(this.config);
     }
     if (pollingChanged) {
       this._startPolling();

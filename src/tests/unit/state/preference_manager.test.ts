@@ -300,6 +300,29 @@ describe('UserPreferenceManager', () => {
     const stored = localStorage.getItem('paracharts:preferences:v1');
     expect(stored).toBeNull();
   });
+
+  // The page's settings (ParaChart's config, ParaHeadless's loadManifest()
+  // options) are the author's: applied, but never saved as the reader's, so
+  // they don't follow the reader to the next chart
+  it('applies the page\'s settings without saving them as preferences', () => {
+    expect(state.setPageSettings({ 'chart.tactileLabelMode': 'None' })).toBe(true);
+    expect(state.config.chart.tactileLabelMode).toBe('None');
+    expect(manager.savedSettings()['chart.tactileLabelMode']).toBeUndefined();
+    expect(localStorage.getItem('paracharts:preferences:v1') ?? '').not.toContain('tactileLabelMode');
+  });
+
+  it('reads nested page settings, and does nothing for the same ones again', () => {
+    expect(state.setPageSettings({ chart: { tactileLabelMode: 'Latin' } } as unknown as SettingsInput)).toBe(true);
+    expect(state.config.chart.tactileLabelMode).toBe('Latin');
+    expect(state.setPageSettings({ chart: { tactileLabelMode: 'Latin' } } as unknown as SettingsInput)).toBe(false);
+  });
+
+  it('keeps the reader\'s own choice over the page\'s settings', () => {
+    state.updateConfig(draft => { draft.chart.tactileLabelMode = 'Both'; });
+    expect(manager.savedSettings()['chart.tactileLabelMode']).toBe('Both');
+    state.setPageSettings({ 'chart.tactileLabelMode': 'None' });
+    expect(state.config.chart.tactileLabelMode).toBe('Both');
+  });
 });
 
 // ---------------------------------------------------------------------------

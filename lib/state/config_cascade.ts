@@ -130,6 +130,29 @@ function isKnownSetting(path: string): boolean {
 }
 
 /**
+ * Settings as flat dotted paths. A manifest or a page may write settings
+ * either way: flat (`{ "chart.isTactileEnabled": true }`) or nested by
+ * group (`{ chart: { isTactileEnabled: true } }`), or mix the two. Nested
+ * groups are joined into paths here, so both forms reach the cascade the
+ * same; a group that isn't a plain object (an array, null) is left as it
+ * is, for splitSettings() to drop.
+ */
+export function flattenSettings(
+  settings: Record<string, unknown> | undefined, prefix = '',
+): Record<string, unknown> {
+  const flat: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(settings ?? {})) {
+    const path = prefix + key;
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      Object.assign(flat, flattenSettings(value as Record<string, unknown>, `${path}.`));
+    } else {
+      flat[path] = value;
+    }
+  }
+  return flat;
+}
+
+/**
  * Split settings into the chart's look and its per-chart settings
  * (`isPerChart`), each by its current path (SETTING_ALIASES). Dropped:
  * settings the config doesn't have (a typo, or a setting since removed) and
@@ -143,7 +166,8 @@ export function splitSettings(
 ): { look: SettingsInput; chart: SettingsInput } {
   const look: SettingsInput = {};
   const chart: SettingsInput = {};
-  for (const [path, value] of Object.entries(settings ?? {})) {
+  // Nested groups as paths, so a manifest written either way is read
+  for (const [path, value] of Object.entries(flattenSettings(settings))) {
     if (!['string', 'number', 'boolean'].includes(typeof value)) continue;
     const canonical = SettingsManager.canonicalPath(path);
     if (!isKnownSetting(canonical)) continue;

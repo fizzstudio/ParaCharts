@@ -2,7 +2,7 @@
 // reading an author's style from a manifest, and which settings changed.
 import { describe, it, expect } from 'vitest';
 import {
-  buildConfig, changedSettings, readAuthorSettings, type ConfigLayers,
+  buildConfig, changedSettings, flattenSettings, readAuthorSettings, type ConfigLayers,
 } from '../../../../lib/state/config_cascade';
 import { minimalTargets } from '../../../../lib/state/minimal_mode';
 import { isPerChartSetting } from '../../../../lib/state/preference_manager';
@@ -138,7 +138,44 @@ describe('changedSettings', () => {
   });
 });
 
+// A manifest's or page's settings may be written flat or nested by group;
+// both reach the cascade as the same paths
+describe('flattenSettings', () => {
+  it('joins nested groups into dotted paths', () => {
+    expect(flattenSettings({
+      chart: { isTactileEnabled: true, title: { margin: 12 } },
+      'color.colorPalette': 'warm',
+    })).toEqual({
+      'chart.isTactileEnabled': true,
+      'chart.title.margin': 12,
+      'color.colorPalette': 'warm',
+    });
+  });
+
+  it('leaves values that aren\'t plain objects alone, for splitSettings() to drop', () => {
+    expect(flattenSettings({ chart: { fontFamily: ['a'] }, 'x.y': null }))
+      .toEqual({ 'chart.fontFamily': ['a'], 'x.y': null });
+  });
+
+  it('reads nothing from undefined', () => {
+    expect(flattenSettings(undefined)).toEqual({});
+  });
+});
+
 describe('readAuthorSettings', () => {
+  it('reads nested settings the same as flat ones', () => {
+    const nested = readAuthorSettings({
+      settings: { chart: { isTactileEnabled: true, fontFamily: 'Georgia' } },
+    }, isPerChartSetting);
+    const flat = readAuthorSettings({
+      settings: { 'chart.isTactileEnabled': true, 'chart.fontFamily': 'Georgia' },
+    }, isPerChartSetting);
+    expect(nested).toEqual(flat);
+    expect(nested.style?.settings).toEqual({
+      'chart.isTactileEnabled': true, 'chart.fontFamily': 'Georgia',
+    });
+  });
+
   it('splits per-chart settings from the author\'s look', () => {
     const { style, chart } = readAuthorSettings({
       style: { name: 'Acme Calm', basedOn: 'minimal' },

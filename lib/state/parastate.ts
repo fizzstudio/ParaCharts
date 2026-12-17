@@ -1242,6 +1242,24 @@ export class ParaState extends BaseState {
   }
 
   /**
+   * Set the settings the page gives the chart (ParaChart's `config`, which
+   * ParaHeadless's loadManifest() options also set): the highest of the
+   * author's layers, over the CSS and the manifest's settings. Like
+   * setCssSettings(): rebuilt silently before a chart has loaded, and after,
+   * rebuilt keeping every change since the last build, with what changed
+   * announced but not saved. So the page's settings are the author's, never
+   * the reader's preferences: they don't follow the reader to other charts,
+   * and the reader's own choices still win over them. (They used to be
+   * applied as ordinary changes, which saved them as the reader's.)
+   * Returns whether they changed.
+   */
+  setPageSettings(settings: SettingsInput): boolean {
+    if (JSON.stringify(settings) === JSON.stringify(this._pageSettings)) return false;
+    this._rebuildKeepingChanges({ ...settings }, this._extension, !!this._manifest);
+    return true;
+  }
+
+  /**
    * Rebuild the config for new author settings (a new manifest or chart
    * type, CSS that changed), a new chart style, or Dyslexia mode turning on
    * or off, keeping everything that isn't the author's. The chart style in
