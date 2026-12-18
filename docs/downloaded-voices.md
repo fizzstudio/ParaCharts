@@ -35,7 +35,7 @@ ParaCharts' own Storybook uses the same files: after `npm run fetch-models`, it 
 
 The fetch script downloads the model and pronunciation data from the upstream repositories' `main` branches, not pinned revisions, and lists each file's expected size. If a size differs, upstream has changed. The runtime is pinned to 1.31.1.
 
-Use onnxruntime-web **1.31.1**, the version ParaCharts was tested with.
+Use onnxruntime-web **1.31.1**, the version ParaCharts was tested with. It has to be exactly that version's files, unchanged: before running the runtime, ParaCharts checks each of the three files against its SHA-384 hash and refuses any that doesn't match. So a wrong `runtimeUrl`, a compromised server, or a changed file can't make your page run someone else's code; the voices just don't load. Compression on the way (gzip, Brotli) is fine, since the check is on the decompressed file, but a server or CDN that rewrites JavaScript (minifying it again, injecting code) will make the check fail.
 
 ## 2. Put them on your server
 
@@ -155,6 +155,8 @@ chart.api.ui.voices.offerDownloaded({
 - If you bundle ParaCharts with your own build tool, make sure that file is copied to your output, beside the chunk that loads it.
 - Browsers only run workers from the page's own origin, so ParaCharts must be served from your site, not from another domain such as a CDN.
 
+**Development servers that transform JavaScript.** Some development servers change `.mjs` files as they serve them. Vite's dev server does: it rewrites their imports and adds a source map. The runtime's files then fail the check, and the voices don't load. With Vite, put the voice folders in your `public/` folder, which Vite serves unchanged, or serve them from a plain static server. ParaCharts' own Storybook serves `voices/` unchanged for this reason (`serveVoicesAsIs()` in `vite.config.ts`).
+
 **Other origins.** `modelsUrl` and `runtimeUrl` may point to another origin, as long as it sends CORS headers (`Access-Control-Allow-Origin`). Serving them from your own site is simpler, and means no third party sees your users' requests.
 
 **Content Security Policy.** If your site has one, it must allow:
@@ -162,8 +164,8 @@ chart.api.ui.voices.offerDownloaded({
 | Directive | Must allow | Why |
 |---|---|---|
 | `worker-src` | the origin serving ParaCharts (usually `'self'`) | the voice worker |
-| `script-src` | the `runtimeUrl` origin, and `'wasm-unsafe-eval'` | the runtime is imported at load time, and compiles WebAssembly |
-| `connect-src` | the `modelsUrl` and `runtimeUrl` origins | the model, data and `.wasm` files are fetched |
+| `script-src` | `blob:`, and `'wasm-unsafe-eval'` | the runtime's checked files run from `blob:` URLs, and it compiles WebAssembly |
+| `connect-src` | the `modelsUrl` and `runtimeUrl` origins | the model, data and runtime files are fetched (the runtime's to be checked before they run) |
 
 **Cross-origin isolation is not needed.** The voices run on a single thread, which is how they were measured. Isolation headers would let the runtime use more threads, but that hasn't been tested.
 
@@ -178,7 +180,8 @@ If loading fails, the status line says so and charts keep using system voices. T
 | Console shows | Likely cause |
 |---|---|
 | `404 …/paradee_int8.onnx` (or another file under `modelsUrl`) | `modelsUrl` is wrong, or a file is missing |
-| An error importing `…/ort.wasm.min.mjs` | `runtimeUrl` is wrong, or the server sends the wrong MIME type for `.mjs` |
+| `…/ort.wasm.min.mjs isn't onnxruntime-web 1.31.1's file` (or another runtime file) | the file isn't 1.31.1's exactly: another version, a changed file, or a server that rewrites JavaScript |
+| `404 …/ort.wasm.min.mjs` (or another runtime file) | `runtimeUrl` is wrong, or a file is missing |
 | A failed request for `paradee_worker-*.js` | `dist/assets/` isn't being served (see [ParaCharts' own files](#_4-server-requirements)) |
 | A Content Security Policy violation | see the table above |
 | `this browser lacks Worker, WebAssembly or AudioContext` | an unsupported browser; system voices are used |

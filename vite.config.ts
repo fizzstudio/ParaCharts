@@ -1,7 +1,8 @@
 /// <reference types="vitest/config" />
-import { dirname, resolve } from 'node:path';
+import { dirname, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vitest/config';
+import { createReadStream, statSync } from 'node:fs';
+import { defineConfig, type Plugin } from 'vitest/config';
 
 import packageConfig from './package.json';
 import * as child from 'child_process';
@@ -9,7 +10,47 @@ import * as child from 'child_process';
 const commitHash = child.execSync('git rev-parse --short HEAD').toString();
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+// VOICES AS THEY ARE: the dev server (Storybook's, and the browser tests')
+// serves voices/ byte for byte, as a site's web server would. Otherwise Vite
+// transforms the runtime's .mjs files as it serves them (rewriting their
+// imports, adding a source map), so they fail the runtime integrity check
+// (lib/speech/hosted/runtime_integrity.ts) and the voices don't load. Dev
+// server only; the build doesn't use it.
+const VOICE_TYPES: Record<string, string> = {
+  '.mjs': 'text/javascript', '.js': 'text/javascript', '.wasm': 'application/wasm',
+  '.json': 'application/json', '.onnx': 'application/octet-stream', '.md': 'text/markdown',
+};
+function serveVoicesAsIs(): Plugin {
+  const root = resolve(__dirname, 'voices');
+  return {
+    name: 'paracharts:serve-voices-as-is',
+    configureServer(server) {
+      // Added here (not in a returned hook), so it runs before Vite's own
+      // transforms
+      server.middlewares.use('/voices', (req, res, next) => {
+        const file = resolve(root, '.' + decodeURIComponent((req.url ?? '/').split('?')[0]));
+        // Only files inside voices/
+        if (!file.startsWith(root + sep)) return next();
+        let size: number;
+        try {
+          const stat = statSync(file);
+          if (!stat.isFile()) return next();
+          size = stat.size;
+        } catch {
+          return next();
+        }
+        res.setHeader('Content-Type', VOICE_TYPES[extname(file)] ?? 'application/octet-stream');
+        res.setHeader('Content-Length', size);
+        if (req.method === 'HEAD') return res.end();
+        createReadStream(file).pipe(res);
+      });
+    },
+  };
+}
+
 export default defineConfig({
+  plugins: [serveVoicesAsIs()],
+
   define: {
     __APP_VERSION__: JSON.stringify(packageConfig.version),
     __COMMIT_HASH__: JSON.stringify(commitHash),
@@ -63,6 +104,8 @@ export default defineConfig({
       },
 
       {
+        // Inline projects don't inherit the root's plugins
+        plugins: [serveVoicesAsIs()],
         test: {
           name: 'browser',
           include: ['src/tests/browser/**/*.test.ts'],

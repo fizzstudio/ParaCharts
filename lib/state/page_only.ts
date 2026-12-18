@@ -6,8 +6,12 @@
 //
 // For settings that choose code to run, or where to fetch it from: data must
 // never choose code (#1518, item 1). Today, the downloaded voices' two
-// folders: the runtime's folder is where the voice worker imports
-// onnxruntime-web from, so a manifest naming it chose the script a page runs.
+// folders: the runtime's folder is where the voice worker fetches
+// onnxruntime-web from, so a manifest naming it chose the script a page ran.
+// The worker now runs only files matching the tested version's hashes
+// (speech/hosted/runtime_integrity.ts), so a wrong folder can't run other
+// code; these stay page-only as a second layer, and because a manifest
+// naming a server would still make every reader's browser contact it.
 //
 // Applied in readAuthorSettings() (manifests and style files), CSS_FORBIDDEN
 // (CSS), SAVED_SETTING_PATHS (saved and imported preferences), and
