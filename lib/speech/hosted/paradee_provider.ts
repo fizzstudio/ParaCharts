@@ -21,7 +21,7 @@ import type { SpeechProvider, SpeechVoice, SpeakOptions, SpeechHandlers, SpeechH
 import type { WorkerRequest, SynthResult, TimedWord, G2PLang } from './paradee_worker';
 import { SAMPLE_RATE } from './paradee_constants';
 import { isVoiceTimingOn, sentenceTimingLine, firstAudioLine } from './voice_timing';
-import { splitFirstSentence, type Sentence } from './first_chunk';
+import { splitFirstSentence, seamTrim, type Sentence } from './first_chunk';
 // Dates, ranges, units and minus signs rewritten for G2P, with a map back to
 // the source text for word boundaries
 import { normalizeForSpeech, type NormalizedText } from '../normalize';
@@ -62,7 +62,8 @@ export interface ParadeeOptions {
 // Sentences (Sentence, from first_chunk.ts) are of the *normalized* text
 // (offset into Utterance.normalized.spoken), so an abbreviation's period
 // ("Feb. 1") can't split a date before it is recognized. The first may be
-// split into chunks; the rest of this file treats each chunk as a sentence.
+// split into chunks; the rest of this file treats each chunk as a sentence,
+// except that the silence between two chunks of one sentence is trimmed.
 
 // One speak() call: its text, its progress through synthesis and playback,
 // and the events still to fire. It is also the SpeechHandle speak() returns.
@@ -194,7 +195,7 @@ export class ParadeeProvider implements SpeechProvider {
     const lang = PARADEE_VOICES[voice].lang;
     const normalized = normalizeForSpeech(text, lang);
     const u: Utterance = {
-      handlers, options, voice, normalized, sentences: splitFirstSentence(splitSentences(normalized.spoken, lang)),
+      handlers, options, voice, normalized, sentences: splitFirstSentence(splitSentences(normalized.spoken, lang), lang),
       results: new Map(), sources: [], pending: [], firstAt: Infinity, endAt: 0,
       started: false, finished: false, scheduledAll: false, wake: null,
       pitchRatio: Math.min(PITCH_MAX, Math.max(PITCH_MIN, options.pitch || 1)),
@@ -329,8 +330,12 @@ export class ParadeeProvider implements SpeechProvider {
         // Right after the previous sentence, or (if synthesis fell behind)
         // just after now; never in the past
         const at = Math.max(ctx.currentTime + 0.01, u.endAt);
+        // Where a sentence was cut into pieces, the silence the model put
+        // between them is trimmed, so they join without a pause (first_chunk.ts)
+        const play = seamTrim(buffer.duration, r.padSec,
+          !!u.sentences[i - 1]?.joinsNext, !!u.sentences[i].joinsNext);
         source.playbackRate.value = u.pitchRatio;
-        source.start(at);
+        source.start(at, play.start, play.duration);
         u.sources.push(source);
         if (i === 0) u.firstAt = at;
         // When it will be heard: now, plus how far ahead on the audio clock
@@ -339,12 +344,16 @@ export class ParadeeProvider implements SpeechProvider {
             u.sentences.length, u.sentences[0].text.length));
         }
         // Durations and word times scale by 1 / ratio
-        u.endAt = at + buffer.duration / u.pitchRatio;
+        u.endAt = at + play.duration / u.pitchRatio;
         const offset = u.sentences[i].offset;
         for (const w of r.words) {
           // Word offsets are in the spoken (normalized) text; map them back
           const src = u.normalized.toSource(offset + w.from, offset + w.to);
-          u.pending.push({ at: at + w.start / u.pitchRatio, start: src.start, length: src.end - src.start });
+          // Word times are into the whole buffer; playing starts play.start in
+          u.pending.push({
+            at: at + Math.max(0, w.start - play.start) / u.pitchRatio,
+            start: src.start, length: src.end - src.start,
+          });
         }
         // The first sentence starts the event loop and the watchdog; later
         // sentences only add to u.pending, which the loop already watches

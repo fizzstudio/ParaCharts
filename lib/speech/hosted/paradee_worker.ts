@@ -45,6 +45,13 @@ export interface SynthResult {
   words: TimedWord[];
   /** True if the phonemes were cut to the model's limit */
   truncated: boolean;
+  /**
+   * Seconds the model gave the pad token at each end ([start, end]): the
+   * silence it puts before and after the speech. The provider trims it where
+   * a sentence was cut into pieces (first_chunk.ts), so the pieces join
+   * without a pause.
+   */
+  padSec: [number, number];
   /** Stage times, for paraVoices.timing() (voice_timing.ts) */
   timing: SynthTiming;
 }
@@ -173,6 +180,8 @@ async function synth(req: WorkerSynth): Promise<SynthResult> {
   }
   return {
     id: req.id, waveform, words: timed, truncated: full.length > chars.length,
+    // Frames of 25 ms, rounded as wordTimes() rounds them
+    padSec: [Math.round(durations[0] ?? 0) * 0.025, Math.round(durations.at(-1) ?? 0) * 0.025],
     timing: {
       g2pMs: t1 - t0, modelMs: t2 - t1, wordsMs: performance.now() - t2,
       phonemes: chars.length, audioSec: waveform.length / SAMPLE_RATE,

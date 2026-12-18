@@ -1,8 +1,9 @@
 // SHORT FIRST CHUNK (first_chunk.ts): a long first sentence is split so the
-// first audio comes sooner, at clause breaks where possible, with offsets
-// that still point at each chunk's text
+// first audio comes sooner, between phrases where possible, with offsets
+// that still point at each chunk's text; the silence where pieces join is
+// trimmed
 import { describe, it, expect } from 'vitest';
-import { cutPoint, splitFirstSentence, FIRST_CHUNK_LIMITS, type Sentence } from '../../../../lib/speech/hosted/first_chunk';
+import { cutPoint, splitFirstSentence, seamTrim, FIRST_CHUNK_LIMITS, type Sentence } from '../../../../lib/speech/hosted/first_chunk';
 
 // Each chunk's offset must point at its text in the original
 const aligned = (source: string, chunks: Sentence[]) =>
@@ -25,8 +26,34 @@ describe('the short first chunk', () => {
     expect(aligned(text, chunks)).toBe(true);
   });
 
-  it('splits between words where there is no clause break', () => {
+  it('without a clause break, cuts before a word that starts a phrase', () => {
     const text = 'Monthly sales of the three largest product lines across every region in the year 2024';
+    expect(text.slice(cutPoint(text, 50)).trimStart()).toMatch(/^across /);
+  });
+
+  it("cuts Doug's example between phrases, running a little long to reach one", () => {
+    // Was cut at "passenger | car sales", heard as a pause mid-phrase
+    const text = 'This line chart compares the numbers of passenger car sales in different nations over time from 2005 to 2018.';
+    const chunks = splitFirstSentence([{ offset: 0, text }]);
+    expect(chunks.map(c => c.text)).toEqual([
+      'This line chart compares the numbers of passenger car sales',
+      'in different nations over time from 2005 to 2018.',
+    ]);
+    expect(chunks.map(c => !!c.joinsNext)).toEqual([true, false]);
+  });
+
+  it("doesn't cut before a word that binds to the one before (\"of\")", () => {
+    const text = 'The numbers of passenger cars sold yearly as reported by the manufacturers themselves';
+    expect(text.slice(cutPoint(text, 50)).trimStart()).toMatch(/^by /);
+  });
+
+  it('uses the voice language\'s phrase words', () => {
+    const text = 'Las ventas mensuales de coches nuevos de pasajeros crecieron durante todo el periodo';
+    expect(text.slice(cutPoint(text, 50, 'es-ES')).trimStart()).toMatch(/^durante /);
+  });
+
+  it('falls back to any space when there is no clause or phrase break', () => {
+    const text = 'Monthly sales of the three largest product lines of every region of the year 2024';
     const at = cutPoint(text, 50);
     expect(text[at]).toBe(' ');
     expect(at).toBeLessThanOrEqual(50);
@@ -53,11 +80,34 @@ describe('the short first chunk', () => {
     // The only cuts would leave a few characters on one side
     expect(cutPoint('A, ' + 'x'.repeat(60), 50)).toBe(-1);
     expect(cutPoint('x'.repeat(60) + ' end', 50)).toBe(-1);
-    // The last space leaves too little after it, so an earlier one is used
-    expect(cutPoint('Supercalifragilisticexpialidocious and more words here', 50)).toBe(38);
+    // The last spaces leave too little after them, so an earlier one is used
+    expect(cutPoint('Supercalifragilisticexpialidocious plus more words here', 50)).toBe(39);
   });
 
   it('handles no sentences', () => {
     expect(splitFirstSentence([])).toEqual([]);
+  });
+});
+
+describe('joining the pieces', () => {
+  const pad: [number, number] = [0.3, 0.4];
+
+  it('keeps all the audio of a whole sentence', () => {
+    expect(seamTrim(3, pad, false, false)).toEqual({ start: 0, duration: 3 });
+  });
+
+  it('trims the silence on the sides where a sentence was cut', () => {
+    const first = seamTrim(3, pad, false, true);
+    expect(first.start).toBe(0);
+    expect(3 - first.duration).toBeCloseTo(0.4 + 0.075 - 0.06);
+    const second = seamTrim(3, pad, true, false);
+    expect(second.start).toBeCloseTo(0.3 - 0.075 - 0.03);
+    expect(second.start + second.duration).toBeCloseTo(3);
+  });
+
+  it('never trims away the whole piece', () => {
+    const t = seamTrim(0.2, [1, 1], true, true);
+    expect(t.duration).toBeCloseTo(0.05);
+    expect(t.start).toBeGreaterThanOrEqual(0);
   });
 });
