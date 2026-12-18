@@ -18,6 +18,7 @@ import { ParadeeG2P } from './vendor/chickadee/paradee-g2p.js';
 import { MisakiEnglish, englishFallback } from './vendor/chickadee/misaki-en.js';
 import { SAMPLE_RATE } from './paradee_constants';
 import { loadVerifiedRuntime } from './runtime_integrity';
+import type { SynthTiming } from './voice_timing';
 
 /** The G2P language: Chickadee's misaki English (us/gb), or Paradee's G2P */
 export type G2PLang = 'en-us' | 'en-gb' | 'hi' | 'fr' | 'es';
@@ -44,6 +45,8 @@ export interface SynthResult {
   words: TimedWord[];
   /** True if the phonemes were cut to the model's limit */
   truncated: boolean;
+  /** Stage times, for paraVoices.timing() (voice_timing.ts) */
+  timing: SynthTiming;
 }
 
 /** Most phonemes one model run takes; longer sentences are cut */
@@ -126,6 +129,7 @@ const keep = (ps: string) => [...ps].filter(c => c in vocab).join('');
  * start and end time in the audio.
  */
 async function synth(req: WorkerSynth): Promise<SynthResult> {
+  const t0 = performance.now();
   const full = keep(await phonemize(req.text, req.lang));
   // Spread, not split(''): a phoneme can be outside the BMP
   const chars = [...full].slice(0, MAX_PHONEMES);
@@ -133,6 +137,7 @@ async function synth(req: WorkerSynth): Promise<SynthResult> {
   // Token 0, which no phoneme uses, pads both ends: the model's start and
   // end marker
   const ids = BigInt64Array.from([0, ...chars.map(c => vocab[c]), 0].map(BigInt));
+  const t1 = performance.now();
   const out = await session!.run({
     input_ids: new ort.Tensor('int64', ids, [1, ids.length]),
     speed: new ort.Tensor('float32', new Float32Array([req.speed]), [1]),
@@ -140,6 +145,7 @@ async function synth(req: WorkerSynth): Promise<SynthResult> {
   });
   const waveform = out.waveform.data as Float32Array;
   const durations = Array.from(out[DURATIONS].data as ArrayLike<number>, Number);
+  const t2 = performance.now();
   // Chickadee's timeWords(): if the sentence's phoneme words don't line up one
   // to one with its text words (numbers, "U.S.A.", merged words), phonemize
   // each word alone to see how much of the sentence it takes
@@ -165,7 +171,13 @@ async function synth(req: WorkerSynth): Promise<SynthResult> {
       start: Math.min(playedSec, times[k][0]), end: Math.min(playedSec, times[k][1]),
     }));
   }
-  return { id: req.id, waveform, words: timed, truncated: full.length > chars.length };
+  return {
+    id: req.id, waveform, words: timed, truncated: full.length > chars.length,
+    timing: {
+      g2pMs: t1 - t0, modelMs: t2 - t1, wordsMs: performance.now() - t2,
+      phonemes: chars.length, audioSec: waveform.length / SAMPLE_RATE,
+    },
+  };
 }
 
 // The worker's own postMessage (the DOM typings describe Window's)

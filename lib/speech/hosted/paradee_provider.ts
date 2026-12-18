@@ -19,6 +19,7 @@
 import type { SpeechProvider, SpeechVoice, SpeakOptions, SpeechHandlers, SpeechHandle } from '../types';
 import type { WorkerRequest, SynthResult, TimedWord, G2PLang } from './paradee_worker';
 import { SAMPLE_RATE } from './paradee_constants';
+import { isVoiceTimingOn, sentenceTimingLine, firstAudioLine } from './voice_timing';
 // Dates, ranges, units and minus signs rewritten for G2P, with a map back to
 // the source text for word boundaries
 import { normalizeForSpeech, type NormalizedText } from '../normalize';
@@ -97,6 +98,9 @@ interface Utterance {
    * move with it, so large ratios sound unnatural.
    */
   pitchRatio: number;
+  /** When speak() was called, and when each sentence was requested (performance.now()), for timing */
+  t0: number;
+  requested: Map<number, number>;
 }
 
 /**
@@ -191,6 +195,7 @@ export class ParadeeProvider implements SpeechProvider {
       results: new Map(), sources: [], pending: [], firstAt: Infinity, endAt: 0,
       started: false, finished: false, scheduledAll: false, wake: null,
       pitchRatio: Math.min(PITCH_MAX, Math.max(PITCH_MIN, options.pitch || 1)),
+      t0: performance.now(), requested: new Map(),
     };
     this._current = u;
     // Nothing to say (empty or only whitespace): start and end at once, as
@@ -275,6 +280,7 @@ export class ParadeeProvider implements SpeechProvider {
         speed: Math.min(2, Math.max(0.5, u.options.rate / u.pitchRatio)),
       });
       u.results.set(i, p);
+      u.requested.set(i, performance.now());
       // LOADED BEFORE SPEAKING: a prefetched sentence that fails
       // and is never awaited (the utterance was cancelled) mustn't surface as
       // an unhandled rejection; _play() still sees the error when it awaits
@@ -295,6 +301,10 @@ export class ParadeeProvider implements SpeechProvider {
     try {
       for (let i = 0; i < u.sentences.length; i++) {
         const r = await this._synth(u, i);
+        if (isVoiceTimingOn()) {
+          console.info(sentenceTimingLine(i, u.sentences.length, u.sentences[i].text.length,
+            performance.now() - (u.requested.get(i) ?? u.t0), r.timing));
+        }
         // Check for cancellation before asking for the next sentence, so a
         // stopped utterance doesn't keep the worker busy (SYNTH AFTER CANCEL FIX)
         if (this._current !== u) return;
@@ -320,6 +330,11 @@ export class ParadeeProvider implements SpeechProvider {
         source.start(at);
         u.sources.push(source);
         if (i === 0) u.firstAt = at;
+        // When it will be heard: now, plus how far ahead on the audio clock
+        if (i === 0 && isVoiceTimingOn()) {
+          console.info(firstAudioLine(performance.now() - u.t0 + (at - ctx.currentTime) * 1000,
+            u.sentences.length, u.sentences[0].text.length));
+        }
         // Durations and word times scale by 1 / ratio
         u.endAt = at + buffer.duration / u.pitchRatio;
         const offset = u.sentences[i].offset;
