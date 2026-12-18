@@ -4,9 +4,10 @@
 //
 // onnxruntime-web isn't bundled or a ParaCharts runtime dependency. The page
 // serves its files next to the models and tells us where
-// (WorkerLoad.ortUrl), and the worker imports it from there at load time. So
-// ParaCharts' package only grows by this worker, and pages that never offer
-// downloaded voices load none of it.
+// (WorkerLoad.ortUrl), and the worker fetches them from there at load time,
+// checks each against the tested version's hash, and runs only what matches
+// (runtime_integrity.ts). So ParaCharts' package only grows by this worker,
+// and pages that never offer downloaded voices load none of it.
 //
 // Built on Chickadee (https://github.com/sahilmahendrakar/chickadee,
 // Apache-2.0, Copyright Sahil Mahendrakar): its G2P and word-timing modules
@@ -15,6 +16,8 @@
 import { DURATIONS, withOutput, wordTimes, textWords, phonemeWords } from './vendor/chickadee/wordtimes.js';
 import { ParadeeG2P } from './vendor/chickadee/paradee-g2p.js';
 import { MisakiEnglish, englishFallback } from './vendor/chickadee/misaki-en.js';
+import { SAMPLE_RATE } from './paradee_constants';
+import { loadVerifiedRuntime } from './runtime_integrity';
 
 /** The G2P language: Chickadee's misaki English (us/gb), or Paradee's G2P */
 export type G2PLang = 'en-us' | 'en-gb' | 'hi' | 'fr' | 'es';
@@ -43,14 +46,10 @@ export interface SynthResult {
   truncated: boolean;
 }
 
-/** Sample rate of Paradee's output */
-export const SAMPLE_RATE = 24000;
 /** Most phonemes one model run takes; longer sentences are cut */
 const MAX_PHONEMES = 510;
 /** Paradee's file within modelsUrl */
 const MODEL_FILE = 'paradee_int8.onnx';
-/** onnxruntime-web's WASM-only entry within ortUrl (it loads its .wasm from the same folder) */
-const ORT_FILE = 'ort.wasm.min.mjs';
 
 // The parts of onnxruntime-web this worker uses. Declared here instead of
 // importing its types, so ParaCharts needs no dependency on it.
@@ -59,7 +58,7 @@ interface OrtSession {
   run(feeds: Record<string, OrtTensor>): Promise<Record<string, OrtTensor>>;
 }
 interface Ort {
-  env: { wasm: { wasmPaths?: string; numThreads?: number } };
+  env: { wasm: { wasmPaths?: string | { mjs?: string; wasm?: string }; wasmBinary?: ArrayBuffer; numThreads?: number } };
   Tensor: new (type: string, data: unknown, dims: number[]) => OrtTensor;
   InferenceSession: { create(model: Uint8Array, options?: object): Promise<OrtSession> };
 }
@@ -177,7 +176,14 @@ const post = (message: unknown, transfer: Transferable[] = []) =>
 // flight on the same session
 let queue: Promise<unknown> = Promise.resolve();
 
-self.onmessage = ({ data }: MessageEvent<WorkerRequest>) => {
+// WORKER SCOPE ONLY: the handler is installed only when this module runs as
+// a worker. Loaded in a page (by a value import, as paradee_provider.ts once
+// did), `self` is the window, and the handler would let any frame that can
+// post to the page make it import a script from any URL (#1518, item 1).
+// Values the page needs are in paradee_constants.ts; import only types from
+// here.
+const workerScope = (globalThis as { WorkerGlobalScope?: abstract new () => unknown }).WorkerGlobalScope;
+if (workerScope && self instanceof workerScope) self.onmessage = ({ data }: MessageEvent<WorkerRequest>) => {
   // WORKER REQUEST GUARD: ignore anything that isn't one of our requests.
   // Other code can post messages here too (Storybook does), and treating
   // them as synth requests would fetch G2P files relative to the worker
@@ -190,9 +196,14 @@ self.onmessage = ({ data }: MessageEvent<WorkerRequest>) => {
     try {
       if (data.type === 'load') {
         const t0 = performance.now();
-        // From the page's server, not bundled (see the header)
-        ort = await import(/* @vite-ignore */ data.ortUrl + ORT_FILE) as Ort;
-        ort.env.wasm.wasmPaths = data.ortUrl;
+        // From the page's server, not bundled (see the header), and run only
+        // if each file is the tested version's: the checked scripts from blob
+        // URLs, the checked .wasm handed over, so the runtime fetches nothing
+        // itself (runtime_integrity.ts)
+        const runtime = await loadVerifiedRuntime(data.ortUrl);
+        ort = await import(/* @vite-ignore */ runtime.mainUrl) as Ort;
+        ort.env.wasm.wasmPaths = { mjs: runtime.glueUrl };
+        ort.env.wasm.wasmBinary = runtime.wasm;
         dataUrl = data.modelsUrl;
         vocab = (await json(dataUrl + 'config.json')).vocab;
         // Paradee's durations are inside the graph but not an output (see wordtimes.js)

@@ -1,7 +1,7 @@
 // The `ui` namespace of ParaAPI (chart.api.ui), starting with `voices`.
-// Offering downloaded voices sets the same settings a manifest would
+// Offering downloaded voices sets the same settings the page's `config` would
 // (ui.voicing.downloadedModelsUrl and downloadedRuntimeUrl), so there's one
-// path for offering voices.
+// path for offering voices. Only the page can set them (state/page_only.ts).
 
 import { type ParaChart } from '../parachart/parachart';
 import { hostedVoices, type HostedVoiceStatus } from '../speech/hosted_voice';
@@ -54,8 +54,9 @@ export class ParaAPIVoices {
    * Voice Settings dialog; nothing downloads until they do.
    *
    * Sets this chart's ui.voicing.downloadedModelsUrl and downloadedRuntimeUrl
-   * settings, exactly as a manifest can, so the offer is also saved with the
-   * chart's manifest.
+   * settings, as the page's `config` can. Only the page can offer the voices:
+   * a manifest, CSS, or saved preferences can't set these settings, and the
+   * offer isn't saved in the chart's manifest.
    */
   offerDownloaded(options: ParaAPIDownloadedVoicesOptions) {
     // Directly first, so `tuning` (which has no setting) applies; the setting

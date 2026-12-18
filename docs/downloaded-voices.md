@@ -35,7 +35,7 @@ ParaCharts' own Storybook uses the same files: after `npm run fetch-models`, it 
 
 The fetch script downloads the model and pronunciation data from the upstream repositories' `main` branches, not pinned revisions, and lists each file's expected size. If a size differs, upstream has changed. The runtime is pinned to 1.31.1.
 
-Use onnxruntime-web **1.31.1**, the version ParaCharts was tested with.
+Use onnxruntime-web **1.31.1**, the version ParaCharts was tested with. It has to be exactly that version's files, unchanged: before running the runtime, ParaCharts checks each of the three files against its SHA-384 hash and refuses any that doesn't match. So a wrong `runtimeUrl`, a compromised server, or a changed file can't make your page run someone else's code; the voices just don't load. Compression on the way (gzip, Brotli) is fine, since the check is on the decompressed file, but a server or CDN that rewrites JavaScript (minifying it again, injecting code) will make the check fail.
 
 ## 2. Put them on your server
 
@@ -69,24 +69,20 @@ The fetch script also saves `MODEL_CARD.md` and `tokenizer.json`. ParaCharts doe
 
 ## 3. Offer the voices
 
-Name the two folders in a chart's settings. You can do this in the chart's manifest, or from code. Either way, the voices are offered to the whole page.
+Name the two folders in a chart's settings, from the page itself: its `config`, or its code. Either way, the voices are offered to the whole page.
 
-### In a manifest
+**Only the page can offer them.** A chart's manifest, a style file, CSS, and a reader's saved or imported preferences can't set these two settings: they're ignored there, with a warning in the browser console. The runtime's folder is where ParaCharts loads a script from, and the code a page runs must be the page's choice, not its data's. A manifest is often written elsewhere, by a CMS or a third party.
 
-```json
-{
-  "extensions": {
-    "paracharts": {
-      "settings": {
-        "ui.voicing.downloadedModelsUrl": "/voices/paradee-v1.3/",
-        "ui.voicing.downloadedRuntimeUrl": "/voices/ort/"
-      }
-    }
-  }
-}
+### In the page's `config`
+
+```html
+<para-chart manifest="chart.json" config='{
+  "ui.voicing.downloadedModelsUrl": "/voices/paradee-v1.3/",
+  "ui.voicing.downloadedRuntimeUrl": "/voices/ort/"
+}'></para-chart>
 ```
 
-The same settings work anywhere ParaCharts settings do, for example `chart.api.setConfigSetting()`.
+The same settings work from the page's code, for example with `chart.api.setConfigSetting()`.
 
 ### From code
 
@@ -98,7 +94,7 @@ chart.api.ui.voices.offerDownloaded({
 });
 ```
 
-This sets the same two settings, so the offer is saved with the chart's manifest. It can also set [tuning](#tuning), which the settings can't.
+This sets the same two settings. They aren't saved in the chart's manifest, so make the offer each time the page loads. It can also set [tuning](#tuning), which the settings can't.
 
 `chart.api.ui.voices` can also tell you:
 - `downloadedStatus`: `'off'` (not offered, or the user hasn't switched them on), `'loading'`, `'ready'` or `'failed'`;
@@ -112,14 +108,14 @@ This sets the same two settings, so the offer is saved with the chart's manifest
 - **Charts naming the same folders share one offer and one loaded model,** so moving between charts doesn't reload it.
 - **If charts name different folders,** the last one wins.
 - **Clearing the settings, or loading another manifest, doesn't withdraw an offer.**
-- **Relative URLs resolve against the page,** not the manifest's location.
+- **Relative URLs resolve against the page.**
 
 ### Tuning
 
 By default, every voice speaks at its own pitch and at the user's **Speech rate** and **Speech pitch** settings. To adjust particular voices, pass `tuning` to `offerDownloaded()`, keyed by Paradee voice id:
 - Values multiply the user's own pitch and rate settings.
 - Tuning applies to the whole page.
-- A manifest that later names the same folders keeps the tuning.
+- Settings that later name the same folders keep the tuning.
 
 ```ts
 chart.api.ui.voices.offerDownloaded({
@@ -159,6 +155,8 @@ chart.api.ui.voices.offerDownloaded({
 - If you bundle ParaCharts with your own build tool, make sure that file is copied to your output, beside the chunk that loads it.
 - Browsers only run workers from the page's own origin, so ParaCharts must be served from your site, not from another domain such as a CDN.
 
+**Development servers that transform JavaScript.** Some development servers change `.mjs` files as they serve them. Vite's dev server does: it rewrites their imports and adds a source map. The runtime's files then fail the check, and the voices don't load. With Vite, put the voice folders in your `public/` folder, which Vite serves unchanged, or serve them from a plain static server. ParaCharts' own Storybook serves `voices/` unchanged for this reason (`serveVoicesAsIs()` in `vite.config.ts`).
+
 **Other origins.** `modelsUrl` and `runtimeUrl` may point to another origin, as long as it sends CORS headers (`Access-Control-Allow-Origin`). Serving them from your own site is simpler, and means no third party sees your users' requests.
 
 **Content Security Policy.** If your site has one, it must allow:
@@ -166,8 +164,8 @@ chart.api.ui.voices.offerDownloaded({
 | Directive | Must allow | Why |
 |---|---|---|
 | `worker-src` | the origin serving ParaCharts (usually `'self'`) | the voice worker |
-| `script-src` | the `runtimeUrl` origin, and `'wasm-unsafe-eval'` | the runtime is imported at load time, and compiles WebAssembly |
-| `connect-src` | the `modelsUrl` and `runtimeUrl` origins | the model, data and `.wasm` files are fetched |
+| `script-src` | `blob:`, and `'wasm-unsafe-eval'` | the runtime's checked files run from `blob:` URLs, and it compiles WebAssembly |
+| `connect-src` | the `modelsUrl` and `runtimeUrl` origins | the model, data and runtime files are fetched (the runtime's to be checked before they run) |
 
 **Cross-origin isolation is not needed.** The voices run on a single thread, which is how they were measured. Isolation headers would let the runtime use more threads, but that hasn't been tested.
 
@@ -182,7 +180,8 @@ If loading fails, the status line says so and charts keep using system voices. T
 | Console shows | Likely cause |
 |---|---|
 | `404 …/paradee_int8.onnx` (or another file under `modelsUrl`) | `modelsUrl` is wrong, or a file is missing |
-| An error importing `…/ort.wasm.min.mjs` | `runtimeUrl` is wrong, or the server sends the wrong MIME type for `.mjs` |
+| `…/ort.wasm.min.mjs isn't onnxruntime-web 1.31.1's file` (or another runtime file) | the file isn't 1.31.1's exactly: another version, a changed file, or a server that rewrites JavaScript |
+| `404 …/ort.wasm.min.mjs` (or another runtime file) | `runtimeUrl` is wrong, or a file is missing |
 | A failed request for `paradee_worker-*.js` | `dist/assets/` isn't being served (see [ParaCharts' own files](#_4-server-requirements)) |
 | A Content Security Policy violation | see the table above |
 | `this browser lacks Worker, WebAssembly or AudioContext` | an unsupported browser; system voices are used |

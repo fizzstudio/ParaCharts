@@ -1406,8 +1406,8 @@ export interface UiVoicingConfig extends ConfigGroup {
   rate: number;
   /** Self-voicing speech pitch. Range: 0.7 to 1.3. Multiplied by a downloaded voice's own pitch adjustment */
   pitch: number;
-  /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Options dialog. Relative URLs resolve against the page. See the Downloaded Voices guide */
+  /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Options dialog. Relative URLs resolve against the page. Only the page can set it (its config or code), not a manifest, CSS, or saved preferences. See the Downloaded Voices guide */
   downloadedModelsUrl: string;
-  /** Experimental. URL of the folder serving the downloaded voices' runtime (onnxruntime-web 1.31.1's files). Used with downloadedModelsUrl */
+  /** Experimental. URL of the folder serving the downloaded voices' runtime (onnxruntime-web 1.31.1's files). Used with downloadedModelsUrl. Only the page can set it (its config or code), not a manifest, CSS, or saved preferences */
   downloadedRuntimeUrl: string;
 }
