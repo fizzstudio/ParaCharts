@@ -3,7 +3,7 @@
 // that still point at each chunk's text; the silence where pieces join is
 // trimmed
 import { describe, it, expect } from 'vitest';
-import { cutPoint, splitFirstSentence, seamTrim, FIRST_CHUNK_LIMITS, type Sentence } from '../../../../lib/speech/hosted/first_chunk';
+import { cutPoint, splitFirstSentence, seamTrim, silenceAtEnds, FIRST_CHUNK_LIMITS, type Sentence } from '../../../../lib/speech/hosted/first_chunk';
 
 // Each chunk's offset must point at its text in the original
 const aligned = (source: string, chunks: Sentence[]) =>
@@ -90,19 +90,36 @@ describe('the short first chunk', () => {
 });
 
 describe('joining the pieces', () => {
-  const pad: [number, number] = [0.3, 0.4];
+  // Measured silence at each end, as in Doug's log: the end's is mostly in
+  // the last word, not the model's pad
+  const silence: [number, number] = [0.32, 0.445];
 
-  it('keeps all the audio of a whole sentence', () => {
-    expect(seamTrim(3, pad, false, false)).toEqual({ start: 0, duration: 3 });
+  it('measures the silence at each end of the audio', () => {
+    // 10 samples per second: 3 silent, 4 sound, 2 near-silent
+    const wave = [0, 0.001, -0.005, 0.2, -0.3, 0.1, 0.05, 0.002, 0];
+    const [lead, trail] = silenceAtEnds(wave, 10);
+    expect(lead).toBeCloseTo(0.3);
+    expect(trail).toBeCloseTo(0.2);
+    expect(silenceAtEnds([0, 0], 10)).toEqual([0.2, 0]);
   });
 
-  it('trims the silence on the sides where a sentence was cut', () => {
-    const first = seamTrim(3, pad, false, true);
+  it('keeps all the audio of a whole sentence', () => {
+    expect(seamTrim(3, silence, false, false)).toEqual({ start: 0, duration: 3 });
+  });
+
+  it('leaves only the join gap of silence where a sentence was cut', () => {
+    const first = seamTrim(4, silence, false, true, 0.09);
     expect(first.start).toBe(0);
-    expect(3 - first.duration).toBeCloseTo(0.4 + 0.075 - 0.06);
-    const second = seamTrim(3, pad, true, false);
-    expect(second.start).toBeCloseTo(0.3 - 0.075 - 0.03);
-    expect(second.start + second.duration).toBeCloseTo(3);
+    expect(0.445 - (4 - first.duration)).toBeCloseTo(0.06);
+    const second = seamTrim(4, silence, true, false, 0.09);
+    expect(0.32 - second.start).toBeCloseTo(0.03);
+    expect(second.start + second.duration).toBeCloseTo(4);
+  });
+
+  it('a gap of 0 trims all the measured silence', () => {
+    const t = seamTrim(4, silence, true, true, 0);
+    expect(t.start).toBeCloseTo(0.32);
+    expect(t.duration).toBeCloseTo(4 - 0.32 - 0.445);
   });
 
   it('never trims away the whole piece', () => {

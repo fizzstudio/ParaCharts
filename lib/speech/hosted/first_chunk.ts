@@ -22,9 +22,12 @@
 // if there's neither, between any two words. A chunk may run a little past
 // its limit (STRETCH) to reach a clause or phrase break.
 //
-// JOINING THE PIECES (seamTrim): the model pads each chunk's audio with
-// silence at both ends. Where a sentence was cut, most of it is trimmed, so
-// the pieces join with about a word gap instead of a pause.
+// JOINING THE PIECES (seamTrim): each chunk's audio has silence at both
+// ends. Where a sentence was cut, most of it is trimmed, so the pieces join
+// with about a word gap instead of a pause. The silence is measured in the
+// audio (silenceAtEnds): the model's pad tokens account for only part of it
+// (measured 2026-12-18: 445 ms of silence at the end of a piece, of which
+// the pad was 150 ms; the rest is in the last word's own duration).
 //
 // Each chunk keeps its offset in the text, so the worker's word positions
 // still map back to the source text and word highlighting stays aligned.
@@ -130,28 +133,47 @@ export function splitFirstSentence(sentences: Sentence[], lang = 'en',
 }
 
 /**
- * The speech sounds this much earlier than the model's durations say (the
- * same correction wordTimes() makes, vendor/chickadee/wordtimes.js), so
- * there's this much less silence at the start and more at the end.
+ * Silence kept at a join, in seconds. A third of it is kept before the next
+ * piece's speech, two thirds after the last piece's, since a word's sound
+ * fades out more slowly than it starts. Chosen by ear (Doug, 2026-12-18,
+ * with voice_tuning.ts's development-only slider): 40 ms sounded right, 0
+ * too fast, 150 barely different from no trimming.
  */
-const SOUND_LEAD = 0.075;
-/** Silence kept at each side of a join, in seconds: together about a word gap */
-const KEEP_BEFORE = 0.03;
-const KEEP_AFTER = 0.06;
+export const JOIN_GAP = 0.04;
 /** Audio always kept, so a trim can never leave nothing */
 const MIN_PLAYED = 0.05;
+/**
+ * Below this level a sample counts as silence: about -40 dB below full
+ * scale, under the quietest speech sounds' level but above the model's noise
+ */
+const SILENCE_LEVEL = 0.01;
+
+/**
+ * Seconds of silence at the start and end of `waveform`: before the first
+ * sample and after the last whose level reaches `threshold`
+ */
+export function silenceAtEnds(waveform: ArrayLike<number>, sampleRate: number,
+  threshold = SILENCE_LEVEL): [number, number] {
+  let first = 0;
+  while (first < waveform.length && Math.abs(waveform[first]) < threshold) first++;
+  if (first === waveform.length) return [waveform.length / sampleRate, 0];
+  let last = waveform.length - 1;
+  while (last > first && Math.abs(waveform[last]) < threshold) last--;
+  return [first / sampleRate, (waveform.length - 1 - last) / sampleRate];
+}
 
 /**
  * How much of a piece's audio to play, in seconds: from `start`, for
  * `duration`. Where the piece continues the one before (`joinsPrev`), the
  * silence before its speech is trimmed; where the next continues it
- * (`joinsNext`), the silence after. `padSec` is the model's pad at each end
- * (SynthResult.padSec). Real sentence ends keep their silence.
+ * (`joinsNext`), the silence after. `silence` is the silence measured at
+ * each end (silenceAtEnds()); `gap` is the silence kept at a join. Real
+ * sentence ends keep their silence.
  */
-export function seamTrim(audioSec: number, padSec: readonly [number, number],
-  joinsPrev: boolean, joinsNext: boolean): { start: number; duration: number } {
-  let start = joinsPrev ? Math.max(0, padSec[0] - SOUND_LEAD - KEEP_BEFORE) : 0;
-  let end = joinsNext ? Math.max(0, padSec[1] + SOUND_LEAD - KEEP_AFTER) : 0;
+export function seamTrim(audioSec: number, silence: readonly [number, number],
+  joinsPrev: boolean, joinsNext: boolean, gap = JOIN_GAP): { start: number; duration: number } {
+  let start = joinsPrev ? Math.max(0, silence[0] - gap / 3) : 0;
+  let end = joinsNext ? Math.max(0, silence[1] - gap * 2 / 3) : 0;
   // Never trim into the last MIN_PLAYED seconds
   const spare = audioSec - MIN_PLAYED;
   if (start + end > spare) {

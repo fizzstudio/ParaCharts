@@ -59,3 +59,16 @@ export function firstAudioLine(firstAudioMs: number, sentences: number, firstCha
   return `[voice timing] first audio ${ms(firstAudioMs)} after speak() `
     + `(${sentences} sentence${sentences === 1 ? '' : 's'}, the first ${firstChars} chars)`;
 }
+
+/**
+ * A piece's join line, where a sentence was cut: the silence measured at
+ * each end of its audio, and how much of it was trimmed and played
+ */
+export function joinTimingLine(index: number, audioSec: number, silence: readonly [number, number],
+  play: { start: number; duration: number }): string {
+  const cut = audioSec - play.start - play.duration;
+  return `[voice timing] piece ${index + 1} join: silence ${ms(silence[0] * 1000)} at the start, `
+    + `${ms(silence[1] * 1000)} at the end; `
+    + `trimmed ${ms(play.start * 1000)} from the start, ${ms(cut * 1000)} from the end, `
+    + `so ${ms(Math.max(0, silence[0] - play.start) * 1000)} and ${ms(Math.max(0, silence[1] - cut) * 1000)} of silence play`;
+}

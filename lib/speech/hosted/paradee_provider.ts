@@ -20,8 +20,10 @@
 import type { SpeechProvider, SpeechVoice, SpeakOptions, SpeechHandlers, SpeechHandle } from '../types';
 import type { WorkerRequest, SynthResult, TimedWord, G2PLang } from './paradee_worker';
 import { SAMPLE_RATE } from './paradee_constants';
-import { isVoiceTimingOn, sentenceTimingLine, firstAudioLine } from './voice_timing';
-import { splitFirstSentence, seamTrim, type Sentence } from './first_chunk';
+import { isVoiceTimingOn, sentenceTimingLine, firstAudioLine, joinTimingLine } from './voice_timing';
+import { splitFirstSentence, seamTrim, silenceAtEnds, type Sentence } from './first_chunk';
+import { voiceTuning, HANDOVER_CAP_MS } from './voice_tuning';
+import { handoverStop, handoverCut } from './handover';
 // Dates, ranges, units and minus signs rewritten for G2P, with a map back to
 // the source text for word boundaries
 import { normalizeForSpeech, type NormalizedText } from '../normalize';
@@ -105,6 +107,17 @@ interface Utterance {
   /** When speak() was called, and when each sentence was requested (performance.now()), for timing */
   t0: number;
   requested: Map<number, number>;
+  /** Speech this utterance takes over from (handOver()), if any */
+  outgoing: Outgoing | null;
+}
+
+// HANDOVER (handover.ts): a replaced utterance's audio, still playing until
+// the next utterance takes over at a word boundary, or until `stopAt`
+interface Outgoing {
+  sources: AudioBufferSourceNode[];
+  /** Its word boundaries still to come, and the end of its audio (audio clock) */
+  boundaries: number[];
+  stopAt: number;
 }
 
 /**
@@ -143,6 +156,8 @@ export class ParadeeProvider implements SpeechProvider {
   // as soon as loading starts, so speak() can't rely on it.)
   protected _ready = false;
   protected _paused = false;
+  // HANDOVER: replaced audio waiting for the next speak() to take over
+  protected _outgoing: Outgoing | null = null;
 
   constructor(protected _options: ParadeeOptions) {}
 
@@ -179,6 +194,9 @@ export class ParadeeProvider implements SpeechProvider {
 
   speak(text: string, options: SpeakOptions, handlers: SpeechHandlers): SpeechHandle | null {
     if (!this.isSupported || !this._ready) return null;
+    // HANDOVER: taken before cancel(), which would stop it
+    const outgoing = this._outgoing;
+    this._outgoing = null;
     this.cancel();
     const ctx = this._ctx ??= new AudioContext({ sampleRate: SAMPLE_RATE });
     // STALE PAUSE FIX: a new utterance ends any earlier pause and restarts
@@ -199,7 +217,7 @@ export class ParadeeProvider implements SpeechProvider {
       results: new Map(), sources: [], pending: [], firstAt: Infinity, endAt: 0,
       started: false, finished: false, scheduledAll: false, wake: null,
       pitchRatio: Math.min(PITCH_MAX, Math.max(PITCH_MIN, options.pitch || 1)),
-      t0: performance.now(), requested: new Map(),
+      t0: performance.now(), requested: new Map(), outgoing,
     };
     this._current = u;
     // Nothing to say (empty or only whitespace): start and end at once, as
@@ -219,8 +237,14 @@ export class ParadeeProvider implements SpeechProvider {
   }
 
   cancel() {
+    // An explicit stop is immediate, including speech being handed over
+    this._stopOutgoing();
     const u = this._current;
     if (!u) return;
+    for (const s of u.outgoing?.sources ?? []) {
+      try { s.stop(); } catch {}
+    }
+    u.outgoing = null;
     this._current = null;
     this._clearWake(u);
     for (const s of u.sources) {
@@ -229,6 +253,45 @@ export class ParadeeProvider implements SpeechProvider {
     if (!u.finished) {
       u.finished = true;
       u.handlers.onError?.(u.started ? 'interrupted' : 'canceled');
+    }
+  }
+
+  // HANDOVER (handover.ts): end the utterance as cancel() does, but leave
+  // its audio playing: until the next speak() takes over at a word
+  // boundary, or at most HANDOVER_CAP_MS, ending at a boundary
+  handOver() {
+    const u = this._current;
+    const ctx = this._ctx;
+    if (!u || !ctx || this._paused) {
+      this.cancel();
+      return;
+    }
+    // Replaced before it was heard: what it was taking over from is still
+    // playing, so the next one takes over from that instead (fast arrowing)
+    if (!u.started) {
+      const outgoing = u.outgoing;
+      u.outgoing = null;
+      this.cancel();
+      this._outgoing = outgoing;
+      return;
+    }
+    const now = ctx.currentTime;
+    const boundaries = [...u.pending.map(b => b.at), ...(u.scheduledAll ? [u.endAt] : [])];
+    const stopAt = handoverStop(now, boundaries, HANDOVER_CAP_MS / 1000);
+    for (const s of u.sources) {
+      try { s.stop(stopAt); } catch {}
+    }
+    const sources = u.sources;
+    u.sources = [];
+    this.cancel();
+    this._outgoing = { sources, boundaries, stopAt };
+  }
+
+  protected _stopOutgoing(at?: number) {
+    const o = this._outgoing;
+    this._outgoing = null;
+    for (const s of o?.sources ?? []) {
+      try { s.stop(at); } catch {}
     }
   }
 
@@ -329,11 +392,25 @@ export class ParadeeProvider implements SpeechProvider {
         };
         // Right after the previous sentence, or (if synthesis fell behind)
         // just after now; never in the past
-        const at = Math.max(ctx.currentTime + 0.01, u.endAt);
+        let at = Math.max(ctx.currentTime + 0.01, u.endAt);
+        // HANDOVER: start where the speech being replaced stops, at its next
+        // word boundary (or as soon as it has stopped)
+        if (i === 0 && u.outgoing) {
+          at = handoverCut(at, u.outgoing.boundaries, u.outgoing.stopAt);
+          for (const s of u.outgoing.sources) {
+            try { s.stop(at); } catch {}
+          }
+          u.outgoing = null;
+        }
         // Where a sentence was cut into pieces, the silence the model put
         // between them is trimmed, so they join without a pause (first_chunk.ts)
-        const play = seamTrim(buffer.duration, r.padSec,
-          !!u.sentences[i - 1]?.joinsNext, !!u.sentences[i].joinsNext);
+        const joinsPrev = !!u.sentences[i - 1]?.joinsNext;
+        const joinsNext = !!u.sentences[i].joinsNext;
+        const silence = joinsPrev || joinsNext ? silenceAtEnds(r.waveform, SAMPLE_RATE) : [0, 0] as [number, number];
+        const play = seamTrim(buffer.duration, silence, joinsPrev, joinsNext, voiceTuning.joinGapMs / 1000);
+        if ((joinsPrev || joinsNext) && isVoiceTimingOn()) {
+          console.info(joinTimingLine(i, buffer.duration, silence, play));
+        }
         source.playbackRate.value = u.pitchRatio;
         source.start(at, play.start, play.duration);
         u.sources.push(source);
@@ -365,6 +442,10 @@ export class ParadeeProvider implements SpeechProvider {
       u.scheduledAll = true;
     } catch (e) {
       if (this._current !== u) return;
+      for (const s of u.outgoing?.sources ?? []) {
+        try { s.stop(); } catch {}
+      }
+      u.outgoing = null;
       // A later sentence can fail after earlier ones are scheduled. Stop
       // them, as _watchClock() does: once this utterance is no longer
       // _current, nothing else could.

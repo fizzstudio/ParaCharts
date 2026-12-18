@@ -14,6 +14,7 @@ import {
 } from '../../components/aria_live/voices';
 // HOSTED VOICES: the "Use downloaded voices" checkbox
 import { hostedVoices } from '../../speech/hosted_voice';
+import { voiceTuning } from '../../speech/hosted/voice_tuning';
 
 import * as ui from '../../ui';
 
@@ -112,6 +113,17 @@ export class VoicesDialog extends SettingControlContainer {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 0.5rem 1.5rem;
+    }
+    /* VOICE TUNING: development builds only */
+    .voice-tuning {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .voice-tuning label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
     }
     .voice-status:empty {
       display: none;
@@ -285,6 +297,7 @@ export class VoicesDialog extends SettingControlContainer {
           ${import.meta.env.DEV ? this._renderDevSamples() : nothing}
         </div>
         <p class="voice-status" role="status">${status}</p>
+        ${import.meta.env.DEV && hostedVoices.isOffered ? this._renderDevTuning() : nothing}
       </fizz-dialog>
     `;
   }
@@ -315,6 +328,34 @@ export class VoicesDialog extends SettingControlContainer {
           </optgroup>
         </select>
       </label>
+    `;
+  }
+
+  // VOICE TUNING (voice_tuning.ts): development builds only, and only where
+  // downloaded voices are offered. Temporary settings for trying out how the
+  // downloaded voices join pieces of a sentence and hand over to new speech;
+  // they last until the page reloads.
+  protected _renderDevTuning() {
+    return html`
+      <fieldset class="voice-tuning">
+        <legend>Voice testing (dev)</legend>
+        <label>
+          <span class="label-text">Join gap:</span>
+          <input type="range" min="0" max="150" step="10"
+            .value=${live(String(voiceTuning.joinGapMs))}
+            @input=${(e: Event) => {
+              voiceTuning.joinGapMs = +(e.target as HTMLInputElement).value;
+              this.requestUpdate();
+            }}>
+          <output>${voiceTuning.joinGapMs} ms</output>
+        </label>
+        <label>
+          <input type="checkbox"
+            .checked=${live(voiceTuning.handover)}
+            @change=${(e: Event) => voiceTuning.handover = (e.target as HTMLInputElement).checked}>
+          <span class="label-text">New speech takes over at a word boundary</span>
+        </label>
+      </fieldset>
     `;
   }
 
