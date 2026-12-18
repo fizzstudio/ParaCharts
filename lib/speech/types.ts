@@ -95,13 +95,6 @@ export interface SpeechProvider {
   speak(text: string, options: SpeakOptions, handlers: SpeechHandlers): SpeechHandle | null;
   /** Stop the current utterance and drop any queued ones */
   cancel(): void;
-  /**
-   * Like cancel(), but the audio may keep playing briefly, for the next
-   * speak() to take over from at a word boundary (hosted/handover.ts). The
-   * utterance ends ('interrupted' or 'canceled') at once, as with cancel().
-   * Optional, and being tried out: where it's missing, callers cancel().
-   */
-  handOver?(): void;
   pause(): void;
   resume(): void;
   /** True from speak() until the utterance ends, including while paused */

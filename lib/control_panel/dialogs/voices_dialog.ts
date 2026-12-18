@@ -333,8 +333,8 @@ export class VoicesDialog extends SettingControlContainer {
 
   // VOICE TUNING (voice_tuning.ts): development builds only, and only where
   // downloaded voices are offered. Temporary settings for trying out how the
-  // downloaded voices join pieces of a sentence and hand over to new speech;
-  // they last until the page reloads.
+  // downloaded voices join pieces of a sentence; they last until the page
+  // reloads.
   protected _renderDevTuning() {
     return html`
       <fieldset class="voice-tuning">
@@ -348,12 +348,6 @@ export class VoicesDialog extends SettingControlContainer {
               this.requestUpdate();
             }}>
           <output>${voiceTuning.joinGapMs} ms</output>
-        </label>
-        <label>
-          <input type="checkbox"
-            .checked=${live(voiceTuning.handover)}
-            @change=${(e: Event) => voiceTuning.handover = (e.target as HTMLInputElement).checked}>
-          <span class="label-text">New speech takes over at a word boundary</span>
         </label>
       </fieldset>
     `;

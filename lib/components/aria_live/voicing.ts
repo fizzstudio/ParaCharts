@@ -10,7 +10,6 @@ import type { SpeechProvider, SpeechHandlers, SpeechHandle, SpeechBoundary } fro
 import { webSpeechProvider } from '../../speech/web_speech_provider';
 // HOSTED VOICES: downloaded voices, when offered and switched on
 import { hostedVoices } from '../../speech/hosted_voice';
-import { voiceTuning } from '../../speech/hosted/voice_tuning';
 
 // WORD HIGHLIGHT: payload of the 'wordStart' notice. `offset` is relative to
 // the phrase's own text (not the whole message), so it can be applied inside
@@ -71,7 +70,7 @@ export class Voicing {
    */
   speak(msg: string, highlights: Highlight[]): Promise<void> {
     if (this._speech.isSupported) {
-      this.shutUp(this._canHandOver());
+      this.shutUp();
       // WORD HIGHLIGHT: landmarkStart is now posted only when the phrase index
       // changes, so reset it; otherwise a new message starting on the same
       // index as the last one would never post its first landmarkStart
@@ -318,31 +317,12 @@ export class Voicing {
     return this._activeSpeech.paused;
   }
 
-  /**
-   * HANDOVER (speech/hosted/handover.ts, being tried out): whether the next
-   * message may take over from the current speech at a word boundary,
-   * instead of stopping it at once. Only with the development-only switch
-   * on, and only from a downloaded voice to the same provider, so two
-   * providers never talk at once.
-   */
-  protected _canHandOver(): boolean {
-    const hosted = hostedVoices.provider;
-    return voiceTuning.handover && !!hosted?.handOver && this._activeSpeech === hosted
-      && this.voiceResolution.voice?.provider === hosted.id;
-  }
-
-  /**
-   * Stop speaking. `handOver`: the provider may let the audio run on
-   * briefly, for the next speak() to take over at a word boundary
-   * (_canHandOver()); the utterance still ends at once.
-   */
-  shutUp(handOver = false) {
+  shutUp() {
     const speech = this._activeSpeech;
     if (speech.speaking) {
       // UTTERANCE GC FIX: the provider's cancel() also releases the retained
       // utterances
-      if (handOver && speech.handOver) speech.handOver();
-      else speech.cancel();
+      speech.cancel();
       this._highlightIndex = null;
       // WORD HIGHLIGHT: some engines don't fire 'end' on cancel(), so clear
       // the word mark explicitly
