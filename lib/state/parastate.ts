@@ -46,7 +46,7 @@ import { defaultConfig } from '../config/config_defaults';
 // The config built in layers, and the author's settings read from a
 // manifest or the page
 import {
-  buildConfig, changedSettings, readAuthorSettings, splitSettings, type ParachartsExtension,
+  buildConfig, changedSettings, readAuthorSettings, splitSettings, pageOnlySettingsIn, type ParachartsExtension,
 } from './config_cascade';
 // Settings from CSS that were ignored, for the Preferences dialog
 import { type CssSettingProblem } from './css_settings';
@@ -655,6 +655,12 @@ export class ParaState extends BaseState {
     this.idList = {};
     SettingsManager.clearMergedCache();
     const config = this._buildAuthoredConfig(inputSettings, extension);
+    // A manifest can't set what only the page may (page_only.ts): dropped,
+    // and said so once per load, so an author knows why it had no effect
+    for (const path of pageOnlySettingsIn(extension?.settings)) {
+      this.log.warn(`The manifest's ${path} was ignored: only the page itself can set it, `
+        + 'in its config or code (see the Downloaded Voices guide)');
+    }
     this._overlayValues.clear();
     this._overlayOwners.clear();
     // A copy, kept unchanged whatever happens to the live config

@@ -625,3 +625,24 @@ export const ThemeColorLab: Story = {
   },
   render: (args) => themeLab(args),
 };
+
+// PAGE-ONLY SETTINGS (lib/state/page_only.ts): the downloaded voices'
+// folders can be set only by the page itself, its config or code, not by a
+// manifest or CSS (#1518, item 1)
+
+/**
+ * The manifest points both voice folders at a decoy runtime (the browser
+ * tests' src/tests/fixtures/decoy-ort/), and the CSS points the runtime's
+ * there too. Both should be ignored, with three warnings in the console (two
+ * for the manifest, one for the CSS). Tick "Use downloaded voices" (Audio
+ * tab, Voices): they should load and speak, from Storybook's own offer
+ * (/voices/). Had either been obeyed, the voices would come from the decoy,
+ * which the runtime check refuses, so they'd fail to load.
+ */
+export const VoiceFoldersIgnored: Story = {
+  name: '26. Voice folders from a manifest and CSS are ignored (see the console)',
+  args: { filename: local('line-multi-128-voice-folders'), manifestType: 'url' },
+  render: (args) => withCss('voice-folders', `
+    .SCOPE { --para-ui-voicing-downloaded-runtime-url: "/src/tests/fixtures/decoy-ort/"; }
+  `, args),
+};

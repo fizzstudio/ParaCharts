@@ -71,7 +71,7 @@ The fetch script also saves `MODEL_CARD.md` and `tokenizer.json`. ParaCharts doe
 
 Name the two folders in a chart's settings, from the page itself: its `config`, or its code. Either way, the voices are offered to the whole page.
 
-**Only the page can offer them.** A chart's manifest, a style file, CSS, and a reader's saved or imported preferences can't set these two settings: they're ignored there, and a CSS value is reported as one CSS can't set. The runtime's folder is where ParaCharts loads a script from, and the code a page runs must be the page's choice, not its data's. A manifest is often written elsewhere, by a CMS or a third party.
+**Only the page can offer them.** A chart's manifest, a style file, CSS, and a reader's saved or imported preferences can't set these two settings: they're ignored there, with a warning in the browser console. The runtime's folder is where ParaCharts loads a script from, and the code a page runs must be the page's choice, not its data's. A manifest is often written elsewhere, by a CMS or a third party.
 
 ### In the page's `config`
 

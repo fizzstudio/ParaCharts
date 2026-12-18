@@ -12,7 +12,7 @@
 // passed in as the `reader` layer; the session layer isn't used yet.
 
 import { SettingsManager } from './settings_manager';
-import { PAGE_ONLY } from './page_only';
+import { PAGE_ONLY, isPageOnly } from './page_only';
 import { defaultConfig } from '../config/config_defaults';
 import type { Config, ConfigGroup, ConfigSetting, SettingsInput } from '../config/config_types';
 
@@ -178,6 +178,17 @@ export function splitSettings(
     (isPerChart(canonical) ? chart : look)[canonical] = value as ConfigSetting;
   }
   return { look, chart };
+}
+
+/**
+ * The settings only the page may set (PAGE_ONLY) that these settings, a
+ * manifest's, try to set, by their current paths: readAuthorSettings() drops
+ * them, and ParaState warns about them once per load.
+ */
+export function pageOnlySettingsIn(settings: Record<string, unknown> | undefined): string[] {
+  return Object.keys(flattenSettings(settings))
+    .map(path => SettingsManager.canonicalPath(path))
+    .filter(isPageOnly);
 }
 
 /** What a manifest's extensions.paracharts holds, as far as styles go */

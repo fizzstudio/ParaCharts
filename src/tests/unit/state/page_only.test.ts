@@ -2,9 +2,9 @@
 // where the voice worker imports a script from, so only the page itself may
 // set them: its `config` or its code. A manifest, a style file, CSS, and
 // saved or imported preferences are data, and can't (#1518, item 1).
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { PAGE_ONLY, isPageOnly } from '../../../../lib/state/page_only';
-import { readAuthorSettings } from '../../../../lib/state/config_cascade';
+import { readAuthorSettings, pageOnlySettingsIn } from '../../../../lib/state/config_cascade';
 import { readCssSettings, cssPropertyName, CSS_FORBIDDEN } from '../../../../lib/state/css_settings';
 import { SAVED_SETTING_PATHS, isKeptWithAnyStyle } from '../../../../lib/state/preference_manager';
 import { ParaState } from '../../../../lib/state/parastate';
@@ -82,5 +82,31 @@ describe('page-only settings', () => {
     expect(state.config.ui.voicing.downloadedRuntimeUrl).toBe('/voices/ort/');
     expect(state.manifestSettings).not.toHaveProperty(RUNTIME);
     expect(state.manifestSettings['chart.fontFamily']).toBe('Georgia');
+  });
+
+  it('are found in a manifest written flat or nested', () => {
+    expect(pageOnlySettingsIn({ [RUNTIME]: 'x', 'chart.fontFamily': 'Georgia' })).toEqual([RUNTIME]);
+    expect(pageOnlySettingsIn({ ui: { voicing: { downloadedModelsUrl: 'x', pitch: 1 } } })).toEqual([MODELS]);
+    expect(pageOnlySettingsIn(undefined)).toEqual([]);
+  });
+
+  it('are warned about once when a manifest sets them, naming each', () => {
+    const state = new ManifestState(new GlobalState({}), {});
+    const warn = vi.spyOn((state as unknown as { log: { warn: (m: string) => void } }).log, 'warn');
+    state.loadFrom(urls);
+    const ours = warn.mock.calls.map(([m]) => m).filter(m => /only the page itself can set it/.test(m));
+    expect(ours).toHaveLength(2);
+    expect(ours.join('\n')).toContain(RUNTIME);
+    expect(ours.join('\n')).toContain(MODELS);
+    // Not again when the config is rebuilt (here, for new CSS)
+    state.setCssSettings({ 'chart.fontFamily': 'Georgia' });
+    expect(warn.mock.calls.filter(([m]) => /only the page itself can set it/.test(m))).toHaveLength(2);
+  });
+
+  it('aren\'t warned about when a manifest doesn\'t set them', () => {
+    const state = new ManifestState(new GlobalState({}), {});
+    const warn = vi.spyOn((state as unknown as { log: { warn: (m: string) => void } }).log, 'warn');
+    state.loadFrom({ 'chart.fontFamily': 'Georgia' }, urls);
+    expect(warn.mock.calls.filter(([m]) => /only the page itself can set it/.test(m))).toEqual([]);
   });
 });
