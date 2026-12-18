@@ -18,7 +18,7 @@
 
 import type { SpeechProvider, SpeechVoice, SpeakOptions, SpeechHandlers, SpeechHandle } from '../types';
 import type { WorkerRequest, SynthResult, TimedWord, G2PLang } from './paradee_worker';
-import { SAMPLE_RATE } from './paradee_worker';
+import { SAMPLE_RATE } from './paradee_constants';
 // Dates, ranges, units and minus signs rewritten for G2P, with a map back to
 // the source text for word boundaries
 import { normalizeForSpeech, type NormalizedText } from '../normalize';

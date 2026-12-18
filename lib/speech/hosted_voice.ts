@@ -6,7 +6,8 @@
 // hosted provider.
 //
 // A page offers Paradee's voices through the ui.voicing.downloadedModelsUrl
-// and downloadedRuntimeUrl settings, or chart.api.ui.voices.offerDownloaded();
+// and downloadedRuntimeUrl settings (page-only: state/page_only.ts), or
+// chart.api.ui.voices.offerDownloaded();
 // both reach hosted/offer.ts. The engine lives in hosted/. With nothing
 // offered there's no checkbox, and none of the engine code or files are
 // loaded.

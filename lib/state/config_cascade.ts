@@ -12,6 +12,7 @@
 // passed in as the `reader` layer; the session layer isn't used yet.
 
 import { SettingsManager } from './settings_manager';
+import { PAGE_ONLY } from './page_only';
 import { defaultConfig } from '../config/config_defaults';
 import type { Config, ConfigGroup, ConfigSetting, SettingsInput } from '../config/config_types';
 
@@ -202,8 +203,9 @@ export interface AuthorSettings {
  * empty. A declared style's basis is `chart.styleBasis` in the style's
  * settings (`'minimal'` or `'standard'`). Dropped: what splitSettings()
  * drops, the guarded focus-ring setting, `chart.style` (the reader's
- * choice), and `chart.styleBasis` written in `settings` (the basis says
- * it); an unknown basis is read as Standard.
+ * choice), `chart.styleBasis` written in `settings` (the basis says
+ * it), and the settings only the page may set (PAGE_ONLY); an unknown
+ * basis is read as Standard.
  */
 export function readAuthorSettings(
   extension: ParachartsExtension | undefined,
@@ -211,6 +213,8 @@ export function readAuthorSettings(
 ): AuthorSettings {
   const { look, chart } = splitSettings(extension?.settings, isPerChart);
   for (const path of AUTHOR_STYLE_FORBIDDEN) delete look[path];
+  // Settings only the page itself may set: a manifest is data (page_only.ts)
+  for (const path of PAGE_ONLY) { delete look[path]; delete chart[path]; }
   const declared = extension?.style;
   if (!declared && !Object.keys(look).length) return { chart };
   const basedOn: BaseStyle = declared?.basedOn === 'minimal' ? 'minimal' : 'standard';

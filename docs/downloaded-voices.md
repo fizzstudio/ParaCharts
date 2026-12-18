@@ -69,24 +69,20 @@ The fetch script also saves `MODEL_CARD.md` and `tokenizer.json`. ParaCharts doe
 
 ## 3. Offer the voices
 
-Name the two folders in a chart's settings. You can do this in the chart's manifest, or from code. Either way, the voices are offered to the whole page.
+Name the two folders in a chart's settings, from the page itself: its `config`, or its code. Either way, the voices are offered to the whole page.
 
-### In a manifest
+**Only the page can offer them.** A chart's manifest, a style file, CSS, and a reader's saved or imported preferences can't set these two settings: they're ignored there, and a CSS value is reported as one CSS can't set. The runtime's folder is where ParaCharts loads a script from, and the code a page runs must be the page's choice, not its data's. A manifest is often written elsewhere, by a CMS or a third party.
 
-```json
-{
-  "extensions": {
-    "paracharts": {
-      "settings": {
-        "ui.voicing.downloadedModelsUrl": "/voices/paradee-v1.3/",
-        "ui.voicing.downloadedRuntimeUrl": "/voices/ort/"
-      }
-    }
-  }
-}
+### In the page's `config`
+
+```html
+<para-chart manifest="chart.json" config='{
+  "ui.voicing.downloadedModelsUrl": "/voices/paradee-v1.3/",
+  "ui.voicing.downloadedRuntimeUrl": "/voices/ort/"
+}'></para-chart>
 ```
 
-The same settings work anywhere ParaCharts settings do, for example `chart.api.setConfigSetting()`.
+The same settings work from the page's code, for example with `chart.api.setConfigSetting()`.
 
 ### From code
 
@@ -98,7 +94,7 @@ chart.api.ui.voices.offerDownloaded({
 });
 ```
 
-This sets the same two settings, so the offer is saved with the chart's manifest. It can also set [tuning](#tuning), which the settings can't.
+This sets the same two settings. They aren't saved in the chart's manifest, so make the offer each time the page loads. It can also set [tuning](#tuning), which the settings can't.
 
 `chart.api.ui.voices` can also tell you:
 - `downloadedStatus`: `'off'` (not offered, or the user hasn't switched them on), `'loading'`, `'ready'` or `'failed'`;
@@ -112,14 +108,14 @@ This sets the same two settings, so the offer is saved with the chart's manifest
 - **Charts naming the same folders share one offer and one loaded model,** so moving between charts doesn't reload it.
 - **If charts name different folders,** the last one wins.
 - **Clearing the settings, or loading another manifest, doesn't withdraw an offer.**
-- **Relative URLs resolve against the page,** not the manifest's location.
+- **Relative URLs resolve against the page.**
 
 ### Tuning
 
 By default, every voice speaks at its own pitch and at the user's **Speech rate** and **Speech pitch** settings. To adjust particular voices, pass `tuning` to `offerDownloaded()`, keyed by Paradee voice id:
 - Values multiply the user's own pitch and rate settings.
 - Tuning applies to the whole page.
-- A manifest that later names the same folders keeps the tuning.
+- Settings that later name the same folders keep the tuning.
 
 ```ts
 chart.api.ui.voices.offerDownloaded({

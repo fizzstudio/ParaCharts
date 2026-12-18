@@ -15,6 +15,7 @@
 import { DURATIONS, withOutput, wordTimes, textWords, phonemeWords } from './vendor/chickadee/wordtimes.js';
 import { ParadeeG2P } from './vendor/chickadee/paradee-g2p.js';
 import { MisakiEnglish, englishFallback } from './vendor/chickadee/misaki-en.js';
+import { SAMPLE_RATE } from './paradee_constants';
 
 /** The G2P language: Chickadee's misaki English (us/gb), or Paradee's G2P */
 export type G2PLang = 'en-us' | 'en-gb' | 'hi' | 'fr' | 'es';
@@ -43,8 +44,6 @@ export interface SynthResult {
   truncated: boolean;
 }
 
-/** Sample rate of Paradee's output */
-export const SAMPLE_RATE = 24000;
 /** Most phonemes one model run takes; longer sentences are cut */
 const MAX_PHONEMES = 510;
 /** Paradee's file within modelsUrl */
@@ -177,7 +176,14 @@ const post = (message: unknown, transfer: Transferable[] = []) =>
 // flight on the same session
 let queue: Promise<unknown> = Promise.resolve();
 
-self.onmessage = ({ data }: MessageEvent<WorkerRequest>) => {
+// WORKER SCOPE ONLY: the handler is installed only when this module runs as
+// a worker. Loaded in a page (by a value import, as paradee_provider.ts once
+// did), `self` is the window, and the handler would let any frame that can
+// post to the page make it import a script from any URL (#1518, item 1).
+// Values the page needs are in paradee_constants.ts; import only types from
+// here.
+const workerScope = (globalThis as { WorkerGlobalScope?: abstract new () => unknown }).WorkerGlobalScope;
+if (workerScope && self instanceof workerScope) self.onmessage = ({ data }: MessageEvent<WorkerRequest>) => {
   // WORKER REQUEST GUARD: ignore anything that isn't one of our requests.
   // Other code can post messages here too (Storybook does), and treating
   // them as synth requests would fetch G2P files relative to the worker

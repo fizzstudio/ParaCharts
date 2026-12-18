@@ -85,6 +85,7 @@ import { Legend } from '../view/legend';
 import { Threshold } from '../view/layers/annotation/threshold';
 import { resolveLanguages, browserLanguages, type ResolvedLanguages } from '../l10n/languages';
 import { isSeriesDimmed as isSeriesDimmedBy } from './series_dimming';
+import { PAGE_ONLY, isPageOnly } from './page_only';
 import { ArrowShape } from '../view/shape/arrow';
 
 export type DataState = 'initial' | 'pending' | 'complete' | 'error';
@@ -701,6 +702,9 @@ export class ParaState extends BaseState {
     // Each split into the author's look and what's kept with any style
     // (isKeptWithAnyStyle(): per-chart settings, and those that aren't look)
     const css = splitSettings(this._cssSettings, isKeptWithAnyStyle);
+    // CSS can't set the settings only the page may (readCssSettings() drops
+    // them too, with a warning; this keeps setCssSettings() to the rule)
+    for (const path of PAGE_ONLY) { delete css.look[path]; delete css.chart[path]; }
     const author = readAuthorSettings(extension, isKeptWithAnyStyle);
     const page = splitSettings(inputSettings, isKeptWithAnyStyle);
     // The page's config can't choose the reader's style either (CSS can't:
@@ -1641,6 +1645,9 @@ export class ParaState extends BaseState {
     for (const patch of patches) {
       if (patch.op === 'replace') {
         const path = patch.path.join('.');
+        // Not the settings only the page may set: the manifest is data, and
+        // they'd be refused when it's read (page_only.ts)
+        if (isPageOnly(path)) continue;
         extSettings[path] = patch.value as string | number | boolean;
         // Drop a moved setting's old path, so the manifest doesn't keep a
         // stale copy beside the new one

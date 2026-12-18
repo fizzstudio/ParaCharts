@@ -11,6 +11,7 @@ import { configMetadata } from '../config/config_metadata';
 import { hexToOklch, formatOklch } from '../common/color_space';
 import { USER_PALETTE_PREFIX } from '../common/colors';
 import { actionMap } from './action_map';
+import { isPageOnly } from './page_only';
 import { type KeyBinding, type KeymapOverlay } from './keymap_manager';
 import { normalizeKeyId, formatKeyId } from './key_combo';
 import { KEYMAP_PRESETS, presetOverlay, type KeymapPreset } from './keymap_presets';
@@ -807,8 +808,10 @@ export const SAVED_SETTING_PATHS: readonly string[] = (() => {
     }
   }
   // Leave out the PATH_PREFS (saved under their own fields) and NOT_SAVED,
-  // but keep CHART_TYPE_PREFS, which NOT_SAVED's type.* rule would catch
-  return [...paths].filter(path => !(path in PATH_PREFS)
+  // but keep CHART_TYPE_PREFS, which NOT_SAVED's type.* rule would catch.
+  // Never the settings only the page may set (page_only.ts), even if one
+  // gets a control: a preferences file is data, and could come from anywhere
+  return [...paths].filter(path => !(path in PATH_PREFS) && !isPageOnly(path)
     && (CHART_TYPE_PREFS.includes(path) || !NOT_SAVED.some(re => re.test(path))));
 })();
 

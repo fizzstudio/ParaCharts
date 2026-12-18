@@ -19,6 +19,7 @@ import { configMetadata } from '../config/config_metadata';
 import type { ConfigGroup, ConfigSetting, SettingsInput } from '../config/config_types';
 import type { Palette } from '../common/colors';
 import type { DataSymbolFillType, DataSymbolShape, DataSymbolType } from '../view/symbol';
+import { PAGE_ONLY } from './page_only';
 
 /** The prefix every ParaCharts custom property has */
 export const CSS_PREFIX = '--para-';
@@ -42,10 +43,13 @@ export function cssPropertyName(path: string): string {
  * (readAuthorSettings() in config_cascade.ts); and the chart style, which
  * is the reader's choice (CSS chooses the author's basis with
  * --para-chart-style-basis); and the edition's branding (chart.isFizzBranded,
- * edition_theme.ts), which authors can't change. The docs leave these out of
- * the CSS property names they list.
+ * edition_theme.ts), which authors can't change; and the settings only the
+ * page itself may set (PAGE_ONLY, page_only.ts), since CSS can come from
+ * anywhere a site pulls style sheets. The docs leave these out of the CSS
+ * property names they list.
  */
-export const CSS_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style', 'chart.isFizzBranded'];
+export const CSS_FORBIDDEN: readonly string[] = ['ui.isHideSystemFocusRing', 'chart.style', 'chart.isFizzBranded',
+  ...PAGE_ONLY];
 
 /** Why a CSS setting was ignored */
 export type CssSettingProblemReason =
