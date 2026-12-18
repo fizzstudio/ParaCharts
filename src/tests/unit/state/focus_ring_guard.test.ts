@@ -13,7 +13,7 @@ import { UserPreferenceManager } from '../../../../lib/state/preference_manager'
 const minimal: FocusRingGuardInput = {
   hide: true, isReadersHide: false, isMinimal: true,
   dimsOtherSeries: true, isReadersDimming: false,
-  highlightContrast: 4.5, isReadersHighlight: false,
+  highlightContrast: () => 4.5, isReadersHighlight: false,
 };
 
 describe('isFocusRingHidden', () => {
@@ -28,7 +28,7 @@ describe('isFocusRingHidden', () => {
   it('always keeps the reader\'s own choice, whatever else is set', () => {
     expect(isFocusRingHidden({
       ...minimal, isReadersHide: true, isMinimal: false,
-      dimsOtherSeries: false, highlightContrast: 1.2,
+      dimsOtherSeries: false, highlightContrast: () => 1.2,
     })).toBe(true);
   });
 
@@ -42,13 +42,25 @@ describe('isFocusRingHidden', () => {
   });
 
   it('shows it under Minimal when the highlight is under 3:1, unless the reader chose it', () => {
-    expect(isFocusRingHidden({ ...minimal, highlightContrast: 2.9 })).toBe(false);
-    expect(isFocusRingHidden({ ...minimal, highlightContrast: 3 })).toBe(true);
-    expect(isFocusRingHidden({ ...minimal, highlightContrast: 2.9, isReadersHighlight: true })).toBe(true);
+    expect(isFocusRingHidden({ ...minimal, highlightContrast: () => 2.9 })).toBe(false);
+    expect(isFocusRingHidden({ ...minimal, highlightContrast: () => 3 })).toBe(true);
+    expect(isFocusRingHidden({ ...minimal, highlightContrast: () => 2.9, isReadersHighlight: true })).toBe(true);
+  });
+
+  // ChatGPT's review of #1521: worked out only when the rule needs it
+  it('works out the highlight\'s contrast only when it decides', () => {
+    const contrast = vi.fn(() => 4.5);
+    isFocusRingHidden({ ...minimal, hide: false, highlightContrast: contrast });
+    isFocusRingHidden({ ...minimal, isReadersHide: true, highlightContrast: contrast });
+    isFocusRingHidden({ ...minimal, isReadersHighlight: true, highlightContrast: contrast });
+    isFocusRingHidden({ ...minimal, dimsOtherSeries: false, highlightContrast: contrast });
+    expect(contrast).not.toHaveBeenCalled();
+    isFocusRingHidden({ ...minimal, highlightContrast: contrast });
+    expect(contrast).toHaveBeenCalledTimes(1);
   });
 
   it('doesn\'t take colors it can\'t read as weak', () => {
-    expect(isFocusRingHidden({ ...minimal, highlightContrast: null })).toBe(true);
+    expect(isFocusRingHidden({ ...minimal, highlightContrast: () => null })).toBe(true);
   });
 });
 
@@ -129,6 +141,19 @@ describe('ParaState.isFocusRingHidden, with the reader\'s preferences', () => {
   afterEach(() => {
     manager.destroy();
     vi.unstubAllGlobals();
+  });
+
+  // ChatGPT's review of #1521: ParaView reads this on every render
+  it('reads the saved preferences not at all when nothing hides the ring, and once when it checks', () => {
+    // Each load() reads and parses the saved preferences from storage
+    const reads = vi.spyOn(manager, 'load');
+    expect(state.isFocusRingHidden).toBe(false);
+    expect(reads).not.toHaveBeenCalled();
+    state.updateConfig(draft => { draft.chart.style = 'minimal'; });
+    reads.mockClear();
+    expect(state.isFocusRingHidden).toBe(true);
+    expect(reads).toHaveBeenCalledTimes(1);
+    reads.mockRestore();
   });
 
   it('keeps the reader\'s choice to hide it, outside Minimal and with no dimming', () => {

@@ -48,6 +48,8 @@ import { fontStack, primaryFamily } from '../common/fonts';
 import { axisLineColor } from '../view/axis_colors';
 // Whether the Control Panel follows its default-open setting
 import { followDefaultOpen } from '../control_panel/panel_open';
+// The Tour Guide's spoken word's text color
+import { wordHighlightTextColor } from '../control_panel/word_highlight';
 import { defaultConfig } from '../config/config_defaults';
 import { SlotLoader } from '../loader/slotloader';
 import { TourBus } from './tour_bus';
@@ -539,7 +541,9 @@ export class ParaChart extends ParaComponent {
         'var(--theme-color-light)'),
       '--caption-word-highlight-color': captionVar('wordHighlightColor',
         'var(--theme-color)'),
-      '--caption-word-highlight-text-color': 'white',
+      // The spoken word's text, readable on its background (word_highlight.ts)
+      '--caption-word-highlight-text-color': () =>
+        wordHighlightTextColor(captionConfig().wordHighlightColor, themeVar('themeColor')()),
     };
     if (this.tagName === 'PARA-CHART-AI') {
       chartDeclarations['--control-panel-icon'] = `url(${cpanelIconAlt})`;

@@ -150,7 +150,8 @@ export class ParaCaptionBox extends ParaComponent {
          text-decoration, text-shadow and a few others.
          The colors come from --caption-word-highlight-color
          and --caption-word-highlight-text-color, set by ParaChart (from
-         controlPanel.caption.wordHighlightColor; the text is white). */
+         controlPanel.caption.wordHighlightColor, else the theme color; the
+         text black or white, whichever reads on it, word_highlight.ts). */
       ::highlight(para-tour-word) {
         background-color: var(--caption-word-highlight-color, var(--theme-color));
         color: var(--caption-word-highlight-text-color, white);
