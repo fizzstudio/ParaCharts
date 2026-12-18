@@ -11,7 +11,8 @@
 // background tabs, where requestAnimationFrame stops.
 //
 // Long text is split into sentences. Each is synthesized separately; the next
-// one is synthesized while the current one plays.
+// one is synthesized while the current one plays. A long first sentence is
+// split into shorter chunks, so speech starts sooner (first_chunk.ts).
 //
 // Cancellation follows the Web Speech spec: a cancelled utterance gets
 // onError('interrupted') if it had started playing, onError('canceled') if not.
@@ -20,6 +21,7 @@ import type { SpeechProvider, SpeechVoice, SpeakOptions, SpeechHandlers, SpeechH
 import type { WorkerRequest, SynthResult, TimedWord, G2PLang } from './paradee_worker';
 import { SAMPLE_RATE } from './paradee_constants';
 import { isVoiceTimingOn, sentenceTimingLine, firstAudioLine } from './voice_timing';
+import { splitFirstSentence, type Sentence } from './first_chunk';
 // Dates, ranges, units and minus signs rewritten for G2P, with a map back to
 // the source text for word boundaries
 import { normalizeForSpeech, type NormalizedText } from '../normalize';
@@ -57,9 +59,10 @@ export interface ParadeeOptions {
   ortUrl: string;
 }
 
-// Sentences of the *normalized* text (offset into Utterance.normalized.spoken),
-// so an abbreviation's period ("Feb. 1") can't split a date before it is recognized
-interface Sentence { offset: number; text: string }
+// Sentences (Sentence, from first_chunk.ts) are of the *normalized* text
+// (offset into Utterance.normalized.spoken), so an abbreviation's period
+// ("Feb. 1") can't split a date before it is recognized. The first may be
+// split into chunks; the rest of this file treats each chunk as a sentence.
 
 // One speak() call: its text, its progress through synthesis and playback,
 // and the events still to fire. It is also the SpeechHandle speak() returns.
@@ -191,7 +194,7 @@ export class ParadeeProvider implements SpeechProvider {
     const lang = PARADEE_VOICES[voice].lang;
     const normalized = normalizeForSpeech(text, lang);
     const u: Utterance = {
-      handlers, options, voice, normalized, sentences: splitSentences(normalized.spoken, lang),
+      handlers, options, voice, normalized, sentences: splitFirstSentence(splitSentences(normalized.spoken, lang)),
       results: new Map(), sources: [], pending: [], firstAt: Infinity, endAt: 0,
       started: false, finished: false, scheduledAll: false, wake: null,
       pitchRatio: Math.min(PITCH_MAX, Math.max(PITCH_MIN, options.pitch || 1)),

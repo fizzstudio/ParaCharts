@@ -192,7 +192,7 @@ To start over, untick the box. To clear the saved choice, remove the `paracharts
 
 - **Languages:** English (American and British), French, Spanish and Hindi. There are no German or Chinese voices. With downloaded voices on, a chart in another language would be read with an English voice, so offer them only on pages whose charts are in those languages.
 - **Browsers:** tested in Chrome on macOS only.
-- **Low-end devices:** speed on low-end hardware hasn't been measured. On a recent Mac, one second of speech takes about 0.075 seconds to make, and the first words of a sentence start about half a second after it's requested.
+- **Low-end devices:** speed on low-end hardware hasn't been measured. On a recent Mac, one second of speech takes about 0.13 seconds to make (up to 0.25 seconds for the first sentence after a pause). Speech starts about half a second after it's requested: a long first sentence is made in shorter pieces, and the rest is made while the first part plays.
 
 ## Licenses
 
