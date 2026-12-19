@@ -4,6 +4,7 @@ import { property, customElement } from 'lit/decorators.js';
 import { ParaComponent } from '../paracomponent';
 import { ScreenReaderBridge, type AriaLiveHistoryDialog } from '.';
 import { Voicing } from './voicing';
+import { readerIsAt } from './reader_presence';
 import { styles } from '../../view/styles';
 import { type Announcement } from '../../state';
 import { HighlightReaderBridge } from './highlightreaderbridge';
@@ -32,7 +33,9 @@ export class AriaLive extends ParaComponent {
   //   caused errors when I tried.
   connectedCallback(): void {
     super.connectedCallback();
-    this._voicing = new Voicing(this._paraState);
+    // READER PRESENCE: self-voicing speaks only while the reader is at this
+    // chart (reader_presence.ts)
+    this._voicing = new Voicing(this._paraState, undefined, () => readerIsAt(this));
   }
 
   protected _setHistory(history: readonly string[]) {

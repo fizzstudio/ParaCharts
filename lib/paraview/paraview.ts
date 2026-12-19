@@ -25,6 +25,7 @@ import { type ChartType, isPastryType, strToId } from '@fizz/chartsignal-interna
 import { PointerEventManager } from './pointermanager';
 import { type ParaChart } from '../parachart/parachart';
 import { ParaComponent, type AriaLive } from '../components';
+import { voicingSwitchMessage } from '../components/aria_live/reader_presence';
 import { type HotkeyEvent } from '../state';
 import { AvailableActions } from '../state/action_map';
 import { UserPreferenceManager } from '../state/preference_manager';
@@ -1070,20 +1071,13 @@ export class ParaView extends ParaComponent implements ViewContext {
     // change, so it isn't announced. Self-voicing still works once the chart
     // renders.
     if (!this._ariaLiveRegionRef.value) return;
-    if (this._paraState.config.ui.voicing.isEnabled) {
-      if (this._paraState.config.ui.isTourGuideEnabled) {
-        this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
-      }
-      else {
-        this.ariaLiveRegion.voicing.speak('Self-voicing enabled.', []);
-      }
-    } else {
-      if (this._paraState.config.ui.isTourGuideEnabled) {
-        this.ariaLiveRegion.voicing.speak('Tour guide disabled.', []);
-      }
-      else {
-        this.ariaLiveRegion.voicing.speak('Self-voicing disabled.', []);
-      }
+    // READER PRESENCE: announced only when the reader switches it, not when
+    // the preference manager does (voicingSwitchMessage())
+    const { voicing: { isEnabled }, isTourGuideEnabled } = this._paraState.config.ui;
+    const msg = voicingSwitchMessage(isEnabled, isTourGuideEnabled,
+      !!this._preferenceManager?.isProgrammaticUpdate);
+    if (msg) this.ariaLiveRegion.voicing.speak(msg, []);
+    if (!isEnabled) {
       //this.ariaLiveRegion.voicing.shutUp();
       // if (this._paraState.settings.ui.isNarrativeHighlightEnabled) {
       //   this._paraState.updateSettings(draft => {
