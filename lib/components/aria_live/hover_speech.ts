@@ -29,15 +29,12 @@ const realTimers: Timers = {
 };
 
 /**
- * A popup's text as it should be spoken: a datapoint's position "3/12: "
- * as "3 of 12: " (at the start, or after the series name on a chart with
- * more than one series: "Toyota 3/12: "), and its lines (a chord popup
- * has one per series; an annotation's note is on its own line) as
- * sentences.
+ * A popup's text as it should be spoken: its lines (a chord popup has one
+ * per series; an annotation's note is on its own line) as sentences
  */
 export function spokenText(text: string): string {
   return text.split('\n')
-    .map(line => line.trim().replace(/(^|\s)(\d+)\/(\d+):/, '$1$2 of $3:'))
+    .map(line => line.trim())
     .filter(line => line)
     .map((line, i, lines) => i < lines.length - 1 && !/[.!?:;]$/.test(line) ? `${line}.` : line)
     .join(' ');

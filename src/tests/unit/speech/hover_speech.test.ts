@@ -16,18 +16,10 @@ class ManualTimers implements Timers {
 const popup = (id: string, text: string) => ({ id, text });
 
 describe('spokenText', () => {
-  it('reads a datapoint\'s position as "3 of 12"', () => {
-    expect(spokenText('3/12: 2005, 41,000')).toBe('3 of 12: 2005, 41,000');
-    // After the series name, on a chart with more than one series
-    expect(spokenText('Toyota 3/12: 2005, 41,000')).toBe('Toyota 3 of 12: 2005, 41,000');
-    // Not a date or a fraction elsewhere in the text
-    expect(spokenText('3/12: sales 1/2 of 2004')).toBe('3 of 12: sales 1/2 of 2004');
-  });
-
   it('reads each line as a sentence', () => {
     expect(spokenText('Toyota: 2005, 41,000\nHonda: 2005, 38,000\n'))
       .toBe('Toyota: 2005, 41,000. Honda: 2005, 38,000');
-    expect(spokenText('3/12: 2005, 41,000.\nRecord high')).toBe('3 of 12: 2005, 41,000. Record high');
+    expect(spokenText('Toyota: 2005, 41,000.\nRecord high')).toBe('Toyota: 2005, 41,000. Record high');
   });
 });
 
@@ -43,10 +35,10 @@ describe('HoverSpeech', () => {
   });
 
   it('speaks a hover popup once it has stayed up', () => {
-    speech.update([popup('dp-1', '3/12: 2005, 41,000')], true);
+    speech.update([popup('dp-1', 'Toyota: 2005, 41,000')], true);
     expect(said).toEqual([]);
     timers.elapse();
-    expect(said).toEqual(['3 of 12: 2005, 41,000']);
+    expect(said).toEqual(['Toyota: 2005, 41,000']);
   });
 
   it('says nothing for a popup gone before the rest is up', () => {
