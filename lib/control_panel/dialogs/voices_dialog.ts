@@ -142,8 +142,10 @@ export class VoicesDialog extends SettingControlContainer {
     // The pitch slider appears only in this dialog. The rate slider is
     // inserted by the Audio tab and rendered here too.
     this._paraState.settingControls.insert('ui.voicing.pitch');
-    // Speak on hover appears only here too (it was in the Audio tab)
+    // Speak on hover and Announce to screen reader appear only here too
+    // (both were in the Audio tab)
     this._paraState.settingControls.insert('ui.voicing.isHoverSpoken');
+    this._paraState.settingControls.insert('ui.isAnnouncementEnabled');
   }
 
   // VOICE SELECTION
@@ -302,6 +304,10 @@ export class VoicesDialog extends SettingControlContainer {
         <!-- Speak on hover: what self-voicing speaks, not how it sounds, so
              after the voice and its preview -->
         ${this._paraState.settingControls.info('ui.voicing.isHoverSpoken')?.render()}
+        <!-- Announce to screen reader: here for now (Doug, 2026-12-19); it
+             switches off all of the chart's announcements, and may be
+             removed (message-router-plan.md) -->
+        ${this._paraState.settingControls.info('ui.isAnnouncementEnabled')?.render()}
         ${import.meta.env.DEV && hostedVoices.isOffered ? this._renderDevTuning() : nothing}
       </fizz-dialog>
     `;

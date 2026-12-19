@@ -1238,7 +1238,7 @@ export interface UiConfig extends ConfigGroup {
   isTourGuidePaused: boolean;
   /** Highlight each word in the caption as the Tour Guide speaks it */
   isTourGuideWordHighlightEnabled: boolean;
-  /** Enable aria-live announcements */
+  /** Enable aria-live announcements. In practice a switch for all of the chart's announcements: with it off, nothing reaches the aria-live region, self-voicing doesn't speak them, and the caption's status line doesn't show them. In the Voice Options dialog for now; it may be removed (message-router-plan.md) */
   isAnnouncementEnabled: boolean;
   /** Delay in seconds between live update announcements */
   liveUpdateDelay: number;

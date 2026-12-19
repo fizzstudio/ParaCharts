@@ -36,13 +36,13 @@
         },
         "isAnnouncementEnabled": {
             "label": "cpanel.tabs.audio.announce_screen_reader",
-            "description": "Enable aria-live announcements",
+            "description": "Enable aria-live announcements. In practice a switch for all of the chart's announcements: with it off, nothing reaches the aria-live region, self-voicing doesn't speak them, and the caption's status line doesn't show them. In the Voice Options dialog for now; it may be removed (message-router-plan.md)",
             "type": "boolean",
             "default": true,
             "control": "checkbox",
             "advanced": false,
             "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.voicing",
+            "parentView": "controlPanel.tabs.audio.voices.dialog",
             "keywords": ["audio", "selfvoicing"]
         },
         "liveUpdateDelay": {

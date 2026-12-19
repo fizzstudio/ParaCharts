@@ -60,8 +60,9 @@ export class AudioPanel extends ControlPanelTabPanel {
         border-inline-start: 1px solid color-mix(in srgb, currentColor 12%, transparent);
         padding-inline-start: 0.75rem;
       }
-      /* A shorter speech rate track, so the self-voicing column is narrower
-         and the gears fit without wrapping. fizz-slider sizes its track from
+      /* A shorter speech rate track (its label is on the line above), so
+         the self-voicing column stays narrow and the gears fit without
+         wrapping. fizz-slider sizes its track from
          --width, which inherits into its shadow DOM. Only this tab's slider;
          Voice Settings is unchanged. */
       #voicing para-slider-setting-control {
@@ -74,7 +75,6 @@ export class AudioPanel extends ControlPanelTabPanel {
     super.connectedCallback();
     this._paraState.settingControls.insert('ui.voicing.isEnabled');
     this._paraState.settingControls.insert('ui.voicing.rate');
-    this._paraState.settingControls.insert('ui.isAnnouncementEnabled');
     this._paraState.settingControls.insert('sonification.isSonificationEnabled');
     // Custom language: its gear opens Language Options (language_dialog.ts)
     this._paraState.settingControls.insert('ui.isCustomLanguageEnabled');
@@ -91,12 +91,13 @@ export class AudioPanel extends ControlPanelTabPanel {
         <section id="voicing">
           <!-- Self-voicing with a gear for Voice Settings, then the speech
                rate (without its number, to save space; the Voice Settings
-               dialog shows it), then the rest of the view -->
+               dialog shows it), its track on a line after its label
+               (compact), then the rest of the view -->
           ${settingWithGear(
             this._paraState.settingControls.info('ui.voicing.isEnabled')?.render(),
             l10n.localize('cpanel.gear.voices'),
             () => this.controlPanel.showVoicesDialog())}
-          ${this._paraState.settingControls.info('ui.voicing.rate')?.render({ showValue: false })}
+          ${this._paraState.settingControls.info('ui.voicing.rate')?.render({ showValue: false, compact: true })}
           ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.voicing',
             ['ui.voicing.isEnabled', 'ui.voicing.rate'])}
         </section>
