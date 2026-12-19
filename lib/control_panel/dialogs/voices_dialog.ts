@@ -142,6 +142,8 @@ export class VoicesDialog extends SettingControlContainer {
     // The pitch slider appears only in this dialog. The rate slider is
     // inserted by the Audio tab and rendered here too.
     this._paraState.settingControls.insert('ui.voicing.pitch');
+    // Speak on hover appears only here too (it was in the Audio tab)
+    this._paraState.settingControls.insert('ui.voicing.isHoverSpoken');
   }
 
   // VOICE SELECTION
@@ -297,6 +299,9 @@ export class VoicesDialog extends SettingControlContainer {
           ${import.meta.env.DEV ? this._renderDevSamples() : nothing}
         </div>
         <p class="voice-status" role="status">${status}</p>
+        <!-- Speak on hover: what self-voicing speaks, not how it sounds, so
+             after the voice and its preview -->
+        ${this._paraState.settingControls.info('ui.voicing.isHoverSpoken')?.render()}
         ${import.meta.env.DEV && hostedVoices.isOffered ? this._renderDevTuning() : nothing}
       </fizz-dialog>
     `;
@@ -424,7 +429,10 @@ export class VoicesDialog extends SettingControlContainer {
   // speech languages are left alone, and so is "Use downloaded voices": it
   // picks which voices are listed, and the reset applies within that list
   // (with downloaded voices on, the default is Heart). Rate and pitch, which
-  // are chart settings, go back to their defaults too. Doesn't speak.
+  // are chart settings, go back to their defaults too. Speak on hover is
+  // left alone: it's what is spoken, not the voice, and Dyslexia mode may
+  // set it (a reset would be written back to the mode's own setting).
+  // Doesn't speak.
   protected _resetToDefaults() {
     this._stopPreview();
     const lang = this._speechLang;

@@ -17,8 +17,8 @@ import { ref, createRef } from 'lit/directives/ref.js';
 
 /**
  * The Audio tab, in three columns: self-voicing (gear: Voice Settings);
- * Tour Guide (gear: Tour Guide Options); and sonification (gear: Sonification Settings) with Custom
- * language under it (gear: Language Options). Only the Sonification and
+ * Custom language (gear: Language Options) above Tour Guide (gear: Tour
+ * Guide Options); and sonification (gear: Sonification Settings). Only the Sonification and
  * Language dialogs are rendered here; the Control Panel hosts the others.
  */
 @customElement('para-audio-panel')
@@ -74,8 +74,6 @@ export class AudioPanel extends ControlPanelTabPanel {
     super.connectedCallback();
     this._paraState.settingControls.insert('ui.voicing.isEnabled');
     this._paraState.settingControls.insert('ui.voicing.rate');
-    // Speak on hover, under the rate (shown by the view's getContent() below)
-    this._paraState.settingControls.insert('ui.voicing.isHoverSpoken');
     this._paraState.settingControls.insert('ui.isAnnouncementEnabled');
     this._paraState.settingControls.insert('sonification.isSonificationEnabled');
     // Custom language: its gear opens Language Options (language_dialog.ts)
@@ -103,6 +101,12 @@ export class AudioPanel extends ControlPanelTabPanel {
             ['ui.voicing.isEnabled', 'ui.voicing.rate'])}
         </section>
         <section id="narrative">
+          <!-- Custom language first, at the top of the column (Doug,
+               2026-12-19; it was under sonification) -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('ui.isCustomLanguageEnabled')?.render(),
+            l10n.localize('cpanel.gear.language'),
+            () => this._languageDialogRef.value?.show())}
           ${settingWithGear(
             this._paraState.settingControls.info('ui.isTourGuideEnabled')?.render(),
             l10n.localize('cpanel.gear.tour_guide'),
@@ -117,12 +121,6 @@ export class AudioPanel extends ControlPanelTabPanel {
             () => this._soniDialogRef.value?.show())}
           ${this._paraState.settingControls.getContent('controlPanel.tabs.audio.sonification',
             ['sonification.isSonificationEnabled'])}
-          <!-- Custom language, under sonification (it was on the Controls
-               tab) -->
-          ${settingWithGear(
-            this._paraState.settingControls.info('ui.isCustomLanguageEnabled')?.render(),
-            l10n.localize('cpanel.gear.language'),
-            () => this._languageDialogRef.value?.show())}
         </section>
       </div>
       <para-soni-settings-dialog

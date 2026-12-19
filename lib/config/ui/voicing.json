@@ -56,7 +56,7 @@
             "control": "checkbox",
             "advanced": false,
             "panel": "audio",
-            "parentView": "controlPanel.tabs.audio.voicing",
+            "parentView": "controlPanel.tabs.audio.voices.dialog",
             "keywords": ["audio", "selfvoicing", "hover"]
         },
         "downloadedModelsUrl": {
