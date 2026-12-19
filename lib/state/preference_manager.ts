@@ -533,6 +533,8 @@ export interface StoredUserPreferences {
   dyslexiaLineHeight?: number;
   // Whether Dyslexia mode shows the crosshair
   dyslexiaCrosshair?: boolean;
+  // Whether Dyslexia mode speaks on hover (with self-voicing on)
+  dyslexiaHoverSpoken?: boolean;
   // Whether Dyslexia mode's values win over Minimal's where both set a
   // setting: whichever the reader turned on last
   dyslexiaOverMinimal?: boolean;
@@ -594,6 +596,7 @@ const DYSLEXIA_PREFS = {
   'ui.dyslexia.wordSpacing': 'dyslexiaWordSpacing',
   'ui.dyslexia.lineHeight': 'dyslexiaLineHeight',
   'ui.dyslexia.isCrosshairShown': 'dyslexiaCrosshair',
+  'ui.dyslexia.isHoverSpoken': 'dyslexiaHoverSpoken',
 } as const;
 
 // The focus ring colors: a ring the page turns on, and low-vision mode's own

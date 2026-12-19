@@ -56,6 +56,17 @@ describe('reader presence', () => {
     expect(readerIsAt(page.inner, docWith(page.outside))).toBe(false);
   });
 
+  it('counts the pointer over the chart as there, with the window focused', () => {
+    const over = () => true;
+    // Hovering doesn't move focus: a mouse reader who hasn't clicked in
+    expect(readerIsAt(page.inner, docWith(page.outside), over)).toBe(true);
+    expect(readerIsAt(page.inner, docWith(null), over)).toBe(true);
+    // Not in a background window
+    expect(readerIsAt(page.inner, docWith(page.outside, false), over)).toBe(false);
+    // Neither focus nor the pointer
+    expect(readerIsAt(page.inner, docWith(page.outside), () => false)).toBe(false);
+  });
+
   it('counts a component outside any chart as there', () => {
     expect(readerIsAt(page.outside, docWith(null, false))).toBe(true);
   });

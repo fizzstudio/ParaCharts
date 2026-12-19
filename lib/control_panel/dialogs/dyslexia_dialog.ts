@@ -61,6 +61,7 @@ export class DyslexiaDialog extends SettingControlContainer {
     this._paraState.settingControls.insert('ui.dyslexia.letterSpacing');
     this._paraState.settingControls.insert('ui.dyslexia.wordSpacing');
     this._paraState.settingControls.insert('ui.dyslexia.lineHeight');
+    this._paraState.settingControls.insert('ui.dyslexia.isHoverSpoken');
     this._paraState.settingControls.insert('ui.dyslexia.isCrosshairShown');
   }
 

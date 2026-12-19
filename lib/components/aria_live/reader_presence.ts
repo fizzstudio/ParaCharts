@@ -3,9 +3,11 @@
 // 2026-12-18); a chart the reader isn't in shouldn't talk either. So speech
 // is dropped, not held, unless the window has focus and the focus is in the
 // chart (the <para-chart> element: the chart, its caption, its Control
-// Panel). Dropped as screen readers do: speech held until the reader comes
-// back would be out of date. The aria-live region is left alone: screen
-// readers make their own choices about what to read.
+// Panel) or the pointer is over it. Dropped as screen readers do: speech
+// held until the reader comes back would be out of date. Speech already
+// playing when the reader leaves isn't stopped, as screen readers finish
+// what they're saying (Doug, 2026-12-18). The aria-live region is left
+// alone: screen readers make their own choices about what to read.
 
 /**
  * What self-voicing says when it's switched on or off (`isEnabled` is the new
@@ -52,11 +54,23 @@ export function chartOf(from: Element): Element | null {
 }
 
 /**
- * Whether the reader is at this chart: its window has focus, and so does the
- * chart. A component not in a chart (as in a test) counts as there.
+ * Whether the pointer is over `chart` (`:hover` on a shadow host includes
+ * its shadow root's contents)
  */
-export function readerIsAt(from: Element, doc: Document = from.ownerDocument): boolean {
+export function pointerIsOver(chart: Element): boolean {
+  return chart.matches(':hover');
+}
+
+/**
+ * Whether the reader is at this chart: its window has focus, and the chart
+ * has focus or the pointer is over it (hovering doesn't move focus, and a
+ * mouse reader who hasn't clicked into the chart should still hear what
+ * hovering says: Doug, 2026-12-18). A component not in a chart (as in a
+ * test) counts as there.
+ */
+export function readerIsAt(from: Element, doc: Document = from.ownerDocument,
+  isOver: (chart: Element) => boolean = pointerIsOver): boolean {
   const chart = chartOf(from);
   if (!chart) return true;
-  return doc.hasFocus() && focusIsIn(chart, doc);
+  return doc.hasFocus() && (focusIsIn(chart, doc) || isOver(chart));
 }

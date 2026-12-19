@@ -1308,6 +1308,8 @@ export interface UiDyslexiaConfig extends ConfigGroup {
   wordSpacing: number;
   /** Dyslexia mode: caption line spacing (unitless line height). Default 1.5, WCAG 2.2 text spacing (1.4.12) */
   lineHeight: number;
+  /** Dyslexia mode: speak on hover (ui.voicing.isHoverSpoken) while the mode is on, when self-voicing is on. Turning it off in the Audio tab while the mode is on turns this off */
+  isHoverSpoken: boolean;
   /** Dyslexia mode: show the crosshair while the mode is on, starting at the closest datapoint with 2.5px lines where the reader hasn't chosen their own target and width; turning the mode off puts back the reader's own crosshair settings. Hiding the crosshair while the mode is on turns this off. Its gear opens Crosshair Options */
   isCrosshairShown: boolean;
   /** Where Dyslexia mode and the Minimal style set the same setting (the chart's font, size, word spacing, and line spacing), whether Dyslexia's value wins: whichever the reader turned on last wins, and this keeps that order for the next page view. Set by ParaState, not a control */
@@ -1406,6 +1408,8 @@ export interface UiVoicingConfig extends ConfigGroup {
   rate: number;
   /** Self-voicing speech pitch. Range: 0.7 to 1.3. Multiplied by a downloaded voice's own pitch adjustment */
   pitch: number;
+  /** With self-voicing on, speak what a hover popup shows (a datapoint, an axis title, a tick label), shortly after it appears. Only while popups are shown on hover, for now. Off by default; Dyslexia mode turns it on while it's on (ui.dyslexia.isHoverSpoken) */
+  isHoverSpoken: boolean;
   /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Options dialog. Relative URLs resolve against the page. Only the page can set it (its config or code), not a manifest, CSS, or saved preferences. See the Downloaded Voices guide */
   downloadedModelsUrl: string;
   /** Experimental. URL of the folder serving the downloaded voices' runtime (onnxruntime-web 1.31.1's files). Used with downloadedModelsUrl. Only the page can set it (its config or code), not a manifest, CSS, or saved preferences */

@@ -1332,6 +1332,7 @@ export interface UiDyslexiaConfig extends ConfigGroup {
     fontFamily: string;
     fontSize: number;
     isCrosshairShown: boolean;
+    isHoverSpoken: boolean;
     isOverMinimal: boolean;
     letterSpacing: number;
     lineHeight: number;
@@ -1385,6 +1386,7 @@ export interface UiVoicingConfig extends ConfigGroup {
     downloadedModelsUrl: string;
     downloadedRuntimeUrl: string;
     isEnabled: boolean;
+    isHoverSpoken: boolean;
     pitch: number;
     rate: number;
 }

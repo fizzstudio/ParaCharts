@@ -26,6 +26,7 @@ import { PointerEventManager } from './pointermanager';
 import { type ParaChart } from '../parachart/parachart';
 import { ParaComponent, type AriaLive } from '../components';
 import { voicingSwitchMessage } from '../components/aria_live/reader_presence';
+import { HoverSpeech } from '../components/aria_live/hover_speech';
 import { type HotkeyEvent } from '../state';
 import { AvailableActions } from '../state/action_map';
 import { UserPreferenceManager } from '../state/preference_manager';
@@ -76,6 +77,10 @@ export class ParaView extends ParaComponent implements ViewContext {
   @property() contrastLevel: number = 1;
   @property({ type: Boolean }) disableFocus = false;
   protected _ariaLiveRegionRef = createRef<AriaLive>();
+  // HOVER SPEECH (interim): speaks hover popups through self-voicing
+  // (hover_speech.ts; checked after each update, in updated())
+  protected _hoverSpeech = new HoverSpeech(
+    text => this._ariaLiveRegionRef.value?.voicing.speak(text, []));
   protected _controller!: ParaViewController;
   protected _viewBox!: ViewBox;
   protected _prevFocusLeaf?: View;
@@ -710,6 +715,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     this._preferenceManager?.destroy();
     this._storeChangeUnsub();
     this._paraState.keymapManager.removeEventListener('hotkeyPress', this._hotkeyListener);
+    this._hoverSpeech.dispose();
   }
 
   async noticePosted(key: string, value: any, count: number) {
@@ -761,6 +767,15 @@ export class ParaView extends ParaComponent implements ViewContext {
   protected firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
     this.log.info('ready');
     this.dispatchEvent(new CustomEvent('paraviewready', { bubbles: true, composed: true, cancelable: true }));
+  }
+
+  // HOVER SPEECH (interim, hover_speech.ts): every hover popup is drawn by a
+  // redraw of this view, so after each one, the hover popups now shown are
+  // checked, and a new one is spoken once it has stayed up a moment
+  protected updated(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
+    super.updated(changedProperties);
+    const { isEnabled, isHoverSpoken } = this._paraState.config.ui.voicing;
+    this._hoverSpeech.update(this._paraState.popupStore.get('hover'), isEnabled && isHoverSpoken);
   }
 
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting) {

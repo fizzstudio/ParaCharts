@@ -55,6 +55,7 @@
                 "audio": {
                     "title": "音声",
                     "self_voicing": "自己発声",
+                    "speak_on_hover": "ホバー時に読み上げる",
                     "tour_guide": "ツアーガイド",
                     "pause_tour_guide": "ツアーガイドを再生/一時停止",
                     "tour_guide_word_highlight": "単語ごとにハイライト",
@@ -129,7 +130,8 @@
                     "dyslexia_dialog": {
                         "title": "ディスレクシア設定",
                         "intro": "ディスレクシアモードがオンのときの設定：",
-                        "apply_to": "適用先"
+                        "apply_to": "適用先",
+                        "speak_on_hover": "ホバー時に読み上げる（自己発声がオンのとき）"
                     },
                     "anim_dialog": {
                         "animation_type": "アニメーション型",

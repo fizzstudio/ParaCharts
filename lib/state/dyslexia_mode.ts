@@ -46,26 +46,31 @@ export function dyslexiaTargets(applyTo: DyslexiaApplyTo): [target: string, sour
   }
 }
 
-/** Every setting Dyslexia mode can set: its typography and the crosshair */
+/**
+ * Every setting Dyslexia mode can set: its typography, the crosshair, and
+ * speaking on hover
+ */
 export const DYSLEXIA_PATHS: ReadonlySet<string> = new Set([
   ...dyslexiaTargets('both').map(([target]) => target),
   'crosshair.isShown', 'crosshair.target', 'crosshair.width',
+  'ui.voicing.isHoverSpoken',
 ]);
 
 /**
  * The settings Dyslexia mode sets while it's on, and their values, from
- * its own settings in `config`: its typography, for what it applies to,
- * and the crosshair shown, if its Show crosshair is on. The crosshair's
- * starting target and width are left to ParaState, which uses them only
- * where the reader hasn't chosen their own.
+ * its own settings in `config`: its typography, for what it applies to;
+ * the crosshair shown, if its Show crosshair is on; and speaking on hover,
+ * if its Speak on hover is on (heard only with self-voicing on). The
+ * crosshair's starting target and width are left to ParaState, which uses
+ * them only where the reader hasn't chosen their own.
  */
 export function dyslexiaValues(config: ConfigGroup): [path: string, value: ConfigSetting][] {
   const get = (path: string) => SettingsManager.get(path, config);
-  const typography = dyslexiaTargets(get('ui.dyslexia.applyTo') as DyslexiaApplyTo)
+  const values = dyslexiaTargets(get('ui.dyslexia.applyTo') as DyslexiaApplyTo)
     .map(([target, source]): [string, ConfigSetting] => [target, get(source)]);
-  return get('ui.dyslexia.isCrosshairShown')
-    ? [...typography, ['crosshair.isShown', true]]
-    : typography;
+  if (get('ui.dyslexia.isCrosshairShown')) values.push(['crosshair.isShown', true]);
+  if (get('ui.dyslexia.isHoverSpoken')) values.push(['ui.voicing.isHoverSpoken', true]);
+  return values;
 }
 
 /**
@@ -78,6 +83,7 @@ export function dyslexiaWriteBack(
   path: string, value: ConfigSetting,
 ): [ownPath: string, ownValue: ConfigSetting] | undefined {
   if (path === 'crosshair.isShown') return ['ui.dyslexia.isCrosshairShown', value];
+  if (path === 'ui.voicing.isHoverSpoken') return ['ui.dyslexia.isHoverSpoken', value];
   const target = dyslexiaTargets('both').find(([target]) => target === path);
   return target ? [target[1], value] : undefined;
 }

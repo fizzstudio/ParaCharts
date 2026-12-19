@@ -74,6 +74,8 @@ export class AudioPanel extends ControlPanelTabPanel {
     super.connectedCallback();
     this._paraState.settingControls.insert('ui.voicing.isEnabled');
     this._paraState.settingControls.insert('ui.voicing.rate');
+    // Speak on hover, under the rate (shown by the view's getContent() below)
+    this._paraState.settingControls.insert('ui.voicing.isHoverSpoken');
     this._paraState.settingControls.insert('ui.isAnnouncementEnabled');
     this._paraState.settingControls.insert('sonification.isSonificationEnabled');
     // Custom language: its gear opens Language Options (language_dialog.ts)

@@ -134,6 +134,16 @@
                 "spacing"
             ]
         },
+        "isHoverSpoken": {
+            "label": "cpanel.tabs.controls.dyslexia_dialog.speak_on_hover",
+            "description": "Dyslexia mode: speak on hover (ui.voicing.isHoverSpoken) while the mode is on, when self-voicing is on. Turning it off in the Audio tab while the mode is on turns this off",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "panel": "controls",
+            "parentView": "controlPanel.tabs.controls.dyslexia.dialog",
+            "keywords": ["dyslexia", "selfvoicing", "hover"]
+        },
         "isCrosshairShown": {
             "label": "cpanel.tabs.controls.dyslexia_dialog.crosshair",
             "description": "Dyslexia mode: show the crosshair while the mode is on, starting at the closest datapoint with 2.5px lines where the reader hasn't chosen their own target and width; turning the mode off puts back the reader's own crosshair settings. Hiding the crosshair while the mode is on turns this off. Its gear opens Crosshair Options",

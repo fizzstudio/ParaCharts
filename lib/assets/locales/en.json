@@ -98,6 +98,7 @@
                     "sonification": "sonification",
                     "sonification_controls": "sonification controls",
                     "self_voicing": "self-voicing",
+                    "speak_on_hover": "speak on hover",
                     "tour_guide": "tour guide",
                     "pause_tour_guide": "play/pause tour guide",
                     "tour_guide_word_highlight": "highlight each word",
@@ -189,6 +190,7 @@
                         "title": "Dyslexia Options",
                         "intro": "When Dyslexia mode is on, it uses these settings:",
                         "apply_to": "apply to",
+                        "speak_on_hover": "speak on hover (with self-voicing)",
                         "crosshair": "show crosshair"
                     },
                     "anim_dialog": {
