@@ -28,13 +28,13 @@ describe('voice timing', () => {
 
   it('gives the time to first audio', () => {
     expect(firstAudioLine(412.6, 1, 40))
-      .toBe('[voice timing] first audio 413 ms after speak() (1 sentence, the first 40 chars)');
+      .toBe('[voice timing] first sound 413 ms after speak() (1 sentence, the first 40 chars)');
     expect(firstAudioLine(1300, 4, 120)).toContain('(4 sentences, the first 120 chars)');
   });
 
-  it('formats the join line', () => {
+  it('formats the trim line', () => {
     expect(joinTimingLine(0, 4, [0.1, 0.4], { start: 0, duration: 3.7 }))
-      .toBe('[voice timing] piece 1 join: silence 100 ms at the start, 400 ms at the end; '
+      .toBe('[voice timing] piece 1 trim: silence 100 ms at the start, 400 ms at the end; '
         + 'trimmed 0 ms from the start, 300 ms from the end, so 100 ms and 100 ms of silence play');
   });
 });

@@ -27,7 +27,8 @@
 // with about a word gap instead of a pause. The silence is measured in the
 // audio (silenceAtEnds): the model's pad tokens account for only part of it
 // (measured 2026-12-18: 445 ms of silence at the end of a piece, of which
-// the pad was 150 ms; the rest is in the last word's own duration).
+// the pad was 150 ms; the rest is in the last word's own duration). The
+// silence before a reading's first word is trimmed too (LEAD_KEEP).
 //
 // Each chunk keeps its offset in the text, so the worker's word positions
 // still map back to the source text and word highlighting stays aligned.
@@ -140,6 +141,13 @@ export function splitFirstSentence(sentences: Sentence[], lang = 'en',
  * too fast, 150 barely different from no trimming.
  */
 export const JOIN_GAP = 0.04;
+/**
+ * Silence kept before the first word of a reading, in seconds. The model
+ * starts every piece with about 315 ms of silence (measured 2026-12-18), so
+ * untrimmed, every reading, even a short data point, started that much
+ * later than it could.
+ */
+export const LEAD_KEEP = 0.03;
 /** Audio always kept, so a trim can never leave nothing */
 const MIN_PLAYED = 0.05;
 /**
@@ -167,12 +175,16 @@ export function silenceAtEnds(waveform: ArrayLike<number>, sampleRate: number,
  * `duration`. Where the piece continues the one before (`joinsPrev`), the
  * silence before its speech is trimmed; where the next continues it
  * (`joinsNext`), the silence after. `silence` is the silence measured at
- * each end (silenceAtEnds()); `gap` is the silence kept at a join. Real
- * sentence ends keep their silence.
+ * each end (silenceAtEnds()); `gap` is the silence kept at a join. The
+ * first piece of a reading (`opensReading`) keeps only LEAD_KEEP of the
+ * silence before its speech, so speech starts sooner. Real sentence ends
+ * keep their silence.
  */
 export function seamTrim(audioSec: number, silence: readonly [number, number],
-  joinsPrev: boolean, joinsNext: boolean, gap = JOIN_GAP): { start: number; duration: number } {
-  let start = joinsPrev ? Math.max(0, silence[0] - gap / 3) : 0;
+  joinsPrev: boolean, joinsNext: boolean, gap = JOIN_GAP,
+  opensReading = false): { start: number; duration: number } {
+  let start = opensReading ? Math.max(0, silence[0] - LEAD_KEEP)
+    : joinsPrev ? Math.max(0, silence[0] - gap / 3) : 0;
   let end = joinsNext ? Math.max(0, silence[1] - gap * 2 / 3) : 0;
   // Never trim into the last MIN_PLAYED seconds
   const spare = audioSec - MIN_PLAYED;

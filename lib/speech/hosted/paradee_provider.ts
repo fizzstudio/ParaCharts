@@ -332,21 +332,27 @@ export class ParadeeProvider implements SpeechProvider {
         // just after now; never in the past
         const at = Math.max(ctx.currentTime + 0.01, u.endAt);
         // Where a sentence was cut into pieces, the silence the model put
-        // between them is trimmed, so they join without a pause (first_chunk.ts)
+        // between them is trimmed, so they join without a pause; and the
+        // silence before the reading's first word, so it starts sooner
+        // (first_chunk.ts)
         const joinsPrev = !!u.sentences[i - 1]?.joinsNext;
         const joinsNext = !!u.sentences[i].joinsNext;
-        const silence = joinsPrev || joinsNext ? silenceAtEnds(r.waveform, SAMPLE_RATE) : [0, 0] as [number, number];
-        const play = seamTrim(buffer.duration, silence, joinsPrev, joinsNext, voiceTuning.joinGapMs / 1000);
-        if ((joinsPrev || joinsNext) && isVoiceTimingOn()) {
+        const trims = i === 0 || joinsPrev || joinsNext;
+        const silence = trims ? silenceAtEnds(r.waveform, SAMPLE_RATE) : [0, 0] as [number, number];
+        const play = seamTrim(buffer.duration, silence, joinsPrev, joinsNext,
+          voiceTuning.joinGapMs / 1000, i === 0);
+        if (trims && isVoiceTimingOn()) {
           console.info(joinTimingLine(i, buffer.duration, silence, play));
         }
         source.playbackRate.value = u.pitchRatio;
         source.start(at, play.start, play.duration);
         u.sources.push(source);
         if (i === 0) u.firstAt = at;
-        // When it will be heard: now, plus how far ahead on the audio clock
+        // When the first sound will be heard: now, plus how far ahead on the
+        // audio clock, plus the silence still played before it
         if (i === 0 && isVoiceTimingOn()) {
-          console.info(firstAudioLine(performance.now() - u.t0 + (at - ctx.currentTime) * 1000,
+          const lead = Math.max(0, silence[0] - play.start) / u.pitchRatio;
+          console.info(firstAudioLine(performance.now() - u.t0 + (at - ctx.currentTime + lead) * 1000,
             u.sentences.length, u.sentences[0].text.length));
         }
         // Durations and word times scale by 1 / ratio

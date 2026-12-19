@@ -3,7 +3,7 @@
 // that still point at each chunk's text; the silence where pieces join is
 // trimmed
 import { describe, it, expect } from 'vitest';
-import { cutPoint, splitFirstSentence, seamTrim, silenceAtEnds, FIRST_CHUNK_LIMITS, type Sentence } from '../../../../lib/speech/hosted/first_chunk';
+import { cutPoint, splitFirstSentence, seamTrim, silenceAtEnds, FIRST_CHUNK_LIMITS, JOIN_GAP, LEAD_KEEP, type Sentence } from '../../../../lib/speech/hosted/first_chunk';
 
 // Each chunk's offset must point at its text in the original
 const aligned = (source: string, chunks: Sentence[]) =>
@@ -120,6 +120,17 @@ describe('joining the pieces', () => {
     const t = seamTrim(4, silence, true, true, 0);
     expect(t.start).toBeCloseTo(0.32);
     expect(t.duration).toBeCloseTo(4 - 0.32 - 0.445);
+  });
+
+  it('keeps only LEAD_KEEP of silence before a reading\'s first word', () => {
+    const t = seamTrim(4, silence, false, false, JOIN_GAP, true);
+    expect(0.32 - t.start).toBeCloseTo(LEAD_KEEP);
+    expect(t.start + t.duration).toBeCloseTo(4);
+    const cut = seamTrim(4, silence, false, true, JOIN_GAP, true);
+    expect(0.32 - cut.start).toBeCloseTo(LEAD_KEEP);
+    expect(0.445 - (4 - cut.start - cut.duration)).toBeCloseTo(JOIN_GAP * 2 / 3);
+    // Less silence than LEAD_KEEP: nothing trimmed
+    expect(seamTrim(4, [0.01, 0], false, false, JOIN_GAP, true).start).toBe(0);
   });
 
   it('never trims away the whole piece', () => {
