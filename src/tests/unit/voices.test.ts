@@ -462,3 +462,75 @@ describe('languageName', () => {
     vi.unstubAllGlobals();
   });
 });
+
+// LANGUAGE NAMES, WORKED OUT ONCE: languageName() was the biggest startup
+// cost in a CPU profile of a chart load (about 90 ms per load in headless
+// Chromium, more than the rest of ParaCharts' own code together). It made a
+// new Intl.DisplayNames, which is slow to make, on every call, and
+// voiceLocales() called it twice per comparison inside its sort, again
+// every time it ran (defaultLocale(), selectedLocale(), resolveVoice(), and
+// Voice Options' render all call it). The eligibility check on the same
+// path made more: voiceDisplayName() one per voice, standardLanguageNames()
+// two per new locale. Sorting 30 locales made 302; sorting them again, 242.
+// Now each kind of formatter is made once and kept (three kinds here:
+// languageName()'s dialect names, and the standard names, long and short),
+// each name is remembered, and voiceLocales() names each locale once before
+// sorting.
+//
+// How: count how many Intl.DisplayNames are made, by putting a counting
+// subclass in its place while the code runs.
+describe('languageName, worked out once', () => {
+  let made = 0;
+  const RealDisplayNames = Intl.DisplayNames;
+
+  beforeEach(() => {
+    made = 0;
+    (Intl as any).DisplayNames = class extends RealDisplayNames {
+      constructor(...args: ConstructorParameters<typeof Intl.DisplayNames>) {
+        super(...args);
+        made++;
+      }
+    };
+  });
+
+  afterEach(() => {
+    (Intl as any).DisplayNames = RealDisplayNames;
+    vi.unstubAllGlobals();
+  });
+
+  // Thirty locales not named anywhere else in this file, so none has been
+  // named before this test
+  const LOCALES = ['af-ZA', 'am-ET', 'az-AZ', 'be-BY', 'bg-BG', 'bn-BD', 'bs-BA', 'ca-ES', 'cs-CZ',
+    'cy-GB', 'da-DK', 'el-GR', 'et-EE', 'eu-ES', 'fa-IR', 'fi-FI', 'gl-ES', 'gu-IN', 'he-IL',
+    'hr-HR', 'hu-HU', 'hy-AM', 'is-IS', 'ka-GE', 'kk-KZ', 'km-KH', 'kn-IN', 'lo-LA', 'lt-LT', 'lv-LV'];
+  const voices = () => LOCALES.map((lang, i) => voice({ name: `Voice ${i}`, lang }));
+
+  it('makes at most one Intl.DisplayNames of each kind for a whole sort of locales', () => {
+    stubNavigator();
+    // Before: 302 for these thirty locales. Now at most the three kinds
+    // (fewer if earlier tests already made them)
+    voiceLocales('en-US', voices());
+    expect(made).toBeLessThanOrEqual(3);
+  });
+
+  it('makes none when the same locales are sorted again', () => {
+    stubNavigator();
+    voiceLocales('en-US', voices());
+    made = 0;
+    voiceLocales('en-US', voices());
+    expect(made).toBe(0);
+  });
+
+  it('still sorts the locales by name', () => {
+    stubNavigator();
+    const names = voiceLocales('en-US', voices()).map(l => languageName(l));
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it('keeps names in different display languages apart', () => {
+    expect(languageName('de')).toBe('German');
+    expect(languageName('de', 'fr')).toBe('allemand');
+    // And the first one is still English after the French was remembered
+    expect(languageName('de')).toBe('German');
+  });
+});
