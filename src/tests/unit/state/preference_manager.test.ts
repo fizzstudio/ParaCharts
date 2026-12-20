@@ -8,6 +8,7 @@ import { buildConfig } from '../../../../lib/state/config_cascade';
 import type { SettingsInput } from '../../../../lib/config/config_types';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import { chartTypeDefaults } from '../../../../lib/state/settings_defaults';
+import { hostedVoices } from '../../../../lib/speech/hosted_voice';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -554,6 +555,16 @@ describe('UserPreferenceManager preferences import', () => {
     expect(state.config.ui.lowVisionFontScale).toBe(1.25);
   });
 
+  it('puts an imported "Use downloaded voices" into effect at once, as the reader\'s choice', () => {
+    hostedVoices.setEnabled(false);
+    manager.importPreferences({ voices: { useHostedVoices: true } });
+    expect(hostedVoices.isEnabled).toBe(true);
+    expect(hostedVoices.isEnabledByReader).toBe(true);
+    // A file without it: off again (an import replaces)
+    manager.importPreferences({ display: { lowVisionFontScale: 1.25 } });
+    expect(hostedVoices.isEnabled).toBe(false);
+  });
+
   it('previews every change, including saved preferences that would go back to their defaults', () => {
     // Saved now: dyslexiaFontSize 20 and a speech rate of 1.5
     manager.importPreferences({ display: { dyslexiaFontSize: 20, settings: { 'ui.voicing.rate': 1.5 } } });
@@ -812,9 +823,12 @@ describe('UserPreferenceManager preferences import', () => {
     it('forgets everything saved, both stores, and puts saved settings back to their defaults', () => {
       manager.importPreferences({ display: { dyslexiaFontSize: 24, settings: { 'ui.voicing.rate': 2 } } });
       localStorage.setItem('paracharts:voicePreferences:v1', JSON.stringify({ useHostedVoices: true }));
+      hostedVoices.setEnabled(true);
       manager.resetAll([], defaults);
       expect(manager.load()).toEqual({});
       expect(localStorage.getItem('paracharts:voicePreferences:v1')).toBeNull();
+      // Downloaded voices off now, not on the next page load
+      expect(hostedVoices.isEnabled).toBe(false);
       expect(state.config.ui.voicing.rate).toBe(1);
       expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
     });

@@ -12,6 +12,7 @@ import { hexToOklch, formatOklch } from '../common/color_space';
 import { USER_PALETTE_PREFIX } from '../common/colors';
 import { actionMap } from './action_map';
 import { isPageOnly } from './page_only';
+import { hostedVoices } from '../speech/hosted_voice';
 import { type KeyBinding, type KeymapOverlay } from './keymap_manager';
 import { normalizeKeyId, formatKeyId } from './key_combo';
 import { KEYMAP_PRESETS, presetOverlay, type KeymapPreset } from './keymap_presets';
@@ -1363,6 +1364,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       return { ok: false, applied: 0, skipped };
     }
     this.reapplySavedPreferences();
+    this._applyHostedVoicesChoice();
     // With `only`, `applied` is the number of changes chosen
     return { ok: true, applied: options.only ? options.only.length : applied, skipped };
   }
@@ -1613,6 +1615,18 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     return { prefs, applied, skipped };
   }
 
+  /**
+   * HOSTED VOICES: put the saved "Use downloaded voices" choice into effect
+   * now, after an import or Reset all changed it. The page reads it only
+   * once, as it loads (voices.ts), so without this an imported choice
+   * waited for the next page load (#1491). The reader's own doing, so the
+   * end of a download it starts is announced (hostedVoices.setEnabled()).
+   */
+  private _applyHostedVoicesChoice(): void {
+    const stored = new PreferenceManager<{ useHostedVoices?: boolean }>(VOICE_PREFS_KEY).load();
+    hostedVoices.setEnabled(!!stored.useHostedVoices, true);
+  }
+
   // Keep the voice choices that are recognized and of the right kind
   // Each language's entry in a voice map counts on its own, so one bad
   // entry doesn't drop the others.
@@ -1678,6 +1692,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     });
     this.clear();
     new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+    // Downloaded voices off now, not on the next page load
+    this._applyHostedVoicesChoice();
     const all = [...new Set([...this._savedPaths(), ...paths])]
       .filter(path => !this._paraState.overlayOwns(path));
     // Without saving: the store is empty, and should stay so
