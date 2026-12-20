@@ -36,11 +36,18 @@ export class MarkerSettingsDialog extends SettingControlContainer {
   `];
 
     createDialogContent() {
+        // CLEARED FIRST (found in review, 2026-12-20): this used to push the
+        // empty-state label and return before clearing, so every
+        // 'docView created' notice (one per data load, from any chart on the
+        // page) added another "No current markers" label, all shown at once;
+        // and a chart going from markers to none kept its old group labels
+        // too. Now the labels are always rebuilt from scratch: exactly one
+        // empty-state label, or one group label per marker.
+        this.settingGroupLabels = [];
         if (!this._paraState.thresholds.length) {
             this.settingGroupLabels.push(html`No current markers on this chart.`)
             return;
         }
-        this.settingGroupLabels = [];
         if (['line', 'stepline'].includes(this._paraState.type)) {
             this.numSettings = 4;
         }
@@ -201,7 +208,15 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         const showAllAnnotationsControl = showAllAnnotationsInfo.render();
         const vertLength = this._paraState.thresholds.filter(t => t.orientation == 'horiz').length;
         const horizLength = this._paraState.thresholds.filter(t => t.orientation == 'vert').length;
-        let content = this._paraState.settingControls.getContent('controlPanel.tabs.chart.marker.dialog');
+        // NO MARKERS, NO MARKER CONTROLS (found in review, 2026-12-20): each
+        // marker's controls are inserted per marker (createDialogContent()),
+        // and the setting controls can't be removed, so after data with
+        // markers is replaced by data without, the old markers' controls are
+        // still registered in this view. With no markers, only the
+        // empty-state label is shown, not them.
+        let content = this._paraState.thresholds.length
+            ? this._paraState.settingControls.getContent('controlPanel.tabs.chart.marker.dialog')
+            : [];
         for (let i = 0; i < this.settingGroupLabels.length; i++) {
             const label = this.settingGroupLabels[i];
             const index = i * ((content.length - i) / this.settingGroupLabels.length) + i;

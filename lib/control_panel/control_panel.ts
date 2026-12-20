@@ -250,7 +250,9 @@ export class ParaControlPanel extends ParaComponent {
     for (const dialog of [TextDialog, CaptionDialog, VoicesDialog, GuideOptionsDialog, ChartStyleDialog]) {
       dialog.registerControls(this._paraState);
     }
-    this.addButtonListeners();
+    // (The toggle's hover popup listeners were added here, by a polling
+    // loop; they're bindings on <fizz-tabs> in render() now. See
+    // _toggleIn() for why.)
   }
 
   noticePosted(key: string, value: any, count: number) {
@@ -259,31 +261,67 @@ export class ParaControlPanel extends ParaComponent {
     }
   }
 
-  addButtonListeners() {
-    const loop = () => {
-      let timestamp = setTimeout(() => {
-        loop();
-      }, 100);
-      let toggleButton = this.shadowRoot?.getElementById("wrapper")?.children[0].shadowRoot?.children[0].getElementsByClassName("toggle")[0]
-      if (toggleButton) {
-        toggleButton.addEventListener("pointerenter", () => {
-          this._paraState.config.chart.isShowPopups
-            // Popups on hover? (one shared check: popup_activation.ts)
-            && popupsOn(this._paraState.config, 'onHover')
-            && !this._paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen, toggleButton) : undefined
-        })
-        toggleButton.addEventListener("pointerleave", () => {
-          this.paraChart.paraView.paraState.removePopup(this.id);
-        })
-        toggleButton.addEventListener("click", () => {
-          this.paraChart.paraView.paraState.removePopup(this.id);
-          this.addButtonListeners();
-        })
-        clearTimeout(timestamp);
-      }
-    };
-    loop()
+  // THE TOGGLE'S HOVER POPUP ("Open the control panel" and the like): shown
+  // when the pointer is over the open/close toggle, removed when it leaves
+  // or the toggle is clicked.
+  //
+  // How it used to work, and why it changed (found in review, 2026-12-20):
+  // addButtonListeners(), called from connectedCallback(), looked for the
+  // toggle inside <fizz-tabs>' shadow DOM every 100 ms until it found it,
+  // then added pointerenter, pointerleave, and click listeners to that
+  // button. Three problems:
+  // - The polling never stopped on its own: a panel taken off the page
+  //   before it rendered polled forever, and stayed in memory; each
+  //   connectedCallback() started another loop.
+  // - <fizz-tabs> replaces the toggle button every time it opens or closes
+  //   (it renders in a different place; lib/ui/tabs.ts). The click listener
+  //   called addButtonListeners() again, but synchronously, before the tabs
+  //   re-rendered, so it added a second set of listeners to the old button,
+  //   about to be thrown away, and the new button got none.
+  // - The panel also opens and closes the tabs by setting `tabs.open`
+  //   (showPanel() and the like), which replaces the button too, with no
+  //   click to re-add anything.
+  //
+  // So instead of listeners on whichever button exists, render() binds
+  // pointerover, pointerout, and click once on <fizz-tabs> itself. Those
+  // events bubble and are composed, so they reach <fizz-tabs> from inside its
+  // shadow DOM; _toggleIn() checks whether one started on the toggle. That
+  // works for every button the tabs ever render, with nothing to find, add,
+  // or remove. (pointerover/pointerout stand in for pointerenter/
+  // pointerleave, which don't bubble; the toggle has no child elements, so
+  // over and out fire only on entering and leaving it.)
 
+  /** The open/close toggle, if this event started on it. */
+  protected _toggleIn(event: Event): HTMLElement | undefined {
+    const tabsShadow = this._tabsRef.value?.shadowRoot;
+    return event.composedPath().find((el): el is HTMLElement =>
+      el instanceof HTMLElement
+      // Only <fizz-tabs>' own toggle, not a button with that class in a panel
+      && el.getRootNode() === tabsShadow
+      && el.localName === 'button' && el.classList.contains('toggle'));
+  }
+
+  protected _onTabsPointerOver(event: PointerEvent) {
+    const toggle = this._toggleIn(event);
+    if (!toggle) return;
+    if (this._paraState.config.chart.isShowPopups
+      // Popups on hover? (one shared check: popup_activation.ts)
+      && popupsOn(this._paraState.config, 'onHover')
+      && !this._paraState.config.ui.isTourGuideEnabled) {
+      this.addPopup(this._panelOpen, toggle);
+    }
+  }
+
+  protected _onTabsPointerOut(event: PointerEvent) {
+    if (this._toggleIn(event)) {
+      this.paraChart.paraView.paraState.removePopup(this.id);
+    }
+  }
+
+  protected _onTabsClick(event: MouseEvent) {
+    if (this._toggleIn(event)) {
+      this.paraChart.paraView.paraState.removePopup(this.id);
+    }
   }
 
   disconnectedCallback(): void {
@@ -642,6 +680,9 @@ export class ParaControlPanel extends ParaComponent {
           tablabelmode=${tabLabelModes[this.config.tabLabelStyle]}
 		      openbuttonarialabel="ParaCharts control panel"
           style="--tab-text-transform: capitalize"
+          @pointerover=${(event: PointerEvent) => this._onTabsPointerOver(event)}
+          @pointerout=${(event: PointerEvent) => this._onTabsPointerOut(event)}
+          @click=${(event: MouseEvent) => this._onTabsClick(event)}
           @keydown=${(event: KeyboardEvent) => {
             // Keys typed into a text field (an annotation's textarea, a width
             // box...) or used to operate a slider or dropdown aren't chart

@@ -1,27 +1,26 @@
-// PAGE NOTICE LISTENERS: the annotation layers and the Legend and Marker
-// dialogs stop listening for `paranotice` when they should, and still hear
-// every chart's notices while they listen.
+// PAGE NOTICE LISTENERS: the Legend and Marker dialogs stop listening for
+// `paranotice` when they should, and the annotation layers don't listen at
+// all.
 //
 // Why: each of them used to add a `document` listener that was never
 // removed (lib/common/page_notices.ts has the whole story):
-//   - an annotation layer per build: the chart's layers are built again on
-//     every document view rebuild, so after n rebuilds each 'dataLayerSet'
-//     ran the handler n+1 times per layer kind, re-pushing the chart's
-//     annotations onto _selectedAnnotations each time;
 //   - a dialog per connect: a removed dialog kept listening, and one put
-//     back listened twice.
-// Charts hearing each other's notices is kept on purpose (dashboards may
-// want it); these tests check it still happens.
+//     back listened twice;
+//   - an annotation layer per build: every rebuild added another, and each
+//     re-selected the chart's annotations whenever any chart on the page
+//     rebuilt, undoing the reader's deselections. The annotation layers no
+//     longer listen (Doug's decision to drop that cross-chart reaction):
+//     their set-up runs from DocumentView, for their own chart only
+//     (setUpModelAnnotations(), tested in model_annotations.test.ts).
+// The dialogs still hear every chart's notices, as before (kept for now).
 //
-// How: real AnnotationLayers, built against a small stand-in for the chart
-// (the handler only reads and writes paraState), and real dialogs, attached
-// and removed. Notices are posted on `document`, as ParaChart.postNotice()'s
-// bubbling event arrives there.
+// How: real dialogs, attached and removed, and real AnnotationLayers built
+// against a small stand-in for the chart. Notices are posted on `document`,
+// as ParaChart.postNotice()'s bubbling event arrives there.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { AnnotationLayer } from '../../../../lib/view/layers/annotation/annotation_layer';
-import { annotationNoticeSlots } from '../../../../lib/view/layers/annotation/annotation_notices';
 import { PAGE_NOTICE_EVENT } from '../../../../lib/common/page_notices';
 import { GlobalState } from '../../../../lib/state';
 import '../../../../lib/control_panel/dialogs/legend_dialog';
@@ -35,9 +34,9 @@ function post(key: string) {
 
 /**
  * A stand-in for a chart (its ParaView), with what the annotation layers'
- * 'dataLayerSet' handler touches: one annotation, no thresholds or arrows.
- * Each run of the handler pushes the annotation's id once, so the count of
- * ids says how many times the handler ran.
+ * old 'dataLayerSet' listener touched: one annotation, no thresholds or
+ * arrows. If anything still re-selected the annotation on a page notice,
+ * its ID would show up in _selectedAnnotations.
  */
 function fakeChart() {
   return {
@@ -56,69 +55,22 @@ function fakeChart() {
   };
 }
 
-/** Build a chart's two annotation layers, as PlotLayerManager.createLayers() does. */
-function buildLayers(chart: object) {
-  new AnnotationLayer(chart as any, 100, 100, 'background');
-  new AnnotationLayer(chart as any, 100, 100, 'foreground');
-}
-
-// Charts made in a test, paused afterward so their listeners don't carry
-// into the next test
-const charts: object[] = [];
-function newChart() {
-  const chart = fakeChart();
-  charts.push(chart);
-  return chart;
-}
-
 afterEach(() => {
-  charts.splice(0).forEach(chart => annotationNoticeSlots.pause(chart));
   document.body.replaceChildren();
   vi.restoreAllMocks();
 });
 
 describe('annotation layers', () => {
-  it('run once per layer kind per notice, however often they are rebuilt', () => {
-    const chart = newChart();
-    // Built, then rebuilt twice (each document view rebuild builds them again)
-    buildLayers(chart);
-    buildLayers(chart);
-    buildLayers(chart);
+  it("don't listen for page notices, so another chart's rebuild changes nothing", () => {
+    const add = vi.spyOn(document, 'addEventListener');
+    const chart = fakeChart();
+    // Built as PlotLayerManager.createLayers() does
+    new AnnotationLayer(chart as any, 100, 100, 'background');
+    new AnnotationLayer(chart as any, 100, 100, 'foreground');
+    expect(add.mock.calls.filter(([type]) => type === PAGE_NOTICE_EVENT)).toEqual([]);
+    // Another chart's document view build. Before: this chart re-selected
+    // its annotations (twice, once per layer kind)
     post('dataLayerSet');
-    // Once per kind (background and foreground), as on the first build.
-    // Before the fix: 6, once per layer ever built.
-    expect(chart.paraState._selectedAnnotations).toEqual(['note-1', 'note-1']);
-  });
-
-  it("still hear another chart's notice (charts on one page react to each other)", () => {
-    const chartA = newChart();
-    const chartB = newChart();
-    buildLayers(chartA);
-    buildLayers(chartB);
-    // One notice, from either chart: both redo their own annotations, as
-    // with the old `document` listeners
-    post('dataLayerSet');
-    expect(chartA.paraState._selectedAnnotations).toHaveLength(2);
-    expect(chartB.paraState._selectedAnnotations).toHaveLength(2);
-  });
-
-  it('stop while their chart is off the page, and start again when it is back', () => {
-    const chart = newChart();
-    buildLayers(chart);
-    // ParaView.disconnectedCallback()
-    annotationNoticeSlots.pause(chart);
-    post('dataLayerSet');
-    expect(chart.paraState._selectedAnnotations).toEqual([]);
-    // ParaView.connectedCallback()
-    annotationNoticeSlots.resume(chart);
-    post('dataLayerSet');
-    expect(chart.paraState._selectedAnnotations).toHaveLength(2);
-  });
-
-  it('ignore other notices', () => {
-    const chart = newChart();
-    buildLayers(chart);
-    post('docView created');
     expect(chart.paraState._selectedAnnotations).toEqual([]);
   });
 });

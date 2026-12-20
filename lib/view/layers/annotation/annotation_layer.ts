@@ -17,7 +17,6 @@ import { ParaChart } from '../../../parachart/parachart';
 import { ArrowAnnotation, DatapointAnnotation, PlaneModel, ThresholdAnnotation } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../../symbol';
 import { ArrowShape } from '../../shape/arrow';
-import { annotationNoticeSlots } from './annotation_notices';
 
 export type AnnotationType = 'foreground' | 'background';
 
@@ -26,101 +25,10 @@ export class AnnotationLayer extends PlotLayer {
 
   constructor(paraview: ViewContext, width: number, height: number, public readonly type: AnnotationType) {
     super(paraview, width, height);
-    // LISTENER LEAK, FIXED: this used to add a `paranotice` listener to
-    // `document` by hand, and never removed it. Layers
-    // have no teardown, and they're built again on every
-    // ParaView.createDocumentView() (each data load, chart type change, and
-    // so on), so every old layer's listener stayed: after n rebuilds, each
-    // 'dataLayerSet' ran this handler n+1 times per layer kind, re-pushing
-    // the annotations onto _selectedAnnotations each time (duplicates), and
-    // every old layer stayed in memory.
-    //
-    // Now the listener lives in this chart's slot for this layer kind
-    // ('foreground' or 'background'): a rebuilt layer's listener replaces the
-    // old layer's, and the chart pauses them while it's off the page
-    // (ParaView.connectedCallback()/disconnectedCallback();
-    // lib/common/page_notices.ts explains).
-    //
-    // KEPT AS IT WAS:
-    // - It still listens on `document`, so it still hears EVERY chart's
-    //   'dataLayerSet', not just its own chart's, and redoes its own chart's
-    //   annotations each time. Charts on one page may be meant to react to
-    //   each other (a planned, deliberate way:
-    //   _ignore/ai/claude/chart-coordination-plan.md).
-    // - Both layer kinds still run this same handler, so each notice still
-    //   does the work twice (once per kind). It has always been so; whether
-    //   it should be once per chart is a separate question.
-    annotationNoticeSlots.listen(paraview, type, detail => {
-      if (detail.key == 'dataLayerSet') {
-        for (let annot of this.paraview.paraState.model!.annotations) {
-          this.paraview.paraState._selectedAnnotations.push(annot.id);
-        }
-        const thresholdAnnotations = this.paraview.paraState.model!.allThresholdAnnotations;
-        this.paraview.paraState.clearThresholds();
-        this.paraview.paraState.clearArrows();
-        for (let i = 0; i < thresholdAnnotations.length; i++) {
-          if (this.paraview.paraState.model!.annotations[i].type !== 'axis-annotation') {
-            continue;
-          }
-          const threshold = thresholdAnnotations[i] as ThresholdAnnotation;
-          const orientation = threshold.axis == 'x' ? 'vert' : 'horiz';
-          this.paraview.paraState.thresholds.push(new Threshold(this.paraview, orientation, threshold.value, threshold.id, threshold.text));
-          if (threshold.polarity == 'below-is-better') {
-            this.paraview.paraState.updateConfig(draft => { draft.marker.isChangeThresholdHighlightColor = true; }, undefined, `threshold-${i}`);
-          }
-          else if (threshold.polarity == 'above-is-better') {
-            this.paraview.paraState.updateConfig(draft => { draft.marker.isChangeThresholdHighlightColor = true; }, undefined, `threshold-${i + 1}`);
-          }
-        }
-
-        const arrowAnnotations = this.paraview.paraState.model!.allArrowAnnotations;
-        for (let i = 0; i < arrowAnnotations.length; i++) {
-          const arrow = arrowAnnotations[i] as ArrowAnnotation;
-          const dataLayer = this.paraview.documentView!.chartLayers.dataLayer!;
-          const width = dataLayer.width;
-          const height = dataLayer.height;
-          let points: Vec2[] = [];
-          if (arrow.from.space == 'plot') {
-            points.push(new Vec2(arrow.from.x * width, (1 - arrow.from.y) * height))
-          }
-          else if (arrow.from.space == 'data') {
-            //TODO: These should be scaled against any transformations applied to the chart
-            points.push(new Vec2(arrow.from.x * width, (1 - arrow.from.y) * height))
-          }
-          else if (arrow.from.space == 'datapoint') {
-            const dpView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(arrow.from.seriesKey, arrow.from.index)!
-            points.push(new Vec2(dpView.x, dpView.y))
-          }
-          if (arrow.to.space == 'plot') {
-            points.push(new Vec2(arrow.to.x * width, (1 - arrow.to.y) * height))
-          }
-          else if (arrow.to.space == 'data') {
-            //TODO: These should be scaled against any transformations applied to the chart
-            points.push(new Vec2(arrow.to.x * width, (1 - arrow.to.y) * height))
-          }
-          else if (arrow.to.space == 'datapoint') {
-            const dpView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(arrow.to.seriesKey, arrow.to.index)!
-            points.push(new Vec2(dpView.x, dpView.y))
-          }
-          const dist = ((points[0].x - points[1].x) ** 2 + (points[0].y- points[1].y) ** 2) ** .5;
-          if (dist < 50){
-            //Too small to render properly, will need a more robust system for this later
-            continue;
-          }
-          this.paraview.paraState.arrows.push(new ArrowShape(this.paraview, {
-            points,
-            stroke: 'black',
-            fill: "none",
-            opacity: .50,
-            strokeWidth: 3,
-            doubleArrowed: true,
-            endCap: true
-          }));
-        }
-
-      }
-    });
-
+    // (This layer no longer listens for page notices. Setting up the
+    // chart's annotations, thresholds, and arrows is done once per document
+    // view, for its own chart only, by DocumentView calling
+    // setUpModelAnnotations() below; see there for why.)
   }
 
   protected _createId() {
@@ -870,4 +778,116 @@ class DecorationGroup extends Container(View) {
     return this._name;
   }
 
+}
+
+// THE CHART'S ANNOTATIONS, THRESHOLDS, AND ARROWS, SET UP FOR EACH DOCUMENT
+// VIEW. Called by DocumentView, once each time it builds its chart layers,
+// for its own chart only.
+//
+// This used to be a 'dataLayerSet' page-notice listener in each annotation
+// layer's constructor, and the decisions below come from what that did
+// (found in review, 2026-12-20; console-warnings-plan.md):
+//
+// - OWN CHART ONLY (Doug's decision: this cross-chart reaction is dropped).
+//   It listened on `document`, so it ran whenever ANY chart on the page built
+//   a document view, and redid this chart's set-up each time. Nothing passed
+//   between the charts; each just redid its own work, and re-selected its
+//   own annotations (below). Charts that should coordinate will do it on
+//   purpose (_ignore/ai/claude/chart-coordination-plan.md), not through this.
+// - ONCE PER CHART, NOT PER LAYER KIND. Both annotation layers (foreground
+//   and background) had the listener, so all of this ran twice per notice.
+// - SELECTING ITS ANNOTATIONS ONCE PER DATASET. It added every annotation's
+//   ID to the selection on every document view build, and 'dataLayerSet' is
+//   posted on every build, not just when data loads: a chart type change,
+//   or adding an annotation (the Annotations tab calls refreshParaView()).
+//   So an annotation the reader had deselected was selected again by the
+//   next rebuild, of their chart or, on a dashboard, of any other chart; and
+//   the IDs piled up as duplicates. Now a chart's annotations are selected
+//   once per model (ParaState makes a model only when data loads), and
+//   only IDs not already selected are added.
+//   Annotations the reader adds later select themselves (the Annotations tab
+//   does that), and a deselected one stays deselected.
+// - THRESHOLDS AND ARROWS, ON EVERY BUILD: they're cleared and made again,
+//   as before, since they're drawn from the plot's current size.
+//
+// Tests: src/tests/unit/view/model_annotations.test.ts.
+
+// Models whose annotations have been selected once already (weakly held: a
+// model is dropped when its chart loads new data)
+const modelsWithSelectedAnnotations = new WeakSet<object>();
+
+export function setUpModelAnnotations(paraview: ViewContext) {
+  const model = paraview.paraState.model;
+  if (!model) return;
+  if (!modelsWithSelectedAnnotations.has(model)) {
+    modelsWithSelectedAnnotations.add(model);
+    const selected = paraview.paraState._selectedAnnotations;
+    for (const annot of model.annotations) {
+      if (!selected.includes(annot.id)) {
+        selected.push(annot.id);
+      }
+    }
+  }
+  const thresholdAnnotations = paraview.paraState.model!.allThresholdAnnotations;
+  paraview.paraState.clearThresholds();
+  paraview.paraState.clearArrows();
+  for (let i = 0; i < thresholdAnnotations.length; i++) {
+    if (paraview.paraState.model!.annotations[i].type !== 'axis-annotation') {
+      continue;
+    }
+    const threshold = thresholdAnnotations[i] as ThresholdAnnotation;
+    const orientation = threshold.axis == 'x' ? 'vert' : 'horiz';
+    paraview.paraState.thresholds.push(new Threshold(paraview, orientation, threshold.value, threshold.id, threshold.text));
+    if (threshold.polarity == 'below-is-better') {
+      paraview.paraState.updateConfig(draft => { draft.marker.isChangeThresholdHighlightColor = true; }, undefined, `threshold-${i}`);
+    }
+    else if (threshold.polarity == 'above-is-better') {
+      paraview.paraState.updateConfig(draft => { draft.marker.isChangeThresholdHighlightColor = true; }, undefined, `threshold-${i + 1}`);
+    }
+  }
+
+  const arrowAnnotations = paraview.paraState.model!.allArrowAnnotations;
+  for (let i = 0; i < arrowAnnotations.length; i++) {
+    const arrow = arrowAnnotations[i] as ArrowAnnotation;
+    const dataLayer = paraview.documentView!.chartLayers.dataLayer!;
+    const width = dataLayer.width;
+    const height = dataLayer.height;
+    let points: Vec2[] = [];
+    if (arrow.from.space == 'plot') {
+      points.push(new Vec2(arrow.from.x * width, (1 - arrow.from.y) * height))
+    }
+    else if (arrow.from.space == 'data') {
+      //TODO: These should be scaled against any transformations applied to the chart
+      points.push(new Vec2(arrow.from.x * width, (1 - arrow.from.y) * height))
+    }
+    else if (arrow.from.space == 'datapoint') {
+      const dpView = paraview.documentView!.chartLayers.dataLayer.datapointView(arrow.from.seriesKey, arrow.from.index)!
+      points.push(new Vec2(dpView.x, dpView.y))
+    }
+    if (arrow.to.space == 'plot') {
+      points.push(new Vec2(arrow.to.x * width, (1 - arrow.to.y) * height))
+    }
+    else if (arrow.to.space == 'data') {
+      //TODO: These should be scaled against any transformations applied to the chart
+      points.push(new Vec2(arrow.to.x * width, (1 - arrow.to.y) * height))
+    }
+    else if (arrow.to.space == 'datapoint') {
+      const dpView = paraview.documentView!.chartLayers.dataLayer.datapointView(arrow.to.seriesKey, arrow.to.index)!
+      points.push(new Vec2(dpView.x, dpView.y))
+    }
+    const dist = ((points[0].x - points[1].x) ** 2 + (points[0].y- points[1].y) ** 2) ** .5;
+    if (dist < 50){
+      //Too small to render properly, will need a more robust system for this later
+      continue;
+    }
+    paraview.paraState.arrows.push(new ArrowShape(paraview, {
+      points,
+      stroke: 'black',
+      fill: "none",
+      opacity: .50,
+      strokeWidth: 3,
+      doubleArrowed: true,
+      endCap: true
+    }));
+  }
 }

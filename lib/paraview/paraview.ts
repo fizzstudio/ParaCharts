@@ -54,7 +54,6 @@ import { loopParaviewRefresh, fixed } from '../common/utils';
 import { SVGNS } from '../common/constants';
 import { ParaViewController } from '.';
 import { CSS_DPI, MM_PER_INCH, PAPER_INFO } from '../common/paper';
-import { annotationNoticeSlots } from '../view/layers/annotation/annotation_notices';
 
 /**
  * Data provided for the on focus callback
@@ -698,11 +697,6 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   connectedCallback() {
     super.connectedCallback();
-    // ANNOTATION LAYER LISTENERS: back on the page, the annotation layers
-    // listen for page notices again (paused in disconnectedCallback(); see
-    // lib/view/layers/annotation/annotation_notices.ts). Their layers aren't
-    // rebuilt on reconnecting, so without this they'd stay deaf.
-    annotationNoticeSlots.resume(this);
     // (The saved preferences were started here; the chart starts them now,
     // before its first render: ParaChart._startPreferences().)
     // Fullscreen's held setting (the chart's width), so a rebuild for a new
@@ -755,12 +749,10 @@ export class ParaView extends ParaComponent implements ViewContext {
     this._paraState.keymapManager.removeEventListener('hotkeyPress', this._hotkeyListener);
     this._hoverSpeech.dispose();
     this._hostedUnsub?.();
-    // ANNOTATION LAYER LISTENERS: off the page, the annotation layers stop
-    // listening for page notices. Before, their `document` listeners were
-    // never removed, so a chart taken off the page kept reacting to other
-    // charts' notices and stayed in memory. Paused, not dropped: if the
-    // chart comes back, connectedCallback() resumes them.
-    annotationNoticeSlots.pause(this);
+    // (The annotation layers' page-notice listeners were paused here, and
+    // resumed in connectedCallback(). The layers no longer listen: their
+    // set-up runs once per build, for this chart only, from DocumentView;
+    // setUpModelAnnotations() in annotation_layer.ts explains.)
   }
 
   async noticePosted(key: string, value: any, count: number) {
