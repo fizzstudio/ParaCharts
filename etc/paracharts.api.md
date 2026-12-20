@@ -782,6 +782,7 @@ export class ParaAPI {
 
 // @public
 export interface ParaAPIDownloadedVoicesOptions {
+    allowInsecureHttp?: boolean;
     modelsUrl: string;
     runtimeUrl: string;
     tuning?: Record<string, {
@@ -945,6 +946,7 @@ export class ParaChart extends ParaComponent {
     translateBraille(text: string, grade: BrailleGrade): string;
     // (undocumented)
     type?: ChartType;
+    voicesAllowInsecureHttp: boolean;
     voicesModelsUrl: string;
     voicesRuntimeUrl: string;
     // (undocumented)

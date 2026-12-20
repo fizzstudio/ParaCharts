@@ -30,6 +30,12 @@ export interface WorkerLoad {
   modelsUrl: string;
   /** Absolute URL of the folder holding onnxruntime-web's dist files */
   ortUrl: string;
+  /**
+   * The site opted in to the voices on a plain-HTTP page: the runtime is
+   * then checked with our own SHA-384, since the browser's isn't there
+   * (runtime_integrity.ts)
+   */
+  allowInsecureHttp?: boolean;
 }
 /** voice: Paradee's voice index */
 export interface WorkerSynth { type: 'synth'; id: number; text: string; voice: number; lang: G2PLang; speed: number }
@@ -237,7 +243,7 @@ if (workerScope && self instanceof workerScope) self.onmessage = ({ data }: Mess
         // if each file is the tested version's: the checked scripts from blob
         // URLs, the checked .wasm handed over, so the runtime fetches nothing
         // itself (runtime_integrity.ts)
-        const runtime = await loadVerifiedRuntime(data.ortUrl, loadFetch);
+        const runtime = await loadVerifiedRuntime(data.ortUrl, loadFetch, !!data.allowInsecureHttp);
         ort = await import(/* @vite-ignore */ runtime.mainUrl) as Ort;
         ort.env.wasm.wasmPaths = { mjs: runtime.glueUrl };
         ort.env.wasm.wasmBinary = runtime.wasm;

@@ -24,6 +24,16 @@ export interface ParaAPIDownloadedVoicesOptions {
    * the whole page.
    */
   tuning?: Record<string, { pitch?: number; rate?: number }>;
+  /**
+   * Offer the voices on a page served over plain HTTP too. Default false:
+   * the voices need HTTPS, so the voice runtime can be checked with the
+   * browser's own cryptography before it runs, and on an HTTP page they
+   * aren't offered. With this, they're offered there, and the runtime is
+   * still checked, with ParaCharts' own code. What HTTP itself leaves open
+   * (others on the network can read or change what the page loads) is the
+   * site's to accept. See the Downloaded Voices guide.
+   */
+  allowInsecureHttp?: boolean;
 }
 
 /**

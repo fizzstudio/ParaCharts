@@ -99,6 +99,12 @@ export class ParaChart extends ParaComponent {
    * runtime (onnxruntime-web 1.31.1's files). Used with `voices-models-url`.
    */
   @property({ attribute: 'voices-runtime-url' }) voicesRuntimeUrl = '';
+  /**
+   * The `voices-allow-insecure-http` attribute: offer the downloaded voices
+   * on a page served over plain HTTP too (allowInsecureHttp in
+   * offerDownloadedVoices()). See the Downloaded Voices guide.
+   */
+  @property({ type: Boolean, attribute: 'voices-allow-insecure-http' }) voicesAllowInsecureHttp = false;
   @property() accessor forcecharttype: ChartType | undefined;
   @property() type?: ChartType;
   @property() accessor description: string | undefined;
@@ -614,9 +620,11 @@ export class ParaChart extends ParaComponent {
     // DOWNLOADED VOICES: offered from the attributes, for the whole page. The
     // same locations again change nothing (offer.ts); attributes never
     // withdraw an offer. Not in headless mode, which doesn't speak.
-    if ((changedProperties.has('voicesModelsUrl') || changedProperties.has('voicesRuntimeUrl'))
+    if ((changedProperties.has('voicesModelsUrl') || changedProperties.has('voicesRuntimeUrl')
+        || changedProperties.has('voicesAllowInsecureHttp'))
       && this.voicesModelsUrl && this.voicesRuntimeUrl && !this.headless) {
-      offerDownloadedVoices({ modelsUrl: this.voicesModelsUrl, runtimeUrl: this.voicesRuntimeUrl });
+      offerDownloadedVoices({ modelsUrl: this.voicesModelsUrl, runtimeUrl: this.voicesRuntimeUrl,
+        allowInsecureHttp: this.voicesAllowInsecureHttp });
     }
     // The caption box is its own element, moved in and out of the Control
     // Panel, so it doesn't redraw with this one: tell it the panel opened or

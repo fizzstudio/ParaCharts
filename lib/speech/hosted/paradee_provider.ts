@@ -59,6 +59,8 @@ export interface ParadeeOptions {
   modelsUrl: string;
   /** URL of the folder holding onnxruntime-web's dist files */
   ortUrl: string;
+  /** The site opted in to the voices on a plain-HTTP page (offer.ts) */
+  allowInsecureHttp?: boolean;
 }
 
 // Sentences (Sentence, from first_chunk.ts) are of the *normalized* text
@@ -174,8 +176,8 @@ export class ParadeeProvider implements SpeechProvider {
       // Absolute URLs: the worker may not share the page's base URL
       const abs = (url: string) => new URL(url.endsWith('/') ? url : url + '/', location.href).href;
       try {
-        await this._call({ type: 'load', id: 0, modelsUrl: abs(this._options.modelsUrl), ortUrl: abs(this._options.ortUrl) },
-          onProgress);
+        await this._call({ type: 'load', id: 0, modelsUrl: abs(this._options.modelsUrl), ortUrl: abs(this._options.ortUrl),
+          allowInsecureHttp: this._options.allowInsecureHttp }, onProgress);
         this._ready = true;
       } catch (e) {
         this._ready = false;
