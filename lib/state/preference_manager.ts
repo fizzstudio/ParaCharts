@@ -1614,7 +1614,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
   /**
    * HOSTED VOICES: put the saved "Use downloaded voices" choice into effect
-   * now, after an import or Reset all changed it. The page reads it only
+   * now, after an import, Reset all, or a reset of the voice preferences
+   * changed it. The page reads it only
    * once, as it loads (voices.ts), so without this an imported choice
    * waited for the next page load (#1491). The reader's own doing, so the
    * end of a download it starts is announced (hostedVoices.setEnabled()).
@@ -1826,7 +1827,11 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       for (const key of Object.keys(this.userPalettes)) this.deleteUserPalette(key);
     }
     if (chosen.has(RESET_KEYS)) this.resetAllKeys();
-    if (chosen.has(RESET_VOICES)) new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+    if (chosen.has(RESET_VOICES)) {
+      new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+      // Downloaded voices off now, not on the next page load, as Reset all does
+      this._applyHostedVoicesChoice();
+    }
     if (chosen.has(RESET_STYLE_EDITS)) this.save({ styleEdits: undefined });
     if (chosen.has(RESET_STYLES)) {
       // One by one, so a style in use goes back to the author's

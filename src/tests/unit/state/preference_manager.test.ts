@@ -948,6 +948,18 @@ describe('UserPreferenceManager preferences import', () => {
       expect(keysOf(manager.previewReset([], defaults))).toEqual(['ui.dyslexia.fontSize']);
     });
 
+    it('switches downloaded voices off at once when the voice preferences are reset, and only then', () => {
+      manager.importPreferences({ voices: { useHostedVoices: true }, display: { settings: { 'ui.voicing.rate': 2 } } });
+      expect(hostedVoices.isEnabled).toBe(true);
+      // Something else reset: the choice is left alone
+      manager.resetSelected(['ui.voicing.rate'], defaults);
+      expect(hostedVoices.isEnabled).toBe(true);
+      // The voice preferences reset: off now, not on the next page load
+      manager.resetSelected(['store:voices'], defaults);
+      expect(hostedVoices.isEnabled).toBe(false);
+      expect(localStorage.getItem('paracharts:voicePreferences:v1')).toBeNull();
+    });
+
     it('saves the chart style, and keeps it unless it was chosen', () => {
       state.updateConfig(draft => { draft.chart.style = 'minimal'; });
       expect(manager.load().chartStyle).toBe('minimal');
