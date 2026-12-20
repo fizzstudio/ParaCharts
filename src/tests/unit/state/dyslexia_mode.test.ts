@@ -52,6 +52,15 @@ describe('Dyslexia mode', () => {
     expect(dyslexiaValues(config).map(([path]) => path)).not.toContain('crosshair.isShown');
   });
 
+  it('speaks on hover, unless its Speak on hover is off', () => {
+    expect(new Map(dyslexiaValues(fresh())).get('ui.voicing.isHoverSpoken')).toBe(true);
+    const config = fresh();
+    set(config, 'ui.dyslexia.isHoverSpoken', false);
+    expect(dyslexiaValues(config).map(([path]) => path)).not.toContain('ui.voicing.isHoverSpoken');
+    // Turned off in the Audio tab while the mode is on: the mode's own setting
+    expect(dyslexiaWriteBack('ui.voicing.isHoverSpoken', false)).toEqual(['ui.dyslexia.isHoverSpoken', false]);
+  });
+
   it('can set only the settings it lists', () => {
     for (const [path] of dyslexiaValues(fresh())) expect(DYSLEXIA_PATHS.has(path), path).toBe(true);
     for (const [target] of dyslexiaTargets('both')) expect(DYSLEXIA_PATHS.has(target), target).toBe(true);

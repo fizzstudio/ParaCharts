@@ -8,6 +8,7 @@ import { buildConfig } from '../../../../lib/state/config_cascade';
 import type { SettingsInput } from '../../../../lib/config/config_types';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import { chartTypeDefaults } from '../../../../lib/state/settings_defaults';
+import { hostedVoices } from '../../../../lib/speech/hosted_voice';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -554,6 +555,40 @@ describe('UserPreferenceManager preferences import', () => {
     expect(state.config.ui.lowVisionFontScale).toBe(1.25);
   });
 
+  // VOICE LOCATIONS: where the downloaded voices come from is the site's,
+  // not a setting, so no preference, style, or style edit can carry it. The
+  // review of #1524 found a custom style in an imported file could, while
+  // the locations were settings.
+  it('can\'t set where the downloaded voices come from, through any part of an imported file', () => {
+    const elsewhere = 'https://elsewhere.example/voices/';
+    const result = manager.importPreferences({ display: {
+      settings: { 'ui.voicing.downloadedModelsUrl': elsewhere, 'chart.fontSize': 20 },
+      styles: { 'user-style-1': { name: 'Mine', basis: 'standard',
+        settings: { 'ui.voicing.downloadedModelsUrl': elsewhere, 'ui.voicing.downloadedRuntimeUrl': elsewhere,
+          'chart.fontSize': 22 } } },
+      styleEdits: { Acme: { 'ui.voicing.downloadedRuntimeUrl': elsewhere, 'chart.fontSize': 24 } },
+    } });
+    expect(result.ok).toBe(true);
+    // Only the real settings are kept
+    expect(manager.customStyles['user-style-1'].settings).toEqual({ 'chart.fontSize': 22 });
+    expect(manager.styleEdits('Acme')).toEqual({ 'chart.fontSize': 24 });
+    // Choosing the style sets nothing about voices
+    state.updateConfig(draft => { draft.chart.style = 'user-style-1'; });
+    expect(state.config.chart.fontSize).toBe(22);
+    expect(Object.keys(state.config.ui.voicing)).not.toContain('downloadedModelsUrl');
+    expect(Object.keys(state.config.ui.voicing)).not.toContain('downloadedRuntimeUrl');
+  });
+
+  it('puts an imported "Use downloaded voices" into effect at once, as the reader\'s choice', () => {
+    hostedVoices.setEnabled(false);
+    manager.importPreferences({ voices: { useHostedVoices: true } });
+    expect(hostedVoices.isEnabled).toBe(true);
+    expect(hostedVoices.isEnabledByReader).toBe(true);
+    // A file without it: off again (an import replaces)
+    manager.importPreferences({ display: { lowVisionFontScale: 1.25 } });
+    expect(hostedVoices.isEnabled).toBe(false);
+  });
+
   it('previews every change, including saved preferences that would go back to their defaults', () => {
     // Saved now: dyslexiaFontSize 20 and a speech rate of 1.5
     manager.importPreferences({ display: { dyslexiaFontSize: 20, settings: { 'ui.voicing.rate': 1.5 } } });
@@ -812,9 +847,12 @@ describe('UserPreferenceManager preferences import', () => {
     it('forgets everything saved, both stores, and puts saved settings back to their defaults', () => {
       manager.importPreferences({ display: { dyslexiaFontSize: 24, settings: { 'ui.voicing.rate': 2 } } });
       localStorage.setItem('paracharts:voicePreferences:v1', JSON.stringify({ useHostedVoices: true }));
+      hostedVoices.setEnabled(true);
       manager.resetAll([], defaults);
       expect(manager.load()).toEqual({});
       expect(localStorage.getItem('paracharts:voicePreferences:v1')).toBeNull();
+      // Downloaded voices off now, not on the next page load
+      expect(hostedVoices.isEnabled).toBe(false);
       expect(state.config.ui.voicing.rate).toBe(1);
       expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
     });
@@ -908,6 +946,18 @@ describe('UserPreferenceManager preferences import', () => {
       expect(state.config.ui.dyslexia.fontSize).toBe(24);
       expect(manager.load().dyslexiaFontSize).toBe(24);
       expect(keysOf(manager.previewReset([], defaults))).toEqual(['ui.dyslexia.fontSize']);
+    });
+
+    it('switches downloaded voices off at once when the voice preferences are reset, and only then', () => {
+      manager.importPreferences({ voices: { useHostedVoices: true }, display: { settings: { 'ui.voicing.rate': 2 } } });
+      expect(hostedVoices.isEnabled).toBe(true);
+      // Something else reset: the choice is left alone
+      manager.resetSelected(['ui.voicing.rate'], defaults);
+      expect(hostedVoices.isEnabled).toBe(true);
+      // The voice preferences reset: off now, not on the next page load
+      manager.resetSelected(['store:voices'], defaults);
+      expect(hostedVoices.isEnabled).toBe(false);
+      expect(localStorage.getItem('paracharts:voicePreferences:v1')).toBeNull();
     });
 
     it('saves the chart style, and keeps it unless it was chosen', () => {

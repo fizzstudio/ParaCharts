@@ -4,9 +4,9 @@
 // gitignored), so the checks are tested with stand-in bytes and their own
 // hashes; the pinned hashes are checked against the real files where
 // fetch-models.sh has downloaded them.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
-import { sha384, verifiedBytes, loadVerifiedRuntime, ORT_FILES } from '../../../../lib/speech/hosted/runtime_integrity';
+import { sha384, verifiedBytes, loadVerifiedRuntime, canVerify, ORT_FILES } from '../../../../lib/speech/hosted/runtime_integrity';
 
 const bytes = (text: string) => new TextEncoder().encode(text).buffer as ArrayBuffer;
 const serve = (files: Record<string, ArrayBuffer>) => vi.fn(async (url: string) =>
@@ -65,5 +65,43 @@ describe('the runtime integrity check', () => {
     await expect(loadVerifiedRuntime(folder, serve(files))).rejects.toThrow(/isn't onnxruntime-web/);
     expect(created).not.toHaveBeenCalled();
     created.mockRestore();
+  });
+});
+
+// INSECURE HTTP: on a page that isn't secure, the browser's crypto.subtle
+// isn't there. Without the site's opt-in, the runtime is refused before
+// anything is fetched; with it, the same check runs with our own SHA-384.
+describe('the runtime check on a plain-HTTP page', () => {
+  /** A page without crypto.subtle, as a plain-HTTP page is */
+  const insecure = () => vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('can check only with the site\'s opt-in', () => {
+    expect(canVerify(false)).toBe(true);
+    insecure();
+    expect(canVerify(false)).toBe(false);
+    expect(canVerify(true)).toBe(true);
+  });
+
+  it('refuses the runtime without the opt-in, before fetching anything', async () => {
+    insecure();
+    const fetchFn = serve({});
+    await expect(loadVerifiedRuntime('https://cdn.example/ort/', fetchFn))
+      .rejects.toThrow(/need a secure \(HTTPS\) page.*nothing was downloaded/);
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('with the opt-in, still checks every file, with its own SHA-384', async () => {
+    const file = bytes('export default {}');
+    const expected = await sha384(file);  // the browser's, before it's taken away
+    insecure();
+    // The same hash without crypto.subtle
+    expect(await sha384(file)).toBe(expected);
+    const got = await verifiedBytes('http://intranet.example/a.mjs', expected,
+      serve({ 'http://intranet.example/a.mjs': file }));
+    expect(new Uint8Array(got)).toEqual(new Uint8Array(file));
+    // And still refuses a wrong file
+    await expect(verifiedBytes('http://intranet.example/a.mjs', expected,
+      serve({ 'http://intranet.example/a.mjs': bytes('something else') }))).rejects.toThrow(/isn't onnxruntime-web/);
   });
 });

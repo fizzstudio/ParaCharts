@@ -14,6 +14,8 @@ import {
 } from '../../components/aria_live/voices';
 // HOSTED VOICES: the "Use downloaded voices" checkbox
 import { hostedVoices } from '../../speech/hosted_voice';
+import { downloadFraction, megabytes } from '../../speech/hosted/download_progress';
+import { voiceTuning } from '../../speech/hosted/voice_tuning';
 
 import * as ui from '../../ui';
 
@@ -68,8 +70,17 @@ export class VoicesDialog extends SettingControlContainer {
   // switches the button between Preview and Stop
   @state() protected _isPreviewing = false;
   protected _unsubscribeVoices?: () => void;
+  protected _unsubscribeProgress?: () => void;
 
   static styles = [dialogLayoutStyles, css`
+    /* DOWNLOAD PROGRESS: the bar and the amount on one line, under the
+       "Use downloaded voices" checkbox */
+    .voice-download {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875em;
+    }
     fizz-dialog {
       --item-gap: 1rem;
     }
@@ -113,6 +124,17 @@ export class VoicesDialog extends SettingControlContainer {
       grid-template-columns: 1fr 1fr;
       gap: 0.5rem 1.5rem;
     }
+    /* VOICE TUNING: development builds only */
+    .voice-tuning {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .voice-tuning label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
     .voice-status:empty {
       display: none;
     }
@@ -127,15 +149,22 @@ export class VoicesDialog extends SettingControlContainer {
     // VOICE SELECTION: track the shared voice inventory (one browser listener
     // for the whole page; see voices.ts)
     this._unsubscribeVoices = voiceInventory.subscribe(() => this._voiceInventoryVersion++);
+    // DOWNLOAD PROGRESS: redraw the progress bar as the download goes
+    this._unsubscribeProgress = hostedVoices.subscribeProgress(() => this.requestUpdate());
     // The pitch slider appears only in this dialog. The rate slider is
     // inserted by the Audio tab and rendered here too.
     this._paraState.settingControls.insert('ui.voicing.pitch');
+    // Speak on hover and Announce to screen reader appear only here too
+    // (both were in the Audio tab)
+    this._paraState.settingControls.insert('ui.voicing.isHoverSpoken');
+    this._paraState.settingControls.insert('ui.isAnnouncementEnabled');
   }
 
   // VOICE SELECTION
   disconnectedCallback() {
     super.disconnectedCallback();
     this._unsubscribeVoices?.();
+    this._unsubscribeProgress?.();
     // VOICE SELECTION (preview start/stop): don't leave a preview speaking
     this._voicing?.stopPreview();
   }
@@ -222,6 +251,8 @@ export class VoicesDialog extends SettingControlContainer {
               <span class="label-text">${key('voice_use_hosted')}</span>
             </label>
           </div>
+          <!-- Its download's progress, right under it -->
+          ${this._renderDownloadProgress()}
         ` : nothing}
         <!-- VOICE SELECTION line 1: language, then voices in that language -->
         <div class="voice-row">
@@ -285,6 +316,14 @@ export class VoicesDialog extends SettingControlContainer {
           ${import.meta.env.DEV ? this._renderDevSamples() : nothing}
         </div>
         <p class="voice-status" role="status">${status}</p>
+        <!-- Speak on hover: what self-voicing speaks, not how it sounds, so
+             after the voice and its preview -->
+        ${this._paraState.settingControls.info('ui.voicing.isHoverSpoken')?.render()}
+        <!-- Announce to screen reader: here for now (Doug, 2026-12-19); it
+             switches off all of the chart's announcements, and may be
+             removed (message-router-plan.md) -->
+        ${this._paraState.settingControls.info('ui.isAnnouncementEnabled')?.render()}
+        ${import.meta.env.DEV && hostedVoices.isOffered ? this._renderDevTuning() : nothing}
       </fizz-dialog>
     `;
   }
@@ -318,6 +357,50 @@ export class VoicesDialog extends SettingControlContainer {
     `;
   }
 
+  // DOWNLOAD PROGRESS (download_progress.ts): while the downloaded voices
+  // load, a bar and how many megabytes have arrived, under the "Use
+  // downloaded voices" checkbox. Not in the status line's role="status", so a screen reader isn't told each change (ten a
+  // second); the bar can be read on demand, and the chart announces when
+  // the voices are ready.
+  protected _renderDownloadProgress() {
+    const progress = hostedVoices.progress;
+    if (!progress) return nothing;
+    const l10n = this._globalState.l10n;
+    const key = (k: string) => l10n.localize(`cpanel.tabs.audio.voices_dialog.${k}`);
+    const amount = key('voice_download_amount')
+      .replace('{loaded}', megabytes(Math.min(progress.loaded, progress.total)))
+      .replace('{total}', megabytes(progress.total));
+    return html`
+      <div class="voice-download">
+        <progress max="1" .value=${downloadFraction(progress)}
+          aria-label=${key('voice_download_label')}></progress>
+        <span>${amount}</span>
+      </div>
+    `;
+  }
+
+  // VOICE TUNING (voice_tuning.ts): development builds only, and only where
+  // downloaded voices are offered. Temporary settings for trying out how the
+  // downloaded voices join pieces of a sentence; they last until the page
+  // reloads.
+  protected _renderDevTuning() {
+    return html`
+      <fieldset class="voice-tuning">
+        <legend>Voice testing (dev)</legend>
+        <label>
+          <span class="label-text">Join gap:</span>
+          <input type="range" min="0" max="150" step="10"
+            .value=${live(String(voiceTuning.joinGapMs))}
+            @input=${(e: Event) => {
+              voiceTuning.joinGapMs = +(e.target as HTMLInputElement).value;
+              this.requestUpdate();
+            }}>
+          <output>${voiceTuning.joinGapMs} ms</output>
+        </label>
+      </fieldset>
+    `;
+  }
+
   // VOICE SELECTION (language dropdown): choosing a language lists its voices
   // and switches to that language's default voice (a local one; see
   // defaultVoiceForLocale). Saved per speech language. Doesn't speak.
@@ -346,7 +429,8 @@ export class VoicesDialog extends SettingControlContainer {
   protected _setHosted(on: boolean) {
     this._stopPreview();
     voicePrefs.useHostedVoices = on;
-    hostedVoices.setEnabled(on);
+    // The reader's choice, so the chart says when they're ready (or not)
+    hostedVoices.setEnabled(on, true);
     this.requestUpdate();
   }
 
@@ -389,7 +473,10 @@ export class VoicesDialog extends SettingControlContainer {
   // speech languages are left alone, and so is "Use downloaded voices": it
   // picks which voices are listed, and the reset applies within that list
   // (with downloaded voices on, the default is Heart). Rate and pitch, which
-  // are chart settings, go back to their defaults too. Doesn't speak.
+  // are chart settings, go back to their defaults too. Speak on hover is
+  // left alone: it's what is spoken, not the voice, and Dyslexia mode may
+  // set it (a reset would be written back to the mode's own setting).
+  // Doesn't speak.
   protected _resetToDefaults() {
     this._stopPreview();
     const lang = this._speechLang;

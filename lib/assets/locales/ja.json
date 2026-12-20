@@ -55,6 +55,7 @@
                 "audio": {
                     "title": "音声",
                     "self_voicing": "自己発声",
+                    "speak_on_hover": "ホバー時に読み上げる",
                     "tour_guide": "ツアーガイド",
                     "pause_tour_guide": "ツアーガイドを再生/一時停止",
                     "tour_guide_word_highlight": "単語ごとにハイライト",
@@ -96,7 +97,10 @@
                         "voice_status_remote": "これはオンライン音声です。グラフのテキストは外部の音声サービスに送信されます。",
                         "voice_use_hosted": "ダウンロードした音声を使う（このデバイス上で動作します）",
                         "voice_status_hosted_loading": "音声をダウンロード中… 準備ができるまでシステム音声を使用します。",
-                        "voice_status_hosted_failed": "ダウンロードした音声を読み込めなかったため、システム音声を使用します。"
+                        "voice_status_hosted_failed": "ダウンロードした音声を読み込めなかったため、システム音声を使用します。",
+                        "voice_status_hosted_ready": "ダウンロードした音声の準備ができました。",
+                        "voice_download_label": "音声のダウンロード",
+                        "voice_download_amount": "{total} MB中 {loaded} MB"
                     },
                     "speech_rate": "発声速度",
                     "speech_pitch": "声の高さ",
@@ -129,7 +133,8 @@
                     "dyslexia_dialog": {
                         "title": "ディスレクシア設定",
                         "intro": "ディスレクシアモードがオンのときの設定：",
-                        "apply_to": "適用先"
+                        "apply_to": "適用先",
+                        "speak_on_hover": "ホバー時に読み上げる（自己発声がオンのとき）"
                     },
                     "anim_dialog": {
                         "animation_type": "アニメーション型",

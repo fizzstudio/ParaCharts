@@ -521,9 +521,19 @@ export class DatapointView extends DataView {
       this.paraview.paraState.isSelected(this.seriesKey, this.index))) {
       return;
     }
-    let datapointText = `${this.index + 1}/${this.series.datapoints.length}: ${this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar')}`;
+    // The popup used to start with the point's position in its series
+    // ("3/12: "). Left out (Doug, 2026-12-19): it adds too much
+    // information. A popup should say what the point is; where it falls
+    // in the list is rarely what the reader is after, and keyboard
+    // navigation never announced it either. Kept here, commented out, in
+    // case it's wanted back as an option:
+    // let datapointText = `${this.index + 1}/${this.series.datapoints.length}: ${this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar')}`;
+    let datapointText = this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar');
     if (this.paraview.paraState.model!.multi) {
-      datapointText = `${this.series.label} ${datapointText}`;
+      // A colon after the series name, now that the position no longer
+      // separates the two ("Toyota: 2005, 41,000"), as the chord popup
+      // writes each series
+      datapointText = `${this.series.label}: ${datapointText}`;
     }
     if (this.paraview.paraState.thresholds.length > 0) {
       const horizTs = this.paraview.paraState.thresholds.filter(t => t.orientation == 'horiz');

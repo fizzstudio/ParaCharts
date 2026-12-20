@@ -98,6 +98,7 @@
                     "sonification": "sonification",
                     "sonification_controls": "sonification controls",
                     "self_voicing": "self-voicing",
+                    "speak_on_hover": "speak on hover",
                     "tour_guide": "tour guide",
                     "pause_tour_guide": "play/pause tour guide",
                     "tour_guide_word_highlight": "highlight each word",
@@ -134,7 +135,10 @@
                         "voice_status_remote": "This is an online voice: chart text will be sent to an external speech service.",
                         "voice_use_hosted": "use downloaded voices (they run on this device)",
                         "voice_status_hosted_loading": "Downloading voices… System voices are used until they're ready.",
-                        "voice_status_hosted_failed": "The downloaded voices couldn't be loaded, so system voices are used."
+                        "voice_status_hosted_failed": "The downloaded voices couldn't be loaded, so system voices are used.",
+                        "voice_status_hosted_ready": "The downloaded voices are ready.",
+                        "voice_download_label": "voices downloaded",
+                        "voice_download_amount": "{loaded} of {total} MB"
                     },
                     "speech_rate": "speech rate",
                     "speech_pitch": "speech pitch",
@@ -189,6 +193,7 @@
                         "title": "Dyslexia Options",
                         "intro": "When Dyslexia mode is on, it uses these settings:",
                         "apply_to": "apply to",
+                        "speak_on_hover": "speak on hover (with self-voicing)",
                         "crosshair": "show crosshair"
                     },
                     "anim_dialog": {

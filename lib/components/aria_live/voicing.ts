@@ -42,8 +42,12 @@ export class Voicing {
 
   // SPEECH PROVIDER: the provider is a parameter so tests can pass a mock;
   // ParaCharts always uses the default, page-wide Web Speech provider
+  // READER PRESENCE: `_isReaderHere` says whether the reader is at the chart
+  // (reader_presence.ts); speak() and speakPhrase() say nothing when they
+  // aren't. By default always, as for tests; AriaLive passes the real check.
   constructor(protected _paraState: ParaState,
-    protected _speech: SpeechProvider = webSpeechProvider) {
+    protected _speech: SpeechProvider = webSpeechProvider,
+    protected _isReaderHere: () => boolean = () => true) {
     if (!this._speech.isSupported) {
       this.log.warn('Speech Synthesis unsupported');
     }
@@ -66,10 +70,11 @@ export class Voicing {
    * message's phrases: as speech reaches each one, Voicing posts
    * landmarkStart for it, and wordStart for each word inside it. Resolves
    * when the speech ends or is interrupted, or at once if nothing was
-   * spoken.
+   * spoken. READER PRESENCE: nothing is spoken (and speech already playing
+   * isn't stopped) when the reader isn't at the chart.
    */
   speak(msg: string, highlights: Highlight[]): Promise<void> {
-    if (this._speech.isSupported) {
+    if (this._speech.isSupported && this._isReaderHere()) {
       this.shutUp();
       // WORD HIGHLIGHT: landmarkStart is now posted only when the phrase index
       // changes, so reset it; otherwise a new message starting on the same
@@ -245,6 +250,8 @@ export class Voicing {
    * change _speakingCount, matching the speakText() call it replaces.
    */
   speakPhrase(text: string, highlight: Highlight) {
+    // READER PRESENCE: as in speak()
+    if (!this._isReaderHere()) return;
     // VOICE SELECTION: speakText() may refuse (see there)
     this.speakText(text, {
       onBoundary: (boundary: SpeechBoundary) => {

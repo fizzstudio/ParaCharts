@@ -649,6 +649,9 @@ export interface MarkerConfig extends ConfigGroup {
 }
 
 // @public
+export function offerDownloadedVoices(options: ParaAPIDownloadedVoicesOptions): void;
+
+// @public
 export class ParaAPI {
     constructor(_paraChart: ParaChart);
     // (undocumented)
@@ -779,6 +782,7 @@ export class ParaAPI {
 
 // @public
 export interface ParaAPIDownloadedVoicesOptions {
+    allowInsecureHttp?: boolean;
     modelsUrl: string;
     runtimeUrl: string;
     tuning?: Record<string, {
@@ -882,7 +886,6 @@ export class ParaChart extends ParaComponent {
     manifestType: SourceKind;
     // (undocumented)
     protected _noticeCounts: Map<string, number>;
-    protected _offerDownloadedVoicesFromConfig(): void;
     // (undocumented)
     protected _paraAPI: ParaAPI;
     // Warning: (ae-forgotten-export) The symbol "ParaState" needs to be exported by the entry point index.d.ts
@@ -943,6 +946,9 @@ export class ParaChart extends ParaComponent {
     translateBraille(text: string, grade: BrailleGrade): string;
     // (undocumented)
     type?: ChartType;
+    voicesAllowInsecureHttp: boolean;
+    voicesModelsUrl: string;
+    voicesRuntimeUrl: string;
     // (undocumented)
     waitForManifest(): Promise<void>;
     // (undocumented)
@@ -1332,6 +1338,7 @@ export interface UiDyslexiaConfig extends ConfigGroup {
     fontFamily: string;
     fontSize: number;
     isCrosshairShown: boolean;
+    isHoverSpoken: boolean;
     isOverMinimal: boolean;
     letterSpacing: number;
     lineHeight: number;
@@ -1382,9 +1389,8 @@ export interface UiMinimalConfig extends ConfigGroup {
 
 // @public
 export interface UiVoicingConfig extends ConfigGroup {
-    downloadedModelsUrl: string;
-    downloadedRuntimeUrl: string;
     isEnabled: boolean;
+    isHoverSpoken: boolean;
     pitch: number;
     rate: number;
 }

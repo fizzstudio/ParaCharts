@@ -11,7 +11,7 @@ import { configMetadata } from '../config/config_metadata';
 import { hexToOklch, formatOklch } from '../common/color_space';
 import { USER_PALETTE_PREFIX } from '../common/colors';
 import { actionMap } from './action_map';
-import { isPageOnly } from './page_only';
+import { hostedVoices } from '../speech/hosted_voice';
 import { type KeyBinding, type KeymapOverlay } from './keymap_manager';
 import { normalizeKeyId, formatKeyId } from './key_combo';
 import { KEYMAP_PRESETS, presetOverlay, type KeymapPreset } from './keymap_presets';
@@ -533,6 +533,8 @@ export interface StoredUserPreferences {
   dyslexiaLineHeight?: number;
   // Whether Dyslexia mode shows the crosshair
   dyslexiaCrosshair?: boolean;
+  // Whether Dyslexia mode speaks on hover (with self-voicing on)
+  dyslexiaHoverSpoken?: boolean;
   // Whether Dyslexia mode's values win over Minimal's where both set a
   // setting: whichever the reader turned on last
   dyslexiaOverMinimal?: boolean;
@@ -594,6 +596,7 @@ const DYSLEXIA_PREFS = {
   'ui.dyslexia.wordSpacing': 'dyslexiaWordSpacing',
   'ui.dyslexia.lineHeight': 'dyslexiaLineHeight',
   'ui.dyslexia.isCrosshairShown': 'dyslexiaCrosshair',
+  'ui.dyslexia.isHoverSpoken': 'dyslexiaHoverSpoken',
 } as const;
 
 // The focus ring colors: a ring the page turns on, and low-vision mode's own
@@ -809,9 +812,7 @@ export const SAVED_SETTING_PATHS: readonly string[] = (() => {
   }
   // Leave out the PATH_PREFS (saved under their own fields) and NOT_SAVED,
   // but keep CHART_TYPE_PREFS, which NOT_SAVED's type.* rule would catch.
-  // Never the settings only the page may set (page_only.ts), even if one
-  // gets a control: a preferences file is data, and could come from anywhere
-  return [...paths].filter(path => !(path in PATH_PREFS) && !isPageOnly(path)
+  return [...paths].filter(path => !(path in PATH_PREFS)
     && (CHART_TYPE_PREFS.includes(path) || !NOT_SAVED.some(re => re.test(path))));
 })();
 
@@ -1360,6 +1361,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       return { ok: false, applied: 0, skipped };
     }
     this.reapplySavedPreferences();
+    this._applyHostedVoicesChoice();
     // With `only`, `applied` is the number of changes chosen
     return { ok: true, applied: options.only ? options.only.length : applied, skipped };
   }
@@ -1610,6 +1612,19 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     return { prefs, applied, skipped };
   }
 
+  /**
+   * HOSTED VOICES: put the saved "Use downloaded voices" choice into effect
+   * now, after an import, Reset all, or a reset of the voice preferences
+   * changed it. The page reads it only
+   * once, as it loads (voices.ts), so without this an imported choice
+   * waited for the next page load (#1491). The reader's own doing, so the
+   * end of a download it starts is announced (hostedVoices.setEnabled()).
+   */
+  private _applyHostedVoicesChoice(): void {
+    const stored = new PreferenceManager<{ useHostedVoices?: boolean }>(VOICE_PREFS_KEY).load();
+    hostedVoices.setEnabled(!!stored.useHostedVoices, true);
+  }
+
   // Keep the voice choices that are recognized and of the right kind
   // Each language's entry in a voice map counts on its own, so one bad
   // entry doesn't drop the others.
@@ -1675,6 +1690,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     });
     this.clear();
     new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+    // Downloaded voices off now, not on the next page load
+    this._applyHostedVoicesChoice();
     const all = [...new Set([...this._savedPaths(), ...paths])]
       .filter(path => !this._paraState.overlayOwns(path));
     // Without saving: the store is empty, and should stay so
@@ -1810,7 +1827,11 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       for (const key of Object.keys(this.userPalettes)) this.deleteUserPalette(key);
     }
     if (chosen.has(RESET_KEYS)) this.resetAllKeys();
-    if (chosen.has(RESET_VOICES)) new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+    if (chosen.has(RESET_VOICES)) {
+      new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+      // Downloaded voices off now, not on the next page load, as Reset all does
+      this._applyHostedVoicesChoice();
+    }
     if (chosen.has(RESET_STYLE_EDITS)) this.save({ styleEdits: undefined });
     if (chosen.has(RESET_STYLES)) {
       // One by one, so a style in use goes back to the author's

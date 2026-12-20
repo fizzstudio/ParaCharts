@@ -1,11 +1,11 @@
 // The `ui` namespace of ParaAPI (chart.api.ui), starting with `voices`.
-// Offering downloaded voices sets the same settings the page's `config` would
-// (ui.voicing.downloadedModelsUrl and downloadedRuntimeUrl), so there's one
-// path for offering voices. Only the page can set them (state/page_only.ts).
+// Offering downloaded voices here is the same as the page-level
+// offerDownloadedVoices(): the voices' locations are the site's, not a chart
+// setting.
 
 import { type ParaChart } from '../parachart/parachart';
 import { hostedVoices, type HostedVoiceStatus } from '../speech/hosted_voice';
-import { offerDownloadedVoices } from '../speech/hosted/offer';
+import { offerDownloadedVoices as offer } from '../speech/hosted/offer';
 import { voiceInventory } from '../components/aria_live/voices';
 
 /**
@@ -24,6 +24,34 @@ export interface ParaAPIDownloadedVoicesOptions {
    * the whole page.
    */
   tuning?: Record<string, { pitch?: number; rate?: number }>;
+  /**
+   * Offer the voices on a page served over plain HTTP too. Default false:
+   * the voices need HTTPS, so the voice runtime can be checked with the
+   * browser's own cryptography before it runs, and on an HTTP page they
+   * aren't offered. With this, they're offered there, and the runtime is
+   * still checked, with ParaCharts' own code. What HTTP itself leaves open
+   * (others on the network can read or change what the page loads) is the
+   * site's to accept. See the Downloaded Voices guide.
+   */
+  allowInsecureHttp?: boolean;
+}
+
+/**
+ * Offer downloadable, on-device neural voices (Paradee v1.3) to every chart
+ * on the page, from where the page serves their files. Readers switch them
+ * on with "Use downloaded voices" in the Voice Options dialog; nothing
+ * downloads until they do. Call it once, from the page's own script; no
+ * chart is needed. The same locations again change nothing; different ones
+ * replace the offer.
+ *
+ * The locations are the site's, not a chart setting, so no manifest, style,
+ * CSS, or reader's preference can set them. Pages without script can use the
+ * chart's `voices-models-url` and `voices-runtime-url` attributes instead.
+ * See the Downloaded Voices guide.
+ * @public
+ */
+export function offerDownloadedVoices(options: ParaAPIDownloadedVoicesOptions): void {
+  offer(options);
 }
 
 /**
@@ -53,19 +81,12 @@ export class ParaAPIVoices {
    * on the page. Users switch them on with "Use downloaded voices" in the
    * Voice Settings dialog; nothing downloads until they do.
    *
-   * Sets this chart's ui.voicing.downloadedModelsUrl and downloadedRuntimeUrl
-   * settings, as the page's `config` can. Only the page can offer the voices:
-   * a manifest, CSS, or saved preferences can't set these settings, and the
-   * offer isn't saved in the chart's manifest.
+   * The same as the page-level offerDownloadedVoices(). The locations aren't
+   * a chart setting, so nothing a manifest, style, CSS, or a reader's
+   * preferences hold can set or change them.
    */
   offerDownloaded(options: ParaAPIDownloadedVoicesOptions) {
-    // Directly first, so `tuning` (which has no setting) applies; the setting
-    // change below then offers the same URLs again, which changes nothing
-    offerDownloadedVoices(options);
-    this._paraChart.paraState.updateConfig(draft => {
-      draft.ui.voicing.downloadedModelsUrl = options.modelsUrl;
-      draft.ui.voicing.downloadedRuntimeUrl = options.runtimeUrl;
-    });
+    offer(options);
   }
 
   /**

@@ -1,12 +1,12 @@
 // DOWNLOADED VOICES: offers Paradee's voices to every chart on the page.
 //
-// Internal. Pages offer the voices through the ui.voicing.downloadedModelsUrl
-// and downloadedRuntimeUrl settings (in the page's `config`, or
-// setConfigSetting), or through chart.api.ui.voices.offerDownloaded(), which
-// sets those settings; ParaChart calls this when they're set. Only the page
-// itself can set them, not a manifest, CSS, or saved preferences
-// (state/page_only.ts): the runtime's folder is where the worker imports a
-// script from, and data must never choose code.
+// Internal. Pages offer the voices with the public offerDownloadedVoices()
+// (paraapi/ui.ts), chart.api.ui.voices.offerDownloaded(), or a chart's
+// voices-models-url and voices-runtime-url attributes; all three call this.
+// The locations are the site's deployment, not chart settings, so no
+// manifest, style, CSS, or reader's preference can carry them: data must
+// never choose code, or the servers readers' browsers contact. (They were
+// settings once, blocked one carrier at a time, and one was missed.)
 //
 // After an offer, the Voice Settings dialog shows a "Use downloaded voices"
 // checkbox. Nothing downloads until a user ticks it (or has ticked it before
@@ -39,6 +39,11 @@ export interface DownloadedVoicesOptions {
    * its own pitch and the user's rate.
    */
   tuning?: Record<string, VoiceTuning>;
+  /**
+   * Offer the voices on a plain-HTTP page too (see INSECURE HTTP below).
+   * Default false: on such a page they aren't offered.
+   */
+  allowInsecureHttp?: boolean;
 }
 
 /** No adjustments: every voice follows the user's pitch and rate as is */
@@ -48,11 +53,34 @@ const DEFAULT_TUNING: Record<string, VoiceTuning> = {};
  * The URLs currently offered, if any. Module-level, like hostedVoices: one
  * offer serves the whole page, whichever chart made it.
  */
-let offered: { modelsUrl: string; runtimeUrl: string } | null = null;
+let offered: { modelsUrl: string; runtimeUrl: string; allowInsecureHttp: boolean } | null = null;
+
+/** Whether this page is secure (HTTPS, or localhost); taken as secure where unknown */
+const isSecurePage = () => globalThis.isSecureContext !== false;
+
+// INSECURE HTTP: the voice runtime is checked before it runs, and on a page
+// that isn't secure the browser's cryptography for that isn't there. So on
+// a plain-HTTP page the voices aren't offered at all (readers never see an
+// option that can't work), and the site's developer is told why. Some school
+// and company intranets are still on HTTP, so a site can opt in
+// (allowInsecureHttp): the voices are then offered, and the runtime is still
+// checked, with our own SHA-384 (runtime_integrity.ts, sha384.ts). The check
+// is never skipped. What HTTP itself leaves open (others on the network can
+// read or change what the page loads) is the site's accepted choice, and the
+// console says the voices are running that way.
 
 /** Offer downloadable, on-device neural voices (Paradee v1.3) to every chart on the page. */
 export function offerDownloadedVoices(options: DownloadedVoicesOptions): void {
   const { modelsUrl, runtimeUrl } = options;
+  const allowInsecureHttp = !!options.allowInsecureHttp;
+  if (!isSecurePage()) {
+    if (!allowInsecureHttp) {
+      console.warn('ParaCharts: the downloaded voices weren\'t offered, because this page isn\'t served over HTTPS. '
+        + 'They need HTTPS so the voice runtime can be checked before it runs. A site that must stay on HTTP '
+        + 'can opt in with allowInsecureHttp (see the Downloaded Voices guide).');
+      return;
+    }
+  }
   // Same as paradeeVoiceURI() in paradee_provider.ts, which isn't imported
   // here so the provider stays out of the main bundle
   const uri = (id: string) => `fizz-speech:paradee/${id}`;
@@ -64,22 +92,27 @@ export function offerDownloadedVoices(options: DownloadedVoicesOptions): void {
   // The same URLs again keep the source (and the loaded model); only a new
   // `tuning`, if given, is applied. So a manifest (which has no tuning) never
   // undoes tuning set by an API call.
-  if (offered && offered.modelsUrl === modelsUrl && offered.runtimeUrl === runtimeUrl) {
+  if (offered && offered.modelsUrl === modelsUrl && offered.runtimeUrl === runtimeUrl
+      && offered.allowInsecureHttp === allowInsecureHttp) {
     if (options.tuning) hostedVoices.retune(tuningOf(options.tuning));
     return;
   }
-  offered = { modelsUrl, runtimeUrl };
+  offered = { modelsUrl, runtimeUrl, allowInsecureHttp };
+  if (!isSecurePage()) {
+    console.info('ParaCharts: the downloaded voices are offered over insecure HTTP, as this page allows '
+      + '(allowInsecureHttp). The voice runtime is still checked before it runs.');
+  }
   hostedVoices.offer({
     tuning: tuningOf(options.tuning ?? DEFAULT_TUNING),
     // Runs only when the user switches the voices on. The dynamic import
     // keeps the provider, the normalizer and the worker out of the main
     // bundle.
-    async load() {
+    async load(onProgress) {
       const { ParadeeProvider } = await import('./paradee_provider');
       // The provider and worker still call it ortUrl internally
-      const provider = new ParadeeProvider({ modelsUrl, ortUrl: runtimeUrl });
+      const provider = new ParadeeProvider({ modelsUrl, ortUrl: runtimeUrl, allowInsecureHttp });
       if (!provider.isSupported) throw new Error('this browser lacks Worker, WebAssembly or AudioContext');
-      await provider.load();
+      await provider.load(onProgress);
       return provider;
     },
   });

@@ -25,6 +25,10 @@ import { type ChartType, isPastryType, strToId } from '@fizz/chartsignal-interna
 import { PointerEventManager } from './pointermanager';
 import { type ParaChart } from '../parachart/parachart';
 import { ParaComponent, type AriaLive } from '../components';
+import { voicingSwitchMessage } from '../components/aria_live/reader_presence';
+import { HoverSpeech } from '../components/aria_live/hover_speech';
+import { readerIsAt } from '../components/aria_live/reader_presence';
+import { hostedVoices, hostedStatusNews, type HostedVoiceStatus } from '../speech/hosted_voice';
 import { type HotkeyEvent } from '../state';
 import { AvailableActions } from '../state/action_map';
 import { UserPreferenceManager } from '../state/preference_manager';
@@ -75,6 +79,14 @@ export class ParaView extends ParaComponent implements ViewContext {
   @property() contrastLevel: number = 1;
   @property({ type: Boolean }) disableFocus = false;
   protected _ariaLiveRegionRef = createRef<AriaLive>();
+  // HOVER SPEECH (interim): speaks hover popups through self-voicing
+  // (hover_speech.ts; checked after each update, in updated())
+  // READY ANNOUNCEMENT: the downloaded voices' last status, and the
+  // subscription that tells this chart of changes (connectedCallback())
+  protected _hostedStatus: HostedVoiceStatus = 'off';
+  protected _hostedUnsub?: () => void;
+  protected _hoverSpeech = new HoverSpeech(
+    text => this._ariaLiveRegionRef.value?.voicing.speak(text, []));
   protected _controller!: ParaViewController;
   protected _viewBox!: ViewBox;
   protected _prevFocusLeaf?: View;
@@ -702,6 +714,20 @@ export class ParaView extends ParaComponent implements ViewContext {
     if (!this._paraState.config.chart.isStatic) {
       this._pointerEventManager = new PointerEventManager(this);
     }
+    // READY ANNOUNCEMENT: when downloaded voices the reader switched on
+    // finish loading (or fail), say so, whether or not the Voice Options
+    // dialog is still open. The voices are page-wide, so every chart hears
+    // this; only the one the reader is at speaks (reader_presence.ts).
+    this._hostedStatus = hostedVoices.status;
+    this._hostedUnsub = hostedVoices.subscribe(() => {
+      const previous = this._hostedStatus;
+      this._hostedStatus = hostedVoices.status;
+      const news = hostedStatusNews(previous, this._hostedStatus, hostedVoices.isEnabledByReader);
+      if (news && readerIsAt(this)) {
+        this._paraState.announce(this._globalState.l10n.localize(
+          `cpanel.tabs.audio.voices_dialog.voice_status_hosted_${news}`));
+      }
+    });
   }
 
   disconnectedCallback() {
@@ -709,6 +735,8 @@ export class ParaView extends ParaComponent implements ViewContext {
     this._preferenceManager?.destroy();
     this._storeChangeUnsub();
     this._paraState.keymapManager.removeEventListener('hotkeyPress', this._hotkeyListener);
+    this._hoverSpeech.dispose();
+    this._hostedUnsub?.();
   }
 
   async noticePosted(key: string, value: any, count: number) {
@@ -760,6 +788,15 @@ export class ParaView extends ParaComponent implements ViewContext {
   protected firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
     this.log.info('ready');
     this.dispatchEvent(new CustomEvent('paraviewready', { bubbles: true, composed: true, cancelable: true }));
+  }
+
+  // HOVER SPEECH (interim, hover_speech.ts): every hover popup is drawn by a
+  // redraw of this view, so after each one, the hover popups now shown are
+  // checked, and a new one is spoken once it has stayed up a moment
+  protected updated(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
+    super.updated(changedProperties);
+    const { isEnabled, isHoverSpoken } = this._paraState.config.ui.voicing;
+    this._hoverSpeech.update(this._paraState.popupStore.get('hover'), isEnabled && isHoverSpoken);
   }
 
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting) {
@@ -1070,20 +1107,13 @@ export class ParaView extends ParaComponent implements ViewContext {
     // change, so it isn't announced. Self-voicing still works once the chart
     // renders.
     if (!this._ariaLiveRegionRef.value) return;
-    if (this._paraState.config.ui.voicing.isEnabled) {
-      if (this._paraState.config.ui.isTourGuideEnabled) {
-        this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
-      }
-      else {
-        this.ariaLiveRegion.voicing.speak('Self-voicing enabled.', []);
-      }
-    } else {
-      if (this._paraState.config.ui.isTourGuideEnabled) {
-        this.ariaLiveRegion.voicing.speak('Tour guide disabled.', []);
-      }
-      else {
-        this.ariaLiveRegion.voicing.speak('Self-voicing disabled.', []);
-      }
+    // READER PRESENCE: announced only when the reader switches it, not when
+    // the preference manager does (voicingSwitchMessage())
+    const { voicing: { isEnabled }, isTourGuideEnabled } = this._paraState.config.ui;
+    const msg = voicingSwitchMessage(isEnabled, isTourGuideEnabled,
+      !!this._preferenceManager?.isProgrammaticUpdate);
+    if (msg) this.ariaLiveRegion.voicing.speak(msg, []);
+    if (!isEnabled) {
       //this.ariaLiveRegion.voicing.shutUp();
       // if (this._paraState.settings.ui.isNarrativeHighlightEnabled) {
       //   this._paraState.updateSettings(draft => {

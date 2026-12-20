@@ -16,6 +16,7 @@ import { webSpeechProvider } from '../../speech/web_speech_provider';
 // HOSTED VOICES: downloaded voices, when the page offers them and the user
 // switches them on, replace the system voices here
 import { hostedVoices } from '../../speech/hosted_voice';
+import { setVoiceTiming } from '../../speech/hosted/voice_timing';
 
 const log: Logger = getLogger('Voices');
 
@@ -688,6 +689,9 @@ export function voiceDisplayName(voice: SpeechVoice): string {
  *   an excluded one, by voiceURI or name (case-insensitive, normalized), to
  *   evaluate blocklist decisions without editing code
  * - `paraVoices.stop()`: stop the preview
+ * - `paraVoices.timing()`: log the downloaded voices' timing (each sentence's
+ *   stages, and the time to first audio) to the console; `timing(false)`
+ *   stops it (voice_timing.ts)
  * import.meta.env.DEV is false in production builds, so this block is removed
  * from them. The preview cancels any other speech on the page.
  */
@@ -713,6 +717,10 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
     },
     stop: () => {
       webSpeechProvider.cancel();
+    },
+    timing: (on = true) => {
+      setVoiceTiming(on);
+      return `downloaded voice timing ${on ? 'on' : 'off'}`;
     },
   };
 }

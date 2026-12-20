@@ -20,9 +20,9 @@ import { offerDownloadedVoices } from "../lib/speech/hosted/offer";
 // Every story offers the downloaded voices; users switch them on with "Use
 // downloaded voices" in the Voice Settings dialog, and nothing downloads
 // until they do. Run `npm run fetch-models` once first, or ticking the box
-// reports that the voices couldn't be loaded. Pages offer the voices through
-// the ui.voicing.downloaded* settings or chart.api.ui.voices; Storybook calls
-// the internal function those use, since it has no single chart to configure.
+// reports that the voices couldn't be loaded. Pages offer them the same way,
+// with the public offerDownloadedVoices() (this is the internal function it
+// calls).
 offerDownloadedVoices({
   modelsUrl: '/voices/paradee-v1.3/',
   runtimeUrl: '/voices/ort/',
