@@ -17,6 +17,7 @@ import { ParaChart } from '../../../parachart/parachart';
 import { ArrowAnnotation, DatapointAnnotation, PlaneModel, ThresholdAnnotation } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../../symbol';
 import { ArrowShape } from '../../shape/arrow';
+import { annotationNoticeSlots } from './annotation_notices';
 
 export type AnnotationType = 'foreground' | 'background';
 
@@ -25,8 +26,32 @@ export class AnnotationLayer extends PlotLayer {
 
   constructor(paraview: ViewContext, width: number, height: number, public readonly type: AnnotationType) {
     super(paraview, width, height);
-    document.addEventListener('paranotice', (e: CustomEvent<any>) => {
-      if (e.detail.key == 'dataLayerSet') {
+    // LISTENER LEAK, FIXED: this used to add a `paranotice` listener to
+    // `document` by hand, and never removed it. Layers
+    // have no teardown, and they're built again on every
+    // ParaView.createDocumentView() (each data load, chart type change, and
+    // so on), so every old layer's listener stayed: after n rebuilds, each
+    // 'dataLayerSet' ran this handler n+1 times per layer kind, re-pushing
+    // the annotations onto _selectedAnnotations each time (duplicates), and
+    // every old layer stayed in memory.
+    //
+    // Now the listener lives in this chart's slot for this layer kind
+    // ('foreground' or 'background'): a rebuilt layer's listener replaces the
+    // old layer's, and the chart pauses them while it's off the page
+    // (ParaView.connectedCallback()/disconnectedCallback();
+    // lib/common/page_notices.ts explains).
+    //
+    // KEPT AS IT WAS:
+    // - It still listens on `document`, so it still hears EVERY chart's
+    //   'dataLayerSet', not just its own chart's, and redoes its own chart's
+    //   annotations each time. Charts on one page may be meant to react to
+    //   each other (a planned, deliberate way:
+    //   _ignore/ai/claude/chart-coordination-plan.md).
+    // - Both layer kinds still run this same handler, so each notice still
+    //   does the work twice (once per kind). It has always been so; whether
+    //   it should be once per chart is a separate question.
+    annotationNoticeSlots.listen(paraview, type, detail => {
+      if (detail.key == 'dataLayerSet') {
         for (let annot of this.paraview.paraState.model!.annotations) {
           this.paraview.paraState._selectedAnnotations.push(annot.id);
         }

@@ -24,6 +24,7 @@ import { property, customElement, state } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 // VOICE SELECTION (reset display fix): see the note in render()
 import { live } from 'lit/directives/live.js';
+import { type ParaState } from '../../state';
 
 // VOICE SELECTION: development-only preview utterances that exercise text
 // normalization. Not localized and never shown in production builds.
@@ -151,13 +152,18 @@ export class VoicesDialog extends SettingControlContainer {
     this._unsubscribeVoices = voiceInventory.subscribe(() => this._voiceInventoryVersion++);
     // DOWNLOAD PROGRESS: redraw the progress bar as the download goes
     this._unsubscribeProgress = hostedVoices.subscribeProgress(() => this.requestUpdate());
+  }
+
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // The pitch slider appears only in this dialog. The rate slider is
     // inserted by the Audio tab and rendered here too.
-    this._paraState.settingControls.insert('ui.voicing.pitch');
+    paraState.settingControls.insert('ui.voicing.pitch');
     // Speak on hover and Announce to screen reader appear only here too
     // (both were in the Audio tab)
-    this._paraState.settingControls.insert('ui.voicing.isHoverSpoken');
-    this._paraState.settingControls.insert('ui.isAnnouncementEnabled');
+    paraState.settingControls.insert('ui.voicing.isHoverSpoken');
+    paraState.settingControls.insert('ui.isAnnouncementEnabled');
   }
 
   // VOICE SELECTION

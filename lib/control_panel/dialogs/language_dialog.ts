@@ -25,6 +25,7 @@ import { voiceInventory, voicePrefs, eligibleVoices } from '../../components/ari
 import { html, css, nothing, svg } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 const KEY = 'cpanel.tabs.controls.language_dialog';
 
@@ -185,14 +186,19 @@ export class LanguageDialog extends SettingControlContainer {
     }
   `];
 
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
+    // Also on the Audio tab, which inserts it too
+    paraState.settingControls.insert('ui.isCustomLanguageEnabled');
+    paraState.settingControls.insert('ui.language');
+    for (const [, key] of PART_SETTINGS) {
+      paraState.settingControls.insert(key);
+    }
+  }
+
   connectedCallback() {
     super.connectedCallback();
-    // Also on the Controls tab, which inserts it too
-    this._paraState.settingControls.insert('ui.isCustomLanguageEnabled');
-    this._paraState.settingControls.insert('ui.language');
-    for (const [, key] of PART_SETTINGS) {
-      this._paraState.settingControls.insert(key);
-    }
     // Re-render as voices load or downloaded voices are switched on or off
     this._unsubscribe = [
       voiceInventory.subscribe(() => this.requestUpdate()),

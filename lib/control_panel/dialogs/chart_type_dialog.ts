@@ -17,8 +17,7 @@
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles, resetButton, settingWithGear, gearStyles } from '../../ui';
 // Symbol Options, opened by the gear beside "Show symbols"
-import { type SymbolsDialog } from './symbols_dialog';
-import './symbols_dialog';
+import { SymbolsDialog } from './symbols_dialog';
 import { resetViews } from './dialog_reset';
 
 import * as ui from '../../ui';
@@ -26,6 +25,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 /** The view every chart type's own controls are inserted into */
 export const CHART_TYPE_VIEW = 'controlPanel.tabs.chart.chart';
@@ -63,6 +63,14 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
   protected _symbolsDialogRef = createRef<SymbolsDialog>();
+
+  // The controls of the dialog this one renders, Symbol Options, registered
+  // by whatever renders this one, before it renders (SettingControlContainer
+  // explains why). This dialog's own controls are the chart type's,
+  // inserted by the chart type itself (lib/chart_types/).
+  static registerControls(paraState: ParaState) {
+    SymbolsDialog.registerControls(paraState);
+  }
 
   /**
    * Close button text.

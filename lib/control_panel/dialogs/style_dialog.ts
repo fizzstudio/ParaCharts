@@ -60,6 +60,7 @@ import * as ui from '../../ui';
 import { html, css, nothing, type TemplateResult } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 // The settings' metadata, for their labels and how their values show; and
 // Minimal's own settings, for Reset
@@ -306,12 +307,13 @@ export class ChartStyleDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // The Style dropdown, at the top (also on the Chart tab), and the List
     // view checkbox
-    this._paraState.settingControls.insert('chart.style');
-    this._paraState.settingControls.insert('controlPanel.isStyleListView');
+    paraState.settingControls.insert('chart.style');
+    paraState.settingControls.insert('controlPanel.isStyleListView');
   }
 
   // A string of this dialog's

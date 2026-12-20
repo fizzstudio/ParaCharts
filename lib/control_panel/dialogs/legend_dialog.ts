@@ -9,6 +9,7 @@ import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { live } from 'lit/directives/live.js';
+import { listenForPageNotices } from '../../common/page_notices';
 
 
 
@@ -54,10 +55,25 @@ export class LegendSettingsDialog extends SettingControlContainer {
     }
   `];
 
+    // LISTENER LEAK, FIXED: this dialog used to add a `document` listener in
+    // connectedCallback() and never remove it. A dialog taken off the page
+    // kept listening (and stayed in memory with its chart's state); one put
+    // back listened twice and inserted its controls twice per notice. Now
+    // the listener is kept here, stopped in disconnectedCallback(), and
+    // stopped before listening again (lib/common/page_notices.ts explains).
+    //
+    // It still listens on `document`, so it still hears EVERY chart's
+    // 'docView created', not just its own chart's, and inserts its own
+    // chart's legend controls each time. That's kept as it was: charts on
+    // one page may be meant to react to each other (a planned, deliberate
+    // way: _ignore/ai/claude/chart-coordination-plan.md).
+    protected _stopPageNotices?: () => void;
+
     connectedCallback() {
         super.connectedCallback();
-        document.addEventListener('paranotice', (e: CustomEvent<any>) => {
-            if (e.detail.key === 'docView created') {
+        this._stopPageNotices?.();
+        this._stopPageNotices = listenForPageNotices(detail => {
+            if (detail.key === 'docView created') {
                 if (!this._paraState._legends.length) {
                     const id = `legend-${0}`;
                     this._paraState.settingControls.insert('legend.isAlwaysDrawLegend', { instanceID: id });
@@ -77,6 +93,13 @@ export class LegendSettingsDialog extends SettingControlContainer {
                 }
             }
         });
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        // Off the page: stop listening (the leak fixed above)
+        this._stopPageNotices?.();
+        this._stopPageNotices = undefined;
     }
 
     render() {

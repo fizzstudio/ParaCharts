@@ -17,6 +17,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 /** The view the symbol settings are shown in (lib/config/chart/index.json) */
 export const SYMBOLS_VIEW = 'controlPanel.tabs.chart.symbols.dialog';
@@ -42,12 +43,13 @@ export class SymbolsDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // In the order they're shown
-    this._paraState.settingControls.insert('chart.symbolRadius');
-    this._paraState.settingControls.insert('chart.symbolFill');
-    this._paraState.settingControls.insert('chart.symbolStrokeWidth');
+    paraState.settingControls.insert('chart.symbolRadius');
+    paraState.settingControls.insert('chart.symbolFill');
+    paraState.settingControls.insert('chart.symbolStrokeWidth');
   }
 
   render() {

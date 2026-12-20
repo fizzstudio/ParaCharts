@@ -9,6 +9,8 @@ import { html, css, svg, TemplateResult } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Threshold } from '../../view/layers/annotation/threshold';
+import { type ParaState } from '../../state';
+import { listenForPageNotices } from '../../common/page_notices';
 
 
 
@@ -152,14 +154,43 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         }
     }
 
+    // This dialog's controls, registered by whatever renders it, before it
+    // renders (SettingControlContainer explains why). Each marker region's
+    // own controls are inserted later, as the chart is drawn
+    // (createDialogContent()).
+    static registerControls(paraState: ParaState) {
+        paraState.settingControls.insert('controlPanel.isShowAllAnnotations');
+    }
+
+    // LISTENER LEAK, FIXED: this dialog used to add a `document` listener in
+    // connectedCallback() and never remove it. A dialog taken off the page
+    // kept listening (and stayed in memory with its chart's state); one put
+    // back listened twice and built its content twice per notice. Now the
+    // listener is kept here, stopped in disconnectedCallback(), and stopped
+    // before listening again (lib/common/page_notices.ts explains).
+    //
+    // It still listens on `document`, so it still hears EVERY chart's
+    // 'docView created', not just its own chart's, and rebuilds its own
+    // chart's marker controls each time. That's kept as it was: charts on
+    // one page may be meant to react to each other (a planned, deliberate
+    // way: _ignore/ai/claude/chart-coordination-plan.md).
+    protected _stopPageNotices?: () => void;
+
     connectedCallback() {
         super.connectedCallback();
-        this._paraState.settingControls.insert('controlPanel.isShowAllAnnotations');
-        document.addEventListener('paranotice', (e: CustomEvent<any>) => {
-            if (e.detail.key === 'docView created') {
+        this._stopPageNotices?.();
+        this._stopPageNotices = listenForPageNotices(detail => {
+            if (detail.key === 'docView created') {
                 this.createDialogContent()
             }
         });
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        // Off the page: stop listening (the leak fixed above)
+        this._stopPageNotices?.();
+        this._stopPageNotices = undefined;
     }
 
     render() {

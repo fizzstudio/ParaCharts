@@ -13,6 +13,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 const CROSSHAIR_VIEW = 'controlPanel.tabs.chart.dialog.crosshair';
 
@@ -39,18 +40,19 @@ export class CrosshairSettingsDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // In the order they're shown. The Chart tab inserts crosshair.isShown
     // too, for its own checkbox; insert() is keyed by setting, so that's
     // harmless.
-    this._paraState.settingControls.insert('crosshair.isShown');
-    this._paraState.settingControls.insert('crosshair.target');
+    paraState.settingControls.insert('crosshair.isShown');
+    paraState.settingControls.insert('crosshair.target');
     // Which sides the value labels go on: axis, opposite, or both
-    this._paraState.settingControls.insert('crosshair.labelSide');
-    this._paraState.settingControls.insert('crosshair.lineStyle');
-    this._paraState.settingControls.insert('crosshair.width');
-    this._paraState.settingControls.insert('crosshair.color');
+    paraState.settingControls.insert('crosshair.labelSide');
+    paraState.settingControls.insert('crosshair.lineStyle');
+    paraState.settingControls.insert('crosshair.width');
+    paraState.settingControls.insert('crosshair.color');
   }
 
   render() {

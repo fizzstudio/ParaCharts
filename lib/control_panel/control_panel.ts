@@ -245,6 +245,11 @@ export class ParaControlPanel extends ParaComponent {
   connectedCallback() {
     super.connectedCallback();
     //this._isOpen = this.settings.isControlPanelDefaultOpen;
+    // The dialogs hosted here (renderHostedDialogs()), registered before
+    // anything renders (SettingControlContainer explains why)
+    for (const dialog of [TextDialog, CaptionDialog, VoicesDialog, GuideOptionsDialog, ChartStyleDialog]) {
+      dialog.registerControls(this._paraState);
+    }
     this.addButtonListeners();
   }
 

@@ -48,6 +48,7 @@ import { type ViewContext } from '../view/view_context';
 import { loopParaviewRefresh, fixed, SVGNS } from '../common';
 import { ParaViewController } from '.';
 import { CSS_DPI, MM_PER_INCH, PAPER_INFO } from '../common/paper';
+import { annotationNoticeSlots } from '../view/layers/annotation/annotation_notices';
 
 /**
  * Data provided for the on focus callback
@@ -686,6 +687,11 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   connectedCallback() {
     super.connectedCallback();
+    // ANNOTATION LAYER LISTENERS: back on the page, the annotation layers
+    // listen for page notices again (paused in disconnectedCallback(); see
+    // lib/view/layers/annotation/annotation_notices.ts). Their layers aren't
+    // rebuilt on reconnecting, so without this they'd stay deaf.
+    annotationNoticeSlots.resume(this);
     this._preferenceManager = new UserPreferenceManager(this._paraState);
     // Fullscreen's held setting (the chart's width), so a rebuild for a new
     // chart style or new CSS leaves it on top
@@ -737,6 +743,12 @@ export class ParaView extends ParaComponent implements ViewContext {
     this._paraState.keymapManager.removeEventListener('hotkeyPress', this._hotkeyListener);
     this._hoverSpeech.dispose();
     this._hostedUnsub?.();
+    // ANNOTATION LAYER LISTENERS: off the page, the annotation layers stop
+    // listening for page notices. Before, their `document` listeners were
+    // never removed, so a chart taken off the page kept reacting to other
+    // charts' notices and stayed in memory. Paused, not dropped: if the
+    // chart comes back, connectedCallback() resumes them.
+    annotationNoticeSlots.pause(this);
   }
 
   async noticePosted(key: string, value: any, count: number) {

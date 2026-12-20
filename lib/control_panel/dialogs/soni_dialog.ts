@@ -10,6 +10,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 
 
@@ -32,14 +33,15 @@ export class SoniSettingsDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
-    this._paraState.settingControls.insert('sonification.isNotificationEnabled');
-    this._paraState.settingControls.insert('sonification.hertzLower');
-    this._paraState.settingControls.insert('sonification.hertzUpper');
-    this._paraState.settingControls.insert('sonification.isRiffEnabled');
-    this._paraState.settingControls.insert('sonification.isArpeggiateChords');
-    this._paraState.settingControls.insert('sonification.riffSpeedIndex');
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
+    paraState.settingControls.insert('sonification.isNotificationEnabled');
+    paraState.settingControls.insert('sonification.hertzLower');
+    paraState.settingControls.insert('sonification.hertzUpper');
+    paraState.settingControls.insert('sonification.isRiffEnabled');
+    paraState.settingControls.insert('sonification.isArpeggiateChords');
+    paraState.settingControls.insert('sonification.riffSpeedIndex');
   }
 
   render() {
