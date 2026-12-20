@@ -69,32 +69,34 @@ The fetch script also saves `MODEL_CARD.md` and `tokenizer.json`. ParaCharts doe
 
 ## 3. Offer the voices
 
-Name the two folders in a chart's settings, from the page itself: its `config`, or its code. Either way, the voices are offered to the whole page.
+Tell ParaCharts where the two folders are, once, from the page itself: its script, or attributes on a chart. Either way, the voices are offered to every chart on the page.
 
-**Only the page can offer them.** A chart's manifest, a style file, CSS, and a reader's saved or imported preferences can't set these two settings: they're ignored there, with a warning in the browser console. The runtime's folder is where ParaCharts loads a script from, and the code a page runs must be the page's choice, not its data's. A manifest is often written elsewhere, by a CMS or a third party.
+**Where the voices come from is the site's choice, not a chart setting.** A chart's manifest, a style file, CSS, and a reader's preferences can't name these folders: they have no setting for them. The runtime's folder is where ParaCharts loads code from, and both folders are servers every reader's browser contacts, so they must be the site's choice, never its data's. A manifest is often written elsewhere, by a CMS or a third party.
 
-### In the page's `config`
-
-```html
-<para-chart manifest="chart.json" config='{
-  "ui.voicing.downloadedModelsUrl": "/voices/paradee-v1.3/",
-  "ui.voicing.downloadedRuntimeUrl": "/voices/ort/"
-}'></para-chart>
-```
-
-The same settings work from the page's code, for example with `chart.api.setConfigSetting()`.
-
-### From code
+### From the page's script
 
 ```ts
-await chart.ready;
-chart.api.ui.voices.offerDownloaded({
+import { offerDownloadedVoices } from 'paracharts';
+
+offerDownloadedVoices({
   modelsUrl: '/voices/paradee-v1.3/',
   runtimeUrl: '/voices/ort/',
 });
 ```
 
-This sets the same two settings. They aren't saved in the chart's manifest, so make the offer each time the page loads. It can also set [tuning](#tuning), which the settings can't.
+No chart is needed: call it once, when the page loads (the offer isn't saved anywhere, so make it on every page load). It can also set [tuning](#tuning). `chart.api.ui.voices.offerDownloaded()` does the same, from a chart you already have.
+
+### Without script
+
+```html
+<para-chart manifest="chart.json"
+  voices-models-url="/voices/paradee-v1.3/"
+  voices-runtime-url="/voices/ort/"></para-chart>
+```
+
+One chart with both attributes offers the voices to the whole page.
+
+**If people you don't trust can write your pages' chart markup** (some CMSs let authors add `<para-chart>` elements with any attributes), offer the voices from script only, and don't let those attributes through. Whoever can set them chooses which servers readers' browsers contact. Code can't run from there, though: only the genuine voice runtime is ever run (see [Server requirements](#_4-server-requirements)).
 
 `chart.api.ui.voices` can also tell you:
 - `downloadedStatus`: `'off'` (not offered, or the user hasn't switched them on), `'loading'`, `'ready'` or `'failed'`;
@@ -104,15 +106,15 @@ This sets the same two settings. They aren't saved in the chart's manifest, so m
 
 - **Both URLs are needed.**
 - **Nothing downloads until a user switches the voices on.** The voice code (about 100 kB) and the files above load only then.
-- **The offer covers the whole page.** One chart's settings are enough to show the checkbox on every chart.
-- **Charts naming the same folders share one offer and one loaded model,** so moving between charts doesn't reload it.
-- **If charts name different folders,** the last one wins.
-- **Clearing the settings, or loading another manifest, doesn't withdraw an offer.**
+- **The offer covers the whole page.** One offer is enough to show the checkbox on every chart.
+- **Offers of the same folders share one loaded model,** so moving between charts doesn't reload it.
+- **If offers name different folders,** the last one wins.
+- **Removing the attributes, or loading another manifest, doesn't withdraw an offer.**
 - **Relative URLs resolve against the page.**
 
 ### Tuning
 
-By default, every voice speaks at its own pitch and at the user's **Speech rate** and **Speech pitch** settings. To adjust particular voices, pass `tuning` to `offerDownloaded()`, keyed by Paradee voice id:
+By default, every voice speaks at its own pitch and at the user's **Speech rate** and **Speech pitch** settings. To adjust particular voices, pass `tuning` to `offerDownloadedVoices()` (or `offerDownloaded()`), keyed by Paradee voice id:
 - Values multiply the user's own pitch and rate settings.
 - Tuning applies to the whole page.
 - Settings that later name the same folders keep the tuning.
@@ -171,7 +173,7 @@ chart.api.ui.voices.offerDownloaded({
 
 ## 5. Check that it works
 
-1. Open a chart, then **Voices** on the Audio tab. The **Use downloaded voices** checkbox should be there. If it isn't, no chart on the page sets both `ui.voicing.downloaded…Url` settings.
+1. Open a chart, then **Voices** on the Audio tab. The **Use downloaded voices** checkbox should be there. If it isn't, the page hasn't offered the voices, or named only one of the two folders.
 2. Tick it. The status line says "Downloading voices…", with a progress bar and how much has arrived (about 34 MB the first time), and system voices are used meanwhile. On a fast connection the voices are ready in a few seconds: the chart announces "The downloaded voices are ready." (through its live region, so screen readers hear it too, even with the dialog closed), and Heart appears in the Voice menu. A load started by the saved checkbox when a page opens isn't announced.
 3. Press **Preview voice**.
 

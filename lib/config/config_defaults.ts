@@ -569,8 +569,6 @@ export const defaultConfig: Config = {
         rate: 1,
         pitch: 1,
         isHoverSpoken: false,
-        downloadedModelsUrl: "",
-        downloadedRuntimeUrl: "",
       },
     },
 }

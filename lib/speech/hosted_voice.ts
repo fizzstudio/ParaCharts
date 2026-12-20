@@ -5,10 +5,9 @@
 // VoiceInventory in voices.ts), and Voicing speaks a hosted voice through the
 // hosted provider.
 //
-// A page offers Paradee's voices through the ui.voicing.downloadedModelsUrl
-// and downloadedRuntimeUrl settings (page-only: state/page_only.ts), or
-// chart.api.ui.voices.offerDownloaded();
-// both reach hosted/offer.ts. The engine lives in hosted/. With nothing
+// A page offers Paradee's voices with offerDownloadedVoices(), the chart API,
+// or a chart's voices-*-url attributes (paraapi/ui.ts, parachart.ts); all
+// reach hosted/offer.ts. The engine lives in hosted/. With nothing
 // offered there's no checkbox, and none of the engine code or files are
 // loaded.
 //

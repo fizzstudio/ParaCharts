@@ -1,12 +1,12 @@
 // DOWNLOADED VOICES: offers Paradee's voices to every chart on the page.
 //
-// Internal. Pages offer the voices through the ui.voicing.downloadedModelsUrl
-// and downloadedRuntimeUrl settings (in the page's `config`, or
-// setConfigSetting), or through chart.api.ui.voices.offerDownloaded(), which
-// sets those settings; ParaChart calls this when they're set. Only the page
-// itself can set them, not a manifest, CSS, or saved preferences
-// (state/page_only.ts): the runtime's folder is where the worker imports a
-// script from, and data must never choose code.
+// Internal. Pages offer the voices with the public offerDownloadedVoices()
+// (paraapi/ui.ts), chart.api.ui.voices.offerDownloaded(), or a chart's
+// voices-models-url and voices-runtime-url attributes; all three call this.
+// The locations are the site's deployment, not chart settings, so no
+// manifest, style, CSS, or reader's preference can carry them: data must
+// never choose code, or the servers readers' browsers contact. (They were
+// settings once, blocked one carrier at a time, and one was missed.)
 //
 // After an offer, the Voice Settings dialog shows a "Use downloaded voices"
 // checkbox. Nothing downloads until a user ticks it (or has ticked it before

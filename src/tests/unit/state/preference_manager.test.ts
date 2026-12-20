@@ -555,6 +555,30 @@ describe('UserPreferenceManager preferences import', () => {
     expect(state.config.ui.lowVisionFontScale).toBe(1.25);
   });
 
+  // VOICE LOCATIONS: where the downloaded voices come from is the site's,
+  // not a setting, so no preference, style, or style edit can carry it. The
+  // review of #1524 found a custom style in an imported file could, while
+  // the locations were settings.
+  it('can\'t set where the downloaded voices come from, through any part of an imported file', () => {
+    const elsewhere = 'https://elsewhere.example/voices/';
+    const result = manager.importPreferences({ display: {
+      settings: { 'ui.voicing.downloadedModelsUrl': elsewhere, 'chart.fontSize': 20 },
+      styles: { 'user-style-1': { name: 'Mine', basis: 'standard',
+        settings: { 'ui.voicing.downloadedModelsUrl': elsewhere, 'ui.voicing.downloadedRuntimeUrl': elsewhere,
+          'chart.fontSize': 22 } } },
+      styleEdits: { Acme: { 'ui.voicing.downloadedRuntimeUrl': elsewhere, 'chart.fontSize': 24 } },
+    } });
+    expect(result.ok).toBe(true);
+    // Only the real settings are kept
+    expect(manager.customStyles['user-style-1'].settings).toEqual({ 'chart.fontSize': 22 });
+    expect(manager.styleEdits('Acme')).toEqual({ 'chart.fontSize': 24 });
+    // Choosing the style sets nothing about voices
+    state.updateConfig(draft => { draft.chart.style = 'user-style-1'; });
+    expect(state.config.chart.fontSize).toBe(22);
+    expect(Object.keys(state.config.ui.voicing)).not.toContain('downloadedModelsUrl');
+    expect(Object.keys(state.config.ui.voicing)).not.toContain('downloadedRuntimeUrl');
+  });
+
   it('puts an imported "Use downloaded voices" into effect at once, as the reader\'s choice', () => {
     hostedVoices.setEnabled(false);
     manager.importPreferences({ voices: { useHostedVoices: true } });

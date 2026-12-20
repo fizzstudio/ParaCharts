@@ -12,7 +12,6 @@
 // passed in as the `reader` layer; the session layer isn't used yet.
 
 import { SettingsManager } from './settings_manager';
-import { PAGE_ONLY, isPageOnly } from './page_only';
 import { defaultConfig } from '../config/config_defaults';
 import type { Config, ConfigGroup, ConfigSetting, SettingsInput } from '../config/config_types';
 
@@ -180,17 +179,6 @@ export function splitSettings(
   return { look, chart };
 }
 
-/**
- * The settings only the page may set (PAGE_ONLY) that these settings, a
- * manifest's, try to set, by their current paths: readAuthorSettings() drops
- * them, and ParaState warns about them once per load.
- */
-export function pageOnlySettingsIn(settings: Record<string, unknown> | undefined): string[] {
-  return Object.keys(flattenSettings(settings))
-    .map(path => SettingsManager.canonicalPath(path))
-    .filter(isPageOnly);
-}
-
 /** What a manifest's extensions.paracharts holds, as far as styles go */
 export interface ParachartsExtension {
   style?: { name?: unknown; basedOn?: unknown };
@@ -215,8 +203,7 @@ export interface AuthorSettings {
  * settings (`'minimal'` or `'standard'`). Dropped: what splitSettings()
  * drops, the guarded focus-ring setting, `chart.style` (the reader's
  * choice), `chart.styleBasis` written in `settings` (the basis says
- * it), and the settings only the page may set (PAGE_ONLY); an unknown
- * basis is read as Standard.
+ * it); an unknown basis is read as Standard.
  */
 export function readAuthorSettings(
   extension: ParachartsExtension | undefined,
@@ -224,8 +211,6 @@ export function readAuthorSettings(
 ): AuthorSettings {
   const { look, chart } = splitSettings(extension?.settings, isPerChart);
   for (const path of AUTHOR_STYLE_FORBIDDEN) delete look[path];
-  // Settings only the page itself may set: a manifest is data (page_only.ts)
-  for (const path of PAGE_ONLY) { delete look[path]; delete chart[path]; }
   const declared = extension?.style;
   if (!declared && !Object.keys(look).length) return { chart };
   const basedOn: BaseStyle = declared?.basedOn === 'minimal' ? 'minimal' : 'standard';

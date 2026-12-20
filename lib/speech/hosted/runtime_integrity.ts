@@ -1,5 +1,5 @@
 // RUNTIME INTEGRITY: the downloaded voices run onnxruntime-web, fetched from
-// the folder the page names (ui.voicing.downloadedRuntimeUrl). Before any of
+// the folder the site names when it offers the voices. Before any of
 // it runs, each of its three files is checked against the SHA-384 hash of the
 // version ParaCharts was tested with, and a file that doesn't match is
 // refused. So only the genuine runtime can run, whatever server the folder is

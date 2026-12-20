@@ -1410,8 +1410,4 @@ export interface UiVoicingConfig extends ConfigGroup {
   pitch: number;
   /** With self-voicing on, speak what a hover popup shows (a datapoint, an axis title, a tick label), shortly after it appears. Only while popups are shown on hover, for now. Off by default; Dyslexia mode turns it on while it's on (ui.dyslexia.isHoverSpoken) */
   isHoverSpoken: boolean;
-  /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Options dialog. Relative URLs resolve against the page. Only the page can set it (its config or code), not a manifest, CSS, or saved preferences. See the Downloaded Voices guide */
-  downloadedModelsUrl: string;
-  /** Experimental. URL of the folder serving the downloaded voices' runtime (onnxruntime-web 1.31.1's files). Used with downloadedModelsUrl. Only the page can set it (its config or code), not a manifest, CSS, or saved preferences */
-  downloadedRuntimeUrl: string;
 }

@@ -84,6 +84,21 @@ export class ParaChart extends ParaComponent {
   // `data` must be a URL, if set
   @property() data = '';
   @property({ type: Object }) accessor config: SettingsInput = {};
+  // DOWNLOADED VOICES: where the page serves the voices' files, for pages
+  // without script (with script, offerDownloadedVoices()). The site's
+  // deployment, not a chart setting: no manifest, style, CSS, or preference
+  // can carry it. Both set: offered to every chart on the page.
+  /**
+   * The `voices-models-url` attribute: where the page serves the downloaded
+   * voices' model and pronunciation data. With `voices-runtime-url`, offers
+   * the voices to every chart on the page. See the Downloaded Voices guide.
+   */
+  @property({ attribute: 'voices-models-url' }) voicesModelsUrl = '';
+  /**
+   * The `voices-runtime-url` attribute: where the page serves the voice
+   * runtime (onnxruntime-web 1.31.1's files). Used with `voices-models-url`.
+   */
+  @property({ attribute: 'voices-runtime-url' }) voicesRuntimeUrl = '';
   @property() accessor forcecharttype: ChartType | undefined;
   @property() type?: ChartType;
   @property() accessor description: string | undefined;
@@ -596,6 +611,13 @@ export class ParaChart extends ParaComponent {
   }
 
   willUpdate(changedProperties: PropertyValues<this>) {
+    // DOWNLOADED VOICES: offered from the attributes, for the whole page. The
+    // same locations again change nothing (offer.ts); attributes never
+    // withdraw an offer. Not in headless mode, which doesn't speak.
+    if ((changedProperties.has('voicesModelsUrl') || changedProperties.has('voicesRuntimeUrl'))
+      && this.voicesModelsUrl && this.voicesRuntimeUrl && !this.headless) {
+      offerDownloadedVoices({ modelsUrl: this.voicesModelsUrl, runtimeUrl: this.voicesRuntimeUrl });
+    }
     // The caption box is its own element, moved in and out of the Control
     // Panel, so it doesn't redraw with this one: tell it the panel opened or
     // closed (it shows the exploration bar, empty, only while it's open)
@@ -697,9 +719,6 @@ export class ParaChart extends ParaComponent {
       await this._paraState.setManifest(manifest, data, resetSettings, inputSettings);
       // The chart's type may have changed: data-chart-type for CSS
       this._afterManifest();
-      // setManifest applies manifest settings without notifying observers,
-      // so check the downloaded-voice settings here
-      this._offerDownloadedVoicesFromConfig();
       this._paraState.dataState = 'complete';
       // NB: cpanel doesn't exist in headless mode
       this._controlPanelRef.value?.descriptionPanel.positionCaptionBox();
@@ -753,25 +772,6 @@ export class ParaChart extends ParaComponent {
     if (path.startsWith('description.')) {
       this._paraState.setCaption();
     }
-    // Downloaded-voice settings set later, e.g. through the API
-    if (path === 'ui.voicing.downloadedModelsUrl' || path === 'ui.voicing.downloadedRuntimeUrl') {
-      this._offerDownloadedVoicesFromConfig();
-    }
-  }
-
-  /**
-   * If this chart's settings name both downloaded-voice URLs
-   * (ui.voicing.downloadedModelsUrl and downloadedRuntimeUrl), offer the
-   * voices to the page. Settings are the one way to offer them:
-   * chart.api.ui.voices.offerDownloaded() sets these same settings. The
-   * voices are page-wide: charts naming the same URLs share one offer (and
-   * one loaded model); different URLs replace the offer. Settings never
-   * withdraw an offer. Not in headless mode, which doesn't speak.
-   */
-  protected _offerDownloadedVoicesFromConfig() {
-    if (this.headless) return;
-    const { downloadedModelsUrl: modelsUrl, downloadedRuntimeUrl: runtimeUrl } = this._paraState.config.ui.voicing;
-    if (modelsUrl && runtimeUrl) offerDownloadedVoices({ modelsUrl, runtimeUrl });
   }
 
   postNotice(key: string, value: any) {

@@ -649,6 +649,9 @@ export interface MarkerConfig extends ConfigGroup {
 }
 
 // @public
+export function offerDownloadedVoices(options: ParaAPIDownloadedVoicesOptions): void;
+
+// @public
 export class ParaAPI {
     constructor(_paraChart: ParaChart);
     // (undocumented)
@@ -882,7 +885,6 @@ export class ParaChart extends ParaComponent {
     manifestType: SourceKind;
     // (undocumented)
     protected _noticeCounts: Map<string, number>;
-    protected _offerDownloadedVoicesFromConfig(): void;
     // (undocumented)
     protected _paraAPI: ParaAPI;
     // Warning: (ae-forgotten-export) The symbol "ParaState" needs to be exported by the entry point index.d.ts
@@ -943,6 +945,8 @@ export class ParaChart extends ParaComponent {
     translateBraille(text: string, grade: BrailleGrade): string;
     // (undocumented)
     type?: ChartType;
+    voicesModelsUrl: string;
+    voicesRuntimeUrl: string;
     // (undocumented)
     waitForManifest(): Promise<void>;
     // (undocumented)
@@ -1383,8 +1387,6 @@ export interface UiMinimalConfig extends ConfigGroup {
 
 // @public
 export interface UiVoicingConfig extends ConfigGroup {
-    downloadedModelsUrl: string;
-    downloadedRuntimeUrl: string;
     isEnabled: boolean;
     isHoverSpoken: boolean;
     pitch: number;
