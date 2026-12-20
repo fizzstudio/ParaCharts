@@ -69,6 +69,7 @@ import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import { themeColorValue, toggleIconValue, type ThemeColorKey } from './edition_theme';
 import { type BrailleGrade, type BrailleTranslationProvider } from '../braille/braille_translation_provider';
 import { BrailleTranslationService } from '../braille/braille_translation_service';
+import { UserPreferenceManager } from '../state/preference_manager';
 
 const NOTICE_COUNTS_CLEAR_TIMEOUT_MS = 1000;
 
@@ -389,7 +390,12 @@ export class ParaChart extends ParaComponent {
   connectedCallback() {
     super.connectedCallback();
     this._startPolling();
-    if (this._styleManager) return;
+    if (this._styleManager) {
+      // Put back on the page: the rest was set up the first time, but the
+      // saved preferences stopped with disconnectedCallback()
+      this._startPreferences();
+      return;
+    }
     // The page's CSS settings, first, so the settings read below include
     // them; again once the page has loaded, in case a style sheet was late
     this._readCss();
@@ -587,6 +593,12 @@ export class ParaChart extends ParaComponent {
       });
     }
     this._styleManager.update();
+    // The reader's saved preferences, applied here, before the chart's
+    // first render (see _startPreferences()). After the style manager,
+    // which the setting changes they announce use; before the fonts below,
+    // so the fonts loaded are the reader's (Dyslexia mode's, their caption
+    // font), not the defaults they replace.
+    this._startPreferences();
     // Ensure webfonts are actually loaded before initial measurements.
     // Use a small timeout as a safety cap so we don't hang forever.
     if (document.fonts && document.fonts.load) {
@@ -613,7 +625,38 @@ export class ParaChart extends ParaComponent {
 
   disconnectedCallback(): void {
     this._stopPolling();
+    // Off the page: the saved preferences stop following the system (dark
+    // mode, reduced motion, and so on) and the settings; started again if
+    // the chart comes back (connectedCallback())
+    this._preferenceManager?.destroy();
+    this._preferenceManager = undefined;
+    this._paraState.preferences = null;
     super.disconnectedCallback();
+  }
+
+  // SAVED PREFERENCES, BEFORE THE FIRST RENDER. The reader's saved
+  // preferences (UserPreferenceManager) are applied here, from
+  // connectedCallback(), so the chart's first render already uses them.
+  //
+  // They used to be started by <para-view>, in its connectedCallback().
+  // But <para-view> is created and attached by this chart's own first
+  // render, after Lit has marked this chart updated, and applying the
+  // preferences changes the chart's config (and its contrast warnings),
+  // which this chart listens to. So every chart rendered twice: first with
+  // the defaults, then again with the reader's preferences, and Lit warned
+  // "Element para-chart scheduled an update ... after an update completed".
+  // It happened even with nothing saved, since working out the preferences
+  // (_resolve(): the system's dark mode, contrast, and so on) writes the
+  // config too. (src/tests/unit/parachart/single_render.test.ts)
+  //
+  // The manager is the chart's state's (paraState.preferences, which init()
+  // sets), and <para-view> uses it from there.
+  protected _preferenceManager?: UserPreferenceManager;
+
+  protected _startPreferences() {
+    if (this._preferenceManager) return;
+    this._preferenceManager = new UserPreferenceManager(this._paraState);
+    this._preferenceManager.init();
   }
 
   willUpdate(changedProperties: PropertyValues<this>) {
