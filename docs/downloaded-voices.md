@@ -172,10 +172,10 @@ chart.api.ui.voices.offerDownloaded({
 ## 5. Check that it works
 
 1. Open a chart, then **Voices** on the Audio tab. The **Use downloaded voices** checkbox should be there. If it isn't, no chart on the page sets both `ui.voicing.downloaded…Url` settings.
-2. Tick it. The status line says "Downloading voices…" and system voices are used meanwhile. On a fast connection the voices are ready in a few seconds, and Heart appears in the Voice menu.
+2. Tick it. The status line says "Downloading voices…", with a progress bar and how much has arrived (about 34 MB the first time), and system voices are used meanwhile. On a fast connection the voices are ready in a few seconds: the chart announces "The downloaded voices are ready." (through its live region, so screen readers hear it too, even with the dialog closed), and Heart appears in the Voice menu. A load started by the saved checkbox when a page opens isn't announced.
 3. Press **Preview voice**.
 
-If loading fails, the status line says so and charts keep using system voices. The browser console shows a warning, "Downloaded voices failed to load; using system voices.", with the reason, usually the URL that failed:
+If loading fails, the status line says so (and the chart announces it, if the reader just ticked the box), and charts keep using system voices. The browser console shows a warning, "Downloaded voices failed to load; using system voices.", with the reason, usually the URL that failed:
 
 | Console shows | Likely cause |
 |---|---|

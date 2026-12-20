@@ -135,7 +135,10 @@
                         "voice_status_remote": "This is an online voice: chart text will be sent to an external speech service.",
                         "voice_use_hosted": "use downloaded voices (they run on this device)",
                         "voice_status_hosted_loading": "Downloading voices… System voices are used until they're ready.",
-                        "voice_status_hosted_failed": "The downloaded voices couldn't be loaded, so system voices are used."
+                        "voice_status_hosted_failed": "The downloaded voices couldn't be loaded, so system voices are used.",
+                        "voice_status_hosted_ready": "The downloaded voices are ready.",
+                        "voice_download_label": "voices downloaded",
+                        "voice_download_amount": "{loaded} of {total} MB"
                     },
                     "speech_rate": "speech rate",
                     "speech_pitch": "speech pitch",

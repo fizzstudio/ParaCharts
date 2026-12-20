@@ -16,6 +16,7 @@
 // switching between charts reuses it.
 
 import type { SpeechProvider, SpeechVoice } from './types';
+import type { DownloadProgress } from './hosted/download_progress';
 
 /** Per-voice adjustments, multiplied by Voicing's own pitch and rate (1 = unchanged) */
 export interface VoiceTuning {
@@ -24,8 +25,11 @@ export interface VoiceTuning {
 }
 
 export interface HostedVoiceSource {
-  /** Load the provider; resolves once it can speak. Called at most once at a time. */
-  load(): Promise<SpeechProvider>;
+  /**
+   * Load the provider; resolves once it can speak. Called at most once at a
+   * time. `onProgress` hears how much of the files has arrived.
+   */
+  load(onProgress?: (progress: DownloadProgress) => void): Promise<SpeechProvider>;
   /** Adjustments by voiceURI */
   tuning?: Record<string, VoiceTuning>;
 }
@@ -38,6 +42,19 @@ export interface HostedVoiceSource {
  * @public
  */
 export type HostedVoiceStatus = 'off' | 'loading' | 'ready' | 'failed';
+
+/**
+ * READY ANNOUNCEMENT: what to tell the reader when the status changes from
+ * `previous` to `status`: that the voices are ready, or that they failed;
+ * null for nothing. Only at the end of a load the reader asked for in this
+ * page view (`byReader`), not one started by a saved preference as the page
+ * loads, which isn't news to anyone.
+ */
+export function hostedStatusNews(previous: HostedVoiceStatus, status: HostedVoiceStatus,
+  byReader: boolean): 'ready' | 'failed' | null {
+  if (!byReader || previous !== 'loading') return null;
+  return status === 'ready' || status === 'failed' ? status : null;
+}
 
 /**
  * The page-wide hosted voice state. Two independent inputs decide it: what
@@ -56,6 +73,14 @@ class HostedVoices {
   protected _loading: Promise<void> | null = null;
   protected _failed = false;
   protected _listeners = new Set<() => void>();
+  // DOWNLOAD PROGRESS: the load's progress, while loading; listened to
+  // separately, since it changes often and the status listeners (the voice
+  // list among them) needn't hear it
+  protected _progress: DownloadProgress | null = null;
+  protected _progressListeners = new Set<() => void>();
+  // READY ANNOUNCEMENT: whether the reader switched the voices on in this
+  // page view (the Voice Options checkbox), not a saved preference
+  protected _byReader = false;
 
   /** True if the page offers hosted voices (shows the checkbox) */
   get isOffered(): boolean {
@@ -66,6 +91,16 @@ class HostedVoices {
     if (!this._source || !this._wanted) return 'off';
     if (this._provider) return 'ready';
     return this._failed ? 'failed' : 'loading';
+  }
+
+  /** How much of the files has arrived, while loading; null otherwise */
+  get progress(): DownloadProgress | null {
+    return this.status === 'loading' ? this._progress : null;
+  }
+
+  /** Whether the reader switched the voices on in this page view (see setEnabled()) */
+  get isEnabledByReader(): boolean {
+    return this._byReader;
   }
 
   /** The provider to speak with, if hosted voices are on and loaded */
@@ -88,6 +123,7 @@ class HostedVoices {
     this._provider = null;
     this._loading = null;
     this._failed = false;
+    this._progress = null;
     if (this._wanted) this._load();
     this._notify();
   }
@@ -100,10 +136,16 @@ class HostedVoices {
     if (this._source) this._source = { ...this._source, tuning };
   }
 
-  /** Switch hosted voices on or off. The first switch-on starts the download. */
-  setEnabled(on: boolean) {
+  /**
+   * Switch hosted voices on or off. The first switch-on starts the
+   * download. `byReader`: the reader did it now (the Voice Options
+   * checkbox), so the end of the load is announced; not a saved preference
+   * applied as the page loads.
+   */
+  setEnabled(on: boolean, byReader = false) {
     if (on === this._wanted) return;
     this._wanted = on;
+    this._byReader = on && byReader;
     if (on) this._load();
     this._notify();
   }
@@ -118,15 +160,27 @@ class HostedVoices {
     return () => this._listeners.delete(listener);
   }
 
+  /** Called as the download progresses (often: about ten times a second) */
+  subscribeProgress(listener: () => void): () => void {
+    this._progressListeners.add(listener);
+    return () => this._progressListeners.delete(listener);
+  }
+
   // Start loading the offered source, unless it's loaded or loading. A
   // failed load can be retried by switching off and on again.
   protected _load() {
     const source = this._source;
     if (!source || this._provider || this._loading) return;
     this._failed = false;
+    this._progress = null;
     // Each callback first checks that this load is still the current one;
     // offer() replaces or clears _loading
-    const loading = this._loading = source.load().then(provider => {
+    const onProgress = (progress: DownloadProgress) => {
+      if (this._loading !== loading) return;
+      this._progress = progress;
+      this._progressListeners.forEach(listener => listener());
+    };
+    const loading: Promise<void> = this._loading = source.load(onProgress).then(provider => {
       // Withdrawn or replaced meanwhile: nobody will use this provider, so
       // release it
       if (this._loading !== loading) {
@@ -141,6 +195,7 @@ class HostedVoices {
     }).finally(() => {
       if (this._loading !== loading) return;
       this._loading = null;
+      this._progress = null;
       this._notify();
     });
   }

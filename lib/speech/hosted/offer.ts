@@ -74,12 +74,12 @@ export function offerDownloadedVoices(options: DownloadedVoicesOptions): void {
     // Runs only when the user switches the voices on. The dynamic import
     // keeps the provider, the normalizer and the worker out of the main
     // bundle.
-    async load() {
+    async load(onProgress) {
       const { ParadeeProvider } = await import('./paradee_provider');
       // The provider and worker still call it ortUrl internally
       const provider = new ParadeeProvider({ modelsUrl, ortUrl: runtimeUrl });
       if (!provider.isSupported) throw new Error('this browser lacks Worker, WebAssembly or AudioContext');
-      await provider.load();
+      await provider.load(onProgress);
       return provider;
     },
   });

@@ -18,7 +18,8 @@
 // onError('interrupted') if it had started playing, onError('canceled') if not.
 
 import type { SpeechProvider, SpeechVoice, SpeakOptions, SpeechHandlers, SpeechHandle } from '../types';
-import type { WorkerRequest, SynthResult, TimedWord, G2PLang } from './paradee_worker';
+import type { WorkerRequest, SynthResult, TimedWord, G2PLang, LoadProgress } from './paradee_worker';
+import type { DownloadProgress } from './download_progress';
 import { SAMPLE_RATE } from './paradee_constants';
 import { isVoiceTimingOn, sentenceTimingLine, firstAudioLine, joinTimingLine } from './voice_timing';
 import { splitFirstSentence, seamTrim, silenceAtEnds, type Sentence } from './first_chunk';
@@ -133,6 +134,9 @@ export class ParadeeProvider implements SpeechProvider {
   // the id in its reply (see _call())
   protected _nextId = 1;
   protected _calls = new Map<number, (data: any) => void>();
+  // DOWNLOAD PROGRESS: a load's progress listener, by call id. Progress
+  // messages come before the load's reply and don't settle the call.
+  protected _progress = new Map<number, (progress: DownloadProgress) => void>();
   // Created on the first speak(), so it starts during a user gesture
   // (browsers' autoplay policy); kept for later utterances
   protected _ctx: AudioContext | null = null;
@@ -158,15 +162,20 @@ export class ParadeeProvider implements SpeechProvider {
 
   onVoicesChanged() {}
 
-  /** Load the model and the English G2P. Must finish before speak(). A failed load can be retried. */
-  load(): Promise<void> {
+  /**
+   * Load the model and the English G2P. Must finish before speak(). A
+   * failed load can be retried. `onProgress` hears how much of the files
+   * has arrived (only the first caller's, if calls overlap).
+   */
+  load(onProgress?: (progress: DownloadProgress) => void): Promise<void> {
     // The promise is shared, so calls made during a load wait for the same
     // one. A failure clears it and ends the worker, so a retry starts fresh.
     return this._loaded ??= (async () => {
       // Absolute URLs: the worker may not share the page's base URL
       const abs = (url: string) => new URL(url.endsWith('/') ? url : url + '/', location.href).href;
       try {
-        await this._call({ type: 'load', id: 0, modelsUrl: abs(this._options.modelsUrl), ortUrl: abs(this._options.ortUrl) });
+        await this._call({ type: 'load', id: 0, modelsUrl: abs(this._options.modelsUrl), ortUrl: abs(this._options.ortUrl) },
+          onProgress);
         this._ready = true;
       } catch (e) {
         this._ready = false;
@@ -252,6 +261,7 @@ export class ParadeeProvider implements SpeechProvider {
     this._worker = null;
     const pending = [...this._calls.values()];
     this._calls.clear();
+    this._progress.clear();
     for (const settle of pending) settle({ error: 'Paradee provider disposed' });
     this._loaded = null;
     this._ready = false;
@@ -469,9 +479,11 @@ export class ParadeeProvider implements SpeechProvider {
   /**
    * Send a request to the worker (starting it for a load) and resolve with
    * its reply, or reject if the reply carries an error. The worker handles
-   * one request at a time, in order.
+   * one request at a time, in order. A load's progress messages go to
+   * `onProgress`.
    */
-  protected _call(request: WorkerRequest): Promise<any> {
+  protected _call(request: WorkerRequest,
+    onProgress?: (progress: DownloadProgress) => void): Promise<any> {
     // LOADED BEFORE SPEAKING: only a load may start a worker. A synth
     // request with no worker (it was terminated after a failed load) fails
     // here, rather than starting a new, never-loaded worker.
@@ -483,8 +495,15 @@ export class ParadeeProvider implements SpeechProvider {
       // the worker as its own file (see vite.config.ts)
       this._worker = new Worker(new URL('./paradee_worker.ts', import.meta.url), { type: 'module' });
       this._worker.onmessage = ({ data }) => {
+        // DOWNLOAD PROGRESS: not the reply; the call stays open
+        if ((data as LoadProgress).progress === true) {
+          const { loaded, total } = data as LoadProgress;
+          this._progress.get(data.id)?.({ loaded, total });
+          return;
+        }
         const resolve = this._calls.get(data.id);
         this._calls.delete(data.id);
+        this._progress.delete(data.id);
         resolve?.(data);
       };
       // If the worker script fails (a 404, a CSP worker-src refusal, a wrong
@@ -496,6 +515,7 @@ export class ParadeeProvider implements SpeechProvider {
         e.preventDefault();
         const pending = [...this._calls.values()];
         this._calls.clear();
+        this._progress.clear();
         const error = `Paradee worker failed${e.message ? `: ${e.message}` : ''}`;
         for (const settle of pending) settle({ error });
       };
@@ -503,6 +523,7 @@ export class ParadeeProvider implements SpeechProvider {
     const id = this._nextId++;
     return new Promise((resolve, reject) => {
       this._calls.set(id, data => data.error ? reject(new Error(data.error)) : resolve(data));
+      if (onProgress) this._progress.set(id, onProgress);
       this._worker!.postMessage({ ...request, id });
     });
   }

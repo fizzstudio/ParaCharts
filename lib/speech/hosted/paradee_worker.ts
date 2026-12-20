@@ -19,6 +19,7 @@ import { MisakiEnglish, englishFallback } from './vendor/chickadee/misaki-en.js'
 import { SAMPLE_RATE } from './paradee_constants';
 import { loadVerifiedRuntime } from './runtime_integrity';
 import type { SynthTiming } from './voice_timing';
+import { countingFetch, DOWNLOAD_BYTES, PROGRESS_INTERVAL_MS, type DownloadProgress } from './download_progress';
 
 /** The G2P language: Chickadee's misaki English (us/gb), or Paradee's G2P */
 export type G2PLang = 'en-us' | 'en-gb' | 'hi' | 'fr' | 'es';
@@ -38,6 +39,12 @@ export type WorkerRequest = WorkerLoad | WorkerSynth;
 export interface TimedWord { from: number; to: number; start: number; end: number }
 
 export interface LoadResult { id: number; modelMs: number; g2pLoadMs: number }
+
+/**
+ * Sent during a load, before its LoadResult: the bytes arrived so far
+ * (download_progress.ts). Not a reply: the load's call stays open.
+ */
+export interface LoadProgress extends DownloadProgress { id: number; progress: true }
 
 export interface SynthResult {
   id: number;
@@ -66,11 +73,16 @@ interface Ort {
   InferenceSession: { create(model: Uint8Array, options?: object): Promise<OrtSession> };
 }
 
-const json = (url: string) => fetch(url).then(r => {
+// The fetch the data files are read with: during a load, one that counts
+// the bytes for the progress bar (download_progress.ts); otherwise plain
+const plainFetch: typeof fetch = (input, init) => fetch(input, init);
+let loadFetch = plainFetch;
+
+const json = (url: string) => loadFetch(url).then(r => {
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return r.json();
 });
-const bytesOf = (url: string) => fetch(url).then(r => {
+const bytesOf = (url: string) => loadFetch(url).then(r => {
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return r.arrayBuffer();
 });
@@ -208,11 +220,24 @@ if (workerScope && self instanceof workerScope) self.onmessage = ({ data }: Mess
     try {
       if (data.type === 'load') {
         const t0 = performance.now();
+        // DOWNLOAD PROGRESS: every file the load fetches is counted as it
+        // arrives, and reported at most every PROGRESS_INTERVAL_MS
+        // (download_progress.ts). Files fetched later (another language's
+        // data, on first use) aren't.
+        let loaded = 0;
+        let reported = 0;
+        loadFetch = countingFetch(n => {
+          loaded += n;
+          const now = performance.now();
+          if (now - reported < PROGRESS_INTERVAL_MS) return;
+          reported = now;
+          post({ id: data.id, progress: true, loaded, total: DOWNLOAD_BYTES } satisfies LoadProgress);
+        });
         // From the page's server, not bundled (see the header), and run only
         // if each file is the tested version's: the checked scripts from blob
         // URLs, the checked .wasm handed over, so the runtime fetches nothing
         // itself (runtime_integrity.ts)
-        const runtime = await loadVerifiedRuntime(data.ortUrl);
+        const runtime = await loadVerifiedRuntime(data.ortUrl, loadFetch);
         ort = await import(/* @vite-ignore */ runtime.mainUrl) as Ort;
         ort.env.wasm.wasmPaths = { mjs: runtime.glueUrl };
         ort.env.wasm.wasmBinary = runtime.wasm;
@@ -224,6 +249,7 @@ if (workerScope && self instanceof workerScope) self.onmessage = ({ data }: Mess
         const t1 = performance.now();
         // Load the English G2P now too, so the first utterance doesn't pay for it
         await loadEnglish('en-us');
+        loadFetch = plainFetch;
         post({ id: data.id, modelMs: t1 - t0, g2pLoadMs: performance.now() - t1 } satisfies LoadResult);
       } else {
         // WORKER REQUEST GUARD: synthesis needs a finished load
@@ -234,6 +260,8 @@ if (workerScope && self instanceof workerScope) self.onmessage = ({ data }: Mess
         post(result, [result.waveform.buffer]);
       }
     } catch (e) {
+      // A failed load stops counting too
+      loadFetch = plainFetch;
       // Every failure becomes an error reply, which the provider rejects
       post({ id: data.id, error: String((e as Error)?.message ?? e) });
     }

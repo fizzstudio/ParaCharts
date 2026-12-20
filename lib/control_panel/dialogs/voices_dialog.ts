@@ -14,6 +14,7 @@ import {
 } from '../../components/aria_live/voices';
 // HOSTED VOICES: the "Use downloaded voices" checkbox
 import { hostedVoices } from '../../speech/hosted_voice';
+import { downloadFraction, megabytes } from '../../speech/hosted/download_progress';
 import { voiceTuning } from '../../speech/hosted/voice_tuning';
 
 import * as ui from '../../ui';
@@ -69,8 +70,17 @@ export class VoicesDialog extends SettingControlContainer {
   // switches the button between Preview and Stop
   @state() protected _isPreviewing = false;
   protected _unsubscribeVoices?: () => void;
+  protected _unsubscribeProgress?: () => void;
 
   static styles = [dialogLayoutStyles, css`
+    /* DOWNLOAD PROGRESS: the bar and the amount on one line, under the
+       "Use downloaded voices" checkbox */
+    .voice-download {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875em;
+    }
     fizz-dialog {
       --item-gap: 1rem;
     }
@@ -139,6 +149,8 @@ export class VoicesDialog extends SettingControlContainer {
     // VOICE SELECTION: track the shared voice inventory (one browser listener
     // for the whole page; see voices.ts)
     this._unsubscribeVoices = voiceInventory.subscribe(() => this._voiceInventoryVersion++);
+    // DOWNLOAD PROGRESS: redraw the progress bar as the download goes
+    this._unsubscribeProgress = hostedVoices.subscribeProgress(() => this.requestUpdate());
     // The pitch slider appears only in this dialog. The rate slider is
     // inserted by the Audio tab and rendered here too.
     this._paraState.settingControls.insert('ui.voicing.pitch');
@@ -152,6 +164,7 @@ export class VoicesDialog extends SettingControlContainer {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._unsubscribeVoices?.();
+    this._unsubscribeProgress?.();
     // VOICE SELECTION (preview start/stop): don't leave a preview speaking
     this._voicing?.stopPreview();
   }
@@ -238,6 +251,8 @@ export class VoicesDialog extends SettingControlContainer {
               <span class="label-text">${key('voice_use_hosted')}</span>
             </label>
           </div>
+          <!-- Its download's progress, right under it -->
+          ${this._renderDownloadProgress()}
         ` : nothing}
         <!-- VOICE SELECTION line 1: language, then voices in that language -->
         <div class="voice-row">
@@ -342,6 +357,28 @@ export class VoicesDialog extends SettingControlContainer {
     `;
   }
 
+  // DOWNLOAD PROGRESS (download_progress.ts): while the downloaded voices
+  // load, a bar and how many megabytes have arrived, under the "Use
+  // downloaded voices" checkbox. Not in the status line's role="status", so a screen reader isn't told each change (ten a
+  // second); the bar can be read on demand, and the chart announces when
+  // the voices are ready.
+  protected _renderDownloadProgress() {
+    const progress = hostedVoices.progress;
+    if (!progress) return nothing;
+    const l10n = this._globalState.l10n;
+    const key = (k: string) => l10n.localize(`cpanel.tabs.audio.voices_dialog.${k}`);
+    const amount = key('voice_download_amount')
+      .replace('{loaded}', megabytes(Math.min(progress.loaded, progress.total)))
+      .replace('{total}', megabytes(progress.total));
+    return html`
+      <div class="voice-download">
+        <progress max="1" .value=${downloadFraction(progress)}
+          aria-label=${key('voice_download_label')}></progress>
+        <span>${amount}</span>
+      </div>
+    `;
+  }
+
   // VOICE TUNING (voice_tuning.ts): development builds only, and only where
   // downloaded voices are offered. Temporary settings for trying out how the
   // downloaded voices join pieces of a sentence; they last until the page
@@ -392,7 +429,8 @@ export class VoicesDialog extends SettingControlContainer {
   protected _setHosted(on: boolean) {
     this._stopPreview();
     voicePrefs.useHostedVoices = on;
-    hostedVoices.setEnabled(on);
+    // The reader's choice, so the chart says when they're ready (or not)
+    hostedVoices.setEnabled(on, true);
     this.requestUpdate();
   }
 
