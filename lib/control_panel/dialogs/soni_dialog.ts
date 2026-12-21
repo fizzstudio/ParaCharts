@@ -19,6 +19,10 @@ import { type ParaState } from '../../state';
  */
 @customElement('para-soni-settings-dialog')
 export class SoniSettingsDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Checked 2026-12-20 (Audio tab): it shows the setting controls only.
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 
