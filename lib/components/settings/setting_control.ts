@@ -23,6 +23,39 @@ export type SettingControlValueType<T extends SettingControlType> =
   never;
 
 /**
+ * Whether a setting control's info is different in content, for its Lit
+ * property's hasChanged. A container that shows a control with options of
+ * its own (a label, disabled, choices) passes a new info object on every
+ * render (SettingControlManager: info.render(optionsOverride)), even when
+ * nothing in it changed; comparing objects would re-render the control
+ * each time its container renders. So plain objects and arrays are
+ * compared by content, anything else (strings, functions) by identity.
+ * Pure, so it's unit-tested.
+ */
+export function settingInfoChanged(value: unknown, old: unknown): boolean {
+  return !sameContent(value, old);
+}
+
+function sameContent(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, i) => sameContent(item, b[i]));
+  }
+  if (isPlainObject(a) && isPlainObject(b)) {
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length
+      && keys.every(key => Object.hasOwn(b, key) && sameContent(a[key], b[key]));
+  }
+  return false;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
  * Every setting control's own element (the host) as a block. A control
  * renders a block (its div.setting) inside its host, and an inline host is
  * split around a block into empty pieces before and after it; a background
@@ -44,6 +77,12 @@ export const settingControlHostStyles = css`
 `;
 
 export abstract class SettingControl<T extends SettingControlType> extends ParaComponent {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // A setting control reads no state: its container's render passes it
+  // everything it shows (value, label, info, hidden), so it renders when
+  // one of those changes, not on every state change.
+  static rendersOnStateReads = true;
+
   private log: Logger = getLogger("SettingControl");
   @state() label!: string;
 
@@ -67,7 +106,14 @@ export abstract class SettingControl<T extends SettingControlType> extends ParaC
    */
   @property({ attribute: 'aria-description' }) description?: string;
 
-  info!: SettingControlInfo<T>;
+  // A Lit property (it was a plain field), so a container passing new info
+  // renders the control again. Found 2026-12-20: Text Options passes
+  // { disabled: true } in the info while a caption row is "same as chart",
+  // and the slider didn't grey out. It used to look right only because
+  // every state change re-rendered every control anyway; with
+  // rendersOnStateReads, nothing else re-renders it. Compared by content
+  // (settingInfoChanged()), since containers pass a new copy each render.
+  @property({ attribute: false, hasChanged: settingInfoChanged }) info!: SettingControlInfo<T>;
 
   protected _value!: SettingControlValueType<T>;
 

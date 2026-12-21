@@ -33,6 +33,7 @@ import { Patch } from 'immer';
 import { PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { PlaneModel } from '@fizz/chartsignal-internal';
 import { Point as Point_2 } from '@fizz/chartsignal-internal';
+import { property } from '@lit-app/state';
 import { PropertyValueMap } from 'lit';
 import { PropertyValues } from 'lit';
 import { Ref } from 'lit/directives/ref.js';

@@ -47,6 +47,11 @@ type GridlinePath = typeof GRIDLINE_PATHS[number];
  */
 @customElement('para-axes-dialog')
 export class AxesDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Checked 2026-12-20 (Chart tab): it shows config and the setting controls; stale_renders.mjs
+  // found nothing stale.
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

@@ -1,0 +1,134 @@
+// STATE READS (lib/state/state_reads.ts, ParaComponent.rendersOnStateReads):
+// a component that opts in renders again only for changes to the reactive
+// state properties its last update read; other changes leave it alone.
+//
+// Why: every arrow key on the chart changes one state property
+// (ParaState._visitedDatapoints), and that re-rendered every open Control
+// Panel element (about 217) though none of them shows it.
+import { describe, it, expect, afterEach } from 'vitest';
+import { property } from '@lit-app/state';
+import { StateReads, TrackedState, trackStateReads } from '../../../../lib/state/state_reads';
+// Through the components index, as the app loads them (setting_control.ts
+// on its own would load the index halfway through itself)
+import { ParaComponent, settingInfoChanged } from '../../../../lib/components';
+import type { GlobalState } from '../../../../lib/state';
+
+class TestState extends TrackedState {
+  @property() shown = 'a';
+  @property() other = 0;
+}
+
+describe('TrackedState and trackStateReads', () => {
+  it('records the reactive properties read inside, and only there', () => {
+    const state = new TestState();
+    const reads = new StateReads();
+    void state.other;
+    trackStateReads(reads, () => state.shown);
+    void state.other;
+    expect(reads.has(state, 'shown')).toBe(true);
+    expect(reads.has(state, 'other')).toBe(false);
+    expect(reads.list()).toEqual(['TestState.shown']);
+  });
+
+  it('keeps the values and change events as they were', () => {
+    const state = new TestState();
+    const keys: string[] = [];
+    state.subscribe(key => keys.push(key));
+    trackStateReads(new StateReads(), () => { state.shown = 'b'; });
+    expect(state.shown).toBe('b');
+    expect(keys).toEqual(['shown']);
+  });
+
+  it('puts the outer collection back after an inner one', () => {
+    const state = new TestState();
+    const outer = new StateReads(), inner = new StateReads();
+    trackStateReads(outer, () => {
+      trackStateReads(inner, () => state.other);
+      return state.shown;
+    });
+    expect(outer.list()).toEqual(['TestState.shown']);
+    expect(inner.list()).toEqual(['TestState.other']);
+  });
+});
+
+// A component reading one property of the "paraState", counting renders.
+// The fake GlobalState gives it the three States a ParaComponent listens to.
+class Reader extends ParaComponent {
+  static rendersOnStateReads = true;
+  renders = 0;
+  protected render() {
+    this.renders++;
+    return (this._paraState as unknown as TestState).shown;
+  }
+}
+customElements.define('test-state-reader', Reader);
+
+// The same, not opted in: renders for every change, as before
+class EveryChange extends Reader {
+  static rendersOnStateReads = false;
+}
+customElements.define('test-state-every-change', EveryChange);
+
+function fakeGlobalState() {
+  const paraState = new TestState();
+  const globalState = new TestState() as unknown as GlobalState;
+  Object.defineProperty(globalState, 'paraState', { get: () => paraState });
+  Object.defineProperty(globalState, 'paraStates', { get: () => [paraState] });
+  return { globalState, paraState };
+}
+
+async function mount<T extends Reader>(tag: string) {
+  const { globalState, paraState } = fakeGlobalState();
+  const el = document.createElement(tag) as T;
+  el.globalState = globalState;
+  document.body.append(el);
+  await el.updateComplete;
+  return { el, paraState };
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+describe('ParaComponent.rendersOnStateReads', () => {
+  it('renders again for a property it read, not for others', async () => {
+    const { el, paraState } = await mount<Reader>('test-state-reader');
+    const start = el.renders;
+    paraState.other = 1;
+    await el.updateComplete;
+    expect(el.renders).toBe(start);
+    paraState.shown = 'b';
+    await el.updateComplete;
+    expect(el.renders).toBe(start + 1);
+    expect(el.shadowRoot!.textContent).toContain('b');
+    expect(el.stateReads).toContain('TestState.shown');
+  });
+
+  it('without the flag, renders for every change, as before', async () => {
+    const { el, paraState } = await mount<EveryChange>('test-state-every-change');
+    const start = el.renders;
+    paraState.other = 1;
+    await el.updateComplete;
+    expect(el.renders).toBe(start + 1);
+  });
+});
+
+describe('settingInfoChanged', () => {
+  const render = () => null;
+  const info = { key: 'a.b', render, options: { min: 0, labels: ['x', 'y'] } };
+
+  it('is unchanged for a copy with the same content', () => {
+    expect(settingInfoChanged({ ...info, options: { ...info.options, labels: ['x', 'y'] } }, info)).toBe(false);
+  });
+
+  it('is changed when an option changes, or is added', () => {
+    expect(settingInfoChanged({ ...info, options: { ...info.options, min: 1 } }, info)).toBe(true);
+    expect(settingInfoChanged({ ...info, options: { ...info.options, disabled: true } }, info)).toBe(true);
+    expect(settingInfoChanged({ ...info, options: { ...info.options, labels: ['x'] } }, info)).toBe(true);
+  });
+
+  it('compares functions and other objects by identity', () => {
+    expect(settingInfoChanged({ ...info, render: () => null }, info)).toBe(true);
+    expect(settingInfoChanged(undefined, info)).toBe(true);
+  });
+});
