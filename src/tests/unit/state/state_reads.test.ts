@@ -189,3 +189,71 @@ describe('KeymapManager keymapchange', () => {
     expect(manager.keysForAction('toggleDataTable').length).toBeGreaterThan(0);
   });
 });
+
+// THE ANNOTATIONS (ParaState.annotations, annotationsVersion): the Model's
+// list, changed in place by many callers, so ParaState watches each Model it
+// creates (watchAnnotationChanges()) and bumps a reactive counter that
+// reading the list reads. Without it, the Notes tab would miss an annotation
+// added or removed anywhere but in the tab itself.
+import { watchAnnotationChanges, ANNOTATION_CHANGING_METHODS } from '../../../../lib/state/annotation_changes';
+import { ParaState } from '../../../../lib/state/parastate';
+
+// Just the Model's annotation methods, on a class, as the real Model has them
+class FakeModel {
+  annotations: { id: string, text?: string }[] = [];
+  addAnnotation(annot: { id: string }) { this.annotations.push(annot); }
+  removeAnnotation(id: string) { this.annotations = this.annotations.filter(a => a.id !== id); }
+  editAnnotationText(id: string, text: string) { this.annotations.find(a => a.id === id)!.text = text; }
+  editAnnotationValue() {}
+  clearTemporaryAnnotations() {}
+}
+
+describe('watchAnnotationChanges', () => {
+  it('calls back after each change, and the change still happens', () => {
+    const model = new FakeModel();
+    let changes = 0;
+    watchAnnotationChanges(model, () => changes++);
+    model.addAnnotation({ id: 'a' });
+    model.editAnnotationText('a', 'Note');
+    expect(changes).toBe(2);
+    expect(model.annotations).toEqual([{ id: 'a', text: 'Note' }]);
+    model.removeAnnotation('a');
+    model.editAnnotationValue();
+    model.clearTemporaryAnnotations();
+    expect(changes).toBe(ANNOTATION_CHANGING_METHODS.length);
+    expect(model.annotations).toEqual([]);
+  });
+
+  it('watches only the one Model, not its class', () => {
+    const watched = new FakeModel(), other = new FakeModel();
+    let changes = 0;
+    watchAnnotationChanges(watched, () => changes++);
+    other.addAnnotation({ id: 'b' });
+    expect(changes).toBe(0);
+    expect(other.annotations).toEqual([{ id: 'b' }]);
+  });
+});
+
+// Just what ParaState.annotations reads
+class FakeAnnotationsState extends TrackedState {
+  @property() annotationsVersion = 0;
+  _model: FakeModel | null = new FakeModel();
+}
+const annotationsGetter = Object.getOwnPropertyDescriptor(ParaState.prototype, 'annotations')!.get!;
+
+describe('ParaState.annotations', () => {
+  it('reading the annotations reads annotationsVersion', () => {
+    const state = new FakeAnnotationsState();
+    state._model!.addAnnotation({ id: 'a' });
+    const reads = new StateReads();
+    const list = trackStateReads(reads, () => annotationsGetter.call(state));
+    expect(list).toEqual([{ id: 'a' }]);
+    expect(reads.list()).toEqual(['FakeAnnotationsState.annotationsVersion']);
+  });
+
+  it('is an empty list before there is a model', () => {
+    const state = new FakeAnnotationsState();
+    state._model = null;
+    expect(annotationsGetter.call(state)).toEqual([]);
+  });
+});

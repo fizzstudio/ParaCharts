@@ -86,6 +86,7 @@ import { Threshold } from '../view/layers/annotation/threshold';
 import { resolveLanguages, browserLanguages, type ResolvedLanguages } from '../l10n/languages';
 import { isSeriesDimmed as isSeriesDimmedBy } from './series_dimming';
 import { ArrowShape } from '../view/shape/arrow';
+import { watchAnnotationChanges } from './annotation_changes';
 
 export type DataState = 'initial' | 'pending' | 'complete' | 'error';
 
@@ -301,6 +302,16 @@ export class ParaState extends BaseState {
   @property() keymapVersion = 0;
 
   /**
+   * Bumped after every change to the chart's annotations, which live in the
+   * Model and are changed in place (annotation_changes.ts explains, and
+   * watches the Model for it). Reading `annotations` reads this too, so
+   * whatever lists them (the Notes tab) renders again (state_reads.ts).
+   * Added 2026-12-21, when the Notes tab began rendering only for state it
+   * reads; before, any unrelated change re-rendered it.
+   */
+  @property() annotationsVersion = 0;
+
+  /**
    * The chart's preference manager (set by ParaView), so the Control Panel
    * and the API can export and import the user's saved preferences
    */
@@ -486,6 +497,23 @@ export class ParaState extends BaseState {
 
   get model() {
     return this._model;
+  }
+
+  // The chart's annotations (the Model's own list). Reads
+  // annotationsVersion, so a render that shows them renders again when they
+  // change (state_reads.ts). Read them here, not through model.annotations,
+  // in anything that renders only for state it reads.
+  get annotations() {
+    void this.annotationsVersion;
+    return this._model?.annotations ?? [];
+  }
+
+  // A new Model (new data) brings its own annotations: watch it for changes
+  // (annotation_changes.ts), and count the new list as a change too
+  protected _watchModel() {
+    if (!this._model) return;
+    watchAnnotationChanges(this._model, () => this.annotationsVersion++);
+    this.annotationsVersion++;
   }
 
   get comboModel() {
@@ -1928,6 +1956,7 @@ export class ParaState extends BaseState {
           this._comboModel = planeModelFromInlineData(manifest, true);
         }
       }
+      this._watchModel();
       this.createChartInfo();
       await this._chartInfo.setup();
       // `data` is the subscribed property that causes the paraview
@@ -1951,6 +1980,7 @@ export class ParaState extends BaseState {
           );
         }
       }
+      this._watchModel();
       this.createChartInfo();
       await this._chartInfo.setup();
       //this._seriesProperties = new SeriesPropertyManager(this);
