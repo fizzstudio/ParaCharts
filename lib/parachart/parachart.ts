@@ -651,9 +651,13 @@ export class ParaChart extends ParaComponent {
   //
   // The manager is the chart's state's (paraState.preferences, which init()
   // sets), and <para-view> uses it from there.
-  protected _preferenceManager?: UserPreferenceManager;
+  //
+  // Both are private, not protected: ParaChart is exported, so protected
+  // members become part of the public API (etc/paracharts.api.md), and
+  // UserPreferenceManager isn't exported. Nothing subclasses ParaChart.
+  private _preferenceManager?: UserPreferenceManager;
 
-  protected _startPreferences() {
+  private _startPreferences() {
     if (this._preferenceManager) return;
     this._preferenceManager = new UserPreferenceManager(this._paraState);
     this._preferenceManager.init();
