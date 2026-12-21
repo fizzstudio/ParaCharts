@@ -136,6 +136,12 @@ export class DataPanel extends ControlPanelTabPanel {
     URL.revokeObjectURL(url);
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    // The dialog this tab renders (SettingControlContainer explains why)
+    SparkBrailleSettingsDialog.registerControls(this._paraState);
+  }
+
   static styles = [
     ...ControlPanelTabPanel.styles,
     gearStyles,

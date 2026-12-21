@@ -37,6 +37,7 @@ import * as ui from '../../ui';
 import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 // Each column's settings, by their view in the config, for Reset
 const CHART_VIEW = 'controlPanel.tabs.chart.text.dialog.chart';
@@ -141,28 +142,29 @@ export class TextDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // By name, not from TEXT_ROWS: the inserted-controls test reads each
     // insert() call's key
-    this._paraState.settingControls.insert('chart.fontFamily');
-    this._paraState.settingControls.insert('chart.fontSize');
-    this._paraState.settingControls.insert('chart.fontWeight');
-    this._paraState.settingControls.insert('chart.letterSpacing');
-    this._paraState.settingControls.insert('chart.wordSpacing');
-    this._paraState.settingControls.insert('chart.lineHeight');
-    this._paraState.settingControls.insert('controlPanel.caption.fontFamily');
-    this._paraState.settingControls.insert('controlPanel.caption.fontSize');
-    this._paraState.settingControls.insert('controlPanel.caption.fontWeight');
-    this._paraState.settingControls.insert('controlPanel.caption.letterSpacing');
-    this._paraState.settingControls.insert('controlPanel.caption.wordSpacing');
-    this._paraState.settingControls.insert('controlPanel.caption.lineHeight');
-    this._paraState.settingControls.insert('controlPanel.caption.isFontSameAsChart');
-    this._paraState.settingControls.insert('controlPanel.caption.isSizeSameAsChart');
-    this._paraState.settingControls.insert('controlPanel.caption.isWeightSameAsChart');
-    this._paraState.settingControls.insert('controlPanel.caption.isLetterSpacingSameAsChart');
-    this._paraState.settingControls.insert('controlPanel.caption.isWordSpacingSameAsChart');
-    this._paraState.settingControls.insert('controlPanel.caption.isLineHeightSameAsChart');
+    paraState.settingControls.insert('chart.fontFamily');
+    paraState.settingControls.insert('chart.fontSize');
+    paraState.settingControls.insert('chart.fontWeight');
+    paraState.settingControls.insert('chart.letterSpacing');
+    paraState.settingControls.insert('chart.wordSpacing');
+    paraState.settingControls.insert('chart.lineHeight');
+    paraState.settingControls.insert('controlPanel.caption.fontFamily');
+    paraState.settingControls.insert('controlPanel.caption.fontSize');
+    paraState.settingControls.insert('controlPanel.caption.fontWeight');
+    paraState.settingControls.insert('controlPanel.caption.letterSpacing');
+    paraState.settingControls.insert('controlPanel.caption.wordSpacing');
+    paraState.settingControls.insert('controlPanel.caption.lineHeight');
+    paraState.settingControls.insert('controlPanel.caption.isFontSameAsChart');
+    paraState.settingControls.insert('controlPanel.caption.isSizeSameAsChart');
+    paraState.settingControls.insert('controlPanel.caption.isWeightSameAsChart');
+    paraState.settingControls.insert('controlPanel.caption.isLetterSpacingSameAsChart');
+    paraState.settingControls.insert('controlPanel.caption.isWordSpacingSameAsChart');
+    paraState.settingControls.insert('controlPanel.caption.isLineHeightSameAsChart');
   }
 
   // A control in the grid, with no visible label (the headings show what

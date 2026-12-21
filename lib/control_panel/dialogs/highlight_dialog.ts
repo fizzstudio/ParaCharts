@@ -15,6 +15,7 @@ import { visitColorContrast, haloContrast } from '../../state/focus_ring_guard';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 // The same icon as the Control Panel's contrast warning badge
 import warningIcon from '../../assets/warning-icon.svg?raw';
+import { type ParaState } from '../../state';
 
 // The visited state's settings, by their view in the config
 // (lib/config/highlight.json), for display and for Reset
@@ -100,17 +101,18 @@ export class HighlightDialog extends ParaComponent {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // The style's radio buttons are built here (render()), each with its
     // own setting under it, which a radio group control can't do; so only
     // the two settings' controls are inserted
-    this._paraState.settingControls.insert('highlight.visitedColor');
-    this._paraState.settingControls.insert('highlight.haloOpacity');
+    paraState.settingControls.insert('highlight.visitedColor');
+    paraState.settingControls.insert('highlight.haloOpacity');
     // A plain checkbox, in its own group under the visited point's
-    this._paraState.settingControls.insert('chart.isDimOtherSeriesOnVisit');
+    paraState.settingControls.insert('chart.isDimOtherSeriesOnVisit');
     // Likewise, in its own group last
-    this._paraState.settingControls.insert('ui.isHideSystemFocusRing');
+    paraState.settingControls.insert('ui.isHideSystemFocusRing');
   }
 
   // The two styles side by side, each a radio button with its own setting

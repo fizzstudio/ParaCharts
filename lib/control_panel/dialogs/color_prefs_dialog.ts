@@ -13,6 +13,7 @@ import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+import { type ParaState } from '../../state';
 
 const THEME_VIEW = 'controlPanel.tabs.color.colorPrefs.dialog';
 
@@ -132,9 +133,10 @@ export class ColorPrefsDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
-    this._paraState.settingControls.insert('color.themeMode');
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
+    paraState.settingControls.insert('color.themeMode');
   }
 
   render() {

@@ -9,6 +9,8 @@ import { html, css, svg, TemplateResult } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Threshold } from '../../view/layers/annotation/threshold';
+import { type ParaState } from '../../state';
+import { listenForPageNotices } from '../../common/page_notices';
 
 
 
@@ -34,11 +36,18 @@ export class MarkerSettingsDialog extends SettingControlContainer {
   `];
 
     createDialogContent() {
+        // CLEARED FIRST (found in review, 2026-12-20): this used to push the
+        // empty-state label and return before clearing, so every
+        // 'docView created' notice (one per data load, from any chart on the
+        // page) added another "No current markers" label, all shown at once;
+        // and a chart going from markers to none kept its old group labels
+        // too. Now the labels are always rebuilt from scratch: exactly one
+        // empty-state label, or one group label per marker.
+        this.settingGroupLabels = [];
         if (!this._paraState.thresholds.length) {
             this.settingGroupLabels.push(html`No current markers on this chart.`)
             return;
         }
-        this.settingGroupLabels = [];
         if (['line', 'stepline'].includes(this._paraState.type)) {
             this.numSettings = 4;
         }
@@ -152,14 +161,43 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         }
     }
 
+    // This dialog's controls, registered by whatever renders it, before it
+    // renders (SettingControlContainer explains why). Each marker region's
+    // own controls are inserted later, as the chart is drawn
+    // (createDialogContent()).
+    static registerControls(paraState: ParaState) {
+        paraState.settingControls.insert('controlPanel.isShowAllAnnotations');
+    }
+
+    // LISTENER LEAK, FIXED: this dialog used to add a `document` listener in
+    // connectedCallback() and never remove it. A dialog taken off the page
+    // kept listening (and stayed in memory with its chart's state); one put
+    // back listened twice and built its content twice per notice. Now the
+    // listener is kept here, stopped in disconnectedCallback(), and stopped
+    // before listening again (lib/common/page_notices.ts explains).
+    //
+    // It still listens on `document`, so it still hears EVERY chart's
+    // 'docView created', not just its own chart's, and rebuilds its own
+    // chart's marker controls each time. That's kept as it was: charts on
+    // one page may be meant to react to each other (a planned, deliberate
+    // way: _ignore/ai/claude/chart-coordination-plan.md).
+    protected _stopPageNotices?: () => void;
+
     connectedCallback() {
         super.connectedCallback();
-        this._paraState.settingControls.insert('controlPanel.isShowAllAnnotations');
-        document.addEventListener('paranotice', (e: CustomEvent<any>) => {
-            if (e.detail.key === 'docView created') {
+        this._stopPageNotices?.();
+        this._stopPageNotices = listenForPageNotices(detail => {
+            if (detail.key === 'docView created') {
                 this.createDialogContent()
             }
         });
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        // Off the page: stop listening (the leak fixed above)
+        this._stopPageNotices?.();
+        this._stopPageNotices = undefined;
     }
 
     render() {
@@ -170,7 +208,15 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         const showAllAnnotationsControl = showAllAnnotationsInfo.render();
         const vertLength = this._paraState.thresholds.filter(t => t.orientation == 'horiz').length;
         const horizLength = this._paraState.thresholds.filter(t => t.orientation == 'vert').length;
-        let content = this._paraState.settingControls.getContent('controlPanel.tabs.chart.marker.dialog');
+        // NO MARKERS, NO MARKER CONTROLS (found in review, 2026-12-20): each
+        // marker's controls are inserted per marker (createDialogContent()),
+        // and the setting controls can't be removed, so after data with
+        // markers is replaced by data without, the old markers' controls are
+        // still registered in this view. With no markers, only the
+        // empty-state label is shown, not them.
+        let content = this._paraState.thresholds.length
+            ? this._paraState.settingControls.getContent('controlPanel.tabs.chart.marker.dialog')
+            : [];
         for (let i = 0; i < this.settingGroupLabels.length; i++) {
             const label = this.settingGroupLabels[i];
             const index = i * ((content.length - i) / this.settingGroupLabels.length) + i;

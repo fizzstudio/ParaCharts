@@ -10,6 +10,7 @@ import '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 /**
  * @public
@@ -30,25 +31,25 @@ export class AnimationDialog extends ParaComponent {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
-
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // isAnimationEnabled: boolean;
     // animateRevealTimeMs: number;
     // animationType: AnimationType;
     // animationOrigin: AnimationOrigin;
     // animationOriginValue: number;
 
-    // this._paraState.settingControls.add({
+    // paraState.settingControls.add({
     //   type: 'checkbox',
     //   key: 'animation.isAnimationEnabled',
     //   label: 'Animation enabled',
     //   parentView: 'controlPanel.tabs.controls.dialog.animation',
     // });
-    this._paraState.settingControls.insert('animation.animationType');
-    this._paraState.settingControls.insert('animation.animateRevealTimeMs');
-    this._paraState.settingControls.insert('animation.animationOrigin');
-    this._paraState.settingControls.insert('animation.animationOriginValue');
+    paraState.settingControls.insert('animation.animationType');
+    paraState.settingControls.insert('animation.animateRevealTimeMs');
+    paraState.settingControls.insert('animation.animationOrigin');
+    paraState.settingControls.insert('animation.animationOriginValue');
   }
 
   render() {

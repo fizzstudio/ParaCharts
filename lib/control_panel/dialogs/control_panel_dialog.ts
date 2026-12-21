@@ -10,6 +10,7 @@ import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { type RadioSettingControlOptions } from '../../components/settings/radio';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 // The two groups of settings this dialog shows, by their views in the
 // config (lib/config/controlPanel/index.json), for display and for Reset
@@ -66,23 +67,24 @@ export class ControlPanelSettingsDialog extends ParaComponent {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // A vertical list, beside the panel colors (the setting's own layout is
     // horizontal). Only the layout is given: insert() lays these options
     // over the setting's own, so its buttons are kept; the cast is because
     // the type asks for the buttons too.
-    this._paraState.settingControls.insert('controlPanel.tabLabelStyle',
+    paraState.settingControls.insert('controlPanel.tabLabelStyle',
       { layout: 'vert' } as RadioSettingControlOptions);
     // Plain tabs, under the tab label style
-    this._paraState.settingControls.insert('controlPanel.isPlainTabs');
+    paraState.settingControls.insert('controlPanel.isPlainTabs');
     // Fizz Studio branding (the free edition's look; edition_theme.ts), under
     // plain tabs. For now: until the edition is known some other way
-    this._paraState.settingControls.insert('chart.isFizzBranded');
+    paraState.settingControls.insert('chart.isFizzBranded');
     // The three theme color pickers (shown in the Theme colors group)
-    this._paraState.settingControls.insert('controlPanel.themeColor');
-    this._paraState.settingControls.insert('controlPanel.themeColorLight');
-    this._paraState.settingControls.insert('controlPanel.themeContrastColor');
+    paraState.settingControls.insert('controlPanel.themeColor');
+    paraState.settingControls.insert('controlPanel.themeColorLight');
+    paraState.settingControls.insert('controlPanel.themeContrastColor');
   }
 
   // The tab label settings beside the panel colors, with Reset and OK

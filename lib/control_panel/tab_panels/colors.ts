@@ -14,7 +14,6 @@ import {
   html, css, nothing
 } from 'lit';
 import { customElement } from 'lit/decorators.js';
-import { StateController } from '@lit-app/state';
 import { createRef, ref } from 'lit/directives/ref.js';
 
 import colorVisionIconNormal from '../../assets/color-vision-normal-icon.svg';
@@ -25,7 +24,6 @@ import colorVisionIconGray from '../../assets/color-vision-grayscale-icon.svg';
 
 @customElement('para-colors-panel')
 export class ColorsPanel extends ControlPanelTabPanel {
-  protected _state!: StateController;
   protected _colorPrefsDialogRef = createRef<ColorPrefsDialog>();
   protected _lowVisionDialogRef = createRef<LowVisionModeDialog>();
   // Highlight Options, opened by the Highlights button
@@ -116,7 +114,10 @@ export class ColorsPanel extends ControlPanelTabPanel {
       }
     });
     this._paraState.settingControls.insert('color.colorPalette', {options: colorPaletteLabels, values: colorPaletteKeys});
-    this._state = new StateController(this, this._paraState.settingControls);
+    // The dialogs this tab renders (SettingControlContainer explains why
+    // here; Low Vision Mode and Custom Palette insert none)
+    ColorPrefsDialog.registerControls(this._paraState);
+    HighlightDialog.registerControls(this._paraState);
   }
 
   // The palette cards, built by paletteCards() (palette_cards.ts). That

@@ -20,6 +20,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 const DYSLEXIA_VIEW = 'controlPanel.tabs.controls.dyslexia.dialog';
 
@@ -50,19 +51,22 @@ export class DyslexiaDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // What it applies to comes first
     // (inserted in the order shown; the typography follows, in Caption
     // Settings' order)
-    this._paraState.settingControls.insert('ui.dyslexia.applyTo');
-    this._paraState.settingControls.insert('ui.dyslexia.fontFamily');
-    this._paraState.settingControls.insert('ui.dyslexia.fontSize');
-    this._paraState.settingControls.insert('ui.dyslexia.letterSpacing');
-    this._paraState.settingControls.insert('ui.dyslexia.wordSpacing');
-    this._paraState.settingControls.insert('ui.dyslexia.lineHeight');
-    this._paraState.settingControls.insert('ui.dyslexia.isHoverSpoken');
-    this._paraState.settingControls.insert('ui.dyslexia.isCrosshairShown');
+    paraState.settingControls.insert('ui.dyslexia.applyTo');
+    paraState.settingControls.insert('ui.dyslexia.fontFamily');
+    paraState.settingControls.insert('ui.dyslexia.fontSize');
+    paraState.settingControls.insert('ui.dyslexia.letterSpacing');
+    paraState.settingControls.insert('ui.dyslexia.wordSpacing');
+    paraState.settingControls.insert('ui.dyslexia.lineHeight');
+    paraState.settingControls.insert('ui.dyslexia.isHoverSpoken');
+    paraState.settingControls.insert('ui.dyslexia.isCrosshairShown');
+    // Crosshair Settings, which this dialog renders too
+    CrosshairSettingsDialog.registerControls(paraState);
   }
 
   render() {

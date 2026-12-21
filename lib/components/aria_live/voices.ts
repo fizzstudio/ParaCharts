@@ -170,6 +170,28 @@ export function normalizeVoiceText(text: string): string {
   return text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+// ONE Intl.DisplayNames PER KIND, KEPT. Making one is slow (it loads the
+// locale's data), and this file used to make a new one on every call in
+// three places: languageName(), standardLanguageNames(), and
+// voiceDisplayName(), which normalizeVoiceName() calls for every voice the
+// eligibility check sees. Together they were the biggest cost of a chart
+// load in a CPU profile (languageName() explains). A formatter's answers
+// never change, so each kind (display language and options) is made once,
+// when first needed, and kept. The options are always 'language' names;
+// `languageDisplay` and `style` are the only ones that vary.
+const displayNamesByKind = new Map<string, Intl.DisplayNames>();
+
+function languageDisplayNames(displayLocale: string,
+  options: { languageDisplay?: 'dialect' | 'standard'; style?: 'long' | 'short' } = {}): Intl.DisplayNames {
+  const key = `${displayLocale}|${options.languageDisplay ?? ''}|${options.style ?? ''}`;
+  let displayNames = displayNamesByKind.get(key);
+  if (!displayNames) {
+    displayNames = new Intl.DisplayNames([displayLocale], { type: 'language', ...options });
+    displayNamesByKind.set(key, displayNames);
+  }
+  return displayNames;
+}
+
 const languageNameCache = new Map<string, string[]>();
 
 /**
@@ -182,7 +204,8 @@ function standardLanguageNames(lang: string): string[] {
     names = [];
     for (const style of ['long', 'short'] as const) {
       try {
-        const name = new Intl.DisplayNames(['en'], { type: 'language', languageDisplay: 'standard', style })
+        // The kept formatter (languageDisplayNames() explains), not a new one
+        const name = languageDisplayNames('en', { languageDisplay: 'standard', style })
           .of(lang.replace('_', '-'));
         if (name && !names.includes(name)) names.push(name);
       } catch {}
@@ -469,7 +492,10 @@ export function voiceLocales(lang: string, voices: readonly SpeechVoice[] = voic
   const primary = primaryLang(lang);
   const locales = [...new Set(voices.map(v => v.lang))];
   const rank = (locale: string) => primaryLang(locale) === primary ? 0 : 1;
-  return locales.sort((a, b) => rank(a) - rank(b) || languageName(a).localeCompare(languageName(b)));
+  // Each locale's name worked out once, before sorting, not twice per
+  // comparison (languageName() explains the cost)
+  const names = new Map(locales.map(locale => [locale, languageName(locale)]));
+  return locales.sort((a, b) => rank(a) - rank(b) || names.get(a)!.localeCompare(names.get(b)!));
 }
 
 /**
@@ -635,10 +661,32 @@ const SUBDIVISION_NAMES: Record<string, string> = {
  * extensions are ignored.
  */
 export function languageName(lang: string, displayLocale = 'en'): string {
+  // WORKED OUT ONCE: this was the biggest cost of a chart load in a CPU
+  // profile (about 90 ms per load in headless Chromium, more than the rest
+  // of ParaCharts' own code together). It made a new Intl.DisplayNames,
+  // which is slow to make, on every call, and voiceLocales() called it twice
+  // per comparison in its sort: 302 of them to sort 30 locales, again every
+  // time voiceLocales() ran (defaultLocale(), selectedLocale(),
+  // resolveVoice(), and Voice Options' render all call it). A name never
+  // changes for a given tag and display language, so each is remembered,
+  // and one Intl.DisplayNames per display language is kept.
+  // (src/tests/unit/voices.test.ts, "languageName, worked out once")
+  const key = `${displayLocale}\u0000${lang}`;
+  const known = languageNames.get(key);
+  if (known !== undefined) return known;
+  const name = nameLanguage(lang, displayLocale);
+  languageNames.set(key, name);
+  return name;
+}
+
+// languageName()'s remembered names, by display language and tag
+const languageNames = new Map<string, string>();
+
+// languageName()'s work, for a name not yet remembered
+function nameLanguage(lang: string, displayLocale: string): string {
   try {
     const locale = new Intl.Locale(lang.replace(/_/g, '-'));
-    const name = new Intl.DisplayNames([displayLocale], { type: 'language' }).of(locale.baseName)
-      ?? locale.baseName;
+    const name = languageDisplayNames(displayLocale).of(locale.baseName) ?? locale.baseName;
     const sd = locale.toString().match(/-u(?:-[a-z0-9]{3,8})*?-sd-([a-z0-9]{3,8})/i)?.[1]?.toLowerCase();
     if (!sd) return name;
     return `${name} (${SUBDIVISION_NAMES[sd] ?? `sd-${sd}`})`;
@@ -670,7 +718,12 @@ export function voicesForLocale(locale: string, voices: readonly SpeechVoice[] =
 export function voiceDisplayName(voice: SpeechVoice): string {
   let standardName = voice.lang;
   try {
-    standardName = new Intl.DisplayNames(['en'], { type: 'language', languageDisplay: 'standard' })
+    // The kept formatter (languageDisplayNames() explains), not a new one
+    // for every voice: normalizeVoiceName() calls this for each voice the
+    // eligibility check sees
+    // ('long' is the default style; named, so this shares the formatter
+    // standardLanguageNames() uses for its long names)
+    standardName = languageDisplayNames('en', { languageDisplay: 'standard', style: 'long' })
       .of(voice.lang.replace('_', '-')) ?? voice.lang;
   } catch {}
   const suffix = ` (${standardName})`;

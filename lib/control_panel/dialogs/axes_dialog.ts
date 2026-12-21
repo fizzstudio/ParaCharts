@@ -26,6 +26,7 @@ import * as ui from '../../ui';
 import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 // Each axis's settings, by their view in the config (lib/config/axis/*),
 // for display and for Reset
@@ -121,18 +122,19 @@ export class AxesDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // In the order they're shown, for each axis
     for (const axis of ['horiz', 'vert']) {
-      this._paraState.settingControls.insert(`axis.${axis}.line.isDrawAxisLine`);
+      paraState.settingControls.insert(`axis.${axis}.line.isDrawAxisLine`);
       // The axis's title, beside its line
-      this._paraState.settingControls.insert(`axis.${axis}.title.isDrawTitle`);
-      this._paraState.settingControls.insert(`axis.${axis}.ticks.length`);
-      this._paraState.settingControls.insert(`axis.${axis}.ticks.offsetGap`);
-      this._paraState.settingControls.insert(`axis.${axis}.ticks.labels.offsetGap`);
+      paraState.settingControls.insert(`axis.${axis}.title.isDrawTitle`);
+      paraState.settingControls.insert(`axis.${axis}.ticks.length`);
+      paraState.settingControls.insert(`axis.${axis}.ticks.offsetGap`);
+      paraState.settingControls.insert(`axis.${axis}.ticks.labels.offsetGap`);
     }
-    this._paraState.settingControls.insert('grid.opacity');
+    paraState.settingControls.insert('grid.opacity');
   }
 
   // An axis's two checkboxes, axis line and axis title, on one

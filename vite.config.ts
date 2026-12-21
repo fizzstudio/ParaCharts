@@ -130,6 +130,13 @@ export default defineConfig({
       'lit/directives/unsafe-html.js',
       'lit/directives/style-map.js',
       'lit/static-html.js',
+      // Not ours: Storybook's web-components renderer imports it
+      // (isTemplateResult), and Storybook serves its renderer unbundled. Left
+      // out of this list, that import loaded a second, unbundled copy of
+      // lit-html from node_modules beside the prebundled one, and Lit warned
+      // "Multiple versions of Lit loaded" on every story. Listed, it shares
+      // the one prebundled copy.
+      'lit/directive-helpers.js',
       '@lit-app/state',
       'immer',
       '@fizz/chartsignal-internal',

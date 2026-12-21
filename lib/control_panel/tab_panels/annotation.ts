@@ -48,6 +48,13 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     return this._markerDialogRef;
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    // The dialog this tab renders (SettingControlContainer explains why;
+    // Line Break Controls inserts none)
+    MarkerSettingsDialog.registerControls(this._paraState);
+  }
+
   static styles = [
     ...ControlPanelTabPanel.styles,
     css`

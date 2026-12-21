@@ -82,6 +82,9 @@ export class AudioPanel extends ControlPanelTabPanel {
     // The "Play/pause tour guide" control is hidden for now, by not inserting
     // it. The setting and its keyboard action still work. To restore:
     // this._paraState.settingControls.insert('ui.isTourGuidePaused');
+    // The dialogs this tab renders (SettingControlContainer explains why)
+    SoniSettingsDialog.registerControls(this._paraState);
+    LanguageDialog.registerControls(this._paraState);
   }
 
   render() {

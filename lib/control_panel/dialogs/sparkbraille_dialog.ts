@@ -8,6 +8,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 
 /**
@@ -29,9 +30,10 @@ export class SparkBrailleSettingsDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
-    this._paraState.settingControls.insert('controlPanel.isSparkBrailleCompact');
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
+    paraState.settingControls.insert('controlPanel.isSparkBrailleCompact');
   }
 
   render() {

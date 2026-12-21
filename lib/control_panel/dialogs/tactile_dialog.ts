@@ -8,6 +8,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 
 
@@ -30,18 +31,19 @@ export class TactileSettingsDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
-    this._paraState.settingControls.insert('chart.isTactileEnabled');
-    this._paraState.settingControls.insert('chart.tactileBrailleGrade');
-    this._paraState.settingControls.insert('chart.tactileLabelMode');
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
+    paraState.settingControls.insert('chart.isTactileEnabled');
+    paraState.settingControls.insert('chart.tactileBrailleGrade');
+    paraState.settingControls.insert('chart.tactileLabelMode');
     // Tactile mode's own page size; chart.pageSize applies only outside
     // tactile mode, and isn't in this dialog
-    this._paraState.settingControls.insert('chart.tactilePageSize');
-    this._paraState.settingControls.insert('chart.pageMarginLeft');
-    this._paraState.settingControls.insert('chart.pageMarginRight');
-    this._paraState.settingControls.insert('chart.pageMarginTop');
-    this._paraState.settingControls.insert('chart.pageMarginBottom');
+    paraState.settingControls.insert('chart.tactilePageSize');
+    paraState.settingControls.insert('chart.pageMarginLeft');
+    paraState.settingControls.insert('chart.pageMarginRight');
+    paraState.settingControls.insert('chart.pageMarginTop');
+    paraState.settingControls.insert('chart.pageMarginBottom');
   }
 
   render() {

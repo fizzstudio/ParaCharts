@@ -66,6 +66,10 @@ export class ControlsPanel extends ControlPanelTabPanel {
     super.connectedCallback();
     this._paraState.settingControls.insert('ui.isFullscreenEnabled');
     this._paraState.settingControls.insert('animation.isAnimationEnabled');
+    // The dialogs this tab renders (SettingControlContainer explains why
+    // here; Advanced Settings and Keyboard Controls insert none)
+    AnimationDialog.registerControls(this._paraState);
+    ControlPanelSettingsDialog.registerControls(this._paraState);
   }
 
   // A string from the locale file, or undefined if there's none

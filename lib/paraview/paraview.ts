@@ -45,7 +45,13 @@ import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
 import { type ViewContext } from '../view/view_context';
-import { loopParaviewRefresh, fixed, SVGNS } from '../common';
+// From their own modules, not lib/common/index.ts: that index and utils.ts
+// are in an import cycle with this file, and under the unit tests' module
+// runner the index copies utils' names while utils is still loading, so
+// `fixed` was missing from it ("fixed is not a function" in render()). The
+// browser's module loader resolved them anyway; this works in both.
+import { loopParaviewRefresh, fixed } from '../common/utils';
+import { SVGNS } from '../common/constants';
 import { ParaViewController } from '.';
 import { CSS_DPI, MM_PER_INCH, PAPER_INFO } from '../common/paper';
 
@@ -116,9 +122,14 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   // The values fullscreen will put back when it ends (the chart's width)
   protected _modeSaved = new Map<string, any>();
-  // Saves the user's preferences on the device and restores them; created
-  // in connectedCallback(), and shared through paraState.preferences
-  protected _preferenceManager!: UserPreferenceManager;
+  // Saves the user's preferences on the device and restores them. Made and
+  // started by the chart (ParaChart._startPreferences(), before its first
+  // render), and found here through paraState.preferences. This view used
+  // to make it, in its connectedCallback(), during the chart's first render,
+  // which made every chart render twice (ParaChart explains).
+  protected get _preferenceManager(): UserPreferenceManager | undefined {
+    return this._paraState.preferences ?? undefined;
+  }
   protected _jimReadyPromise: Promise<void>;
   protected _jimReadyResolver!: (() => void);
   protected _jimReadyRejector!: (() => void);
@@ -686,17 +697,17 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   connectedCallback() {
     super.connectedCallback();
-    this._preferenceManager = new UserPreferenceManager(this._paraState);
+    // (The saved preferences were started here; the chart starts them now,
+    // before its first render: ParaChart._startPreferences().)
     // Fullscreen's held setting (the chart's width), so a rebuild for a new
     // chart style or new CSS leaves it on top
-    // (ParaState._rebuildKeepingChanges())
+    // (ParaState._rebuildKeepingChanges()). Set after the preferences were
+    // applied, as before; nothing is held yet when they're applied (this
+    // view hasn't been in fullscreen), so it makes no difference to them.
     this._paraState.modeHolder = {
       heldPaths: () => [...this._modeSaved.keys()],
       retarget: (path, from, to) => this._retargetModeSaved(path, from, to),
     };
-    // init() also gives it to the state, as paraState.preferences, for the
-    // Control Panel and the API (exporting and importing preferences)
-    this._preferenceManager.init();
     // create a default view box so the SVG element can have a size
     // while any data is loading
     this._controller ??= new ParaViewController(this._paraState);
@@ -732,11 +743,16 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this._preferenceManager?.destroy();
+    // (The saved preferences are stopped by the chart now, in its own
+    // disconnectedCallback(), since it starts them.)
     this._storeChangeUnsub();
     this._paraState.keymapManager.removeEventListener('hotkeyPress', this._hotkeyListener);
     this._hoverSpeech.dispose();
     this._hostedUnsub?.();
+    // (The annotation layers' page-notice listeners were paused here, and
+    // resumed in connectedCallback(). The layers no longer listen: their
+    // set-up runs once per build, for this chart only, from DocumentView;
+    // setUpModelAnnotations() in annotation_layer.ts explains.)
   }
 
   async noticePosted(key: string, value: any, count: number) {
