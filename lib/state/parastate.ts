@@ -279,6 +279,18 @@ export class ParaState extends BaseState {
   @property() customStylesVersion = 0;
 
   /**
+   * Bumped when the chart's palettes change (Colors.addPalette(),
+   * setUserPalettes()). Colors' palettes array is changed in place, which
+   * nothing can observe; reading Colors.palettes reads this too, so whatever
+   * shows the palettes renders again (state_reads.ts). Needed since
+   * 2026-12-20: editing a palette that isn't in use changes no setting, so
+   * once the Colors tab renders only for state it reads, its card would keep
+   * the old name and colors. Before, any unrelated change (the next arrow
+   * key) happened to re-render it.
+   */
+  @property() palettesVersion = 0;
+
+  /**
    * The chart's preference manager (set by ParaView), so the Control Panel
    * and the API can export and import the user's saved preferences
    */

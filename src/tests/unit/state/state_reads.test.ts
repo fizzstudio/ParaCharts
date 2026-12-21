@@ -132,3 +132,37 @@ describe('settingInfoChanged', () => {
     expect(settingInfoChanged(undefined, info)).toBe(true);
   });
 });
+
+// THE PALETTES (Colors.palettes, ParaState.palettesVersion): an array
+// changed in place, which nothing can observe, so reading it reads a
+// reactive counter that every change bumps. Without it, editing a palette
+// that isn't in use (no setting changes) would leave its card stale.
+import { Colors } from '../../../../lib/common/colors';
+
+// Just what Colors reads: the counter, and config.color (its constructor
+// checks for a color map)
+class FakeParaState extends TrackedState {
+  @property() palettesVersion = 0;
+  config = { color: { colorMap: '' } };
+}
+
+describe('Colors.palettes and palettesVersion', () => {
+  it('reading the palettes reads palettesVersion', () => {
+    const paraState = new FakeParaState();
+    const colors = new Colors(paraState as never);
+    const reads = new StateReads();
+    trackStateReads(reads, () => colors.palettes);
+    expect(reads.list()).toEqual(['FakeParaState.palettesVersion']);
+  });
+
+  it('adding a palette or replacing the user\'s bumps it', () => {
+    const paraState = new FakeParaState();
+    const colors = new Colors(paraState as never);
+    const keys: string[] = [];
+    paraState.subscribe(key => keys.push(key));
+    colors.setUserPalettes({ 'user-1': { name: 'Mine', colors: [{ name: 'a', value: '#123456' }] } });
+    colors.addPalette({ key: 'brand', title: 'Brand', colors: [{ name: 'a', value: '#654321' }] });
+    expect(keys).toEqual(['palettesVersion', 'palettesVersion']);
+    expect(colors.palettes.some(p => p.key === 'user-1')).toBe(true);
+  });
+});

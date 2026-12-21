@@ -20,6 +20,10 @@ type ThemeMode = 'auto' | 'light' | 'dark';
 
 @customElement('para-low-vision-dialog')
 export class LowVisionModeDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Checked 2026-12-20 (Colors tab): it shows config only.
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

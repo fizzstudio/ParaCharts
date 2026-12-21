@@ -24,6 +24,12 @@ import colorVisionIconGray from '../../assets/color-vision-grayscale-icon.svg';
 
 @customElement('para-colors-panel')
 export class ColorsPanel extends ControlPanelTabPanel {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Checked 2026-12-20: it shows config, the setting controls, l10n (which
+  // changes with config), and the palettes, which are a plain array; reading
+  // them reads ParaState.palettesVersion, bumped whenever they change.
+  static rendersOnStateReads = true;
+
   protected _colorPrefsDialogRef = createRef<ColorPrefsDialog>();
   protected _lowVisionDialogRef = createRef<LowVisionModeDialog>();
   // Highlight Options, opened by the Highlights button

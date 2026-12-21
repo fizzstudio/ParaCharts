@@ -55,6 +55,11 @@ interface DraftColor {
  */
 @customElement('para-custom-palette-dialog')
 export class CustomPaletteDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Checked 2026-12-20 (Colors tab): it shows only its own draft (@state);
+  // the saved palettes are read when saving or deleting, not to render.
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
   protected _confirmRef = createRef<ui.ConfirmDialog>();

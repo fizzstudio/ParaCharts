@@ -69,7 +69,22 @@ export interface Pattern {
 }
 
 export class Colors {
-  readonly palettes: Palette[];
+  // Every palette the chart has: built-in, the author's (CSS), and the
+  // user's own. Read through the palettes getter below.
+  private readonly _palettes: Palette[];
+
+  /**
+   * Every palette the chart has. Reading this also reads
+   * ParaState.palettesVersion, a reactive property, so a Control Panel
+   * component that shows palettes (the Colors tab's cards, Color
+   * Preferences' choices, Highlight Options' contrast) renders again when
+   * they change (state_reads.ts). This array is mutated in place, so
+   * nothing else would tell them.
+   */
+  get palettes(): Palette[] {
+    void this._paraState.palettesVersion;
+    return this._palettes;
+  }
   keys = new Map<string, Key>();
 
   protected _colorMap: number[] | null = null;
@@ -81,7 +96,7 @@ export class Colors {
   protected _prevSelectedColor: string = ''
 
   constructor(protected _paraState: ParaState) {
-    this.palettes = [
+    this._palettes = [
       {
         key: 'diva',
         title: 'Diva',
@@ -1042,8 +1057,10 @@ export class Colors {
       palette.colors.push({ ...VISIT_COLOR });
     }
     const index = this.indexOfPalette(palette.key);
-    if (index >= 0) this.palettes.splice(index, 1, palette);
-    else this.palettes.push(palette);
+    if (index >= 0) this._palettes.splice(index, 1, palette);
+    else this._palettes.push(palette);
+    // Tell whatever shows the palettes (see the palettes getter)
+    this._paraState.palettesVersion++;
   }
 
   /**
@@ -1057,11 +1074,11 @@ export class Colors {
     name: string; colors: readonly Color[];
   } }) {
     // Drop the old set first. Backward, so splicing doesn't skip an entry.
-    for (let i = this.palettes.length - 1; i >= 0; i--) {
-      if (this.palettes[i].key.startsWith(USER_PALETTE_PREFIX)) this.palettes.splice(i, 1);
+    for (let i = this._palettes.length - 1; i >= 0; i--) {
+      if (this._palettes[i].key.startsWith(USER_PALETTE_PREFIX)) this._palettes.splice(i, 1);
     }
     for (const [key, palette] of Object.entries(palettes)) {
-      this.palettes.push({
+      this._palettes.push({
         key,
         title: palette.name,
         colors: [
@@ -1073,6 +1090,9 @@ export class Colors {
         ],
       });
     }
+    // Tell whatever shows the palettes (see the palettes getter): an edited
+    // palette that isn't in use changes no setting, so nothing else would
+    this._paraState.palettesVersion++;
   }
 
   indexOfPalette(key: string) {
