@@ -275,7 +275,8 @@ export class ParaState extends BaseState {
 
   /**
    * Bumped when the reader's own styles change (made, renamed, deleted) but
-   * the config doesn't, so the Style dropdowns show the new list
+   * the config doesn't, so the Style dropdowns show the new list. Reading
+   * them (_customStyles) reads this.
    */
   @property() customStylesVersion = 0;
 
@@ -818,7 +819,18 @@ export class ParaState extends BaseState {
   // and it exists
   protected _customStyle(choice: string | undefined): StoredStyle | undefined {
     if (!choice?.startsWith(USER_STYLE_PREFIX)) return undefined;
-    return this.preferences?.customStyles[choice];
+    return this._customStyles[choice];
+  }
+
+  // The reader's own styles, read here (not from preferences directly) by
+  // anything a render reads. Reads customStylesVersion, so the Style
+  // dropdowns and the Chart Style dialog render again when one is made,
+  // renamed, deleted, or imported (state_reads.ts). Found 2026-12-21: the
+  // counter was bumped but nothing read it, so a rename (no setting
+  // changes) showed only after some unrelated state change.
+  protected get _customStyles(): Record<string, StoredStyle> {
+    void this.customStylesVersion;
+    return this.preferences?.customStyles ?? {};
   }
 
   /** Whether the chart has an author's style, so Standard and Minimal drop a look */
@@ -847,7 +859,7 @@ export class ParaState extends BaseState {
       return notes.length ? `${name} (${notes.join(', ')})` : name;
     };
     const authorName = this._authorStyle ? this.styleName(localize, 'author').toLowerCase() : undefined;
-    const custom = Object.entries(this.preferences?.customStyles ?? {});
+    const custom = Object.entries(this._customStyles);
     const customOptions = custom.map(([, style]) =>
       label(style.name, style.basis, style.name.trim().toLowerCase() === authorName));
     const customValues = custom.map(([key]) => key);

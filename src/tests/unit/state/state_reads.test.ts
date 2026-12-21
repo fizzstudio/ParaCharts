@@ -257,3 +257,23 @@ describe('ParaState.annotations', () => {
     expect(annotationsGetter.call(state)).toEqual([]);
   });
 });
+
+// THE READER'S OWN STYLES (ParaState._customStyles, customStylesVersion):
+// kept in the preferences, not the config, so renaming one changes no
+// setting. The counter was bumped but, until 2026-12-21, nothing read it,
+// so the Style dropdowns kept the old name.
+class FakeStylesState extends TrackedState {
+  @property() customStylesVersion = 0;
+  preferences = { customStyles: { 'user-style-1': { name: 'Mine', basis: 'standard', settings: {} } } };
+}
+const customStylesGetter = Object.getOwnPropertyDescriptor(ParaState.prototype, '_customStyles')!.get!;
+
+describe('ParaState._customStyles', () => {
+  it('reading the reader\'s styles reads customStylesVersion', () => {
+    const state = new FakeStylesState();
+    const reads = new StateReads();
+    const styles = trackStateReads(reads, () => customStylesGetter.call(state));
+    expect(Object.keys(styles)).toEqual(['user-style-1']);
+    expect(reads.list()).toEqual(['FakeStylesState.customStylesVersion']);
+  });
+});

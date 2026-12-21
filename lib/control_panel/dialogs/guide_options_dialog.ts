@@ -29,6 +29,12 @@ type HighlightColorKey = 'phraseHighlightColor' | 'wordHighlightColor';
  */
 @customElement('para-guide-options-dialog')
 export class GuideOptionsDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Checked 2026-12-21 (hosted dialogs, Guide Options): a setting control and two
+  // color pickers, which show the color in effect from CSS; that follows
+  // config, which they read for that reason (_currentHex()).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 
@@ -101,6 +107,13 @@ export class GuideOptionsDialog extends SettingControlContainer {
   // read from the inherited --caption-* property so the picker shows what the
   // caption is using, then normalized to #rrggbb for <input type="color">.
   protected _currentHex(cssProperty: string): string {
+    // Reads config, though the color comes from CSS: the property follows
+    // the settings (the color, else the theme color: ParaChart's
+    // captionVar), and reading config makes a settings change render this
+    // dialog again (rendersOnStateReads), so a reset, or a new theme color,
+    // shows in the pickers while the dialog is open. Without it, this
+    // dialog reads no setting of its own and wouldn't know (2026-12-21).
+    void this._paraState.config;
     const value = getComputedStyle(this).getPropertyValue(cssProperty).trim();
     const ctx = document.createElement('canvas').getContext('2d');
     if (!ctx || !value) return '#000000';
