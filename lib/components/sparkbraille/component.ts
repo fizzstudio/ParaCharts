@@ -43,6 +43,14 @@ function convertCells(cells: readonly (readonly number[])[]): string {
  */
 @customElement('fizz-sparkbraille')
 export class SparkBraille extends ParaComponent {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Checked 2026-12-21 (Data tab): it shows its own properties, which the
+  // Data tab passes from sparkBrailleInfo (reactive), and the current
+  // series from the chart's model, which loads along with config. It shows
+  // the whole series, not the current point, so navigation within a series
+  // doesn't change it.
+  static rendersOnStateReads = true;
+
   static shadowRootOptions: ShadowRootInit = {
     mode: 'open',
     // This is necessary to set focus on regionRef when the custom element

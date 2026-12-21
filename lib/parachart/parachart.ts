@@ -679,6 +679,14 @@ export class ParaChart extends ParaComponent {
     if (changedProperties.has('isControlPanelOpen')) {
       this.captionBox?.requestUpdate();
     }
+    // The same for the Data tab's "Data table" checkbox, which shows this
+    // property: the table can be shown or hidden without the tab (the D key,
+    // the table's own close button, ParaAPI), and the tab renders only for
+    // state it reads (state_reads.ts), which this isn't. Before 2026-12-21
+    // the box caught up whenever any state changed (the next arrow key).
+    if (changedProperties.has('isDataTableVisible')) {
+      this._controlPanelRef.value?.dataPanel?.requestUpdate();
+    }
     const pollingChanged = changedProperties.has('manifest')
       || changedProperties.has('manifestType')
       || changedProperties.has('pollInterval');
