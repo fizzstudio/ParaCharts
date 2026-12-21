@@ -20,6 +20,11 @@ import historyIcon from '../../assets/history-icon.svg?raw';
 
 @customElement('para-description-panel')
 export class DescriptionPanel extends ControlPanelTabPanel {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Checked 2026-12-21 (Captions tab): it shows two buttons and their
+  // localized labels. The caption box inside it isn't drawn by this render
+  // (internalizeCaptionBox() moves the element in), and renders on its own.
+  static rendersOnStateReads = true;
 
   @property() caption = '';
   @property() visibleStatus = '';
