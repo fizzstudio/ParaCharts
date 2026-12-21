@@ -166,3 +166,26 @@ describe('Colors.palettes and palettesVersion', () => {
     expect(colors.palettes.some(p => p.key === 'user-1')).toBe(true);
   });
 });
+
+// THE KEYS (KeymapManager.setOverlay(), ParaState.keymapVersion): the keys
+// in effect change with no setting changing (the user's own keys, a preset,
+// a reset), so the manager announces each change; ParaState bumps
+// keymapVersion on it, and reading ParaState.keymapManager reads that.
+import { KeymapManager } from '../../../../lib/state/keymap_manager';
+import { actionMap } from '../../../../lib/state/action_map';
+
+describe('KeymapManager keymapchange', () => {
+  it('is sent each time the keys are replaced, and the keys change', () => {
+    const manager = new KeymapManager(actionMap);
+    let changes = 0;
+    manager.addEventListener('keymapchange', () => changes++);
+    expect(manager.keysForAction('toggleDataTable').length).toBeGreaterThan(0);
+    // An empty list leaves the action with no keys
+    manager.setOverlay({ toggleDataTable: [] });
+    expect(changes).toBe(1);
+    expect(manager.keysForAction('toggleDataTable')).toEqual([]);
+    manager.setOverlay({});
+    expect(changes).toBe(2);
+    expect(manager.keysForAction('toggleDataTable').length).toBeGreaterThan(0);
+  });
+});

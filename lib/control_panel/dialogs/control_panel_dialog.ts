@@ -28,6 +28,10 @@ const THEME_VIEW = 'controlPanel.tabs.controls.dialog.theme';
  */
 @customElement('para-control-panel-settings-dialog')
 export class ControlPanelSettingsDialog extends ParaComponent {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Checked 2026-12-20 (Controls tab): it shows the setting controls only.
+  static rendersOnStateReads = true;
+
   protected _dialogRef = createRef<Dialog>();
 
   /**

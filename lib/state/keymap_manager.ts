@@ -101,6 +101,9 @@ export class KeymapManager extends EventTarget {
         this.registerHotkey(binding as string | HotkeyWithArgument, action);
       }
     }
+    // Tell the chart's state the keys changed (ParaState bumps
+    // keymapVersion), so whatever shows keys renders again (2026-12-20)
+    this.dispatchEvent(new Event('keymapchange'));
   }
 
   /** The user's own keys, by action */

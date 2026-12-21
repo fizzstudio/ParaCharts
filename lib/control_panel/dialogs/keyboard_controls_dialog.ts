@@ -22,6 +22,11 @@ import { ref, createRef } from 'lit/directives/ref.js';
  */
 @customElement('para-keyboard-controls-dialog')
 export class KeyboardControlsDialog extends ParaComponent {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Checked 2026-12-20 (Controls tab): it shows only l10n and the key
+  // bindings table, which checks for itself.
+  static rendersOnStateReads = true;
+
   protected _dialogRef = createRef<Dialog>();
   protected _tableRef = createRef<KeyBindingsTable>();
 

@@ -291,6 +291,16 @@ export class ParaState extends BaseState {
   @property() palettesVersion = 0;
 
   /**
+   * Bumped when the keys change (KeymapManager.setOverlay(): the user's own
+   * keys, a preset, a reset, an import), which no setting records. Reading
+   * keymapManager reads this too, so whatever shows keys (the Controls tab,
+   * the key bindings table, the presets' pressed state) renders again
+   * (state_reads.ts). Added 2026-12-20, when the Controls tab began rendering
+   * only for state it reads; before, any unrelated change re-rendered it.
+   */
+  @property() keymapVersion = 0;
+
+  /**
    * The chart's preference manager (set by ParaView), so the Control Panel
    * and the API can export and import the user's saved preferences
    */
@@ -409,6 +419,9 @@ export class ParaState extends BaseState {
     this._colors = new Colors(this);
     this._seriesProperties = new SeriesPropertyManager(this);
     this._comboSeriesProperties = new SeriesPropertyManager(this, true);
+    // The keys changed (the user's own, a preset, a reset, an import): see
+    // keymapVersion
+    this._keymapManager.addEventListener('keymapchange', () => this.keymapVersion++);
     //this._getUrlAnnotations();
   }
 
@@ -499,7 +512,10 @@ export class ParaState extends BaseState {
     return this._colors;
   }
 
+  // Reads keymapVersion, so a render that shows keys (from any of the
+  // manager's methods) renders again when they change (state_reads.ts)
   get keymapManager() {
+    void this.keymapVersion;
     return this._keymapManager;
   }
 
