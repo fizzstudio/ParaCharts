@@ -2,7 +2,7 @@ import { ControlPanelTabPanel } from './tab_panel';
 import { ColorPrefsDialog, LowVisionModeDialog, CustomPaletteDialog } from '../dialogs';
 // Highlight Options, opened by the Highlights button under Low vision mode
 import { HighlightDialog } from '../dialogs';
-import { paletteCards, paletteChoices, type PaletteCardText } from '../palette_cards';
+import { paletteCards, type PaletteCardText } from '../palette_cards';
 // Which palette a card shows as chosen, and which setting choosing one
 // changes, with dark mode's own palette
 import { chosenPaletteKey, palettePathForTheme } from '../../common/palette_choice';
@@ -80,12 +80,6 @@ export class ColorsPanel extends ControlPanelTabPanel {
 
   connectedCallback() {
     super.connectedCallback();
-    // The palettes to choose from; the author's palette ('custom') only
-    // when the author has set its colors, under its name (paletteChoices(),
-    // shared with Color Preference Options' pickers)
-    const { labels: colorPaletteLabels, keys: colorPaletteKeys } = paletteChoices(
-      this._paraState.colors.palettes, this._paraState.config.color, this._paletteCardText());
-
     this._paraState.settingControls.insert('color.themeMode');
     //this._paraState.settingControls.insert('color.isDarkModeEnabled');
     //this._paraState.settingControls.insert('color.contrastLevel');
@@ -119,7 +113,14 @@ export class ColorsPanel extends ControlPanelTabPanel {
         }
       }
     });
-    this._paraState.settingControls.insert('color.colorPalette', {options: colorPaletteLabels, values: colorPaletteKeys});
+    // The palette, registered so Reset all covers it (dialog_reset.ts). Its
+    // dropdown is never drawn: the palette cards below replaced it, and Color
+    // Preference Options draws its own pickers (paletteChoices()). So it's
+    // inserted plain (2026-12-21). It used to be given the palettes as its
+    // choices, worked out here, when the tab connected; those would go stale
+    // now that the tab stays attached while the panel is closed (tabs.ts),
+    // and nothing shows them anyway.
+    this._paraState.settingControls.insert('color.colorPalette');
     // The dialogs this tab renders (SettingControlContainer explains why
     // here; Low Vision Mode and Custom Palette insert none)
     ColorPrefsDialog.registerControls(this._paraState);

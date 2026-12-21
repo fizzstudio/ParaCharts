@@ -65,8 +65,9 @@ export type RenderGateVerdict =
  * See the rule at the top of this file.
  */
 export function renderGate(element: HTMLElement): RenderGateVerdict {
-  // Off the page (the Control Panel's tabs are detached while it's closed,
-  // after its first opening): nothing to show
+  // Off the page: nothing to show. (Until 2026-12-21 this was the closed
+  // Control Panel's tabs, after its first opening; they stay on the page now,
+  // hidden (tabs.ts), so this is only an element code took off the page.)
   if (!element.isConnected) return { render: false, root: null };
   // Walk up the flat tree: the path the browser actually renders, through
   // slots, so content slotted into a <dialog> finds that dialog

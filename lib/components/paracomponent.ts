@@ -127,8 +127,9 @@ export class ParaComponent extends LitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    // A render was put off while this was off the page (the Control Panel's
-    // tabs are detached while it's closed): ask again, now it may show
+    // A render was put off while this was off the page (taken off by code;
+    // the closed Control Panel's tabs used to be, until 2026-12-21, and now
+    // stay on the page: tabs.ts): ask again, now it may show
     if (this._deferredChanges) this.requestUpdate();
   }
 

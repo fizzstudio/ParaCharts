@@ -25,15 +25,23 @@
 //   previous one, if it was last). Upstream left it selected, so no tab appeared
 //   selected and its panel was hidden.
 // - The open/close toggle's `aria-controls` points at the tab list and panels it shows,
-//   and is omitted while they aren't rendered. Upstream pointed it at its own container.
-// - Clicking the toggle keeps focus on it. The button is re-created on each toggle, and
-//   upstream let focus drop to the page body.
+//   and is omitted while they're closed. Upstream pointed it at its own container.
+// - Clicking the toggle keeps focus on it. Upstream re-created the button on each toggle
+//   and let focus drop to the page body; it's one button now (2026-12-21, below).
 // - Activate promises are set up once the panels are read, so each tab has one before
 //   the first selection. Upstream set them up before the panels were read, which did
 //   nothing.
 // - The closed toggle's color can be set with `--toggle-button-closed-color`, falling
 //   back to the theme color as upstream did, so ParaCharts can give it a color that
 //   shows in dark mode.
+// - 2026-12-21: after the first open, the tab list and panels stay on the page while
+//   closed, hidden with the `hidden` attribute, and there is one toggle button for
+//   good. Upstream rendered a different template open and closed, so every close took
+//   every panel's content off the page and every open put it back, re-running each
+//   element's connectedCallback() (ParaCharts' Control Panel re-registered about 100
+//   setting controls per open), and the toggle was a new button each time. Before the
+//   first open nothing changes: the panels are read and absorbed on first open, as
+//   before.
 
 import { styles } from './styles';
 
@@ -94,7 +102,8 @@ export class TabPanel extends LitElement {
  *
  * Its children are `fizz-tab-panel` elements. On first open, FizzTabs reads
  * their labels and icons, moves their content into its own tab panels, and
- * removes the panel elements; then it fires `ready`. It also fires `open` and
+ * removes the panel elements; then it fires `ready`. Closing after that hides
+ * the tabs and panels but keeps them on the page. It also fires `open` and
  * `close` when the toggle is used.
  * @public
  */
@@ -154,6 +163,9 @@ export class FizzTabs extends LitElement {
   protected _allPanelContents: Node[][] = [];
   // True once `ready` has fired
   protected _ready = false;
+  // True once the tabs have been open: from then on render() keeps the tab
+  // list and panels on the page, hidden while closed (willUpdate())
+  protected _hasOpened = false;
   // ACTIVATE PROMISES: `activatePromise(i)` resolves once tab i is selected
   // and has rendered, so a caller can select a tab and then reach into its
   // panel. Each selection renews every tab's promise, and `updated()`
@@ -200,6 +212,19 @@ export class FizzTabs extends LitElement {
       }
       #tabs-container:not(.open) button.toggle {
         background-color: var(--toggle-button-closed-color, var(--theme-color, ghostwhite));
+      }
+
+      /* CLOSED (render() explains): the toggle stands alone, as a grid item
+         of #tabs-container, because its wrapper's box is dropped (and with it
+         the tab bar's background). The tab list and panels, kept on the page
+         after the first open, have the hidden attribute; this makes it win
+         over .tablist's own display, which would otherwise beat the
+         browser's hidden style. */
+      #tabs-container:not(.open) .tablist-wrapper {
+        display: contents;
+      }
+      #tabs-container [hidden] {
+        display: none !important;
       }
 
       /* The toggle in a narrow first column, the tabs beside it */
@@ -325,6 +350,12 @@ export class FizzTabs extends LitElement {
     this.dispatchEvent(new CustomEvent('firstupdate', { bubbles: true, composed: true }));
   }
 
+  // Remembered before rendering, so the render that first opens the tabs
+  // already includes them, and every later one keeps them
+  protected willUpdate(_changedProperties: PropertyValues<this>) {
+    if (this.open) this._hasOpened = true;
+  }
+
   protected updated(_changedProperties: PropertyValues<this>) {
     // The newly selected tab has rendered, so resolve its activate promise.
     // _prevSelectedTab is -1 until the first selection; it's then set to
@@ -397,15 +428,13 @@ export class FizzTabs extends LitElement {
     this._tabRefs[i].value?.focus();
   }
 
-  // The toggle renders in a different place when open than when closed, so Lit
-  // replaces the button on every toggle. Move focus to the new button so it isn't
-  // dropped to the page body.
-  protected async _onToggleClick() {
+  // The toggle is the same button open and closed (render()), so focus simply
+  // stays on it. (It used to be replaced on every toggle, so this moved focus
+  // to the new button, or it would have dropped to the page body.)
+  protected _onToggleClick() {
     this.open = !this.open;
     this.dispatchEvent(new CustomEvent(
       this.open ? 'open' : 'close', {bubbles: true, composed: true}));
-    await this.updateComplete;
-    this._toggleRef.value?.focus();
   }
 
   /** Indices of the tabs that aren't hidden, in order. */
@@ -531,33 +560,39 @@ export class FizzTabs extends LitElement {
     }
   }
 
+  // ONE TEMPLATE, OPEN OR CLOSED (2026-12-21). The toggle is always the first
+  // thing in .tablist-wrapper, so Lit keeps the same button for good. The tab
+  // list and panels after it render once the tabs have first opened
+  // (_hasOpened), and from then on stay, with the hidden attribute while
+  // closed: out of sight and out of the accessibility tree, as when they
+  // weren't rendered, but still on the page, so closing and opening move
+  // nothing in or out. Closed, CSS drops the wrapper's box, so the toggle
+  // stands alone as it always did.
   protected render() {
-    const toggleButton = html`
-      <button
-        ${ref(this._toggleRef)}
-        class="toggle"
-        @click=${this._onToggleClick}
-        aria-label=${this.openButtonAriaLabel}
-        aria-expanded=${this.open}
-        aria-controls=${this.open ? 'tablist tabpanels' : nothing}
-      ></button>
-    `;
     return html`
       <div id="tabs-container" class=${this.open ? 'open' : ''}>
-        ${this.open ? html`
-          <div class="tablist-wrapper">
-            ${toggleButton}
+        <div class="tablist-wrapper">
+          <button
+            ${ref(this._toggleRef)}
+            class="toggle"
+            @click=${this._onToggleClick}
+            aria-label=${this.openButtonAriaLabel}
+            aria-expanded=${this.open}
+            aria-controls=${this.open ? 'tablist tabpanels' : nothing}
+          ></button>
+          ${this._hasOpened ? html`
             <ul
               role="tablist"
               id="tablist"
               class="tablist"
               aria-label=${this.tabListAriaLabel}
+              ?hidden=${!this.open}
             >
               ${this._tabLabels.map((tab, i) => this._renderTab(tab, i))}
-            </ul>
-          </div>
-
-          <div id="tabpanels" class="panels" ${ref(this._panelsWrapperRef)}>
+            </ul>` : nothing}
+        </div>
+        ${this._hasOpened ? html`
+          <div id="tabpanels" class="panels" ?hidden=${!this.open} ${ref(this._panelsWrapperRef)}>
             <!-- One section per tab. Unselected ones get .hidden (display:
                  none from styles.ts); a hidden tab's also gets the hidden
                  attribute. tabindex="0" lets keyboard users reach a panel
@@ -579,11 +614,10 @@ export class FizzTabs extends LitElement {
             <slot name="footer"></slot>
             <!-- Holds the <fizz-tab-panel> children until _absorbPanels()
                  moves their content into the sections above. It renders only
-                 while open, so the panels are absorbed on first open. -->
+                 once the tabs have opened, so the panels are absorbed on
+                 first open. -->
             <slot @slotchange=${this._onSlotChange}></slot>
-          </div>` : html`
-          ${toggleButton}
-        `}
+          </div>` : nothing}
       </div>
     `;
   }

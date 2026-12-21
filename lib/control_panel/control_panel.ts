@@ -340,6 +340,9 @@ export class ParaControlPanel extends ParaComponent {
   // or remove. (pointerover/pointerout stand in for pointerenter/
   // pointerleave, which don't bubble; the toggle has no child elements, so
   // over and out fire only on entering and leaving it.)
+  //
+  // Since 2026-12-21 <fizz-tabs> keeps one toggle button for good (tabs.ts);
+  // this still works as it is, and doesn't depend on it.
 
   /** The open/close toggle, if this event started on it. */
   protected _toggleIn(event: Event): HTMLElement | undefined {
@@ -507,6 +510,8 @@ export class ParaControlPanel extends ParaComponent {
     // TEMP FIX (contrast badge): when the panel is closed, FizzTabs doesn't render
     // the sections holding the absorbed panel content, so the dialog is detached.
     // Wait for the tabs (not just this element) to render it before showing it.
+    // (Since 2026-12-21 that's only before the panel's first open: after it,
+    // the tabs keep their panels on the page, hidden, while closed: tabs.ts.)
     await tabs.updateComplete;
     this._colorsPanelRef.value!.showColorPrefsDialog();
   }
