@@ -1,5 +1,4 @@
 import { type Unsubscribe } from '@lit-app/state';
-import { type GatedElement } from '../components/render_gate';
 import {
   html, css, PropertyValues,
   nothing
@@ -70,46 +69,6 @@ export class ParaControlPanel extends ParaComponent {
     return this._panelOpenOverride ?? this._paraState?.config?.controlPanel?.isControlPanelDefaultOpen ?? false;
   }
 
-  // RENDERS PUT OFF WHILE HIDDEN (Control Panel performance, 2026-12-20).
-  // The panel is a render gate root (lib/components/render_gate.ts): while
-  // it's closed, the components inside it skip their renders
-  // (ParaComponent.shouldUpdate()), except in an open dialog, and register
-  // here with deferRender(). _renderDeferred() asks them all to render again
-  // when that may have changed: the panel opening (updated()), or a dialog
-  // opening (the 'overlayshow' listener in the constructor). Each checks the
-  // gate again, so the ones still hidden just register again.
-
-  /** Whether the panel is open (the render gate reads this) */
-  get isOpen(): boolean {
-    return this._panelOpen;
-  }
-
-  // The components whose renders were put off, to render when they show
-  private _deferredRenders = new Set<GatedElement>();
-  // Whether the panel was open at the last updated(), to notice it opening
-  private _wasOpen = false;
-
-  /** For the render gate: render `element` when the panel or a dialog opens */
-  deferRender(element: GatedElement) {
-    this._deferredRenders.add(element);
-  }
-
-  // Ask every component whose render was put off to render now. Copied
-  // first: those still hidden add themselves back as they're checked.
-  private _renderDeferred() {
-    const elements = [...this._deferredRenders];
-    this._deferredRenders.clear();
-    for (const element of elements) element.requestUpdate();
-  }
-
-  constructor() {
-    super();
-    // A dialog in the panel opened (sent by <fizz-overlay>, lib/ui/dialog.ts;
-    // it bubbles out of the shadow DOM to here): render what it shows. This
-    // matters while the panel is closed, as when Preview caption keeps Text
-    // Options up, or a hosted dialog opens from a shortcut.
-    this.addEventListener('overlayshow', () => this._renderDeferred());
-  }
   dataError?: unknown;
   paraChart!: ParaChart;
 
@@ -443,12 +402,6 @@ export class ParaControlPanel extends ParaComponent {
     if (this.paraChart && this.paraChart.isControlPanelOpen !== this._panelOpen) {
       this.paraChart.isControlPanelOpen = this._panelOpen;
     }
-    // The panel just opened, however it opened (the toggle, a shortcut that
-    // shows a tab, a setting): render what was put off while it was closed.
-    // Checked here, not in the @open handler, because a changed setting can
-    // open it without that event.
-    if (this._panelOpen && !this._wasOpen) this._renderDeferred();
-    this._wasOpen = this._panelOpen;
     if (changedProperties.has('dataState') && this.dataState === 'complete') {
       //this.todo.signalManager.signal('controlPanelDataLoadComplete');
       // Any panels that need updating in response to changed data should

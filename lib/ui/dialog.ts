@@ -24,11 +24,6 @@
 // - `DialogButtonInfo.secondary` shows a button without that emphasis, for
 //   actions that shouldn't look like the main one (e.g. Reset to defaults
 //   beside OK).
-// - 2026-12-20 (Control Panel performance): `Overlay.show()` sends an
-//   `overlayshow` event (bubbles, composed) once the dialog is open, and
-//   `Overlay.isOpen` and `Dialog.isOpen` say whether it's open now. The
-//   Control Panel skips renders while hidden and uses these to catch up a
-//   dialog that opens while the panel is closed (lib/components/render_gate.ts).
 
 import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -243,11 +238,6 @@ export class Overlay extends LitElement {
     }
   }
 
-  /** (ParaCharts change) Whether the overlay is showing now */
-  get isOpen(): boolean {
-    return this.dialogRef.value?.open ?? false;
-  }
-
   /**
    * Show the overlay.
    * @param afterShow - A function that will be called immediately after showing the overlay.
@@ -268,13 +258,6 @@ export class Overlay extends LitElement {
     } else {
       this.dialogRef.value!.show();
     }
-    // (ParaCharts change) Tell the page the dialog is open: the Control Panel
-    // puts off rendering hidden components, and this is its cue to render
-    // the ones now on screen in this dialog before it's painted (Lit renders
-    // in a microtask). Sent after showModal(), so the dialog is open (isOpen)
-    // when listeners run. Not named 'open': <fizz-tabs> already sends that,
-    // and the Control Panel reads it as the panel opening.
-    this.dispatchEvent(new Event('overlayshow', {bubbles: true, composed: true}));
     if (this.cancel.click) {
       // Add the listener on the next event cycle so if the overlay was shown
       // via a click (e.g., on a button), that click won't immediately trigger
@@ -573,11 +556,6 @@ export class Dialog extends LitElement {
       this.overlay!.close(desc.tag);
     }
     this.setButtonsDisabled(btnState);
-  }
-
-  /** (ParaCharts change) Whether the dialog is showing now */
-  get isOpen(): boolean {
-    return this.overlay?.isOpen ?? false;
   }
 
   /**
