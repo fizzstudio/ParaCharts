@@ -78,7 +78,7 @@ export class ChartStyleDialog extends SettingControlContainer {
   // Checked 2026-12-21 (hosted dialogs, Chart Style): the style in effect and its
   // settings, from config and ParaState's style methods; the reader's own
   // styles through ParaState._customStyles, which reads customStylesVersion
-  // (made, renamed, deleted, imported); palettes through palettesVersion.
+  // (made, renamed, deleted, imported); and the palettes.
   static rendersOnStateReads = true;
 
 

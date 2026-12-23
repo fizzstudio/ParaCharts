@@ -11,7 +11,7 @@
 // So ParaState watches each Model it creates: every method that changes the
 // annotations also calls onChange(), which bumps ParaState.annotationsVersion,
 // and ParaState.annotations reads that counter (the same pattern as
-// palettesVersion and keymapVersion). Watching here, in one place, catches
+// keymapVersion). Watching here, in one place, catches
 // every caller, including ones added later; asking each caller to remember a
 // bump wouldn't.
 //

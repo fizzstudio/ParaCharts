@@ -113,37 +113,53 @@ describe('ParaComponent.rendersOnStateReads', () => {
   });
 });
 
-// THE PALETTES (Colors.palettes, ParaState.palettesVersion): an array
-// changed in place, which nothing can observe, so reading it reads a
-// reactive counter that every change bumps. Without it, editing a palette
-// that isn't in use (no setting changes) would leave its card stale.
-import { Colors } from '../../../../lib/common/colors';
+// THE PALETTES (Colors.palettes, ParaState.palettes): a reactive property,
+// replaced on every change, so reading the palettes is a tracked read and
+// every change is seen. Without it, editing a palette that isn't in use (no
+// setting changes) would leave its card stale.
+import { Colors, type Palette } from '../../../../lib/common/colors';
 
-// Just what Colors reads: the counter, and config.color (its constructor
+// Just what Colors reads: the palettes, and config.color (its constructor
 // checks for a color map)
 class FakeParaState extends TrackedState {
-  @property() palettesVersion = 0;
+  @property() palettes: readonly Palette[] = [];
   config = { color: { colorMap: '' } };
 }
 
-describe('Colors.palettes and palettesVersion', () => {
-  it('reading the palettes reads palettesVersion', () => {
+describe('Colors.palettes', () => {
+  it('reading the palettes reads ParaState.palettes', () => {
     const paraState = new FakeParaState();
     const colors = new Colors(paraState as never);
     const reads = new StateReads();
     trackStateReads(reads, () => colors.palettes);
-    expect(reads.list()).toEqual(['FakeParaState.palettesVersion']);
+    expect(reads.list()).toEqual(['FakeParaState.palettes']);
   });
 
-  it('adding a palette or replacing the user\'s bumps it', () => {
+  it('adding a palette or replacing the user\'s replaces the list', () => {
     const paraState = new FakeParaState();
     const colors = new Colors(paraState as never);
+    const before = colors.palettes;
     const keys: string[] = [];
     paraState.subscribe(key => keys.push(key));
     colors.setUserPalettes({ 'user-1': { name: 'Mine', colors: [{ name: 'a', value: '#123456' }] } });
     colors.addPalette({ key: 'brand', title: 'Brand', colors: [{ name: 'a', value: '#654321' }] });
-    expect(keys).toEqual(['palettesVersion', 'palettesVersion']);
-    expect(colors.palettes.some(p => p.key === 'user-1')).toBe(true);
+    expect(keys).toEqual(['palettes', 'palettes']);
+    expect(colors.palettes.map(p => p.key)).toEqual([...before.map(p => p.key), 'user-1', 'brand']);
+    // The old list is left as it was
+    expect(before.some(p => p.key === 'user-1')).toBe(false);
+  });
+
+  it('replaces a palette with the same key in place, and the user\'s set as a whole', () => {
+    const paraState = new FakeParaState();
+    const colors = new Colors(paraState as never);
+    const count = colors.palettes.length;
+    colors.addPalette({ key: 'brand', title: 'Brand', colors: [{ name: 'a', value: '#654321' }] });
+    colors.addPalette({ key: 'brand', title: 'Brand 2', colors: [{ name: 'a', value: '#111111' }] });
+    expect(colors.palettes.length).toBe(count + 1);
+    expect(colors.palettes[colors.indexOfPalette('brand')].title).toBe('Brand 2');
+    colors.setUserPalettes({ 'user-1': { name: 'A', colors: [] }, 'user-2': { name: 'B', colors: [] } });
+    colors.setUserPalettes({ 'user-3': { name: 'C', colors: [] } });
+    expect(colors.palettes.filter(p => p.key.startsWith('user-')).map(p => p.key)).toEqual(['user-3']);
   });
 });
 

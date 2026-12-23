@@ -57,7 +57,7 @@ import { isFocusRingHidden, visitedHighlightContrast, HIGHLIGHT_PATHS } from './
 import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR } from './dyslexia_mode';
 import { lowVisionValues, isLowVisionOption } from './low_vision_mode';
 import { isKeptWithAnyStyle, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
-import { Colors } from '../common/colors';
+import { Colors, type Palette } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
 import { joinStrArray, preciseAdd, preciseMultiply, trendTranslation } from '../common/utils';
 import { DataSymbols } from '../view/symbol';
@@ -281,16 +281,12 @@ export class ParaState extends BaseState {
   @property() customStylesVersion = 0;
 
   /**
-   * Bumped when the chart's palettes change (Colors.addPalette(),
-   * setUserPalettes()). Colors' palettes array is changed in place, which
-   * nothing can observe; reading Colors.palettes reads this too, so whatever
-   * shows the palettes renders again (state_reads.ts). Needed since
-   * 2026-12-20: editing a palette that isn't in use changes no setting, so
-   * once the Colors tab renders only for state it reads, its card would keep
-   * the old name and colors. Before, any unrelated change (the next arrow
-   * key) happened to re-render it.
+   * Every palette the chart has (Colors, which fills it, explains). Replaced
+   * on every change, never changed in place, so a change is seen like any
+   * other state change: editing a palette that isn't in use changes no
+   * setting, but whatever shows the palettes still renders again.
    */
-  @property() palettesVersion = 0;
+  @property() palettes: readonly Palette[] = [];
 
   /**
    * Bumped when the keys change (KeymapManager.setOverlay(): the user's own
