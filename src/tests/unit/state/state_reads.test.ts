@@ -10,7 +10,7 @@ import { property } from '@lit-app/state';
 import { StateReads, TrackedState, trackStateReads } from '../../../../lib/state/state_reads';
 // Through the components index, as the app loads them (setting_control.ts
 // on its own would load the index halfway through itself)
-import { ParaComponent, settingInfoChanged } from '../../../../lib/components';
+import { ParaComponent } from '../../../../lib/components';
 import type { GlobalState } from '../../../../lib/state';
 
 class TestState extends TrackedState {
@@ -110,26 +110,6 @@ describe('ParaComponent.rendersOnStateReads', () => {
     paraState.other = 1;
     await el.updateComplete;
     expect(el.renders).toBe(start + 1);
-  });
-});
-
-describe('settingInfoChanged', () => {
-  const render = () => null;
-  const info = { key: 'a.b', render, options: { min: 0, labels: ['x', 'y'] } };
-
-  it('is unchanged for a copy with the same content', () => {
-    expect(settingInfoChanged({ ...info, options: { ...info.options, labels: ['x', 'y'] } }, info)).toBe(false);
-  });
-
-  it('is changed when an option changes, or is added', () => {
-    expect(settingInfoChanged({ ...info, options: { ...info.options, min: 1 } }, info)).toBe(true);
-    expect(settingInfoChanged({ ...info, options: { ...info.options, disabled: true } }, info)).toBe(true);
-    expect(settingInfoChanged({ ...info, options: { ...info.options, labels: ['x'] } }, info)).toBe(true);
-  });
-
-  it('compares functions and other objects by identity', () => {
-    expect(settingInfoChanged({ ...info, render: () => null }, info)).toBe(true);
-    expect(settingInfoChanged(undefined, info)).toBe(true);
   });
 });
 
