@@ -831,24 +831,13 @@ export class PopupSettingsDialog extends ParaComponent {
     protected log: Logger = getLogger("PopupSettingsDialog");
     protected _dialogRef = createRef<Dialog>();
 
-    // RENDER ONLY WHEN WHAT IT SHOWS CHANGES (Control Panel performance,
-    // 2026-12-20). Every ParaComponent listens to the chart's whole state, so
-    // by default it renders again whenever *anything* in that state changes:
-    // each arrow key through the chart re-rendered this dialog (and its
-    // <fizz-dialog>, which gets a new .buttons array every time), though
-    // nothing it shows had changed.
-    //
-    // With this flag on, ParaComponent remembers which reactive state
-    // properties this dialog's last render read, and renders it again only
-    // when one of those changes (lib/state/state_reads.ts explains how).
-    //
-    // Why it's safe here: everything this dialog shows comes from the setting
-    // controls (settingControls.info(key).render() reads the value from
-    // config, which is reactive) and from l10n, which only changes along with
-    // config. The thing to watch for when turning this on anywhere: a render
-    // that shows a plain field (not an @property() on the state), which
-    // nothing would tell the component about. This dialog has none.
-    // _ignore/ai/claude/perf-scripts/stale_renders.mjs checks it in a browser.
+    // Renders only for state it reads (ParaComponent.rendersOnStateReads
+    // explains). Without it, every ParaComponent renders again whenever
+    // anything in the chart's state changes, so each arrow key through the
+    // chart re-rendered this dialog though nothing it shows had changed.
+    // It's safe here because everything this dialog shows comes from the
+    // setting controls (which read config, a reactive property) and from
+    // l10n, which changes only along with config.
     static rendersOnStateReads = true;
 
     /**

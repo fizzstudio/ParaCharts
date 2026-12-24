@@ -33,8 +33,6 @@ const DYSLEXIA_VIEW = 'controlPanel.tabs.controls.dyslexia.dialog';
 @customElement('para-dyslexia-dialog')
 export class DyslexiaDialog extends SettingControlContainer {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-20 (Chart tab): it shows the setting controls; stale_renders.mjs
-  // found nothing stale.
   static rendersOnStateReads = true;
 
 

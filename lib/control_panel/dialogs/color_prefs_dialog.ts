@@ -29,8 +29,6 @@ type ContrastMode = 'system' | 'lower' | 'normal' | 'higher' | 'custom';
 @customElement('para-color-prefs-dialog')
 export class ColorPrefsDialog extends SettingControlContainer {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-20 (Colors tab): it shows config, the setting controls,
-  // the contrast warnings (reactive), and the palettes (ParaState.palettes).
   static rendersOnStateReads = true;
 
 

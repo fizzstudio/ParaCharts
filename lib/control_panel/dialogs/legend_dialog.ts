@@ -19,8 +19,8 @@ import { listenForPageNotices } from '../../common/page_notices';
 @customElement('para-legend-settings-dialog')
 export class LegendSettingsDialog extends SettingControlContainer {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-20 (Chart tab): it shows the setting controls (one set per legend), the legends, chartInfo, and the chart type; the legends are rebuilt when the chart draws, which follows a config change or a chart load; stale_renders.mjs
-  // found nothing stale.
+  // The legends, chartInfo, and the chart type aren't state; the legends
+  // are rebuilt when the chart draws, after a config change or a chart load.
   static rendersOnStateReads = true;
 
 

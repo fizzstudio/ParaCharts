@@ -61,8 +61,8 @@ export function chartTypeOptionsText(
 @customElement('para-chart-type-settings-dialog')
 export class ChartTypeSettingsDialog extends SettingControlContainer {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-20 (Chart tab): it shows the setting controls and the chart type (set with a chart load, which also sets config); stale_renders.mjs
-  // found nothing stale.
+  // The chart type isn't state; it's set with a chart load, which also sets
+  // config.
   static rendersOnStateReads = true;
 
 

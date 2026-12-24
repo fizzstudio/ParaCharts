@@ -24,8 +24,6 @@ import { ref, createRef } from 'lit/directives/ref.js';
 @customElement('para-audio-panel')
 export class AudioPanel extends ControlPanelTabPanel {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-20: it shows the setting controls and l10n (which
-  // changes with config) only.
   static rendersOnStateReads = true;
 
 

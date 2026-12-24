@@ -20,10 +20,8 @@ import { settingWithGear, gearStyles } from '../../ui';
 @customElement('para-data-panel')
 export class DataPanel extends ControlPanelTabPanel {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-21: it shows config, l10n (which changes with config),
-  // SparkBraille's data (sparkBrailleInfo, reactive), its own properties,
-  // and the chart's isDataTableVisible, which isn't state: ParaChart renders
-  // this tab again when it changes (ParaChart.willUpdate()).
+  // The chart's isDataTableVisible isn't state: ParaChart renders this tab
+  // again when it changes (ParaChart.willUpdate()).
   static rendersOnStateReads = true;
 
 

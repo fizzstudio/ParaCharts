@@ -27,8 +27,6 @@ const CROSSHAIR_VIEW = 'controlPanel.tabs.chart.dialog.crosshair';
 @customElement('para-crosshair-settings-dialog')
 export class CrosshairSettingsDialog extends SettingControlContainer {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-20 (Chart tab): it shows the setting controls; stale_renders.mjs
-  // found nothing stale.
   static rendersOnStateReads = true;
 
 

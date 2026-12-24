@@ -76,9 +76,6 @@ const TEXT_ROWS: TextRow[] = [
 @customElement('para-text-dialog')
 export class TextDialog extends SettingControlContainer {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-21 (hosted dialogs, Text Options): it shows setting controls and
-  // localized text; whether a caption row is "same as chart" comes from
-  // config.
   static rendersOnStateReads = true;
 
 

@@ -30,9 +30,8 @@ type HighlightColorKey = 'phraseHighlightColor' | 'wordHighlightColor';
 @customElement('para-guide-options-dialog')
 export class GuideOptionsDialog extends SettingControlContainer {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-21 (hosted dialogs, Guide Options): a setting control and two
-  // color pickers, which show the color in effect from CSS; that follows
-  // config, which they read for that reason (_currentHex()).
+  // The color pickers show the color in effect from CSS, which follows
+  // config, so they read config for that (_currentHex()).
   static rendersOnStateReads = true;
 
 

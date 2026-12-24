@@ -12,24 +12,44 @@ export class ParaComponent extends LitElement {
   protected _paraStateController!: StateController<ParaState>;
   protected _explainerStateController!: StateController<ParaState>;
 
-  // RENDER ONLY FOR STATE IT SHOWS (Control Panel performance, 2026-12-20).
-  // Without this, the state controllers render a component again for every
-  // change to any reactive property of the States it listens to: on every
-  // arrow key, every open Control Panel element rendered again (about 217),
-  // for a change (ParaState._visitedDatapoints) none of them shows.
+  // RENDERING ONLY FOR THE STATE A COMPONENT SHOWS. This is the reference;
+  // docs/rendering.md is the guide.
   //
-  // A class that sets this to true renders again only for changes to the
-  // reactive state properties its last update read (state_reads.ts explains
-  // how they're found). Its own Lit properties work as always.
+  // By default a ParaComponent renders again for every change to any
+  // reactive property of the States it listens to (GlobalState, ParaState).
+  // One of those, ParaState._visitedDatapoints, changes on every arrow key:
+  // before 2026-12-20, every open Control Panel element (about 217) rendered
+  // again on each key, though none of them shows it.
   //
-  // Opt-in while the Control Panel is checked tab by tab; meant to become
-  // the default. TO OPT A COMPONENT IN: check that everything its render
-  // shows comes from its own properties, from reactive state properties
-  // (@property() on a State), or from something that calls requestUpdate()
-  // on it when it changes. A plain field or a getter over one (chartInfo,
-  // type, _legends) is not seen: render it from a reactive property that
-  // changes with it. _ignore/ai/claude/perf-scripts/stale_renders.mjs finds
-  // components whose shown state went stale.
+  // A class that sets rendersOnStateReads = true renders again only when a
+  // reactive state property that its last update read changes
+  // (state_reads.ts explains how the reads are collected). Its own Lit
+  // properties (@property(), @state()) work as always. The Control Panel's
+  // components and a few others opt in; the components that draw the chart
+  // don't (not checked yet).
+  //
+  // WHAT IS SEEN: an @property() of a State, read during the update
+  // (willUpdate(), render(), or updated()). WHAT ISN'T: a plain field, a
+  // getter over one (chartInfo, type, _legends), or an object or array
+  // changed in place. For data like that, best first:
+  //   1. Keep it in a reactive property, and replace it on every change
+  //      instead of changing it in place (ParaState.palettes).
+  //   2. If it lives somewhere else (another object, saved preferences),
+  //      bump a reactive counter on every change, and read the counter in
+  //      the getter that returns the data (keymapVersion,
+  //      customStylesVersion, annotationsVersion).
+  //   3. If it only ever changes along with something reactive (chartInfo
+  //      changes with a chart load, which also sets config), rely on that,
+  //      and say so in a comment on the class.
+  //   4. Otherwise, call requestUpdate() on the component when it changes.
+  //
+  // A COMPONENT SHOWS SOMETHING OUT OF DATE:
+  //   1. Does the value come in through one of its Lit properties? Then its
+  //      parent must pass a new value: a new object, not the old one changed
+  //      in place.
+  //   2. Otherwise, is it in `stateReads` (what its last update read)? If
+  //      not, the update read it from something that isn't seen: use the
+  //      list above.
   static rendersOnStateReads = false;
 
   // What the last update read; undefined before the first one, when every

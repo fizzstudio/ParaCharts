@@ -52,13 +52,9 @@ const DEV_PREVIEW_SAMPLES: [label: string, text: string][] = [
 @customElement('para-voices-dialog')
 export class VoicesDialog extends SettingControlContainer {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-21 (hosted dialogs, Voice Options): the voice list and the
-  // downloaded voices' state aren't state, but it already renders for them
-  // itself (voiceInventory bumps _voiceInventoryVersion, which also follows
-  // the downloaded voices loading or failing; download progress calls
-  // requestUpdate()), and for its own choices (each handler calls
-  // requestUpdate()). The speech language comes from ParaState.languages,
-  // which reads config.
+  // The voice list and the downloaded voices' state aren't state: it renders
+  // for them itself (_voiceInventoryVersion; download progress and its own
+  // handlers call requestUpdate()).
   static rendersOnStateReads = true;
 
 

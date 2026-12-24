@@ -45,9 +45,7 @@ export const settingControlHostStyles = css`
 
 export abstract class SettingControl<T extends SettingControlType> extends ParaComponent {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // A setting control reads no state: its container's render passes it
-  // everything it shows (value, label, info, hidden), so it renders when
-  // one of those changes, not on every state change.
+  // It reads no state: its container passes it everything it shows.
   static rendersOnStateReads = true;
 
   private log: Logger = getLogger("SettingControl");

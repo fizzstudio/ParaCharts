@@ -27,8 +27,6 @@ import { ref, createRef } from 'lit/directives/ref.js';
 @customElement('para-controls-panel')
 export class ControlsPanel extends ControlPanelTabPanel {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-20: it shows the setting controls, l10n (which changes
-  // with config), and keys (keymapManager, which reads keymapVersion).
   static rendersOnStateReads = true;
 
   // The Preferences dialog (AdvancedControlSettingsDialog, its old name)

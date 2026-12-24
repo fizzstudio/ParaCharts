@@ -20,9 +20,8 @@ import { listenForPageNotices } from '../../common/page_notices';
 @customElement('para-marker-settings-dialog')
 export class MarkerSettingsDialog extends SettingControlContainer {
     // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-    // Checked 2026-12-21 (Notes tab): it shows the markers
-    // (ParaState.thresholds, reactive; replaced, then filled, in one go as
-    // the chart is drawn), their setting controls, and the labels below.
+    // ParaState.thresholds is replaced, then filled, in one go as the chart
+    // is drawn.
     static rendersOnStateReads = true;
 
     protected _dialogRef = createRef<ui.Dialog>();

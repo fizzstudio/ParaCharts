@@ -21,12 +21,8 @@
 //   again is itself a read property.
 //
 // WHAT IT DOESN'T SEE: anything that isn't a reactive @property of a
-// State: plain fields and getters over them (chartInfo, type, _legends,
-// l10n...). A render that shows those needs a reactive property that
-// changes with them, or someone to call requestUpdate(). Before this, such
-// renders were often refreshed by accident, by an unrelated change (each
-// arrow key); now they aren't, so check for them when a component opts in
-// (ParaComponent.rendersOnStateReads).
+// State. ParaComponent.rendersOnStateReads says what to do about that, and
+// docs/rendering.md is the guide.
 
 import { State, type property } from '@lit-app/state';
 

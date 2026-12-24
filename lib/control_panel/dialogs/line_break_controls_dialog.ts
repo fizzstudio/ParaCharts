@@ -17,8 +17,6 @@ import { ref, createRef } from 'lit/directives/ref.js';
 @customElement('para-line-break-controls-dialog')
 export class LineBreakControlsDialog extends SettingControlContainer {
     // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-    // Checked 2026-12-21 (Notes tab): it shows three action buttons and
-    // their labels, nothing that changes with the chart.
     static rendersOnStateReads = true;
 
     protected _dialogRef = createRef<ui.Dialog>();

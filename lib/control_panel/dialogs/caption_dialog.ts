@@ -50,9 +50,6 @@ const CAPTION_KEYS = [
 @customElement('para-caption-dialog')
 export class CaptionDialog extends SettingControlContainer {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-21 (hosted dialogs, Captions & Descriptions Options): it shows
-  // setting controls and localized text; the slider is disabled by the bar
-  // position, from config.
   static rendersOnStateReads = true;
 
 

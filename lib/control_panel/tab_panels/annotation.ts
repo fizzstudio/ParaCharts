@@ -27,11 +27,8 @@ import { type ConfirmDialog } from '../../ui';
 @customElement('para-annotation-panel')
 export class AnnotationPanel extends ControlPanelTabPanel {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-21 (Notes tab): the list shows the chart's annotations,
-  // which the Model changes in place, so it reads them from
-  // ParaState.annotations, which reads annotationsVersion (every change bumps
-  // it: annotation_changes.ts). Its own drafts, edit, and hint are @state.
-  // Selecting an annotation sets a class on its row directly, not in render.
+  // Selecting an annotation sets a class on its row directly, not by
+  // rendering.
   static rendersOnStateReads = true;
 
   protected _lineBreakControlsDialogRef = createRef<LineBreakControlsDialog>();

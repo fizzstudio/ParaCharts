@@ -45,11 +45,6 @@ export type ControlPanelTab =
 @customElement('para-control-panel')
 export class ParaControlPanel extends ParaComponent {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-21 (the last one in the panel): it draws the tabs and
-  // hosts the dialogs, from config (which tabs, their labels, plain tabs,
-  // open by default), localized text, and its own @state (open or closed,
-  // dataState). It used to render on every state change, so once per arrow
-  // key, open or closed; the tabs and dialogs it draws render on their own.
   static rendersOnStateReads = true;
 
   // TAB ORDER: render() draws the tabs in this order, and activateTab() and

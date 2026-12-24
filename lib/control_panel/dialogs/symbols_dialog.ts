@@ -30,8 +30,6 @@ export const SYMBOLS_VIEW = 'controlPanel.tabs.chart.symbols.dialog';
 @customElement('para-symbols-dialog')
 export class SymbolsDialog extends SettingControlContainer {
   // Renders only for state it reads (ParaComponent.rendersOnStateReads).
-  // Checked 2026-12-20 (Chart tab): it shows the setting controls; stale_renders.mjs
-  // found nothing stale.
   static rendersOnStateReads = true;
 
 
