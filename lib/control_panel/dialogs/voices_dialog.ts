@@ -51,6 +51,12 @@ const DEV_PREVIEW_SAMPLES: [label: string, text: string][] = [
  */
 @customElement('para-voices-dialog')
 export class VoicesDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // The voice list and the downloaded voices' state aren't state: it renders
+  // for them itself (_voiceInventoryVersion; download progress and its own
+  // handlers call requestUpdate()).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

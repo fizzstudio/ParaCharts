@@ -16,7 +16,8 @@ import { ParaState } from './parastate';
 
 import { type TemplateResult, nothing } from 'lit';
 import { html, literal } from 'lit/static-html.js';
-import { State, property } from '@lit-app/state';
+import { property } from '@lit-app/state';
+import { TrackedState } from './state_reads';
 import { produce } from 'immer';
 import { strToId } from '@fizz/chartsignal-internal';
 import { ConfigSettingMetadata, configMetadata } from '../config/config_metadata';
@@ -97,9 +98,10 @@ const inputTypeTags = {
 }
 
 /**
- * Manages setting control information.
+ * Manages setting control information. A TrackedState, so renders can tell
+ * whether they read it (state_reads.ts).
  */
-export class SettingControlManager extends State {
+export class SettingControlManager extends TrackedState {
   protected log: Logger = getLogger("SettingControlManager");
 
   @property() protected _settingControlInfo: { [key: string]: SettingControlInfo } = {};

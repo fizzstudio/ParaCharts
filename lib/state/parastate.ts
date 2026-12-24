@@ -57,7 +57,7 @@ import { isFocusRingHidden, visitedHighlightContrast, HIGHLIGHT_PATHS } from './
 import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR } from './dyslexia_mode';
 import { lowVisionValues, isLowVisionOption } from './low_vision_mode';
 import { isKeptWithAnyStyle, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
-import { Colors } from '../common/colors';
+import { Colors, type Palette } from '../common/colors';
 import { type ContrastWarning } from '../common/contrast';
 import { joinStrArray, preciseAdd, preciseMultiply, trendTranslation } from '../common/utils';
 import { DataSymbols } from '../view/symbol';
@@ -86,6 +86,7 @@ import { Threshold } from '../view/layers/annotation/threshold';
 import { resolveLanguages, browserLanguages, type ResolvedLanguages } from '../l10n/languages';
 import { isSeriesDimmed as isSeriesDimmedBy } from './series_dimming';
 import { ArrowShape } from '../view/shape/arrow';
+import { watchAnnotationChanges } from './annotation_changes';
 
 export type DataState = 'initial' | 'pending' | 'complete' | 'error';
 
@@ -274,9 +275,38 @@ export class ParaState extends BaseState {
 
   /**
    * Bumped when the reader's own styles change (made, renamed, deleted) but
-   * the config doesn't, so the Style dropdowns show the new list
+   * the config doesn't, so the Style dropdowns show the new list. Reading
+   * them (_customStyles) reads this.
    */
   @property() customStylesVersion = 0;
+
+  /**
+   * Every palette the chart has (Colors, which fills it, explains). Replaced
+   * on every change, never changed in place, so a change is seen like any
+   * other state change: editing a palette that isn't in use changes no
+   * setting, but whatever shows the palettes still renders again.
+   */
+  @property() palettes: readonly Palette[] = [];
+
+  /**
+   * Bumped when the keys change (KeymapManager.setOverlay(): the user's own
+   * keys, a preset, a reset, an import), which no setting records. Reading
+   * keymapManager reads this too, so whatever shows keys (the Controls tab,
+   * the key bindings table, the presets' pressed state) renders again
+   * (state_reads.ts). Added 2026-12-20, when the Controls tab began rendering
+   * only for state it reads; before, any unrelated change re-rendered it.
+   */
+  @property() keymapVersion = 0;
+
+  /**
+   * Bumped after every change to the chart's annotations, which live in the
+   * Model and are changed in place (annotation_changes.ts explains, and
+   * watches the Model for it). Reading `annotations` reads this too, so
+   * whatever lists them (the Notes tab) renders again (state_reads.ts).
+   * Added 2026-12-21, when the Notes tab began rendering only for state it
+   * reads; before, any unrelated change re-rendered it.
+   */
+  @property() annotationsVersion = 0;
 
   /**
    * The chart's preference manager (set by ParaView), so the Control Panel
@@ -397,6 +427,9 @@ export class ParaState extends BaseState {
     this._colors = new Colors(this);
     this._seriesProperties = new SeriesPropertyManager(this);
     this._comboSeriesProperties = new SeriesPropertyManager(this, true);
+    // The keys changed (the user's own, a preset, a reset, an import): see
+    // keymapVersion
+    this._keymapManager.addEventListener('keymapchange', () => this.keymapVersion++);
     //this._getUrlAnnotations();
   }
 
@@ -463,6 +496,23 @@ export class ParaState extends BaseState {
     return this._model;
   }
 
+  // The chart's annotations (the Model's own list). Reads
+  // annotationsVersion, so a render that shows them renders again when they
+  // change (state_reads.ts). Read them here, not through model.annotations,
+  // in anything that renders only for state it reads.
+  get annotations() {
+    void this.annotationsVersion;
+    return this._model?.annotations ?? [];
+  }
+
+  // A new Model (new data) brings its own annotations: watch it for changes
+  // (annotation_changes.ts), and count the new list as a change too
+  protected _watchModel() {
+    if (!this._model) return;
+    watchAnnotationChanges(this._model, () => this.annotationsVersion++);
+    this.annotationsVersion++;
+  }
+
   get comboModel() {
     return this._comboModel;
   }
@@ -487,7 +537,10 @@ export class ParaState extends BaseState {
     return this._colors;
   }
 
+  // Reads keymapVersion, so a render that shows keys (from any of the
+  // manager's methods) renders again when they change (state_reads.ts)
   get keymapManager() {
+    void this.keymapVersion;
     return this._keymapManager;
   }
 
@@ -762,7 +815,18 @@ export class ParaState extends BaseState {
   // and it exists
   protected _customStyle(choice: string | undefined): StoredStyle | undefined {
     if (!choice?.startsWith(USER_STYLE_PREFIX)) return undefined;
-    return this.preferences?.customStyles[choice];
+    return this._customStyles[choice];
+  }
+
+  // The reader's own styles, read here (not from preferences directly) by
+  // anything a render reads. Reads customStylesVersion, so the Style
+  // dropdowns and the Chart Style dialog render again when one is made,
+  // renamed, deleted, or imported (state_reads.ts). Found 2026-12-21: the
+  // counter was bumped but nothing read it, so a rename (no setting
+  // changes) showed only after some unrelated state change.
+  protected get _customStyles(): Record<string, StoredStyle> {
+    void this.customStylesVersion;
+    return this.preferences?.customStyles ?? {};
   }
 
   /** Whether the chart has an author's style, so Standard and Minimal drop a look */
@@ -791,7 +855,7 @@ export class ParaState extends BaseState {
       return notes.length ? `${name} (${notes.join(', ')})` : name;
     };
     const authorName = this._authorStyle ? this.styleName(localize, 'author').toLowerCase() : undefined;
-    const custom = Object.entries(this.preferences?.customStyles ?? {});
+    const custom = Object.entries(this._customStyles);
     const customOptions = custom.map(([, style]) =>
       label(style.name, style.basis, style.name.trim().toLowerCase() === authorName));
     const customValues = custom.map(([key]) => key);
@@ -1900,6 +1964,7 @@ export class ParaState extends BaseState {
           this._comboModel = planeModelFromInlineData(manifest, true);
         }
       }
+      this._watchModel();
       this.createChartInfo();
       await this._chartInfo.setup();
       // `data` is the subscribed property that causes the paraview
@@ -1923,6 +1988,7 @@ export class ParaState extends BaseState {
           );
         }
       }
+      this._watchModel();
       this.createChartInfo();
       await this._chartInfo.setup();
       //this._seriesProperties = new SeriesPropertyManager(this);

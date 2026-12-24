@@ -16,6 +16,9 @@ import { type ParaState } from '../../state';
  */
 @customElement('para-sparkbraille-settings-dialog')
 export class SparkBrailleSettingsDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

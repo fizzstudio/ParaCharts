@@ -39,6 +39,11 @@ const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatte
  */
 @customElement('para-chart-panel')
 export class ChartPanel extends ControlPanelTabPanel {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // chartInfo, type, and the legends aren't state; they change only with
+  // config or a chart load.
+  static rendersOnStateReads = true;
+
   // Dyslexia Settings, opened by Dyslexia mode's gear
   protected _dyslexiaDialogRef = createRef<DyslexiaDialog>();
   protected _tactileDialogRef = createRef<TactileSettingsDialog>();

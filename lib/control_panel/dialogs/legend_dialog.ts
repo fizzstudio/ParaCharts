@@ -18,6 +18,11 @@ import { listenForPageNotices } from '../../common/page_notices';
  */
 @customElement('para-legend-settings-dialog')
 export class LegendSettingsDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // The legends, chartInfo, and the chart type aren't state; the legends
+  // are rebuilt when the chart draws, after a config change or a chart load.
+  static rendersOnStateReads = true;
+
 
     protected _dialogRef = createRef<ui.Dialog>();
 

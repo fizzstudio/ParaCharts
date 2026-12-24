@@ -13,7 +13,12 @@
 //
 // How: a real chart with its Control Panel; pointer and click events sent
 // from the toggle inside <fizz-tabs>' shadow DOM, before and after the
-// button is replaced both ways.
+// tabs open and close both ways.
+//
+// 2026-12-21: <fizz-tabs> now keeps one toggle button for good (tabs.ts), so
+// the two tests that showed the popup working on the replacement button now
+// show that there is no replacement: the same button, still working, after a
+// click and after `tabs.open` is set.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { LitElement } from 'lit';
 import '../../../../lib/parachart/parachart';
@@ -78,27 +83,27 @@ describe('the Control Panel toggle', () => {
     expect(removePopup).toHaveBeenCalledTimes(1);
   });
 
-  it('still works on the new button after a click replaces it', async () => {
-    // Before: the new button had no listeners
+  it('keeps the same button after a click, and still works', async () => {
+    // Before: a click replaced the button, and the new one had no listeners
     const { panel, tabs, addPopup, removePopup } = await chartWithPanel();
     const first = toggleOf(tabs);
     first.click();
     await tabs.updateComplete;
     const second = toggleOf(tabs);
-    expect(second).not.toBe(first);
+    expect(second).toBe(first);
     expect(removePopup).toHaveBeenCalledWith(panel.id);
     enter(second);
     expect(addPopup).toHaveBeenCalledTimes(1);
   });
 
-  it('still works after the tabs are opened directly, as the panel does', async () => {
-    // Before: nothing re-added the listeners when `tabs.open` was set
+  it('keeps the same button when the tabs are opened directly, as the panel does, and still works', async () => {
+    // Before: setting `tabs.open` replaced the button, with nothing re-added
     const { tabs, addPopup } = await chartWithPanel();
     const first = toggleOf(tabs);
     tabs.open = !tabs.open;
     await tabs.updateComplete;
     const second = toggleOf(tabs);
-    expect(second).not.toBe(first);
+    expect(second).toBe(first);
     enter(second);
     expect(addPopup).toHaveBeenCalledTimes(1);
   });

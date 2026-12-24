@@ -6,7 +6,7 @@ import { resetSettings, resetViews } from './dialog_reset';
 import * as ui from '../../ui';
 
 import { html, css, svg, TemplateResult } from 'lit';
-import { property, customElement } from 'lit/decorators.js';
+import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Threshold } from '../../view/layers/annotation/threshold';
 import { type ParaState } from '../../state';
@@ -19,10 +19,19 @@ import { listenForPageNotices } from '../../common/page_notices';
  */
 @customElement('para-marker-settings-dialog')
 export class MarkerSettingsDialog extends SettingControlContainer {
+    // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+    // ParaState.thresholds is replaced, then filled, in one go as the chart
+    // is drawn.
+    static rendersOnStateReads = true;
 
     protected _dialogRef = createRef<ui.Dialog>();
-    protected settingGroupLabels: TemplateResult[] = []
-    protected numSettings = 2;
+    // @state (2026-12-21; they were plain fields): createDialogContent()
+    // rebuilds these when the chart is drawn and after a marker is dragged
+    // (its value is in the labels), and nothing else asked the dialog to
+    // render; the new labels showed only because the next unrelated state
+    // change re-rendered it. Assigning them now does.
+    @state() protected settingGroupLabels: TemplateResult[] = []
+    @state() protected numSettings = 2;
     tempMarkerIndex: number | undefined = undefined;
     /**
      * Close button text.

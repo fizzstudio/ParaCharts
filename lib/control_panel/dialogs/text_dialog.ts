@@ -75,6 +75,9 @@ const TEXT_ROWS: TextRow[] = [
  */
 @customElement('para-text-dialog')
 export class TextDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

@@ -16,6 +16,8 @@ import { ref, createRef } from 'lit/directives/ref.js';
  */
 @customElement('para-line-break-controls-dialog')
 export class LineBreakControlsDialog extends SettingControlContainer {
+    // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+    static rendersOnStateReads = true;
 
     protected _dialogRef = createRef<ui.Dialog>();
 

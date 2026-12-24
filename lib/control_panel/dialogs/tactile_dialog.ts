@@ -17,6 +17,9 @@ import { type ParaState } from '../../state';
  */
 @customElement('para-tactile-settings-dialog')
 export class TactileSettingsDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

@@ -85,6 +85,11 @@ function reservedBy(keyId: string, apple: boolean): 'browser' | 'screen_reader' 
  */
 @customElement('para-key-bindings-table')
 export class KeyBindingsTable extends ParaComponent {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // The presets' pressed state and the editable columns come from
+  // preferences, which change only along with the keys.
+  static rendersOnStateReads = true;
+
   // The row (and key, when changing one) being recorded
   @state() protected _capture: { rowId: string; replace?: string } | null = null;
   protected _conflictRef = createRef<KeyConflictDialog>();

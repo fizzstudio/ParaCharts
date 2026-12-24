@@ -831,6 +831,15 @@ export class PopupSettingsDialog extends ParaComponent {
     protected log: Logger = getLogger("PopupSettingsDialog");
     protected _dialogRef = createRef<Dialog>();
 
+    // Renders only for state it reads (ParaComponent.rendersOnStateReads
+    // explains). Without it, every ParaComponent renders again whenever
+    // anything in the chart's state changes, so each arrow key through the
+    // chart re-rendered this dialog though nothing it shows had changed.
+    // It's safe here because everything this dialog shows comes from the
+    // setting controls (which read config, a reactive property) and from
+    // l10n, which changes only along with config.
+    static rendersOnStateReads = true;
+
     /**
      * Close button text.
      */

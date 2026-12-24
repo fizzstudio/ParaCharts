@@ -45,6 +45,10 @@ type Side = 'top' | 'right' | 'bottom' | 'left';
  */
 @customElement('para-spacing-dialog')
 export class SpacingDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // chartInfo isn't state; it's set with a chart load, which also sets config.
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

@@ -7,6 +7,7 @@
 import { AllSeriesData } from '@fizz/chartsignal-internal';
 import { BaseAnnotation } from '@fizz/chartsignal-internal';
 import { ChartType } from '@fizz/chartsignal-internal';
+import { ClassificationAnnotation } from '@fizz/chartsignal-internal';
 import { ClassInfo } from 'lit/directives/class-map.js';
 import { ClassInfo as ClassInfo_2 } from 'lit-html/directives/class-map.js';
 import { clusterObject } from '@fizz/chartsignal-internal';
@@ -33,6 +34,7 @@ import { Patch } from 'immer';
 import { PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { PlaneModel } from '@fizz/chartsignal-internal';
 import { Point as Point_2 } from '@fizz/chartsignal-internal';
+import { property } from '@lit-app/state';
 import { PropertyValueMap } from 'lit';
 import { PropertyValues } from 'lit';
 import { Ref } from 'lit/directives/ref.js';
@@ -50,6 +52,7 @@ import { StyleInfo as StyleInfo_2 } from 'lit-html/directives/style-map.js';
 import { SVGTemplateResult } from 'lit';
 import { TemplateResult } from 'lit';
 import { TemplateResult as TemplateResult_2 } from 'lit-html';
+import { ThresholdAnnotation } from '@fizz/chartsignal-internal';
 import { Unsubscribe } from '@lit-app/state';
 
 // @public

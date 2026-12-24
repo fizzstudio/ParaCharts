@@ -30,7 +30,9 @@ export abstract class SettingControlContainer extends ParaComponent {
     // Once: a controller stays with its element and listens again each time
     // the element connects, so a second one would make it render twice per
     // change
-    this._controlsState ??= new StateController(this, this._paraState.settingControls);
+    // (through _stateController(), so a container that renders only on
+    // state reads renders only if it read the controls: state_reads.ts)
+    this._controlsState ??= this._stateController(this._paraState.settingControls);
   }
 
 }

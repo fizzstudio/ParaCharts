@@ -74,6 +74,9 @@ const MINIMAL_SETTINGS = METADATA['ui.minimal']?.settings ?? {};
  */
 @customElement('para-style-dialog')
 export class ChartStyleDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
   // Asks before one of the reader's own styles is deleted

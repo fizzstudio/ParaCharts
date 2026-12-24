@@ -18,6 +18,11 @@ type HoverListener = (event: PointerEvent) => void;
 
 @customElement('para-caption-box')
 export class ParaCaptionBox extends ParaComponent {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // ParaChart.isControlPanelOpen isn't state: ParaChart.willUpdate() passes
+  // it on. The tour's phrase and word highlights are set on the spans
+  // directly (noticePosted()), not by rendering.
+  static rendersOnStateReads = true;
   private log: Logger = getLogger("ParaCaptionBox");
   protected _lastSpans = new Set<HTMLElement>();
   protected _prevSpanIdx = 0;

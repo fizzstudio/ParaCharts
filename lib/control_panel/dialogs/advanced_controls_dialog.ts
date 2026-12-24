@@ -39,6 +39,9 @@ import { ref, createRef } from 'lit/directives/ref.js';
  */
 @customElement('para-advanced-control-settings-dialog')
 export class AdvancedControlSettingsDialog extends ParaComponent {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
   private log: Logger = getLogger("AdvancedControlSettingsDialog");
   protected _dialogRef = createRef<Dialog>();
 

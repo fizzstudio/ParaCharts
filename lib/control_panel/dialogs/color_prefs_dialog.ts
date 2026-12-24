@@ -28,6 +28,9 @@ type ContrastMode = 'system' | 'lower' | 'normal' | 'higher' | 'custom';
 
 @customElement('para-color-prefs-dialog')
 export class ColorPrefsDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

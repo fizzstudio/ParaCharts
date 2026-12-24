@@ -41,6 +41,11 @@ const FOCUS_VIEW = 'controlPanel.tabs.color.highlight.dialog.focus';
  */
 @customElement('para-highlight-dialog')
 export class HighlightDialog extends ParaComponent {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // The contrast ratios use the chart's series, which aren't state; they
+  // load along with a config change.
+  static rendersOnStateReads = true;
+
   protected _dialogRef = createRef<Dialog>();
 
   /**

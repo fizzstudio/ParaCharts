@@ -19,6 +19,11 @@ import { settingWithGear, gearStyles } from '../../ui';
  */
 @customElement('para-data-panel')
 export class DataPanel extends ControlPanelTabPanel {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // The chart's isDataTableVisible isn't state: ParaChart renders this tab
+  // again when it changes (ParaChart.willUpdate()).
+  static rendersOnStateReads = true;
+
 
   @property({type: Boolean}) isSparkBrailleVisible = false;
   // Whether the Save menu is open

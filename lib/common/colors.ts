@@ -69,7 +69,15 @@ export interface Pattern {
 }
 
 export class Colors {
-  readonly palettes: Palette[];
+  /**
+   * Every palette the chart has: built-in, the author's (CSS), and the
+   * user's own. Kept in ParaState.palettes, a reactive property, and
+   * replaced (never changed in place) by addPalette() and
+   * setUserPalettes(), so whatever shows the palettes renders again.
+   */
+  get palettes(): readonly Palette[] {
+    return this._paraState.palettes;
+  }
   keys = new Map<string, Key>();
 
   protected _colorMap: number[] | null = null;
@@ -81,7 +89,7 @@ export class Colors {
   protected _prevSelectedColor: string = ''
 
   constructor(protected _paraState: ParaState) {
-    this.palettes = [
+    _paraState.palettes = [
       {
         key: 'diva',
         title: 'Diva',
@@ -1042,8 +1050,9 @@ export class Colors {
       palette.colors.push({ ...VISIT_COLOR });
     }
     const index = this.indexOfPalette(palette.key);
-    if (index >= 0) this.palettes.splice(index, 1, palette);
-    else this.palettes.push(palette);
+    this._paraState.palettes = index >= 0
+      ? this.palettes.with(index, palette)
+      : [...this.palettes, palette];
   }
 
   /**
@@ -1056,12 +1065,10 @@ export class Colors {
   setUserPalettes(palettes: { readonly [key: string]: {
     name: string; colors: readonly Color[];
   } }) {
-    // Drop the old set first. Backward, so splicing doesn't skip an entry.
-    for (let i = this.palettes.length - 1; i >= 0; i--) {
-      if (this.palettes[i].key.startsWith(USER_PALETTE_PREFIX)) this.palettes.splice(i, 1);
-    }
-    for (const [key, palette] of Object.entries(palettes)) {
-      this.palettes.push({
+    this._paraState.palettes = [
+      // The old set dropped
+      ...this.palettes.filter(p => !p.key.startsWith(USER_PALETTE_PREFIX)),
+      ...Object.entries(palettes).map(([key, palette]) => ({
         key,
         title: palette.name,
         colors: [
@@ -1071,8 +1078,8 @@ export class Colors {
           // The same 'visit' color every built-in palette ends with
           { ...VISIT_COLOR },
         ],
-      });
-    }
+      })),
+    ];
   }
 
   indexOfPalette(key: string) {

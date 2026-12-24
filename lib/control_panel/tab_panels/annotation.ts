@@ -26,6 +26,10 @@ import { type ConfirmDialog } from '../../ui';
  */
 @customElement('para-annotation-panel')
 export class AnnotationPanel extends ControlPanelTabPanel {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Selecting an annotation sets a class on its row directly, not by
+  // rendering.
+  static rendersOnStateReads = true;
 
   protected _lineBreakControlsDialogRef = createRef<LineBreakControlsDialog>();
   protected _markerDialogRef = createRef<MarkerSettingsDialog>();
@@ -179,10 +183,12 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   // Always returns a list, even with no model yet. Right-click also starts
   // an edit.
   showAnnotations() {
-    const model = this._paraState.model;
-    let items = model
-      ? model.annotations.filter((a) => 'text' in a) as unknown as BaseAnnotation[]
-      : [];
+    // From ParaState.annotations, not model.annotations: reading it reads
+    // annotationsVersion, so this tab renders again when any annotation is
+    // added, edited, or removed, from anywhere (a dragged marker, a trend
+    // annotation, the API). An empty list when there's no model yet.
+    let items = this._paraState.annotations
+      .filter((a) => 'text' in a) as unknown as BaseAnnotation[];
     if (!this._paraState.config.controlPanel.isShowAllAnnotations){
       items = items.filter(a => a.creator == 'User')
     }

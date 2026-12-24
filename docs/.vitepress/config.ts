@@ -58,6 +58,7 @@ export default defineConfig({
             { text: 'Styling with CSS', link: '/css' },
             { text: 'Braille Translation Providers', link: '/braille-translation-provider' },
             { text: 'Downloaded Voices', link: '/downloaded-voices' },
+            { text: 'Component Rendering', link: '/rendering' },
             {
               text: 'Configuration',
               collapsed: true,

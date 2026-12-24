@@ -76,6 +76,9 @@ interface Loss {
  */
 @customElement('para-key-conflict-dialog')
 export class KeyConflictDialog extends ParaComponent {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
   protected _dialogRef = createRef<Dialog>();
   protected _confirmRef = createRef<ConfirmDialog>();
   @state() protected _request: KeyRequest | null = null;

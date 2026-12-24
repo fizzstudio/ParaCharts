@@ -44,6 +44,10 @@ export const settingControlHostStyles = css`
 `;
 
 export abstract class SettingControl<T extends SettingControlType> extends ParaComponent {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // It reads no state: its container passes it everything it shows.
+  static rendersOnStateReads = true;
+
   private log: Logger = getLogger("SettingControl");
   @state() label!: string;
 
@@ -67,7 +71,21 @@ export abstract class SettingControl<T extends SettingControlType> extends ParaC
    */
   @property({ attribute: 'aria-description' }) description?: string;
 
-  info!: SettingControlInfo<T>;
+  // A Lit property (it was a plain field), so a container passing new info
+  // renders the control again. Found 2026-12-20: Text Options passes
+  // { disabled: true } in the info while a caption row is "same as chart",
+  // and the slider didn't grey out. It used to look right only because
+  // every state change re-rendered every control anyway; with
+  // rendersOnStateReads, nothing else re-renders it.
+  //
+  // Lit's default check (a different object) is enough: a control shown
+  // without options of its own gets the same info object each time; one
+  // shown with them (info.render(optionsOverride)) gets a new copy each time
+  // its container renders, so it renders too, which is cheap now that
+  // containers render only for state they show. (Until 2026-12-22 the info
+  // was compared by content, to save those renders; removed as not worth
+  // its code.)
+  @property({ attribute: false }) info!: SettingControlInfo<T>;
 
   protected _value!: SettingControlValueType<T>;
 

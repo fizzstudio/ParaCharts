@@ -23,6 +23,9 @@ import { ref, createRef } from 'lit/directives/ref.js';
  */
 @customElement('para-audio-panel')
 export class AudioPanel extends ControlPanelTabPanel {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
 
   protected _soniDialogRef = createRef<SoniSettingsDialog>();
   // Language Options, opened by Custom language's gear

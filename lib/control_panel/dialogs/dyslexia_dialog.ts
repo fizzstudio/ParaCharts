@@ -32,6 +32,9 @@ const DYSLEXIA_VIEW = 'controlPanel.tabs.controls.dyslexia.dialog';
  */
 @customElement('para-dyslexia-dialog')
 export class DyslexiaDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
   protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();

@@ -47,6 +47,9 @@ type GridlinePath = typeof GRIDLINE_PATHS[number];
  */
 @customElement('para-axes-dialog')
 export class AxesDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

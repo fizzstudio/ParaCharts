@@ -87,6 +87,11 @@ const crossIcon = svg`<svg viewBox="0 0 20 20" aria-hidden="true" focusable="fal
  */
 @customElement('para-language-dialog')
 export class LanguageDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // Which voices exist isn't state: the voice-list subscriptions in
+  // connectedCallback() call requestUpdate().
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

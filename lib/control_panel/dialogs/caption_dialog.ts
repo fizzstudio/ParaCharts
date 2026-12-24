@@ -49,6 +49,9 @@ const CAPTION_KEYS = [
  */
 @customElement('para-caption-dialog')
 export class CaptionDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

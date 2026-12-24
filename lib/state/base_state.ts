@@ -1,4 +1,5 @@
-import { State, property } from '@lit-app/state';
+import { property } from '@lit-app/state';
+import { TrackedState } from './state_reads';
 
 import { Config, ConfigSetting } from '../config/config_types';
 import { SettingsManager } from './settings_manager';
@@ -21,9 +22,10 @@ interface WaitSettingRecord {
 }
 
 /**
- *
+ * The base of ParaState and GlobalState. A TrackedState, so renders can
+ * tell which of its properties they read (state_reads.ts).
  */
-export abstract class BaseState extends State {
+export abstract class BaseState extends TrackedState {
   @property() config!: Config;
 
   protected _settingObservers: { [path: string]: SettingObserver[] } = {};

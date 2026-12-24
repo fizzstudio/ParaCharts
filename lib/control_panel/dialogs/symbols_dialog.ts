@@ -29,6 +29,9 @@ export const SYMBOLS_VIEW = 'controlPanel.tabs.chart.symbols.dialog';
  */
 @customElement('para-symbols-dialog')
 export class SymbolsDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
 

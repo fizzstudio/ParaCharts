@@ -60,6 +60,11 @@ export function chartTypeOptionsText(
  */
 @customElement('para-chart-type-settings-dialog')
 export class ChartTypeSettingsDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  // The chart type isn't state; it's set with a chart load, which also sets
+  // config.
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
   protected _symbolsDialogRef = createRef<SymbolsDialog>();

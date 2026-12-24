@@ -26,6 +26,9 @@ import { ref, createRef } from 'lit/directives/ref.js';
  */
 @customElement('para-controls-panel')
 export class ControlsPanel extends ControlPanelTabPanel {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
   // The Preferences dialog (AdvancedControlSettingsDialog, its old name)
   protected _advancedControlDialogRef = createRef<AdvancedControlSettingsDialog>();
   // Control Panel Settings: the panel's own look

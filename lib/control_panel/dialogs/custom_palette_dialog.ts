@@ -55,6 +55,9 @@ interface DraftColor {
  */
 @customElement('para-custom-palette-dialog')
 export class CustomPaletteDialog extends SettingControlContainer {
+  // Renders only for state it reads (ParaComponent.rendersOnStateReads).
+  static rendersOnStateReads = true;
+
 
   protected _dialogRef = createRef<ui.Dialog>();
   protected _confirmRef = createRef<ui.ConfirmDialog>();
