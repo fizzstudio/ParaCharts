@@ -16,7 +16,10 @@ export class ProportionalDataBinner {
     }
 
     private init() {
-        this.labeledData = JSON.parse(this.labeledDataString)
+        const parsed = JSON.parse(this.labeledDataString || '[]')
+        // The chart types send '0' when there's nothing to show
+        if (!Array.isArray(parsed)) return
+        this.labeledData = parsed
         this.labeledData.sort((a, b) => b.value - a.value)
         this.findTotal()
         for (let datapoints of this.labeledData) {
@@ -34,32 +37,19 @@ export class ProportionalDataBinner {
         this.total = total
     }
 
+    // Choose a letter for a label: the first unused of its own first letter,
+    // its second word's initial, and the rest of its letters in order. "?" if
+    // they're all taken (two labels that are both "A", for example).
     findCandidateLetter(label: string) {
-        const currentCandidates = [];
-        if (this._letters) {
-            for (let labeledCandidate of this._letters) {
-                currentCandidates.push(labeledCandidate.candidate)
-            }
-        }
-        let i = 0;
-        let candidate = label[0].toUpperCase();
-        const labelStripped = label.replace(/\s+/g, '');
-        const firstLetters = [...label.matchAll(/\s(\w)/g)];
-        const firstLettersString = String(firstLetters.map(match => match[1]).join(''));
-        while (currentCandidates.includes(labelStripped[i].toUpperCase())) {
-            if (firstLetters.length > 0) {
-                if (!currentCandidates.includes(firstLettersString[0].toUpperCase())){
-                    candidate = firstLettersString[0].toUpperCase();
-                    break
-                }
-            }
-            i += 1;
-            candidate = labelStripped[i].toUpperCase();
-            if (i > labelStripped.length) {
-                candidate = "?"
-                break
-            }
-        }
+        const used = this._letters.map(letter => letter.candidate);
+        const letters = [...label.replace(/\s+/g, '')];
+        const secondInitial = label.trim().match(/\s(\w)/)?.[1];
+        const choices = [
+            ...letters.slice(0, 1),
+            ...(secondInitial ? [secondInitial] : []),
+            ...letters.slice(1)
+        ].map(letter => letter.toUpperCase());
+        const candidate = choices.find(letter => !used.includes(letter)) ?? '?';
         this._letters.push({ label: label, candidate: candidate });
     }
 
@@ -72,7 +62,9 @@ export class ProportionalDataBinner {
             if (this.labeledData[0] == data) {
                 share = total;
             }
-            const letter = this._letters.filter(l => l.label == data.label)[0].candidate
+            // By position, not label: two points can have the same label. The
+            // letters were chosen in this order.
+            const letter = this._letters[i].candidate
             this._proportions.push({ label: letter, value: share })
             total -= share;
         }

@@ -1,38 +1,12 @@
 
-import { DataBinner, BinsToBraille} from '.';
-
 import { LitElement, html, css, nothing, render, type PropertyValues, PropertyValueMap } from 'lit';
 import { property, state, queryAssignedNodes, customElement } from 'lit/decorators.js';
 import {type Ref, ref, createRef} from 'lit/directives/ref.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { ProportionalDataBinner } from './propBinner';
+import {
+  binData, binsToGlyphs, isBlockedKey, labelToBraille, parseData, proportionalGlyphs
+} from './glyphs';
 import { ParaComponent } from '../paracomponent';
-
-const brailleUnicodeBlock = 0x2800;
-
-                   // 28C0, 28E4, 28F6, 28FF
-const BRAILLE_FILLED = ['⣀', '⣤', '⣶', '⣿'];
-                   // 28C0, 2824, 2812, 2809
-const BRAILLE_EMPTY = ['⣀', '⠤', '⠒' ,'⠉'];
-
-
-/**
- * Converts an array of dot specifications to a string of (Unicode) braille.
- * Each dot specification is an array of integers (1-8); [] represents a braille space character.
- */
-function convertCells(cells: readonly (readonly number[])[]): string {
-  return cells.reduce((accumulator, cell) => {
-    if (typeof(cell) === 'undefined' || cell === null)
-      throw new Error("Invalid dot specification");
-    let dots = brailleUnicodeBlock;
-    for (const dot of cell) {
-      if (dot < 1 || dot > 8)
-        throw new Error(`Dot out of range: ${dot}`);
-      dots |= 1 << (dot - 1);
-    }
-    return accumulator + String.fromCharCode(dots);
-  }, '');
-}
 
 /**
  * SparkBraille display web component.
@@ -61,7 +35,6 @@ export class SparkBraille extends ParaComponent {
   /** Whether to display the chart in compact mode. */
   @property({type: Boolean}) compact = false;
 
-  @state() private _cells?: readonly (readonly number[])[];
   @state() private _braille = '';
 
   @queryAssignedNodes() private _slotNodes!: Node[];
@@ -69,7 +42,7 @@ export class SparkBraille extends ParaComponent {
   private _regionRef: Ref<HTMLDivElement> = createRef();
   private _preRef: Ref<HTMLPreElement> = createRef();
   private onSelectionChange: () => void;
-  private _binnedData!: readonly number[];
+  private _binnedData: readonly number[] = [];
 
   static styles = css`
     div {
@@ -112,9 +85,6 @@ export class SparkBraille extends ParaComponent {
   connectedCallback() {
     super.connectedCallback();
     document.addEventListener('selectionchange', this.onSelectionChange);
-    if (this.data && !this._cells) {
-      this._renderBraille(this.data);
-    }
   }
 
   disconnectedCallback() {
@@ -123,22 +93,13 @@ export class SparkBraille extends ParaComponent {
   }
 
   protected willUpdate(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
-    if (changedProperties.has('data') || changedProperties.has('compact')) {
-      this._renderBraille(this.data!);
+    // Everything _renderBraille() reads
+    if (['data', 'labeledData', 'isProp', 'compact', 'bar'].some(name => changedProperties.has(name))) {
+      this._renderBraille();
     }
-  }
-
-  toBraille(string: string) {
-    return string.split("").map(c => brailleMap[c as keyof typeof brailleMap]).join("");
   }
 
   render() {
-    if (this.isProp) {
-      //const propData = [{ label: "Acme", value: 10 }, { label: "Blobbo", value: 50 }, { label: "CornCo", value: 35 }, { label: "Broadbean", value: 4 }, { label: "Billybob's", value: 1 }]
-      const propData = this.labeledData;
-      const propBinner = new ProportionalDataBinner(propData!, 20);
-      this._braille = this.toBraille(propBinner.returnString);
-    }
     /*@click=${(e: MouseEvent) => {
       const xDist = e.x - this.preRef.value!.offsetLeft;
       const xPct = xDist/this.preRef.value!.offsetWidth;
@@ -165,19 +126,23 @@ export class SparkBraille extends ParaComponent {
         role="textbox"
         contenteditable="true"
         @keydown=${(e: KeyboardEvent) => {
-          // Prevent the user from entering text when initially focused on the div
-          if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          if (isBlockedKey(e)) {
             e.preventDefault();
           }
+        }}
+        @beforeinput=${(e: InputEvent) => {
+          // The strip is never edited, whether by typing, pasting, cutting,
+          // or dropping
+          e.preventDefault();
         }}
       >
         <pre
           ${ref(this._preRef)}
           contenteditable="false"
         >${
-          this._braille + ' ' +  (series ? this.toBraille(series.label) : '')
+          this._braille + ' ' +  (series ? labelToBraille(series.label) : '')
         }</pre>
-        <div class="data" style="display: none">
+        <div class="data" hidden>
           <slot
           ></slot>
         </div>
@@ -186,43 +151,26 @@ export class SparkBraille extends ParaComponent {
   }
 
   protected firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
-    if (this._cells) {
+    if (this.data || this.isProp) {
       return;
     }
     const dataNode = this._slotNodes.find(node => node.textContent?.trim());
     if (dataNode) {
-      this._renderBraille(dataNode.textContent!);
+      // Setting data causes the extra update the class comment mentions
+      this.data = dataNode.textContent!.trim().replace(/\s+/g, ' ');
     }
   }
 
-  private _renderBraille(dataText: string) {
-    const data = dataText.split(/ /).map(parseFloat);
-    const binner = new DataBinner(data, 4);
-    this._binnedData = binner.binnedData;
-    if (this.compact) {
-      const brailleLine = new BinsToBraille(this._binnedData, this.bar);
-      this._cells = brailleLine.cells;
-      this._braille = convertCells(this._cells);
-    } else {
-      const brailleSet = this.bar ? BRAILLE_FILLED : BRAILLE_EMPTY;
-      this._braille = this._binnedData.map(bin => brailleSet[bin]).join('');
+  private _renderBraille() {
+    if (this.isProp) {
+      this._binnedData = [];
+      this._braille = proportionalGlyphs(this.labeledData ?? '');
+      return;
     }
+    this._binnedData = binData(parseData(this.data ?? ''));
+    this._braille = binsToGlyphs(this._binnedData, this.compact, this.bar);
   }
 }
-
-//NB: Sam generated this map with AI because he was on a deadline. Ideally test this for accuracy before production
-const brailleMap = {
-  ' ': '⠀',
-  'a': '⠁', 'b': '⠃', 'c': '⠉', 'd': '⠙', 'e': '⠑', 'f': '⠋', 'g': '⠛', 'h': '⠓', 'i': '⠊', 'j': '⠚',
-  'k': '⠅', 'l': '⠇', 'm': '⠍', 'n': '⠝', 'o': '⠕', 'p': '⠏', 'q': '⠟', 'r': '⠗', 's': '⠎', 't': '⠞',
-  'u': '⠥', 'v': '⠧', 'w': '⠺', 'x': '⠭', 'y': '⠽', 'z': '⠵',
-  '1': '⠁', '2': '⠃', '3': '⠉', '4': '⠙', '5': '⠑', '6': '⠋', '7': '⠛', '8': '⠓', '9': '⠊', '0': '⠚',
-  ',': '⠂', '.': '⠲', ';': '⠆', ':': '⠒', '!': '⠖', '?': '⠦',
-  '"': '⠶', '\'': '⠄', '-': '⠤', '(': '⠐', ')': '⠐',
-  'A': '⠁', 'B': '⠃', 'C': '⠉', 'D': '⠙', 'E': '⠑', 'F': '⠋', 'G': '⠛', 'H': '⠓', 'I': '⠊', 'J': '⠚',
-  'K': '⠅', 'L': '⠇', 'M': '⠍', 'N': '⠝', 'O': '⠕', 'P': '⠏', 'Q': '⠟', 'R': '⠗', 'S': '⠎', 'T': '⠞',
-  'U': '⠥', 'V': '⠧', 'W': '⠺', 'X': '⠭', 'Y': '⠽', 'Z': '⠵'
-};
 
 declare global {
 

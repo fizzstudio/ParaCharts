@@ -259,8 +259,9 @@ export class DataPanel extends ControlPanelTabPanel {
     this._paraState.updateConfig(draft => {
       draft.controlPanel.isSparkBrailleVisible = isVisible;
     });
-    // The strip has to be visible to take focus, so its hidden attribute is
-    // set here, at once, rather than on Lit's next render
+    // render() sets the strip's hidden attribute too (so a saved "on" shows
+    // it after a reload), but it has to be visible to take focus, so it's
+    // also set here, at once
     this._sparkBrailleWrapperRef.value!.toggleAttribute('hidden', !isVisible);
     if (isVisible) this._sparkBrailleRef.value!.focus();
   }
@@ -385,7 +386,7 @@ export class DataPanel extends ControlPanelTabPanel {
       <div
         ${ref(this._sparkBrailleWrapperRef)}
         id="sparkbraille"
-        hidden
+        ?hidden=${!this.isSparkBrailleVisible}
       >
         <!--
           What should happen when a braille cell is selected?

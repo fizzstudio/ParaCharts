@@ -25,12 +25,15 @@ export class BinsToBraille {
       // switch column on every odd number
       const col = r % 2;
 
-      glyph.push(cellDots[col][3 - bin]);
+      // A missing value (NaN) leaves its column blank
+      if (!Number.isNaN(bin)) {
+        glyph.push(cellDots[col][3 - bin]);
 
-      if (this._isBar) {
-        // fill in additional dots to zero baseline
-        for (let i = 0; i < bin; i++) {
-          glyph.push(cellDots[col][3 - i]);
+        if (this._isBar) {
+          // fill in the dots below, down to the bottom of the cell
+          for (let i = 0; i < bin; i++) {
+            glyph.push(cellDots[col][3 - i]);
+          }
         }
       }
 

@@ -52,7 +52,6 @@ export class ParaControlPanel extends ParaComponent {
     ['captions', 'notes', 'data', 'colors', 'audio', 'chart', 'controls'];
 
   private log: Logger = getLogger("ParaControlPanel");
-  @property() sparkBrailleData!: string;
 
   @state() dataState: 'initial' | 'pending' | 'complete' | 'error' = 'initial';
   @state() private _panelOpenOverride: boolean | null = null;
@@ -463,7 +462,7 @@ export class ParaControlPanel extends ParaComponent {
   static isEditingKeyEvent(event: KeyboardEvent): boolean {
     const path = event.composedPath();
     // The SparkBraille strip is a contenteditable textbox, but nobody types
-    // in it (it blocks every key but the arrows); its keys drive the chart.
+    // in it (it blocks typing); its keys drive the chart.
     if (path.some(el => el instanceof HTMLElement && el.localName === 'fizz-sparkbraille')) {
       return false;
     }
@@ -794,7 +793,6 @@ export class ParaControlPanel extends ParaComponent {
             <para-data-panel
               ${ref(this._dataPanelRef)}
               .controlPanel=${this}
-              .sparkBrailleData=${this.sparkBrailleData}
               .isSparkBrailleVisible=${this.config.isSparkBrailleVisible}
             ></para-data-panel>
           </fizz-tab-panel>

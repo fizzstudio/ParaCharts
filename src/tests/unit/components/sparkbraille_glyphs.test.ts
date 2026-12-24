@@ -1,0 +1,125 @@
+// SPARKBRAILLE GLYPHS: data to braille, in wide and compact mode, with and
+// without fill; labels; and which keys the strip blocks (glyphs.ts).
+//
+// Why: none of this had tests. The expected glyphs for 3 1 4 1 5 9 2 6 5 were
+// worked out separately, from the code as it was before these functions were
+// split out of the component, so they check that the split changed nothing.
+import { describe, it, expect } from 'vitest';
+import {
+  binData, binsToGlyphs, convertCells, isBlockedKey, labelToBraille, parseData, proportionalGlyphs
+} from '../../../../lib/components/sparkbraille/glyphs';
+
+const SAMPLE = '3 1 4 1 5 9 2 6 5';
+
+/** What the strip shows for `data` */
+function strip(data: string, isCompact = false, isFilled = false): string {
+  return binsToGlyphs(binData(parseData(data)), isCompact, isFilled);
+}
+
+describe('binning', () => {
+  it('puts each value in one of 4 equal bins between the minimum and maximum', () => {
+    expect(binData(parseData(SAMPLE))).toEqual([1, 0, 1, 0, 2, 3, 0, 2, 2]);
+  });
+
+  it('puts every value of a flat series in the lowest bin', () => {
+    expect(binData([7, 7, 7])).toEqual([0, 0, 0]);
+  });
+
+  it('skips missing values when finding the range', () => {
+    expect(binData(parseData('0  4'))).toEqual([0, NaN, 3]);
+  });
+
+  it('handles a series too long to spread as arguments', () => {
+    const long = Array.from({ length: 500_000 }, (_, i) => i);
+    const bins = binData(long);
+    expect(bins[0]).toBe(0);
+    expect(bins[bins.length - 1]).toBe(3);
+  });
+});
+
+describe('glyphs', () => {
+  it.each([
+    ['wide', false, false, '⠤⣀⠤⣀⠒⠉⣀⠒⠒'],
+    ['wide, filled', false, true, '⣤⣀⣤⣀⣶⣿⣀⣶⣶'],
+    ['compact', true, false, '⢄⢄⠊⡐⠂'],
+    ['compact, filled', true, true, '⣄⣄⣾⣰⡆'],
+  ])('%s', (_name, isCompact, isFilled, expected) => {
+    expect(strip(SAMPLE, isCompact, isFilled)).toBe(expected);
+  });
+
+  it('draws a flat series as a level line, not nothing (wide) or dot 1 (compact)', () => {
+    expect(strip('7 7 7 7')).toBe('⣀⣀⣀⣀');
+    expect(strip('7 7 7 7', true)).toBe('⣀⣀');
+  });
+
+  it('leaves a missing value blank and keeps the rest in place', () => {
+    expect(strip('0  4')).toBe('⣀⠀⠉');
+    // Compact: 0 and the gap share a cell, then 4 alone
+    expect(strip('0  4', true)).toBe('⡀⠁');
+  });
+
+  it('shows nothing for no data', () => {
+    expect(strip('')).toBe('');
+    expect(strip('', true)).toBe('');
+  });
+
+  it('rejects dots a braille cell does not have', () => {
+    expect(() => convertCells([[9]])).toThrow('Dot out of range');
+  });
+});
+
+describe('labels', () => {
+  it('translates digits and punctuation correctly', () => {
+    // The old hand-made map read digits as the letters a to j, and gave both
+    // parentheses the same glyph
+    expect(labelToBraille('Q1 2024')).toBe('⠟⠂⠀⠆⠴⠆⠲');
+    expect(labelToBraille('()')).toBe('⠷⠾');
+  });
+
+  it('gives a proportional chart a letter per label, repeated for its share of 20 cells', () => {
+    const data = JSON.stringify([{ label: 'Acme', value: 1 }, { label: 'Blobbo', value: 3 }]);
+    expect(proportionalGlyphs(data)).toBe('⠃'.repeat(15) + '⠁'.repeat(5));
+  });
+
+  /** The strip for a proportional chart: a big part (15 cells), a small one (5) */
+  const twoParts = (big: string, small: string) =>
+    proportionalGlyphs(JSON.stringify([{ label: big, value: 3 }, { label: small, value: 1 }]));
+  const cells = (big: string, small: string) => labelToBraille(big.repeat(15) + small.repeat(5));
+
+  it("uses a label's next unused letter, or its second word's initial, when its first is taken", () => {
+    expect(twoParts('Acme', 'Apex')).toBe(cells('A', 'P'));
+    expect(twoParts('Acme', 'Ace Tools')).toBe(cells('A', 'T'));
+  });
+
+  it('uses "?" when a label has no unused letter, instead of throwing', () => {
+    expect(twoParts('A', 'A')).toBe(cells('A', '?'));
+    expect(twoParts('A', '')).toBe(cells('A', '?'));
+  });
+
+  it('gives two points with the same label different letters', () => {
+    expect(twoParts('Acme', 'Acme')).toBe(cells('A', 'C'));
+  });
+
+  it("shows nothing for a proportional chart's '0', instead of throwing", () => {
+    expect(proportionalGlyphs('0')).toBe('');
+    expect(proportionalGlyphs('')).toBe('');
+  });
+});
+
+describe('isBlockedKey', () => {
+  const press = (key: string, modifiers = {}) =>
+    isBlockedKey({ key, ctrlKey: false, metaKey: false, ...modifiers });
+
+  it.each(['Tab', 'ArrowLeft', 'ArrowUp', 'F5'])('lets %s through', key => {
+    expect(press(key)).toBe(false);
+  });
+
+  it('lets Ctrl and Cmd combinations through', () => {
+    expect(press('c', { ctrlKey: true })).toBe(false);
+    expect(press('c', { metaKey: true })).toBe(false);
+  });
+
+  it.each(['a', 'F', ' ', 'Enter', 'Backspace', 'PageDown'])('blocks "%s"', key => {
+    expect(press(key)).toBe(true);
+  });
+});

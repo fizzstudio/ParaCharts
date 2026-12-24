@@ -1,0 +1,96 @@
+// SparkBraille's logic, with no DOM or Lit: data to braille characters, and
+// which keys the strip blocks. Pure functions, so they can be unit-tested.
+import { nabccToUnicode } from '../../braille/nabcc_to_unicode';
+import { DataBinner } from './binner';
+import { BinsToBraille } from './bins2braille';
+import { ProportionalDataBinner } from './propBinner';
+
+const BRAILLE_UNICODE_BLOCK = 0x2800;
+
+// Wide mode's glyphs, indexed by bin: the bin's row, in both columns
+                   // 28C0, 28E4, 28F6, 28FF
+const BRAILLE_FILLED = ['⣀', '⣤', '⣶', '⣿'];
+                   // 28C0, 2824, 2812, 2809
+const BRAILLE_EMPTY = ['⣀', '⠤', '⠒' ,'⠉'];
+
+/**
+ * Converts an array of dot specifications to a string of (Unicode) braille.
+ * Each dot specification is an array of integers (1-8); [] represents a braille space character.
+ */
+export function convertCells(cells: readonly (readonly number[])[]): string {
+  return cells.reduce((accumulator, cell) => {
+    if (typeof(cell) === 'undefined' || cell === null)
+      throw new Error("Invalid dot specification");
+    let dots = BRAILLE_UNICODE_BLOCK;
+    for (const dot of cell) {
+      if (dot < 1 || dot > 8)
+        throw new Error(`Dot out of range: ${dot}`);
+      dots |= 1 << (dot - 1);
+    }
+    return accumulator + String.fromCharCode(dots);
+  }, '');
+}
+
+/**
+ * Numbers from SparkBraille's `data` attribute, which separates them with
+ * single spaces. A missing value (nothing between two spaces) is NaN, so the
+ * values after it keep their positions.
+ */
+export function parseData(text: string): number[] {
+  return text === '' ? [] : text.split(' ').map(parseFloat);
+}
+
+/** Each value's bin, 0 (lowest) to 3. A missing value's bin is NaN. */
+export function binData(data: number[]): readonly number[] {
+  return new DataBinner(data, 4).binnedData;
+}
+
+/**
+ * The strip's braille for binned data.
+ *
+ * Wide mode has one cell per value; compact mode has two values per cell, the
+ * first in the left column. `isFilled` also raises the dots below each
+ * value's own. A missing value is left blank.
+ */
+export function binsToGlyphs(
+  bins: readonly number[], isCompact: boolean, isFilled: boolean
+): string {
+  if (isCompact) {
+    return convertCells(new BinsToBraille(bins, isFilled).cells);
+  }
+  const glyphs = isFilled ? BRAILLE_FILLED : BRAILLE_EMPTY;
+  return bins.map(bin => glyphs[bin] ?? String.fromCharCode(BRAILLE_UNICODE_BLOCK)).join('');
+}
+
+/**
+ * Print text as uncontracted computer braille (NABCC), one cell per
+ * character. It's what ParaChart.translateBraille(text, 1) returns, without
+ * needing the chart.
+ */
+export function labelToBraille(text: string): string {
+  return nabccToUnicode(text);
+}
+
+/**
+ * The strip's braille for a pie, donut, gauge, or Venn chart: a letter per
+ * label, repeated for its share of 20 cells. `labeledData` is JSON.
+ */
+export function proportionalGlyphs(labeledData: string): string {
+  return labelToBraille(new ProportionalDataBinner(labeledData, 20).returnString);
+}
+
+/**
+ * Whether the strip should block a key's default action. The strip is an
+ * editable textbox (so that braille displays give it a cursor), but nobody
+ * types in it, and most keys pressed in it are chart shortcuts.
+ *
+ * Not blocked: the arrow keys; Tab, or the reader couldn't leave the strip
+ * (WCAG 2.1.2); function keys; and Ctrl or Cmd combinations, such as copy.
+ * The strip cancels `beforeinput` too, so none of these can change its text.
+ */
+export function isBlockedKey(
+  event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey'>
+): boolean {
+  if (event.ctrlKey || event.metaKey) return false;
+  return !/^(Arrow(Up|Down|Left|Right)|Tab|F\d+)$/.test(event.key);
+}
