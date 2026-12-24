@@ -72,6 +72,14 @@ export function labelToBraille(text: string): string {
 }
 
 /**
+ * The strip's whole text: its glyphs, then the series label, if there is one,
+ * after two empty cells that keep the label from reading as more data (#269).
+ */
+export function stripText(glyphs: string, label = ''): string {
+  return label ? glyphs + '\u2800\u2800' + labelToBraille(label) : glyphs + ' ';
+}
+
+/**
  * The strip's braille for a pie, donut, gauge, or Venn chart: a letter per
  * label, repeated for its share of 20 cells. `labeledData` is JSON.
  */

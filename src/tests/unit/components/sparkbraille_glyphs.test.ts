@@ -6,7 +6,8 @@
 // split out of the component, so they check that the split changed nothing.
 import { describe, it, expect } from 'vitest';
 import {
-  binData, binsToGlyphs, convertCells, isBlockedKey, labelToBraille, parseData, proportionalGlyphs
+  binData, binsToGlyphs, convertCells, isBlockedKey, labelToBraille, parseData, proportionalGlyphs,
+  stripText
 } from '../../../../lib/components/sparkbraille/glyphs';
 
 const SAMPLE = '3 1 4 1 5 9 2 6 5';
@@ -74,6 +75,11 @@ describe('labels', () => {
     // parentheses the same glyph
     expect(labelToBraille('Q1 2024')).toBe('⠟⠂⠀⠆⠴⠆⠲');
     expect(labelToBraille('()')).toBe('⠷⠾');
+  });
+
+  it('puts two empty braille cells between the strip and its label', () => {
+    expect(stripText('⣀⠉', 'Ab')).toBe('⣀⠉⠀⠀⠁⠃');
+    expect(stripText('⣀⠉').trim()).toBe('⣀⠉');
   });
 
   it('gives a proportional chart a letter per label, repeated for its share of 20 cells', () => {

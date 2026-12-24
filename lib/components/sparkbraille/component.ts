@@ -4,7 +4,7 @@ import { property, state, queryAssignedNodes, customElement } from 'lit/decorato
 import {type Ref, ref, createRef} from 'lit/directives/ref.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
-  binData, binsToGlyphs, isBlockedKey, labelToBraille, parseData, proportionalGlyphs
+  binData, binsToGlyphs, isBlockedKey, parseData, proportionalGlyphs, stripText
 } from './glyphs';
 import { ParaComponent } from '../paracomponent';
 
@@ -140,7 +140,7 @@ export class SparkBraille extends ParaComponent {
           ${ref(this._preRef)}
           contenteditable="false"
         >${
-          this._braille + ' ' +  (series ? labelToBraille(series.label) : '')
+          stripText(this._braille, series?.label)
         }</pre>
         <div class="data" hidden>
           <slot
