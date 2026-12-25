@@ -263,7 +263,12 @@ export class DataPanel extends ControlPanelTabPanel {
     // it after a reload), but it has to be visible to take focus, so it's
     // also set here, at once
     this._sparkBrailleWrapperRef.value!.toggleAttribute('hidden', !isVisible);
-    if (isVisible) this._sparkBrailleRef.value!.focus();
+    if (isVisible) this.focusSparkBraille();
+  }
+
+  /** Focus the SparkBraille strip, which has to be visible. */
+  focusSparkBraille() {
+    this._sparkBrailleRef.value!.focus();
   }
 
   render() {

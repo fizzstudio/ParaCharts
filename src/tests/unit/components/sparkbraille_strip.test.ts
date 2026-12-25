@@ -1,9 +1,9 @@
 // SPARKBRAILLE STRIP: the component in a real chart's Data tab.
 //
 // Why: a saved "on" left the strip hidden after a reload (its wrapper had a
-// fixed `hidden` attribute); Tab couldn't leave the strip; and changing only
+// fixed `hidden` attribute), and B then took two presses; Tab couldn't leave the strip; and changing only
 // the fill didn't redraw it.
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { LitElement } from 'lit';
 import '../../../../lib/parachart/parachart';
 import type { ParaChart } from '../../../../lib/parachart/parachart';
@@ -60,6 +60,42 @@ describe('visibility', () => {
     const { panel, wrapper } = await dataTab();
     panel.setSparkBrailleVisible(true);
     expect(wrapper.hasAttribute('hidden')).toBe(false);
+  });
+});
+
+describe('the B key', () => {
+  /**
+   * Press B with the strip on or off, the panel open or closed, and the Data
+   * tab selected or not. Opening the panel is stubbed: the tabs wait for a
+   * slotchange event, which happy-dom doesn't send.
+   */
+  async function pressB(isOn: boolean, isPanelOpen: boolean, isDataTab: boolean) {
+    const { panel, wrapper, strip } = await dataTab();
+    const controlPanel = panel.controlPanel as any;
+    panel.setSparkBrailleVisible(isOn);
+    controlPanel._panelOpenOverride = isPanelOpen;
+    vi.spyOn(controlPanel, 'isTabActive').mockReturnValue(isDataTab);
+    const showTab = vi.spyOn(controlPanel, '_showTab').mockResolvedValue(undefined);
+    const focus = vi.spyOn(strip, 'focus');
+    await controlPanel.toggleSparkBraille();
+    return {
+      isOn: panel.isSparkBrailleVisible && !wrapper.hasAttribute('hidden'),
+      broughtUp: showTab.mock.calls.length === 1 && focus.mock.calls.length > 0,
+    };
+  }
+
+  it('turns the strip off when it is in view', async () => {
+    expect(await pressB(true, true, true)).toEqual({ isOn: false, broughtUp: false });
+  });
+
+  it.each([
+    // Before: these two turned it off, unseen
+    ['on, with the panel closed (as after a reload)', true, false, true],
+    ['on, with another tab showing', true, true, false],
+    ['off, with the panel closed', false, false, true],
+    ['off, with the Data tab showing', false, true, true],
+  ])('shows and focuses it on the first press when it is %s', async (_name, ...state) => {
+    expect(await pressB(...state)).toEqual({ isOn: true, broughtUp: true });
   });
 });
 

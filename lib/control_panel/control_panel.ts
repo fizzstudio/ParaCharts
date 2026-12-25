@@ -515,20 +515,25 @@ export class ParaControlPanel extends ParaComponent {
 
   /**
    * The toggleSparkBraille key (B) and ParaAPI action. When SparkBraille is
-   * off, open the panel if it's closed, switch to the Data tab, and turn
-   * SparkBraille on, focused; when it's on, turn it off. Does nothing if the
-   * author has hidden the Data tab or the SparkBraille control.
+   * in view, turn it off. Otherwise open the panel if it's closed, switch to
+   * the Data tab, and turn SparkBraille on if it's off, focused. Does nothing
+   * if the author has hidden the Data tab or the SparkBraille control.
+   *
+   * It can be on but out of view: with the panel closed or on another tab,
+   * as after a reload with a saved "on". Turning it off then would look as if
+   * the key did nothing, and take a second press to show it.
    */
   async toggleSparkBraille() {
     if (!this.config.isDataTabVisible || !this.config.isSparkBrailleControlVisible) return;
     const dataPanel = this._dataPanelRef.value!;
-    if (dataPanel.isSparkBrailleVisible) {
+    if (dataPanel.isSparkBrailleVisible && this._panelOpen && this.isTabActive('data')) {
       dataPanel.setSparkBrailleVisible(false);
       return;
     }
     await this._showTab('data');
     await dataPanel.updateComplete;
     dataPanel.setSparkBrailleVisible(true);
+    dataPanel.focusSparkBraille();
   }
 
   // PREVIEW CAPTION: close the Control Panel, so just the chart, its caption
