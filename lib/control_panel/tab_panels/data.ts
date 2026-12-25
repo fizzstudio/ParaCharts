@@ -393,9 +393,7 @@ export class DataPanel extends ControlPanelTabPanel {
         id="sparkbraille"
         ?hidden=${!this.isSparkBrailleVisible}
       >
-        <!--
-          What should happen when a braille cell is selected?
-        -->
+        <!-- Pressing a cell highlights and reads its points -->
         <fizz-sparkbraille
           ${ref(this._sparkBrailleRef)}
           .globalState=${this._controlPanel.paraChart.globalState}
@@ -415,9 +413,9 @@ export class DataPanel extends ControlPanelTabPanel {
           labelPosition=${this._paraState.config.controlPanel.sparkBrailleLabelPosition}
           cellCount=${this._paraState.config.controlPanel.sparkBrailleCellCount}
           labelGap=${this._paraState.config.controlPanel.sparkBrailleLabelGap}
-          @select=${(e: CustomEvent) => {
-            const index = e.detail*2;
-            //chart.hiliteSegmentRangeById('series', `${index}`, `${index + 1}`);
+          @cellpress=${(e: CustomEvent<number[]>) => {
+            const seriesKey = this._paraState.sparkBrailleInfo?.seriesKey;
+            if (seriesKey) this._paraState.readBraillePoints(seriesKey, e.detail);
           }}
         >
         </fizz-sparkbraille>

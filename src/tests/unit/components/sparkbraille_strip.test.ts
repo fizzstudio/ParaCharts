@@ -162,6 +162,43 @@ describe('the number of braille cells', () => {
   });
 });
 
+describe('pressing a cell', () => {
+  /** What pressing each of these cells asks the chart to read */
+  async function press(settings: object, cells: number[], label?: string) {
+    const { panel, strip } = await dataTab();
+    const paraState = (panel as any)._paraState;
+    const read = vi.spyOn(paraState, 'readBraillePoints').mockImplementation(() => {});
+    if (label) vi.spyOn(strip as any, '_seriesLabel', 'get').mockReturnValue(label);
+    paraState.sparkBrailleInfo = { data: '1 2  4', currentSeries: '', seriesKey: 'North' };
+    paraState.updateConfig((draft: any) => {
+      Object.assign(draft.controlPanel, settings);
+    });
+    await panel.updateComplete;
+    await strip.updateComplete;
+    // happy-dom has no layout, so a click can't have a position
+    const cellAt = vi.spyOn(strip as any, '_cellAt');
+    for (const cell of cells) {
+      cellAt.mockReturnValue(cell);
+      strip.shadowRoot!.querySelector('pre')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+    return read.mock.calls;
+  }
+
+  it("reads the cell's point, and nothing for a missing value or outside the cells", async () => {
+    expect(await press({}, [1, 2, 3, 4, -1])).toEqual([['North', [1]], ['North', [3]]]);
+  });
+
+  it('reads both points in the two-value layout', async () => {
+    expect(await press({ sparkBrailleCellLayout: 'pair' }, [0, 1]))
+      .toEqual([['North', [0, 1]], ['North', [3]]]);
+  });
+
+  it('skips a label that comes first', async () => {
+    expect(await press({ sparkBrailleLabelPosition: 'before' }, [0, 2, 3], 'Ab'))
+      .toEqual([['North', [0]]]);
+  });
+});
+
 describe('the label gap field', () => {
   /** The label gap field in SparkBraille Options, the strip, and a way to change settings */
   async function gapField() {

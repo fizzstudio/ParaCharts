@@ -209,7 +209,8 @@ export class VennDiagramInfo extends BaseChartInfo {
             value: dp.facetValueAsNumber('y')
           }))),
       isProportional: true,
-      currentSeries: seriesKey ?? ''
+      currentSeries: seriesKey ?? '',
+      seriesKey
     };
   }
 

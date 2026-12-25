@@ -6,6 +6,7 @@ export class ProportionalDataBinner {
     private _letters: LabeledCandidate[] = [];
     private _proportions: LabeledData[] = [];
     protected _returnString: string = ''
+    private _cellIndices: number[] = [];
     protected labeledData: LabeledData[] = [];
     constructor(public readonly labeledDataString: string, public readonly binCount: number) {
         this.init()
@@ -15,11 +16,17 @@ export class ProportionalDataBinner {
         return this._returnString
     }
 
+    /** Each cell's part, as its index in the data as given (before sorting) */
+    get cellIndices(): readonly number[] {
+        return this._cellIndices
+    }
+
     private init() {
         const parsed = JSON.parse(this.labeledDataString || '[]')
         // The chart types send '0' when there's nothing to show
         if (!Array.isArray(parsed)) return
-        this.labeledData = parsed
+        // Copies that remember their place, as sorting loses it
+        this.labeledData = parsed.map((data, index) => ({ ...data, index }))
         this.labeledData.sort((a, b) => b.value - a.value)
         this.findTotal()
         for (let datapoints of this.labeledData) {
@@ -77,7 +84,7 @@ export class ProportionalDataBinner {
         for (let i = shares.length - 1; i > -1; i--) {
             // By position, not label: two points can have the same label. The
             // letters were chosen in this order.
-            this._proportions.push({ label: this._letters[i].candidate, value: shares[i] })
+            this._proportions.push({ label: this._letters[i].candidate, value: shares[i], index: this.labeledData[i].index })
         }
         this._proportions.sort((a, b) => b.value - a.value)
     }
@@ -85,6 +92,7 @@ export class ProportionalDataBinner {
     composeString() {
         for (let data of this._proportions) {
             this._returnString = this._returnString.concat(data.label.repeat(data.value))
+            for (let i = 0; i < data.value; i++) this._cellIndices.push(data.index!)
         }
     }
 }
@@ -92,7 +100,9 @@ export class ProportionalDataBinner {
 
 type LabeledData = {
     label: string,
-    value: number
+    value: number,
+    /** Place in the data as given */
+    index?: number
 }
 
 type LabeledCandidate = {

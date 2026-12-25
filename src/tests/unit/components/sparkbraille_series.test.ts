@@ -49,12 +49,12 @@ describe('line chart', () => {
   });
 
   it('names none where the data is not from one series', () => {
-    expect(infoAt(LineChartInfo, 'chord')).toMatchObject({ data: '0', currentSeries: '' });
+    expect(infoAt(LineChartInfo, 'chord')).toMatchObject({ data: '0', currentSeries: '', seriesKey: null });
   });
 
   it('names none on a single-series chart', () => {
     expect(infoAt(LineChartInfo, 'top', undefined, [NORTH]))
-      .toMatchObject({ data: '1 2', currentSeries: '' });
+      .toMatchObject({ data: '1 2', currentSeries: '', seriesKey: 'North' });
   });
 });
 

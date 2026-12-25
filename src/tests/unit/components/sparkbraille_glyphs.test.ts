@@ -6,7 +6,8 @@
 // split out of the component, so they check that the split changed nothing.
 import { describe, it, expect } from 'vitest';
 import {
-  binData, binsToGlyphs, convertCells, dataCellCount, heightCount, isBlockedKey, labelToBraille, parseData, proportionalGlyphs,
+  binData, binsToGlyphs, cellPoints, convertCells, dataCellCount, dataStart, heightCount, isBlockedKey, labelToBraille, parseData, proportionalCellPoints,
+  proportionalGlyphs,
   isFilled, stripText, type CellLayout
 } from '../../../../lib/components/sparkbraille/glyphs';
 
@@ -190,6 +191,30 @@ describe('labels', () => {
   it("shows nothing for a proportional chart's '0', instead of throwing", () => {
     expect(proportionalGlyphs('0')).toBe('');
     expect(proportionalGlyphs('')).toBe('');
+  });
+});
+
+describe('which points a cell shows', () => {
+  const pointsIn = (data: string, layout: CellLayout) => cellPoints(binData(parseData(data)), layout);
+
+  it('is one per cell, or two in pairs, without missing values', () => {
+    expect(pointsIn('1 2 3', 'full')).toEqual([[0], [1], [2]]);
+    expect(pointsIn('1 2 3', 'left')).toEqual([[0], [1], [2]]);
+    expect(pointsIn('1 2 3', 'pair')).toEqual([[0, 1], [2]]);
+    expect(pointsIn('1  3', 'full')).toEqual([[0], [], [2]]);
+    expect(pointsIn('1  3', 'pair')).toEqual([[0], [2]]);
+  });
+
+  it("is the slice's own place in the data, though the strip puts the largest first", () => {
+    const data = JSON.stringify([{ label: 'Acme', value: 1 }, { label: 'Blobbo', value: 3 }]);
+    expect(proportionalCellPoints(data, 16))
+      .toEqual([...Array(12).fill([1]), ...Array(4).fill([0])]);
+  });
+
+  it('starts after the label and its gap when the label is first', () => {
+    expect(dataStart('Ab', 'before', 3)).toBe(5);
+    expect(dataStart('Ab', 'after', 3)).toBe(0);
+    expect(dataStart('', 'before', 3)).toBe(0);
   });
 });
 

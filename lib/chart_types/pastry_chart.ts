@@ -95,7 +95,8 @@ export class PastryChartInfo extends BaseChartInfo {
       data: this._sparkBrailleData(),
       isProportional: true,
       // The data is always the first series' (_sparkBrailleData())
-      currentSeries: this.model!.multi ? this.model!.series[0].key : ''
+      currentSeries: this.model!.multi ? this.model!.series[0].key : '',
+      seriesKey: this.model!.series[0].key
     };
   }
 

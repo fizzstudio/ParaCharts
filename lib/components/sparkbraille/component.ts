@@ -4,7 +4,8 @@ import { property, state, queryAssignedNodes, customElement } from 'lit/decorato
 import {type Ref, ref, createRef} from 'lit/directives/ref.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
-  binData, binsToGlyphs, dataCellCount, heightCount, isBlockedKey, parseData, proportionalGlyphs, stripText,
+  binData, binsToGlyphs, cellPoints, dataCellCount, dataStart, heightCount, isBlockedKey,
+  parseData, proportionalCellPoints, proportionalGlyphs, stripText,
   type CellLayout, type LabelPosition
 } from './glyphs';
 import { ParaComponent } from '../paracomponent';
@@ -54,7 +55,8 @@ export class SparkBraille extends ParaComponent {
 
   private _regionRef: Ref<HTMLDivElement> = createRef();
   private _preRef: Ref<HTMLPreElement> = createRef();
-  private onSelectionChange: () => void;
+  // The points each data cell shows, as indices into the data
+  private _cellPoints: number[][] = [];
   private _binnedData: readonly number[] = [];
 
   static styles = css`
@@ -73,38 +75,6 @@ export class SparkBraille extends ParaComponent {
     return this._binnedData;
   }
 
-  constructor() {
-    super();
-    this.onSelectionChange = () => {
-      const selection = document.getSelection();
-      // Only respond to events from the current interactive region.
-      if (selection?.anchorNode?.parentNode?.parentNode !== this._regionRef.value) {
-        return;
-      }
-      const offset = selection?.anchorOffset;
-      this.dispatchEvent(
-        new CustomEvent(
-          'select',
-          {
-            bubbles: true,
-            composed: true,
-            detail: offset
-          }
-        )
-      );
-    };
-  }
-
-  connectedCallback() {
-    super.connectedCallback();
-    document.addEventListener('selectionchange', this.onSelectionChange);
-  }
-
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    document.removeEventListener('selectionchange', this.onSelectionChange);
-  }
-
   protected willUpdate(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
     // On every update: it reads most properties, and the series label, which
     // can change without any of them
@@ -112,25 +82,6 @@ export class SparkBraille extends ParaComponent {
   }
 
   render() {
-    /*@click=${(e: MouseEvent) => {
-      const xDist = e.x - this.preRef.value!.offsetLeft;
-      const xPct = xDist/this.preRef.value!.offsetWidth;
-      // In practice, it seems xPct will never be 1, so it shouldn't be
-      // necessary to clamp cellPos to braille.length - 1
-      const cellPos = xPct*this.braille.length;
-      const cell = Math.floor(cellPos);
-      const pos = cellPos - cell;
-      this.dispatchEvent(
-        new CustomEvent(
-          'dotclick',
-          {
-            bubbles: true,
-            composed: true,
-            detail: cell*2 + Math.round(pos)
-          }
-        )
-      );
-    }}*/
     return html`
       <div
         ${ref(this._regionRef)}
@@ -141,6 +92,7 @@ export class SparkBraille extends ParaComponent {
             e.preventDefault();
           }
         }}
+        @click=${(e: MouseEvent) => this._pressCell(this._cellAt(e.clientX))}
         @beforeinput=${(e: InputEvent) => {
           // The strip is never edited, whether by typing, pasting, cutting,
           // or dropping
@@ -177,17 +129,53 @@ export class SparkBraille extends ParaComponent {
     return this._paraState.model?.series.find(s => s.key === this.currentSeries)?.label;
   }
 
+  /** The index of the cell at this horizontal position on screen, or -1 */
+  private _cellAt(clientX: number): number {
+    // Lit's comment nodes are in the <pre> too
+    const text = [...this._preRef.value!.childNodes]
+      .find((node): node is Text => node instanceof Text && node.length > 0);
+    if (!text) return -1;
+    const range = document.createRange();
+    for (let i = 0; i < text.length; i++) {
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      const { left, right } = range.getBoundingClientRect();
+      if (clientX >= left && clientX < right) return i;
+    }
+    return -1;
+  }
+
+  /**
+   * Tell the page that a cell of the strip was pressed, with a `cellpress`
+   * event whose detail is the indices of the points the cell shows. Nothing
+   * is sent for the series label, a gap, or a missing value.
+   *
+   * Only a mouse click calls this so far. Cursor routing keys should too, once
+   * we know what they send (sparkbraille-update-report.md, item 20). It can't
+   * simply be `selectionchange`: focus and the arrow keys cause that as well.
+   */
+  private _pressCell(cell: number) {
+    const start = dataStart(this._seriesLabel, this.labelPosition, this.labelGap);
+    const points = this._cellPoints[cell - start];
+    if (points?.length) {
+      this.dispatchEvent(new CustomEvent<number[]>('cellpress', { detail: points }));
+    }
+  }
+
   private _renderBraille() {
     if (this.isProp) {
       this._binnedData = [];
-      this._braille = proportionalGlyphs(
-        this.labeledData ?? '',
-        dataCellCount(this.cellCount, this._seriesLabel, this.labelPosition, this.labelGap));
+      const data = this.labeledData ?? '';
+      const cellCount = dataCellCount(
+        this.cellCount, this._seriesLabel, this.labelPosition, this.labelGap);
+      this._braille = proportionalGlyphs(data, cellCount);
+      this._cellPoints = proportionalCellPoints(data, cellCount);
       return;
     }
     const heights = heightCount(this.isSixDot);
     this._binnedData = binData(parseData(this.data ?? ''), heights);
     this._braille = binsToGlyphs(this._binnedData, this.cellLayout, this.bar, heights);
+    this._cellPoints = cellPoints(this._binnedData, this.cellLayout);
   }
 }
 

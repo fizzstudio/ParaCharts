@@ -135,6 +135,34 @@ export function proportionalGlyphs(labeledData: string, cellCount = 20): string 
 }
 
 /**
+ * The points each cell of binsToGlyphs() shows, as indices into the data: one,
+ * or up to two in the 'pair' layout. Missing values are left out, so a cell
+ * can have none.
+ */
+export function cellPoints(bins: readonly number[], layout: CellLayout): number[][] {
+  const perCell = layout === 'pair' ? 2 : 1;
+  const cells: number[][] = [];
+  bins.forEach((bin, i) => {
+    if (i % perCell === 0) cells.push([]);
+    if (!Number.isNaN(bin)) cells.at(-1)!.push(i);
+  });
+  return cells;
+}
+
+/** The point each cell of proportionalGlyphs() shows: the same arguments. */
+export function proportionalCellPoints(labeledData: string, cellCount = 20): number[][] {
+  return new ProportionalDataBinner(labeledData, cellCount).cellIndices.map(index => [index]);
+}
+
+/**
+ * Where the data starts in stripText()'s text: after the series label and its
+ * gap, when the label is first.
+ */
+export function dataStart(label = '', position: LabelPosition = 'after', gap = 1): number {
+  return label && position === 'before' ? labelToBraille(label).length + Math.max(0, gap) : 0;
+}
+
+/**
  * Whether the strip should block a key's default action. The strip is an
  * editable textbox (so that braille displays give it a cursor), but nobody
  * types in it, and most keys pressed in it are chart shortcuts.

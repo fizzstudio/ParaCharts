@@ -429,7 +429,8 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
       data: this._sparkBrailleData(),
       isBar: this._type === 'bar' || this._type === 'column',
       // Only a multi-series chart needs its series named
-      currentSeries: this.model!.multi ? this._sparkBrailleSeriesKey() ?? '' : ''
+      currentSeries: this.model!.multi ? this._sparkBrailleSeriesKey() ?? '' : '',
+      seriesKey: this._sparkBrailleSeriesKey()
     };
   }
 
