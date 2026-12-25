@@ -33,13 +33,32 @@ export function usesVisitedHalo(style: VisitedStyle, chartType: string): boolean
 }
 
 /**
- * Whether a visited point shows its halo now. Not while a whole series is
+ * Whether a visited point shows its halo now. Not while its whole series is
  * visited (moving up and down between series): every point would have one,
- * and dimming the other series already marks it. `cursorType` is the
- * navigation cursor's type ('datapoint', 'chord', 'series', …).
+ * and dimming the other series already marks it.
  */
-export function showsVisitedHalo(style: VisitedStyle, chartType: string, cursorType: string | undefined): boolean {
-  return usesVisitedHalo(style, chartType) && cursorType !== 'series';
+export function showsVisitedHalo(style: VisitedStyle, chartType: string, isSeriesVisit: boolean): boolean {
+  return usesVisitedHalo(style, chartType) && !isSeriesVisit;
+}
+
+/**
+ * Whether a visited point is visited as part of its whole series: the
+ * navigation cursor is on the series, and as many points are visited as it
+ * has. The cursor alone doesn't tell: visiting points through the API, as a
+ * press on a SparkBraille cell does, leaves it where it is.
+ *
+ * Counts the points instead of comparing them, because every visited point
+ * asks this each time it's drawn.
+ */
+export function isWholeSeriesVisit(
+  cursor: { readonly type: string, readonly options: object } | null | undefined,
+  seriesKey: string,
+  seriesLength: number | undefined,
+  visitedCount: number,
+): boolean {
+  return cursor?.type === 'series'
+    && (cursor.options as { seriesKey?: string }).seriesKey === seriesKey
+    && visitedCount === seriesLength;
 }
 
 /**

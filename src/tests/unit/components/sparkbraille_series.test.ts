@@ -2,7 +2,8 @@
 // data the strip shows, wherever the cursor is.
 //
 // Why: at the top level of a multi-series chart the strip shows the first
-// series, but no series was named, so the strip had no label (#269).
+// series, but no series was named, so the strip had no label (#269). And the
+// first series has to be the first in navigation order, not the manifest's.
 //
 // How: the chart types' own methods, on a stand-in with just the model and
 // cursor they read.
@@ -13,7 +14,11 @@ import { PastryChartInfo } from '../../../../lib/chart_types/pastry_chart';
 
 const series = (key: string, values: number[]) => ({
   key,
-  datapoints: values.map(value => ({ facetValue: () => key, facetValueAsNumber: () => value })),
+  datapoints: values.map(value => ({
+    facetValue: () => key,
+    facetValueAsNumber: () => value,
+    facetValueNumericized: () => value,
+  })),
 });
 const NORTH = series('North', [1, 2]);
 const SOUTH = series('South', [3, 4]);
@@ -25,6 +30,7 @@ function infoAt(
   const model = {
     series: all,
     multi: all.length > 1,
+    dependentFacetKeys: ['y'],
     atKey: (key: string) => all.find(s => s.key === key),
   };
   const cursor = { isNodeType: (type: string) => type === nodeType, options: { seriesKey } };
@@ -39,8 +45,13 @@ function infoAt(
 }
 
 describe('line chart', () => {
-  it('names the first series at the top level, where it shows that series', () => {
-    expect(infoAt(LineChartInfo, 'top')).toMatchObject({ data: '1 2', currentSeries: 'North' });
+  // Line charts go through their series by first value, highest first
+  it.each([
+    ['last', [NORTH, SOUTH]],
+    ['first', [SOUTH, NORTH]],
+  ])('shows and names the first series in navigation order at the top level, when the manifest has it %s', (_, all) => {
+    expect(infoAt(LineChartInfo, 'top', undefined, all))
+      .toMatchObject({ data: '3 4', currentSeries: 'South', seriesKey: 'South' });
   });
 
   it.each(['series', 'datapoint', 'sequence'])("names the cursor's series on a %s", nodeType => {

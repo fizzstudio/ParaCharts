@@ -438,7 +438,9 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
   protected _sparkBrailleSeriesKey(): string | null {
     const cursor = this._navMap!.cursor!;
     if (cursor.isNodeType('top')) {
-      return this.model!.series[0].key;
+      // The first in navigation order, which can differ from the manifest's
+      // (line charts go by first value), as moving down from here goes to it
+      return this.seriesInNavOrder()[0].key;
     } else if (cursor.isNodeType(this._datapointNavNodeType)
       || cursor.isNodeType('series')
       || cursor.isNodeType('sequence')) {

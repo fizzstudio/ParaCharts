@@ -5,7 +5,7 @@ import { Datapoint } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../symbol';
 import { symbolTypeWithFill, symbolScaleForRadius } from '../symbol_style';
 // How the visited point is marked: the color change, or a halo
-import { usesVisitedHalo, showsVisitedHalo, HALO_SCALE } from '../visited_style';
+import { usesVisitedHalo, showsVisitedHalo, isWholeSeriesVisit, HALO_SCALE } from '../visited_style';
 import { makeDatapointId } from '../../state';
 import { Shape } from '../shape/shape';
 import { RectShape } from '../shape/rect';
@@ -442,7 +442,8 @@ export class DatapointView extends DataView {
       && !this._symbol.hidden
       && state.isVisited(this.seriesKey, this.index)
       && showsVisitedHalo(state.config.highlight.visitedStyle, state.type,
-        state.chartInfo?.navMap?.cursor?.type);
+        isWholeSeriesVisit(state.chartInfo?.navMap?.cursor, this.seriesKey,
+          state.model?.atKey(this.seriesKey)?.length, state.visitedDatapoints.size));
     if (!shown) {
       this._halo = null;
       return;
