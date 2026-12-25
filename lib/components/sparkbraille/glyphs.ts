@@ -15,6 +15,14 @@ export type CellLayout = SparkBrailleConfig['sparkBrailleCellLayout'];
 export type LabelPosition = SparkBrailleConfig['sparkBrailleLabelPosition'];
 
 /**
+ * The most the strip draws, as in the dialog's number fields (their "max" in
+ * config/controlPanel/index.json). Settings from a manifest or a script don't
+ * go through the fields, and a huge number would freeze or break the strip.
+ */
+export const MAX_LABEL_GAP = 5;
+export const MAX_CELL_COUNT = 160;
+
+/**
  * Converts an array of dot specifications to a string of (Unicode) braille.
  * Each dot specification is an array of integers (1-8); [] represents a braille space character.
  */

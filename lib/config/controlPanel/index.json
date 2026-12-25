@@ -165,6 +165,7 @@
             "controlOptions": {
                 "inputType": "number",
                 "min": 0,
+                "max": 5,
                 "step": 1
             },
             "parentView": "controlPanel.tabs.chart.sparkbraille.dialog"
@@ -178,6 +179,7 @@
             "controlOptions": {
                 "inputType": "number",
                 "min": 14,
+                "max": 160,
                 "step": 1
             },
             "parentView": "controlPanel.tabs.chart.sparkbraille.dialog"

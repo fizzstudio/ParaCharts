@@ -4,7 +4,7 @@ import { property, state, queryAssignedNodes, customElement } from 'lit/decorato
 import {type Ref, ref, createRef} from 'lit/directives/ref.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
-  binData, binsToGlyphs, cellPoints, dataCellCount, dataStart, heightCount, isBlockedKey,
+  MAX_CELL_COUNT, MAX_LABEL_GAP, binData, binsToGlyphs, cellPoints, dataCellCount, dataStart, heightCount, isBlockedKey,
   parseData, proportionalCellPoints, proportionalGlyphs, stripText,
   type CellLayout, type LabelPosition
 } from './glyphs';
@@ -76,6 +76,8 @@ export class SparkBraille extends ParaComponent {
   }
 
   protected willUpdate(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
+    this.labelGap = Math.min(this.labelGap, MAX_LABEL_GAP);
+    this.cellCount = Math.min(this.cellCount, MAX_CELL_COUNT);
     // On every update: it reads most properties, and the series label, which
     // can change without any of them
     this._renderBraille();

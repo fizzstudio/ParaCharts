@@ -154,6 +154,8 @@ describe('the number of braille cells', () => {
     };
     expect(await lengthWith(16)).toBe(16);
     expect(await lengthWith(40)).toBe(40);
+    // From a manifest or a script, which the field's limit doesn't stop
+    expect(await lengthWith(1e9)).toBe(160);
 
     // The series label and its gap are part of the count
     // (stubbed, as this chart has no series)
@@ -266,13 +268,24 @@ describe('the label gap field', () => {
     expect(strip.labelGap).toBe(5);
   });
 
-  it('starts at 1, and takes 0 or any larger number', async () => {
+  it('starts at 1, and takes 0 to 5', async () => {
     const { input, type, gap } = await gapField();
     expect(input.value).toBe('1');
     type('0');
     expect(gap()).toBe(0);
-    type('40');
-    expect(gap()).toBe(40);
+    // Too many: not saved while typing, and the most allowed on leaving
+    type('6');
+    expect(gap()).toBe(0);
+    input.dispatchEvent(new Event('change'));
+    expect(gap()).toBe(5);
+  });
+
+  it('is at most 5 in the strip, even if a manifest or script sets more', async () => {
+    const { panel, strip, set } = await gapField();
+    set({ sparkBrailleLabelGap: 1e9 });
+    await panel.updateComplete;
+    await strip.updateComplete;
+    expect(strip.labelGap).toBe(5);
   });
 
   it('is disabled while the series label is off', async () => {
@@ -284,7 +297,7 @@ describe('the label gap field', () => {
 });
 
 describe('the number of braille cells field', () => {
-  it('starts at 20, and takes 14 or any larger number', async () => {
+  it('starts at 20, and takes 14 to 160', async () => {
     const { panel } = await dataTab();
     const paraState = (panel as any)._paraState;
     const count = () => paraState.config.controlPanel.sparkBrailleCellCount;
@@ -312,6 +325,11 @@ describe('the number of braille cells field', () => {
     expect(count()).toBe(80);
     input.dispatchEvent(new Event('change'));
     expect(count()).toBe(14);
+    // Too many
+    type('161');
+    expect(count()).toBe(14);
+    input.dispatchEvent(new Event('change'));
+    expect(count()).toBe(160);
   });
 });
 
