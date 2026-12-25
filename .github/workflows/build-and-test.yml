@@ -57,6 +57,9 @@ jobs:
       - name: Build Storybook-Static
         run: npm run build:storybook-static
 
+      - name: Check that the built Storybook has every file it asks for
+        run: npm run check:storybook-static
+
       - name: Build docs
         run: npm run docs:build
 

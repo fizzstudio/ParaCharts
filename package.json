@@ -80,6 +80,7 @@
     "build": "rimraf dist && rimraf types && tsc && vite build && api-extractor run --local --verbose",
     "build:stories": "node src/stories/storiesBuilder.ts",
     "build:storybook-static": "storybook build",
+    "check:storybook-static": "tsx ./scripts/checkStorybookBuild.ts storybook-static",
     "prepack": "npm run build",
     "config:generate": "python3 lib/config/build_settings.py lib/config",
     "fetch-models": "sh scripts/fetch-models.sh",

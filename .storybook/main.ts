@@ -16,6 +16,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import type { StorybookConfig } from "@storybook/web-components-vite";
 
+// THE CHARTS' DATA: stories load their manifests from this path, relative to
+// the page, while the page is open (CHART_DATA_MODULE_PREFIX in
+// lib/loader/paraloader.ts).
+const CHART_DATA = 'node_modules/@fizz/chart-data/data';
+
 const config: StorybookConfig = {
   stories: [
     "../src/stories/*.stories.@(js|jsx|mjs|ts|tsx)",
@@ -31,9 +36,21 @@ const config: StorybookConfig = {
     options: {},
   },
 
-  managerHead: (head) => 
-    `${head}
-      <link rel="shortcut icon" href="../public/favicon.svg" type="image/xml+svg">`,
-
+  // STATIC FILES. public/ holds the logo and the favicon; Storybook uses a
+  // favicon.svg it finds here in place of its own.
+  //
+  // A published Storybook has no node_modules, so the build copies the
+  // charts' data to the same path beside its pages. Only the build: the dev
+  // server already serves node_modules, and listing the data here would break
+  // it. Storybook answers for these folders before Vite does, so
+  // chart_catalog.json, which chartSelectorHelper.ts imports, would arrive as
+  // plain JSON instead of as a module.
+  staticDirs: async (dirs = [], { configType }) => [
+    ...dirs,
+    '../public',
+    ...(configType === 'PRODUCTION'
+      ? [{ from: `../${CHART_DATA}`, to: `/${CHART_DATA}` }]
+      : []),
+  ],
 };
 export default config;
