@@ -42,6 +42,9 @@ export class SparkBraille extends ParaComponent {
   /** How many empty cells separate the data and the series label. */
   @property({type: Number}) labelGap = 1;
 
+  /** How many cells a proportional chart fills. */
+  @property({type: Number}) cellCount = 20;
+
   @state() private _braille = '';
 
   @queryAssignedNodes() private _slotNodes!: Node[];
@@ -101,7 +104,7 @@ export class SparkBraille extends ParaComponent {
 
   protected willUpdate(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
     // Everything _renderBraille() reads
-    if (['data', 'labeledData', 'isProp', 'cellLayout', 'bar', 'isSixDot'].some(name => changedProperties.has(name))) {
+    if (['data', 'labeledData', 'isProp', 'cellLayout', 'bar', 'isSixDot', 'cellCount'].some(name => changedProperties.has(name))) {
       this._renderBraille();
     }
   }
@@ -171,7 +174,7 @@ export class SparkBraille extends ParaComponent {
   private _renderBraille() {
     if (this.isProp) {
       this._binnedData = [];
-      this._braille = proportionalGlyphs(this.labeledData ?? '');
+      this._braille = proportionalGlyphs(this.labeledData ?? '', this.cellCount);
       return;
     }
     const heights = heightCount(this.isSixDot);

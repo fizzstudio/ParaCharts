@@ -169,6 +169,19 @@
             },
             "parentView": "controlPanel.tabs.chart.sparkbraille.dialog"
         },
+        "sparkBrailleCellCount": {
+            "label": "cpanel.tabs.chart.sparkbraille_dialog.cell_count",
+            "description": "How many cells the reader's braille display has. SparkBraille fits pie, donut, gauge, and Venn charts to it; other charts don't use it yet",
+            "type": "number",
+            "default": 20,
+            "control": "textfield",
+            "controlOptions": {
+                "inputType": "number",
+                "min": 16,
+                "step": 1
+            },
+            "parentView": "controlPanel.tabs.chart.sparkbraille.dialog"
+        },
         "isDataTabVisible": {
             "description": "Show data table tab",
             "type": "boolean",

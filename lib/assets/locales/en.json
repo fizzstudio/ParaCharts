@@ -757,7 +757,8 @@
                         "fill": "fill",
                         "six_dot": "use only dots 1 to 6",
                         "label_position": "series label",
-                        "label_gap": "label gap"
+                        "label_gap": "label gap",
+                        "cell_count": "number of braille cells"
                     }
                 },
                 "annotations": {

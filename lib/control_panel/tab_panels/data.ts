@@ -413,6 +413,7 @@ export class DataPanel extends ControlPanelTabPanel {
           cellLayout=${this._paraState.config.controlPanel.sparkBrailleCellLayout}
           ?isSixDot=${this._paraState.config.controlPanel.isSparkBrailleSixDot}
           labelPosition=${this._paraState.config.controlPanel.sparkBrailleLabelPosition}
+          cellCount=${this._paraState.config.controlPanel.sparkBrailleCellCount}
           labelGap=${this._paraState.config.controlPanel.sparkBrailleLabelGap}
           @select=${(e: CustomEvent) => {
             const index = e.detail*2;

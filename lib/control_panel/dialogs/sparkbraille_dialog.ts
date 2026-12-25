@@ -35,9 +35,10 @@ export class SparkBrailleSettingsDialog extends SettingControlContainer {
   static registerControls(paraState: ParaState) {
     paraState.settingControls.insert('controlPanel.sparkBrailleCellLayout');
     paraState.settingControls.insert('controlPanel.sparkBrailleFill');
-    paraState.settingControls.insert('controlPanel.isSparkBrailleSixDot');
     paraState.settingControls.insert('controlPanel.sparkBrailleLabelPosition');
     paraState.settingControls.insert('controlPanel.sparkBrailleLabelGap');
+    paraState.settingControls.insert('controlPanel.isSparkBrailleSixDot');
+    paraState.settingControls.insert('controlPanel.sparkBrailleCellCount');
   }
 
   render() {
@@ -52,10 +53,11 @@ export class SparkBrailleSettingsDialog extends SettingControlContainer {
       >
         ${controls.info('controlPanel.sparkBrailleCellLayout')?.render()}
         ${controls.info('controlPanel.sparkBrailleFill')?.render()}
-        ${controls.info('controlPanel.isSparkBrailleSixDot')?.render()}
         ${controls.info('controlPanel.sparkBrailleLabelPosition')?.render()}
         <!-- Disabled with the series label off, where it has no effect -->
         ${controls.info('controlPanel.sparkBrailleLabelGap')?.render({ disabled: isLabelOff })}
+        ${controls.info('controlPanel.isSparkBrailleSixDot')?.render()}
+        ${controls.info('controlPanel.sparkBrailleCellCount')?.render()}
       </fizz-dialog>
     `;
   }

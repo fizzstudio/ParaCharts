@@ -130,6 +130,35 @@ describe('labels', () => {
     expect(proportionalGlyphs(data)).toBe('⠃'.repeat(15) + '⠁'.repeat(5));
   });
 
+  it('fills the number of cells given', () => {
+    const data = JSON.stringify([{ label: 'Acme', value: 1 }, { label: 'Blobbo', value: 3 }]);
+    expect(proportionalGlyphs(data, 16)).toBe('⠃'.repeat(12) + '⠁'.repeat(4));
+    expect(proportionalGlyphs(data, 40)).toBe('⠃'.repeat(30) + '⠁'.repeat(10));
+  });
+
+  it('fits any number of equal parts, up to one per cell', () => {
+    // Before: 12 equal parts of 20 cells threw, because each rounded up to 2
+    for (const cellCount of [16, 20, 40]) {
+      for (let count = 1; count <= cellCount; count++) {
+        const parts = Array.from({ length: count }, () => ({ label: 'A', value: 1 }));
+        expect(proportionalGlyphs(JSON.stringify(parts), cellCount)).toHaveLength(cellCount);
+      }
+    }
+  });
+
+  it('never gives the largest part fewer cells than another', () => {
+    const parts = [...'ABCDEFGHIJ'].map((label, i) => ({ label, value: 100 - i }));
+    const cells = [...proportionalGlyphs(JSON.stringify(parts), 16)];
+    const count = (letter: string) => cells.filter(cell => cell === labelToBraille(letter)).length;
+    expect(cells).toHaveLength(16);
+    expect(count('A')).toBe(Math.max(...[...'ABCDEFGHIJ'].map(count)));
+  });
+
+  it('gives every part a cell when there are more parts than cells, instead of throwing', () => {
+    const parts = [...'ABCDEFGHIJKLMNOPQRST'].map((label, i) => ({ label, value: 100 - i }));
+    expect(proportionalGlyphs(JSON.stringify(parts), 16)).toHaveLength(20);
+  });
+
   /** The strip for a proportional chart: a big part (15 cells), a small one (5) */
   const twoParts = (big: string, small: string) =>
     proportionalGlyphs(JSON.stringify([{ label: big, value: 3 }, { label: small, value: 1 }]));

@@ -423,6 +423,7 @@ export interface ControlpanelConfig extends ConfigGroup {
     isSparkBrailleSixDot: boolean;
     isSparkBrailleVisible: boolean;
     isStyleListView: boolean;
+    sparkBrailleCellCount: number;
     sparkBrailleCellLayout: 'full' | 'left' | 'pair';
     sparkBrailleFill: 'auto' | 'always' | 'never';
     sparkBrailleLabelGap: number;

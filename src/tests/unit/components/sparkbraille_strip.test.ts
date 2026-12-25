@@ -134,8 +134,29 @@ describe('options', () => {
   });
 });
 
+describe('the number of braille cells', () => {
+  it('sets the length of a proportional strip', async () => {
+    const { panel, strip } = await dataTab();
+    const paraState = (panel as any)._paraState;
+    paraState.sparkBrailleInfo = {
+      data: JSON.stringify([{ label: 'Acme', value: 1 }, { label: 'Blobbo', value: 3 }]),
+      isProportional: true, currentSeries: ''
+    };
+    const lengthWith = async (cellCount: number) => {
+      paraState.updateConfig((draft: any) => {
+        draft.controlPanel.sparkBrailleCellCount = cellCount;
+      });
+      await panel.updateComplete;
+      await strip.updateComplete;
+      return shown(strip).length;
+    };
+    expect(await lengthWith(16)).toBe(16);
+    expect(await lengthWith(40)).toBe(40);
+  });
+});
+
 describe('the label gap field', () => {
-  /** The number field in SparkBraille Options, the strip, and a way to change settings */
+  /** The label gap field in SparkBraille Options, the strip, and a way to change settings */
   async function gapField() {
     const { panel, strip } = await dataTab();
     const paraState = (panel as any)._paraState;
@@ -181,6 +202,38 @@ describe('the label gap field', () => {
     expect(input.disabled).toBe(false);
     set({ sparkBrailleLabelPosition: 'none' });
     await vi.waitFor(() => expect(input.disabled).toBe(true));
+  });
+});
+
+describe('the number of braille cells field', () => {
+  it('starts at 20, and takes 16 or any larger number', async () => {
+    const { panel } = await dataTab();
+    const paraState = (panel as any)._paraState;
+    const count = () => paraState.config.controlPanel.sparkBrailleCellCount;
+    const dialog = panel.shadowRoot!.querySelector('#sparkbraille-settings-dialog') as LitElement;
+    const input = await vi.waitFor(() => {
+      // The dialog's second number field, after the label gap
+      const found = litElements(dialog.shadowRoot!)
+        .filter(el => el.localName === 'para-textfield-setting-control')[1]
+        ?.shadowRoot?.querySelector('input');
+      if (!found) throw new Error('not rendered yet');
+      return found;
+    });
+    const type = (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    };
+    expect(input.value).toBe('20');
+    type('80');
+    expect(count()).toBe(80);
+    type('16');
+    expect(count()).toBe(16);
+    // Too few: not saved while typing, and the lowest allowed on leaving
+    type('80');
+    type('15');
+    expect(count()).toBe(80);
+    input.dispatchEvent(new Event('change'));
+    expect(count()).toBe(16);
   });
 });
 

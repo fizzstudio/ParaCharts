@@ -54,19 +54,30 @@ export class ProportionalDataBinner {
     }
 
     assignProportions() {
-        let total = this.binCount;
-        for (let i = this.labeledData.length - 1; i > -1; i--) {
-            let data = this.labeledData[i]
-            const proportion = data.value / this.total
-            let share = Math.max(1, Math.round(proportion * this.binCount))
-            if (this.labeledData[0] == data) {
-                share = total;
+        // Largest part first, as labeledData is sorted
+        const exact = this.labeledData.map(data => data.value / this.total * this.binCount);
+        const shares = exact.map(cells => Math.max(1, Math.round(cells)));
+        // The largest part gets the cells the others leave. Rounding up can
+        // leave it too few (10 equal parts of 16 cells round to 2 each), so
+        // until it has at least as many as the next largest, take a cell from
+        // the part rounded up the most (the smallest of them, in a tie). Every
+        // part keeps at least one, so more parts than cells don't fit.
+        const leftover = () => this.binCount - shares.slice(1).reduce((sum, share) => sum + share, 0);
+        while (leftover() < (shares[1] ?? 1)) {
+            let from = 0;
+            for (let i = 1; i < shares.length; i++) {
+                if (shares[i] > 1 && (!from || shares[i] - exact[i] >= shares[from] - exact[from])) {
+                    from = i;
+                }
             }
+            if (!from) break;
+            shares[from]--;
+        }
+        if (shares.length) shares[0] = Math.max(1, leftover());
+        for (let i = shares.length - 1; i > -1; i--) {
             // By position, not label: two points can have the same label. The
             // letters were chosen in this order.
-            const letter = this._letters[i].candidate
-            this._proportions.push({ label: letter, value: share })
-            total -= share;
+            this._proportions.push({ label: this._letters[i].candidate, value: shares[i] })
         }
         this._proportions.sort((a, b) => b.value - a.value)
     }
