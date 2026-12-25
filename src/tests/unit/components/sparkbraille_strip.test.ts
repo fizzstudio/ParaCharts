@@ -112,7 +112,7 @@ describe('drawing', () => {
 });
 
 describe('options', () => {
-  it('draws with the cell layout and fill settings', async () => {
+  it('draws with the cell layout, fill, and six-dot settings', async () => {
     const { panel, strip } = await dataTab();
     const paraState = (panel as any)._paraState;
     paraState.sparkBrailleInfo = { data: '1 2 3 4', isBar: true, currentSeries: '' };
@@ -129,6 +129,8 @@ describe('options', () => {
     expect(await drawWith({ sparkBrailleFill: 'never' })).toBe('⣀⠤⠒⠉');
     expect(await drawWith({ sparkBrailleCellLayout: 'left' })).toBe('⡀⠄⠂⠁');
     expect(await drawWith({ sparkBrailleCellLayout: 'pair' })).toBe('⡠⠊');
+    // 1 2 3 4 in three heights: the lowest, the middle, and the top twice
+    expect(await drawWith({ isSparkBrailleSixDot: true })).toBe('⠔⠉');
   });
 });
 

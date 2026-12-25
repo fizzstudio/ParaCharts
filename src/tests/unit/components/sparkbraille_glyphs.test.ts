@@ -6,15 +6,16 @@
 // split out of the component, so they check that the split changed nothing.
 import { describe, it, expect } from 'vitest';
 import {
-  binData, binsToGlyphs, convertCells, isBlockedKey, labelToBraille, parseData, proportionalGlyphs,
+  binData, binsToGlyphs, convertCells, heightCount, isBlockedKey, labelToBraille, parseData, proportionalGlyphs,
   isFilled, stripText, type CellLayout
 } from '../../../../lib/components/sparkbraille/glyphs';
 
 const SAMPLE = '3 1 4 1 5 9 2 6 5';
 
 /** What the strip shows for `data` */
-function strip(data: string, layout: CellLayout = 'full', hasFill = false): string {
-  return binsToGlyphs(binData(parseData(data)), layout, hasFill);
+function strip(data: string, layout: CellLayout = 'full', hasFill = false, isSixDot = false): string {
+  const heights = heightCount(isSixDot);
+  return binsToGlyphs(binData(parseData(data), heights), layout, hasFill, heights);
 }
 
 describe('binning', () => {
@@ -48,6 +49,28 @@ describe('glyphs', () => {
     ['left', true, '⡄⡀⡄⡀⡆⡇⡀⡆⡆'],
   ] as [CellLayout, boolean, string][])('layout %s, fill %s', (layout, hasFill, expected) => {
     expect(strip(SAMPLE, layout, hasFill)).toBe(expected);
+  });
+
+  it.each([
+    ['full', false, '⠤⠒⠉'],
+    ['full', true, '⠤⠶⠿'],
+    ['pair', false, '⠔⠁'],
+    ['pair', true, '⠴⠇'],
+    ['left', false, '⠄⠂⠁'],
+    ['left', true, '⠄⠆⠇'],
+  ] as [CellLayout, boolean, string][])('six-dot: layout %s, fill %s', (layout, hasFill, expected) => {
+    expect(strip('1 2 3', layout, hasFill, true)).toBe(expected);
+  });
+
+  it('never raises dots 7 or 8 in six-dot, and keeps flat series and gaps', () => {
+    for (const layout of ['full', 'pair', 'left'] as CellLayout[]) {
+      for (const hasFill of [true, false]) {
+        const cells = [...strip(SAMPLE, layout, hasFill, true)];
+        expect(cells.every(cell => (cell.charCodeAt(0) & 0xC0) === 0)).toBe(true);
+      }
+    }
+    expect(strip('7 7', 'full', false, true)).toBe('⠤⠤');
+    expect(strip('0  4', 'full', false, true)).toBe('⠤⠀⠉');
   });
 
   it('draws a flat series as a level line, not nothing (full) or dot 1 (pair)', () => {

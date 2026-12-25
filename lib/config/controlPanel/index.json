@@ -132,6 +132,14 @@
             },
             "parentView": "controlPanel.tabs.chart.sparkbraille.dialog"
         },
+        "isSparkBrailleSixDot": {
+            "label": "cpanel.tabs.chart.sparkbraille_dialog.six_dot",
+            "description": "Draw SparkBraille's data with only dots 1 to 6, for three heights instead of four, leaving dots 7 and 8 to the braille display's cursor",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "parentView": "controlPanel.tabs.chart.sparkbraille.dialog"
+        },
         "sparkBrailleLabelPosition": {
             "label": "cpanel.tabs.chart.sparkbraille_dialog.label_position",
             "description": "Where SparkBraille shows the series label: 'after' the data, 'before' it, or 'none'",

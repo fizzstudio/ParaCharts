@@ -420,6 +420,7 @@ export interface ControlpanelConfig extends ConfigGroup {
     isPlainTabs: boolean;
     isShowAllAnnotations: boolean;
     isSparkBrailleControlVisible: boolean;
+    isSparkBrailleSixDot: boolean;
     isSparkBrailleVisible: boolean;
     isStyleListView: boolean;
     sparkBrailleCellLayout: 'full' | 'left' | 'pair';

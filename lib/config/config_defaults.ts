@@ -214,6 +214,7 @@ export const defaultConfig: Config = {
       isSparkBrailleVisible: false,
       sparkBrailleCellLayout: "full",
       sparkBrailleFill: "auto",
+      isSparkBrailleSixDot: false,
       sparkBrailleLabelPosition: "after",
       sparkBrailleLabelGap: 1,
       isDataTabVisible: true,

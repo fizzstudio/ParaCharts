@@ -4,7 +4,7 @@ import { property, state, queryAssignedNodes, customElement } from 'lit/decorato
 import {type Ref, ref, createRef} from 'lit/directives/ref.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
-  binData, binsToGlyphs, isBlockedKey, parseData, proportionalGlyphs, stripText,
+  binData, binsToGlyphs, heightCount, isBlockedKey, parseData, proportionalGlyphs, stripText,
   type CellLayout, type LabelPosition
 } from './glyphs';
 import { ParaComponent } from '../paracomponent';
@@ -35,6 +35,8 @@ export class SparkBraille extends ParaComponent {
   @property() currentSeries = '';
   /** How values fit into braille cells. */
   @property() cellLayout: CellLayout = 'full';
+  /** Whether to draw with dots 1 to 6 only: three heights, not four. */
+  @property({type: Boolean}) isSixDot = false;
   /** Where the series label goes. */
   @property() labelPosition: LabelPosition = 'after';
   /** How many empty cells separate the data and the series label. */
@@ -99,7 +101,7 @@ export class SparkBraille extends ParaComponent {
 
   protected willUpdate(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
     // Everything _renderBraille() reads
-    if (['data', 'labeledData', 'isProp', 'cellLayout', 'bar'].some(name => changedProperties.has(name))) {
+    if (['data', 'labeledData', 'isProp', 'cellLayout', 'bar', 'isSixDot'].some(name => changedProperties.has(name))) {
       this._renderBraille();
     }
   }
@@ -172,8 +174,9 @@ export class SparkBraille extends ParaComponent {
       this._braille = proportionalGlyphs(this.labeledData ?? '');
       return;
     }
-    this._binnedData = binData(parseData(this.data ?? ''));
-    this._braille = binsToGlyphs(this._binnedData, this.cellLayout, this.bar);
+    const heights = heightCount(this.isSixDot);
+    this._binnedData = binData(parseData(this.data ?? ''), heights);
+    this._braille = binsToGlyphs(this._binnedData, this.cellLayout, this.bar, heights);
   }
 }
 

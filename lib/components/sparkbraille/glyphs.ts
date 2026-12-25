@@ -14,12 +14,6 @@ export type CellLayout = SparkBrailleConfig['sparkBrailleCellLayout'];
 /** Where the series label goes (controlPanel.sparkBrailleLabelPosition). */
 export type LabelPosition = SparkBrailleConfig['sparkBrailleLabelPosition'];
 
-// The 'full' layout's glyphs, indexed by bin: the bin's row, in both columns
-                   // 28C0, 28E4, 28F6, 28FF
-const BRAILLE_FILLED = ['⣀', '⣤', '⣶', '⣿'];
-                   // 28C0, 2824, 2812, 2809
-const BRAILLE_EMPTY = ['⣀', '⠤', '⠒' ,'⠉'];
-
 /**
  * Converts an array of dot specifications to a string of (Unicode) braille.
  * Each dot specification is an array of integers (1-8); [] represents a braille space character.
@@ -47,9 +41,21 @@ export function parseData(text: string): number[] {
   return text === '' ? [] : text.split(' ').map(parseFloat);
 }
 
-/** Each value's bin, 0 (lowest) to 3. A missing value's bin is NaN. */
-export function binData(data: number[]): readonly number[] {
-  return new DataBinner(data, 4).binnedData;
+/**
+ * How many heights a value can have: one per row of dots in use. Six-dot
+ * braille leaves out the bottom row, dots 7 and 8, where many braille displays
+ * show their cursor (#1420).
+ */
+export function heightCount(isSixDot: boolean): number {
+  return isSixDot ? 3 : 4;
+}
+
+/**
+ * Each value's bin, from 0 (lowest) to one less than `heights`. A missing
+ * value's bin is NaN.
+ */
+export function binData(data: number[], heights = 4): readonly number[] {
+  return new DataBinner(data, heights).binnedData;
 }
 
 /**
@@ -66,20 +72,20 @@ export function isFilled(
  * The strip's braille for binned data, one value per cell ('full', in both
  * columns, or 'left', in the left one) or two ('pair', the first in the left
  * column). `hasFill` also raises the dots below each value's own. A missing
- * value is left blank.
+ * value is left blank. `heights` must be the number `bins` was made with.
  */
 export function binsToGlyphs(
-  bins: readonly number[], layout: CellLayout, hasFill: boolean
+  bins: readonly number[], layout: CellLayout, hasFill: boolean, heights = 4
 ): string {
+  /** Cells for `values`, two values in each */
+  const cells = (values: readonly number[]) =>
+    new BinsToBraille(values, hasFill, heights).cells;
   if (layout === 'pair') {
-    return convertCells(new BinsToBraille(bins, hasFill).cells);
+    return convertCells(cells(bins));
   }
-  if (layout === 'left') {
-    // A pair with no second value leaves the right column blank
-    return convertCells(bins.map(bin => new BinsToBraille([bin], hasFill).cells[0]));
-  }
-  const glyphs = hasFill ? BRAILLE_FILLED : BRAILLE_EMPTY;
-  return bins.map(bin => glyphs[bin] ?? String.fromCharCode(BRAILLE_UNICODE_BLOCK)).join('');
+  // One value per cell: alone, which leaves the right column blank, or, for
+  // 'full', the same in both columns
+  return convertCells(bins.map(bin => cells(layout === 'left' ? [bin] : [bin, bin])[0]));
 }
 
 /**
