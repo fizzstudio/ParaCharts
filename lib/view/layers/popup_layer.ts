@@ -1,4 +1,4 @@
-import { ChartType, DatapointAnnotation, formatBox } from "@fizz/chartsignal-internal";
+import { ChartType, type Datapoint, DatapointAnnotation, formatBox } from "@fizz/chartsignal-internal";
 import { type ViewContext } from '../view_context';
 import { datapointIdToCursor, makeDatapointId, makeSequenceId } from "../../state";
 import { Container, View } from "../base_view";
@@ -9,7 +9,7 @@ import { PlotLayer } from "./layer";
 // For the type of _pointsKey()'s parameter
 import { type DatapointView } from "../data/datapoint";
 // The one check of popup.activation (see popup_activation.ts)
-import { popupsOn, focusPopupsShown, focusPopupCarriesAnnotations, navigationPopupNote } from '../popup_activation';
+import { popupsOn, focusPopupsShown, focusPopupType, focusPopupCarriesAnnotations, navigationPopupNote } from '../popup_activation';
 // Who owns a popup, and what a persistent popup is
 import { type PopupOwner, POPUP_OWNERS } from '../../state/popup_store';
 // Spreading several popups around one point
@@ -82,6 +82,11 @@ export class PopupLayer extends PlotLayer {
                 const { seriesKey, index } = datapointIdToCursor(dp);
                 return this._parent.dataLayer.datapointView(seriesKey, index)!;
             });
+            // Popups for the cursor's chord, sequence, or series, or for each
+            // visited point? (Not always the cursor's: focusPopupType()
+            // explains.) Not part of the key below, which already has all
+            // it's worked out from.
+            const popupType = this._focusPopupType(cursor);
             // Built again only when something they show has changed (the
             // cursor, the visited points or where they are, a setting), not
             // on every render: chord popups are slow to build. See
@@ -110,13 +115,13 @@ export class PopupLayer extends PlotLayer {
                 // cleared with them (and only it: the pointer's stays)
                 paraState.crosshairStore.clear('focus');
                 let popups: Popup[] = []
-                if (cursor.type === 'chord') {
+                if (popupType === 'chord') {
                     popups.push(...this.addChordPopups(datapointViews));
                 }
-                else if (cursor.type === 'sequence') {
+                else if (popupType === 'sequence') {
                     popups.push(...this.addSequencePopups(datapointViews));
                 }
-                else if (cursor.type === 'series') {
+                else if (popupType === 'series') {
                     popups.push(...this.addSeriesPopups(datapointViews));
                 }
                 else {
@@ -249,7 +254,7 @@ export class PopupLayer extends PlotLayer {
             for (let dp of this.paraview.paraState.visitedDatapoints) {
                 let cursor = datapointIdToCursor(dp)
                 let dpView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(cursor.seriesKey, cursor.index)
-                if (dpView && navCursor && this._focusPopupCarriesAnnotations(navCursor.type, dpView)) {
+                if (dpView && navCursor && this._focusPopupCarriesAnnotations(this._focusPopupType(navCursor), dpView)) {
                     continue;
                 }
                 for (let annot of this.paraview.paraState.model?.allDatapointAnnotations) {
@@ -435,16 +440,24 @@ export class PopupLayer extends PlotLayer {
             && annot.datapointIndex === view.index) as DatapointAnnotation[];
     }
 
+    /** Which kind of keyboard popup shows with the cursor here (focusPopupType()) */
+    protected _focusPopupType(cursor: { type: string, datapoints: Datapoint[] }): string {
+        return focusPopupType(
+            cursor.type,
+            cursor.datapoints.map(dp => makeDatapointId(dp.seriesKey, dp.datapointIndex)),
+            this.paraview.paraState.visitedDatapoints);
+    }
+
     /**
      * Whether the keyboard's popup for a visited point carries its
      * unselected annotations' text (focusPopupCarriesAnnotations(), whose
      * conditions match the single-point branch of addPopups()'s keyboard
      * step); where it doesn't, they get popups of their own
      */
-    protected _focusPopupCarriesAnnotations(cursorType: string, view: DatapointView): boolean {
+    protected _focusPopupCarriesAnnotations(popupType: string, view: DatapointView): boolean {
         const paraState = this.paraview.paraState;
         return focusPopupCarriesAnnotations(paraState.config, paraState.activeInput, {
-            cursorType,
+            cursorType: popupType,
             isSelected: paraState.isSelected(view.seriesKey, view.index),
         });
     }

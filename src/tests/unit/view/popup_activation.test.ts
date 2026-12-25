@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   popupsOn, pointerCrosshairOn, focusPopupsShown, coveredBySelection,
-  focusPopupCarriesAnnotations, navigationPopupNote, type PopupTrigger,
+  focusPopupCarriesAnnotations, focusPopupType, navigationPopupNote, type PopupTrigger,
 } from '../../../../lib/view/popup_activation';
 
 // The single triggers; 'all' is tested on its own
@@ -112,6 +112,22 @@ describe('coveredBySelection', () => {
     expect(coveredBySelection(settings('onFocus'), 'focus', true)).toBe(false);
     // Popups off
     expect(coveredBySelection(settings('all', false), 'hover', true)).toBe(false);
+  });
+});
+
+describe('focusPopupType', () => {
+  it("is the cursor's while its own points are the visited ones", () => {
+    expect(focusPopupType('chord', ['a@1', 'b@1'], new Set(['b@1', 'a@1']))).toBe('chord');
+  });
+
+  it("is the points' own when others are visited, even some of the cursor's", () => {
+    expect(focusPopupType('series', ['a@0', 'a@1'], new Set(['b@1']))).toBe('datapoint');
+    expect(focusPopupType('series', ['a@0', 'a@1'], new Set(['a@1']))).toBe('datapoint');
+    expect(focusPopupType('chord', ['a@1', 'b@1'], new Set(['a@1', 'b@1', 'a@2']))).toBe('datapoint');
+  });
+
+  it("is the cursor's when nothing is visited", () => {
+    expect(focusPopupType('series', ['a@0'], new Set())).toBe('series');
   });
 });
 
