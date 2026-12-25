@@ -133,8 +133,13 @@ export class PopupLayer extends PlotLayer {
                         // out: its own popup (a persistent popup, below)
                         // already shows it beside this one.
                         const note = navigationPopupNote(this._annotationsAt(datapointView), paraState._selectedAnnotations);
-                        if (datapointViews[0].chart instanceof PlanePlotView && paraState.config.crosshair.isShown) {
-                            datapointViews[0].chart.makeCrosshairsLocked([datapointView as PlaneDatapointView], 'focus', false, true, note)
+                        // The visited point's own chart, not the cursor's
+                        // first point's: visiting through the API (as a
+                        // press on a SparkBraille cell does) leaves the
+                        // cursor where it is, and at the top level it has no
+                        // points (datapointViews is empty)
+                        if (datapointView.chart instanceof PlanePlotView && paraState.config.crosshair.isShown) {
+                            datapointView.chart.makeCrosshairsLocked([datapointView as PlaneDatapointView], 'focus', false, true, note)
                         }
                         else {
                             // A single point's popup is the keyboard's too
