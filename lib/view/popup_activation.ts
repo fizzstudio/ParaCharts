@@ -118,8 +118,8 @@ export function coveredBySelection(
  * carries the text of the point's unselected annotations after its value
  * (one popup, not one for the value and another for the annotation). It's
  * built (by the point, or by a crosshair locked to it) when the keyboard's
- * popups show, the cursor is on single points (not a chord, sequence, or
- * series, which have popups of their own), and it isn't left out for a
+ * popups show, the points are visited on their own (not as a chord, sequence,
+ * or series, which have popups of their own), and it isn't left out for a
  * selection popup under 'all'. Where it isn't built, each annotation gets a
  * popup of its own, with the value too. PopupLayer asks this for both, so
  * an annotation's text is shown exactly once.
@@ -131,13 +131,16 @@ export function focusPopupCarriesAnnotations(
   },
   activeInput: ActiveInput,
   point: {
-    /** The navigation cursor's type: 'chord', 'sequence', 'series', or another */
-    readonly cursorType: string;
+    /**
+     * What the point was visited as (ParaState.visitType): 'chord',
+     * 'sequence', 'series', or another
+     */
+    readonly visitType: string;
     readonly isSelected: boolean;
   },
 ): boolean {
   return focusPopupsShown(config, activeInput)
-    && !['chord', 'sequence', 'series'].includes(point.cursorType)
+    && !['chord', 'sequence', 'series'].includes(point.visitType)
     && !coveredBySelection(config, 'focus', point.isSelected);
 }
 

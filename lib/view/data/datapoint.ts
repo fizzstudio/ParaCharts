@@ -441,8 +441,7 @@ export class DatapointView extends DataView {
     const shown = !!this._symbol
       && !this._symbol.hidden
       && state.isVisited(this.seriesKey, this.index)
-      && showsVisitedHalo(state.config.highlight.visitedStyle, state.type,
-        state.chartInfo?.navMap?.cursor?.type);
+      && showsVisitedHalo(state.config.highlight.visitedStyle, state.type, state.visitType);
     if (!shown) {
       this._halo = null;
       return;

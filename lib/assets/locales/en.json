@@ -752,7 +752,13 @@
                         "highlight_under_line": "Only highlight between line and threshold"
                     },
                     "sparkbraille_dialog": {
-                        "sb_compact": "compact mode"
+                        "title": "SparkBraille Options",
+                        "cell_layout": "cell layout",
+                        "fill": "fill",
+                        "six_dot": "use only dots 1 to 6",
+                        "label_position": "series label",
+                        "label_gap": "label gap",
+                        "cell_count": "number of braille cells"
                     }
                 },
                 "annotations": {

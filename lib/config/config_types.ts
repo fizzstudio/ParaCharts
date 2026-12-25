@@ -584,8 +584,18 @@ export interface ControlpanelConfig extends ConfigGroup {
   isExplorationBarVisible: boolean;
   /** Show the SparkBraille display. The Data tab draws its own checkbox for this; the control here is what saves it with the user's preferences. */
   isSparkBrailleVisible: boolean;
-  /** Whether to use a single braille dot per datapoint */
-  isSparkBrailleCompact: boolean;
+  /** How SparkBraille fits values into braille cells: 'full' (one value per cell, in both columns), 'left' (one value per cell, in the left column), or 'pair' (two values per cell, one in each column) */
+  sparkBrailleCellLayout: 'full' | 'left' | 'pair';
+  /** Whether SparkBraille also raises the dots below each value's own: 'auto' (for bar and column charts only), 'always', or 'never' */
+  sparkBrailleFill: 'auto' | 'always' | 'never';
+  /** Draw SparkBraille's data with only dots 1 to 6, for three heights instead of four, leaving dots 7 and 8 to the braille display's cursor */
+  isSparkBrailleSixDot: boolean;
+  /** Where SparkBraille shows the series label: 'after' the data, 'before' it, or 'none' */
+  sparkBrailleLabelPosition: 'after' | 'before' | 'none';
+  /** How many empty braille cells SparkBraille puts between the data and the series label */
+  sparkBrailleLabelGap: number;
+  /** How many cells the reader's braille display has. SparkBraille fits pie, donut, gauge, and Venn charts to it, with their series label; other charts don't use it yet */
+  sparkBrailleCellCount: number;
   /** Show data table tab */
   isDataTabVisible: boolean;
   /** Show colors/appearance tab */

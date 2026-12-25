@@ -1,38 +1,14 @@
 
-import { DataBinner, BinsToBraille} from '.';
-
 import { LitElement, html, css, nothing, render, type PropertyValues, PropertyValueMap } from 'lit';
 import { property, state, queryAssignedNodes, customElement } from 'lit/decorators.js';
 import {type Ref, ref, createRef} from 'lit/directives/ref.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { ProportionalDataBinner } from './propBinner';
+import {
+  CELL_COUNT, LABEL_GAP, binData, binsToGlyphs, cellPoints, dataCellCount, dataStart, heightCount, isBlockedKey,
+  parseData, proportionalCellPoints, proportionalGlyphs, stripText, wholeNumber,
+  type CellLayout, type LabelPosition
+} from './glyphs';
 import { ParaComponent } from '../paracomponent';
-
-const brailleUnicodeBlock = 0x2800;
-
-                   // 28C0, 28E4, 28F6, 28FF
-const BRAILLE_FILLED = ['⣀', '⣤', '⣶', '⣿'];
-                   // 28C0, 2824, 2812, 2809
-const BRAILLE_EMPTY = ['⣀', '⠤', '⠒' ,'⠉'];
-
-
-/**
- * Converts an array of dot specifications to a string of (Unicode) braille.
- * Each dot specification is an array of integers (1-8); [] represents a braille space character.
- */
-function convertCells(cells: readonly (readonly number[])[]): string {
-  return cells.reduce((accumulator, cell) => {
-    if (typeof(cell) === 'undefined' || cell === null)
-      throw new Error("Invalid dot specification");
-    let dots = brailleUnicodeBlock;
-    for (const dot of cell) {
-      if (dot < 1 || dot > 8)
-        throw new Error(`Dot out of range: ${dot}`);
-      dots |= 1 << (dot - 1);
-    }
-    return accumulator + String.fromCharCode(dots);
-  }, '');
-}
 
 /**
  * SparkBraille display web component.
@@ -58,18 +34,30 @@ export class SparkBraille extends ParaComponent {
   /** Use with labeled data to produce a proportional chart. */
   @property({ type: Boolean }) isProp = false;
   @property() currentSeries = '';
-  /** Whether to display the chart in compact mode. */
-  @property({type: Boolean}) compact = false;
+  /** How values fit into braille cells. */
+  @property() cellLayout: CellLayout = 'full';
+  /** Whether to draw with dots 1 to 6 only: three heights, not four. */
+  @property({type: Boolean}) isSixDot = false;
+  /** Where the series label goes. */
+  @property() labelPosition: LabelPosition = 'after';
+  /** How many empty cells separate the data and the series label. */
+  @property({type: Number}) labelGap = 1;
 
-  @state() private _cells?: readonly (readonly number[])[];
+  /**
+   * How many cells the braille display has. A proportional chart and its
+   * series label fit in them; other charts ignore it.
+   */
+  @property({type: Number}) cellCount = 20;
+
   @state() private _braille = '';
 
   @queryAssignedNodes() private _slotNodes!: Node[];
 
   private _regionRef: Ref<HTMLDivElement> = createRef();
   private _preRef: Ref<HTMLPreElement> = createRef();
-  private onSelectionChange: () => void;
-  private _binnedData!: readonly number[];
+  // The points each data cell shows, as indices into the data
+  private _cellPoints: number[][] = [];
+  private _binnedData: readonly number[] = [];
 
   static styles = css`
     div {
@@ -87,97 +75,40 @@ export class SparkBraille extends ParaComponent {
     return this._binnedData;
   }
 
-  constructor() {
-    super();
-    this.onSelectionChange = () => {
-      const selection = document.getSelection();
-      // Only respond to events from the current interactive region.
-      if (selection?.anchorNode?.parentNode?.parentNode !== this._regionRef.value) {
-        return;
-      }
-      const offset = selection?.anchorOffset;
-      this.dispatchEvent(
-        new CustomEvent(
-          'select',
-          {
-            bubbles: true,
-            composed: true,
-            detail: offset
-          }
-        )
-      );
-    };
-  }
-
-  connectedCallback() {
-    super.connectedCallback();
-    document.addEventListener('selectionchange', this.onSelectionChange);
-    if (this.data && !this._cells) {
-      this._renderBraille(this.data);
-    }
-  }
-
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    document.removeEventListener('selectionchange', this.onSelectionChange);
-  }
-
   protected willUpdate(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
-    if (changedProperties.has('data') || changedProperties.has('compact')) {
-      this._renderBraille(this.data!);
-    }
-  }
-
-  toBraille(string: string) {
-    return string.split("").map(c => brailleMap[c as keyof typeof brailleMap]).join("");
+    // First, as drawing and finding the clicked cell both use them
+    this.labelGap = wholeNumber(this.labelGap, LABEL_GAP);
+    this.cellCount = wholeNumber(this.cellCount, CELL_COUNT);
+    // On every update: it reads most properties, and the series label, which
+    // can change without any of them
+    this._renderBraille();
   }
 
   render() {
-    if (this.isProp) {
-      //const propData = [{ label: "Acme", value: 10 }, { label: "Blobbo", value: 50 }, { label: "CornCo", value: 35 }, { label: "Broadbean", value: 4 }, { label: "Billybob's", value: 1 }]
-      const propData = this.labeledData;
-      const propBinner = new ProportionalDataBinner(propData!, 20);
-      this._braille = this.toBraille(propBinner.returnString);
-    }
-    /*@click=${(e: MouseEvent) => {
-      const xDist = e.x - this.preRef.value!.offsetLeft;
-      const xPct = xDist/this.preRef.value!.offsetWidth;
-      // In practice, it seems xPct will never be 1, so it shouldn't be
-      // necessary to clamp cellPos to braille.length - 1
-      const cellPos = xPct*this.braille.length;
-      const cell = Math.floor(cellPos);
-      const pos = cellPos - cell;
-      this.dispatchEvent(
-        new CustomEvent(
-          'dotclick',
-          {
-            bubbles: true,
-            composed: true,
-            detail: cell*2 + Math.round(pos)
-          }
-        )
-      );
-    }}*/
-    const series = this._paraState.model?.series.find((s) => s.key === this.currentSeries);
     return html`
       <div
         ${ref(this._regionRef)}
         role="textbox"
         contenteditable="true"
         @keydown=${(e: KeyboardEvent) => {
-          // Prevent the user from entering text when initially focused on the div
-          if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          if (isBlockedKey(e)) {
             e.preventDefault();
           }
+        }}
+        @click=${(e: MouseEvent) => this._pressCell(this._cellAt(e.clientX))}
+        @beforeinput=${(e: InputEvent) => {
+          // The strip is never edited, whether by typing, pasting, cutting,
+          // or dropping
+          e.preventDefault();
         }}
       >
         <pre
           ${ref(this._preRef)}
           contenteditable="false"
         >${
-          this._braille + ' ' +  (series ? this.toBraille(series.label) : '')
+          stripText(this._braille, this._seriesLabel, this.labelPosition, this.labelGap)
         }</pre>
-        <div class="data" style="display: none">
+        <div class="data" hidden>
           <slot
           ></slot>
         </div>
@@ -186,43 +117,70 @@ export class SparkBraille extends ParaComponent {
   }
 
   protected firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
-    if (this._cells) {
+    if (this.data || this.isProp) {
       return;
     }
     const dataNode = this._slotNodes.find(node => node.textContent?.trim());
     if (dataNode) {
-      this._renderBraille(dataNode.textContent!);
+      // Setting data causes the extra update the class comment mentions
+      this.data = dataNode.textContent!.trim().replace(/\s+/g, ' ');
     }
   }
 
-  private _renderBraille(dataText: string) {
-    const data = dataText.split(/ /).map(parseFloat);
-    const binner = new DataBinner(data, 4);
-    this._binnedData = binner.binnedData;
-    if (this.compact) {
-      const brailleLine = new BinsToBraille(this._binnedData, this.bar);
-      this._cells = brailleLine.cells;
-      this._braille = convertCells(this._cells);
-    } else {
-      const brailleSet = this.bar ? BRAILLE_FILLED : BRAILLE_EMPTY;
-      this._braille = this._binnedData.map(bin => brailleSet[bin]).join('');
+  /** The label of the series the strip shows, if it names one */
+  private get _seriesLabel(): string | undefined {
+    return this._paraState.model?.series.find(s => s.key === this.currentSeries)?.label;
+  }
+
+  /** The index of the cell at this horizontal position on screen, or -1 */
+  private _cellAt(clientX: number): number {
+    // Lit's comment nodes are in the <pre> too
+    const text = [...this._preRef.value!.childNodes]
+      .find((node): node is Text => node instanceof Text && node.length > 0);
+    if (!text) return -1;
+    const range = document.createRange();
+    for (let i = 0; i < text.length; i++) {
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      const { left, right } = range.getBoundingClientRect();
+      if (clientX >= left && clientX < right) return i;
     }
+    return -1;
+  }
+
+  /**
+   * Tell the page that a cell of the strip was pressed, with a `cellpress`
+   * event whose detail is the indices of the points the cell shows. Nothing
+   * is sent for the series label, a gap, or a missing value.
+   *
+   * Only a mouse click calls this so far. Cursor routing keys should too, once
+   * we know what they send (sparkbraille-update-report.md, item 20). It can't
+   * simply be `selectionchange`: focus and the arrow keys cause that as well.
+   */
+  private _pressCell(cell: number) {
+    const start = dataStart(this._seriesLabel, this.labelPosition, this.labelGap);
+    const points = this._cellPoints[cell - start];
+    if (points?.length) {
+      this.dispatchEvent(new CustomEvent<number[]>('cellpress', { detail: points }));
+    }
+  }
+
+  private _renderBraille() {
+    if (this.isProp) {
+      this._binnedData = [];
+      const data = this.labeledData ?? '';
+      const cellCount = dataCellCount(
+        this.cellCount, this._seriesLabel, this.labelPosition, this.labelGap);
+      this._braille = proportionalGlyphs(data, cellCount);
+      this._cellPoints = proportionalCellPoints(data, cellCount);
+      return;
+    }
+    const heights = heightCount(this.isSixDot);
+    this._binnedData = binData(parseData(this.data ?? ''), heights);
+    this._braille = binsToGlyphs(this._binnedData, this.cellLayout, this.bar, heights);
+    this._cellPoints = cellPoints(this._binnedData, this.cellLayout);
   }
 }
-
-//NB: Sam generated this map with AI because he was on a deadline. Ideally test this for accuracy before production
-const brailleMap = {
-  ' ': '⠀',
-  'a': '⠁', 'b': '⠃', 'c': '⠉', 'd': '⠙', 'e': '⠑', 'f': '⠋', 'g': '⠛', 'h': '⠓', 'i': '⠊', 'j': '⠚',
-  'k': '⠅', 'l': '⠇', 'm': '⠍', 'n': '⠝', 'o': '⠕', 'p': '⠏', 'q': '⠟', 'r': '⠗', 's': '⠎', 't': '⠞',
-  'u': '⠥', 'v': '⠧', 'w': '⠺', 'x': '⠭', 'y': '⠽', 'z': '⠵',
-  '1': '⠁', '2': '⠃', '3': '⠉', '4': '⠙', '5': '⠑', '6': '⠋', '7': '⠛', '8': '⠓', '9': '⠊', '0': '⠚',
-  ',': '⠂', '.': '⠲', ';': '⠆', ':': '⠒', '!': '⠖', '?': '⠦',
-  '"': '⠶', '\'': '⠄', '-': '⠤', '(': '⠐', ')': '⠐',
-  'A': '⠁', 'B': '⠃', 'C': '⠉', 'D': '⠙', 'E': '⠑', 'F': '⠋', 'G': '⠛', 'H': '⠓', 'I': '⠊', 'J': '⠚',
-  'K': '⠅', 'L': '⠇', 'M': '⠍', 'N': '⠝', 'O': '⠕', 'P': '⠏', 'Q': '⠟', 'R': '⠗', 'S': '⠎', 'T': '⠞',
-  'U': '⠥', 'V': '⠧', 'W': '⠺', 'X': '⠭', 'Y': '⠽', 'Z': '⠵'
-};
 
 declare global {
 

@@ -167,7 +167,7 @@ export class PointerEventManager {
       // not a double click, so do normal behavior
       if (target === this._paraView.frame) {
         this.log.info('clicked backdrop!')
-        this._paraView.paraState.chartInfo.didClickBackground();
+        this._clickBackground(event.shiftKey);
       } else {
         this._selectElement(target, event.shiftKey);
       }
@@ -187,6 +187,16 @@ export class PointerEventManager {
     } else {
       // this._outputUtterance(utteranceArray);
     }
+  }
+
+  /**
+   * A click that isn't on a datapoint: deselects everything, unless Shift is
+   * down. Shift+click adds to the selection, so one that just misses a point
+   * (easy with Minimal mode's small symbols) mustn't clear it.
+   */
+  protected _clickBackground(isShift: boolean) {
+    if (isShift) return;
+    this._paraView.paraState.chartInfo.didClickBackground();
   }
 
   /**
@@ -211,7 +221,7 @@ export class PointerEventManager {
           // might have clicked on an axis label, axis tick label or something else we can act on,
           //  but it's not a data point, so it can't be "selected"
           this.log.info('not a datapoint!');
-          this._paraView.paraState.chartInfo.didClickBackground();
+          this._clickBackground(isShift);
         }
       }
     }

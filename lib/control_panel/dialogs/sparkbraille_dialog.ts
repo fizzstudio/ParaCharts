@@ -33,18 +33,31 @@ export class SparkBrailleSettingsDialog extends SettingControlContainer {
   // This dialog's controls, registered by whatever renders it, before it
   // renders (SettingControlContainer explains why)
   static registerControls(paraState: ParaState) {
-    paraState.settingControls.insert('controlPanel.isSparkBrailleCompact');
+    paraState.settingControls.insert('controlPanel.sparkBrailleCellLayout');
+    paraState.settingControls.insert('controlPanel.sparkBrailleFill');
+    paraState.settingControls.insert('controlPanel.sparkBrailleLabelPosition');
+    paraState.settingControls.insert('controlPanel.sparkBrailleLabelGap');
+    paraState.settingControls.insert('controlPanel.isSparkBrailleSixDot');
+    paraState.settingControls.insert('controlPanel.sparkBrailleCellCount');
   }
 
   render() {
+    const controls = this._paraState.settingControls;
+    const isLabelOff = this._paraState.config.controlPanel.sparkBrailleLabelPosition === 'none';
     return html`
       <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="SparkBraille Options"
+        heading=${this._globalState.l10n.localize('cpanel.tabs.chart.sparkbraille_dialog.title')}
         .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
-        ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.sparkbraille.dialog')}
+        ${controls.info('controlPanel.sparkBrailleCellLayout')?.render()}
+        ${controls.info('controlPanel.sparkBrailleFill')?.render()}
+        ${controls.info('controlPanel.sparkBrailleLabelPosition')?.render()}
+        <!-- Disabled with the series label off, where it has no effect -->
+        ${controls.info('controlPanel.sparkBrailleLabelGap')?.render({ disabled: isLabelOff })}
+        ${controls.info('controlPanel.isSparkBrailleSixDot')?.render()}
+        ${controls.info('controlPanel.sparkBrailleCellCount')?.render()}
       </fizz-dialog>
     `;
   }

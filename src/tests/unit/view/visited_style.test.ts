@@ -24,7 +24,7 @@ describe('usesVisitedHalo', () => {
 });
 
 describe('showsVisitedHalo', () => {
-  it('shows the halo for a point or chord visit', () => {
+  it('shows the halo for points visited on their own or as a chord', () => {
     expect(showsVisitedHalo('halo', 'line', 'datapoint')).toBe(true);
     expect(showsVisitedHalo('halo', 'line', 'chord')).toBe(true);
   });

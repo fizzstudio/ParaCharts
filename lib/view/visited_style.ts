@@ -35,11 +35,12 @@ export function usesVisitedHalo(style: VisitedStyle, chartType: string): boolean
 /**
  * Whether a visited point shows its halo now. Not while a whole series is
  * visited (moving up and down between series): every point would have one,
- * and dimming the other series already marks it. `cursorType` is the
- * navigation cursor's type ('datapoint', 'chord', 'series', …).
+ * and dimming the other series already marks it. `visitType` is what the
+ * points were visited as ('datapoint', 'chord', 'series', …):
+ * ParaState.visitType.
  */
-export function showsVisitedHalo(style: VisitedStyle, chartType: string, cursorType: string | undefined): boolean {
-  return usesVisitedHalo(style, chartType) && cursorType !== 'series';
+export function showsVisitedHalo(style: VisitedStyle, chartType: string, visitType: string): boolean {
+  return usesVisitedHalo(style, chartType) && visitType !== 'series';
 }
 
 /**

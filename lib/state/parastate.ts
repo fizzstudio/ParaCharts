@@ -58,6 +58,7 @@ import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR }
 import { lowVisionValues, isLowVisionOption } from './low_vision_mode';
 import { isKeptWithAnyStyle, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
 import { Colors } from '../common/colors';
+import { type NavNodeType } from '../view/layers/data/navigation';
 import { type ContrastWarning } from '../common/contrast';
 import { joinStrArray, preciseAdd, preciseMultiply, trendTranslation } from '../common/utils';
 import { DataSymbols } from '../view/symbol';
@@ -148,7 +149,10 @@ export interface SparkBrailleInfo {
   data: string;
   isProportional?: boolean;
   isBar?: boolean;
+  /** The series to name in the strip's label, or '' for no label */
   currentSeries: string;
+  /** The series the data comes from, or null if it's not from one */
+  seriesKey: string | null;
 }
 
 export interface HighlightAxisOptions {
@@ -330,6 +334,8 @@ export class ParaState extends BaseState {
   @property() protected queryLevel = 'default';
   /** `${seriesKey}-${index}` */
   @property() protected _visitedDatapoints = new Set<string>();
+  // What the visited points were visited as (see visit())
+  protected _visitType: NavNodeType = 'datapoint';
   protected _prevVisitedDatapoints = new Set<string>();
   protected _everVisitedDatapoints = new Set<string>();
   @property() protected _highlightedDatapoints = new Set<string>();
@@ -2632,7 +2638,25 @@ export class ParaState extends BaseState {
     return this._everVisitedDatapoints;
   }
 
-  visit(datapoints: Datapoint[]) {
+  /**
+   * What the visited points were visited as: a whole 'series', 'chord', or
+   * 'sequence', say, or 'datapoint' for points on their own. Ask this, not
+   * the navigation cursor's type, how to show the visited points: visiting
+   * points through the API leaves the cursor where it is.
+   */
+  get visitType(): NavNodeType {
+    return this._visitType;
+  }
+
+  /**
+   * Make these the visited points, replacing the last ones.
+   *
+   * @param visitType - What they're visited as. Moving the navigation cursor
+   *   passes its type (NavMap.visitDatapoints()); any other visit is of
+   *   points on their own.
+   */
+  visit(datapoints: Datapoint[], visitType: NavNodeType = 'datapoint') {
+    this._visitType = visitType;
     this._prevVisitedDatapoints = this._visitedDatapoints;
     this._visitedDatapoints = new Set();
     datapoints.forEach(datapoint => {
@@ -2688,6 +2712,7 @@ export class ParaState extends BaseState {
   }
 
   clearVisited() {
+    this._visitType = 'datapoint';
     this._prevVisitedDatapoints = this._visitedDatapoints;
     this._visitedDatapoints = new Set();
   }
