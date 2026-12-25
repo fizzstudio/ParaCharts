@@ -7,10 +7,14 @@
   <meta name="description" content="Six interactive charts that you can explore by sight, by sound, by touch, or by keyboard.">
   <link rel="icon" href="../../public/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../src/site.css">
+  <script src="/demo-theme.js"></script>
   <script type="module" src="../src/demo.ts"></script>
 </head>
 <body>
   <a href="#main">Skip to main content</a>
+  <header>
+    <button type="button" role="switch" id="dark-mode" aria-checked="false" hidden>Dark mode</button>
+  </header>
   <main id="main" tabindex="-1">
     <h1>ParaCharts showcase</h1>
     <p>ParaCharts makes charts that everyone can explore: by sight, by sound, by touch, by keyboard, or with a screen reader. Here are six to try.</p>
@@ -33,7 +37,7 @@
     <p>Each chart also has a Control Panel, with its own button, for colors, sound, text, and more.</p>
 
     <h2 id="reset">Your settings</h2>
-    <p>Charts remember the settings you choose, and every chart on this site shares them. To start fresh:</p>
+    <p>Charts remember the settings you choose, including dark mode, and every chart on this site shares them. To start fresh:</p>
     <p><button type="button" id="reset-settings">Reset chart settings</button></p>
     <p id="reset-status" role="status"></p>
     <noscript><p>The charts need JavaScript, which is turned off in this browser.</p></noscript>
