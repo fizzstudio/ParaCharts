@@ -112,6 +112,20 @@ export function stripText(
 }
 
 /**
+ * How many of the display's `cellCount` cells are left for the data, after the
+ * series label and its gap (the same arguments as stripText()). The data keeps
+ * at least half, or a long label would leave no room to show proportions; the
+ * strip is then longer than the display.
+ */
+export function dataCellCount(
+  cellCount: number, label = '', position: LabelPosition = 'after', gap = 1
+): number {
+  if (!label || position === 'none') return cellCount;
+  const labelCells = labelToBraille(label).length + Math.max(0, gap);
+  return Math.max(Math.ceil(cellCount / 2), cellCount - labelCells);
+}
+
+/**
  * The strip's braille for a pie, donut, gauge, or Venn chart: a letter per
  * label, repeated for its share of `cellCount` cells. Every part gets at least
  * one, so more parts than cells make a longer strip. `labeledData` is JSON.

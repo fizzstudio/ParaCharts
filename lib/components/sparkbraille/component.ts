@@ -4,7 +4,7 @@ import { property, state, queryAssignedNodes, customElement } from 'lit/decorato
 import {type Ref, ref, createRef} from 'lit/directives/ref.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
-  binData, binsToGlyphs, heightCount, isBlockedKey, parseData, proportionalGlyphs, stripText,
+  binData, binsToGlyphs, dataCellCount, heightCount, isBlockedKey, parseData, proportionalGlyphs, stripText,
   type CellLayout, type LabelPosition
 } from './glyphs';
 import { ParaComponent } from '../paracomponent';
@@ -42,7 +42,10 @@ export class SparkBraille extends ParaComponent {
   /** How many empty cells separate the data and the series label. */
   @property({type: Number}) labelGap = 1;
 
-  /** How many cells a proportional chart fills. */
+  /**
+   * How many cells the braille display has. A proportional chart and its
+   * series label fill them; other charts ignore it.
+   */
   @property({type: Number}) cellCount = 20;
 
   @state() private _braille = '';
@@ -103,10 +106,9 @@ export class SparkBraille extends ParaComponent {
   }
 
   protected willUpdate(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
-    // Everything _renderBraille() reads
-    if (['data', 'labeledData', 'isProp', 'cellLayout', 'bar', 'isSixDot', 'cellCount'].some(name => changedProperties.has(name))) {
-      this._renderBraille();
-    }
+    // On every update: it reads most properties, and the series label, which
+    // can change without any of them
+    this._renderBraille();
   }
 
   render() {
@@ -129,7 +131,6 @@ export class SparkBraille extends ParaComponent {
         )
       );
     }}*/
-    const series = this._paraState.model?.series.find((s) => s.key === this.currentSeries);
     return html`
       <div
         ${ref(this._regionRef)}
@@ -150,7 +151,7 @@ export class SparkBraille extends ParaComponent {
           ${ref(this._preRef)}
           contenteditable="false"
         >${
-          stripText(this._braille, series?.label, this.labelPosition, this.labelGap)
+          stripText(this._braille, this._seriesLabel, this.labelPosition, this.labelGap)
         }</pre>
         <div class="data" hidden>
           <slot
@@ -171,10 +172,17 @@ export class SparkBraille extends ParaComponent {
     }
   }
 
+  /** The label of the series the strip shows, if it names one */
+  private get _seriesLabel(): string | undefined {
+    return this._paraState.model?.series.find(s => s.key === this.currentSeries)?.label;
+  }
+
   private _renderBraille() {
     if (this.isProp) {
       this._binnedData = [];
-      this._braille = proportionalGlyphs(this.labeledData ?? '', this.cellCount);
+      this._braille = proportionalGlyphs(
+        this.labeledData ?? '',
+        dataCellCount(this.cellCount, this._seriesLabel, this.labelPosition, this.labelGap));
       return;
     }
     const heights = heightCount(this.isSixDot);

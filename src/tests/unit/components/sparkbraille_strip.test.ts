@@ -8,6 +8,7 @@ import { LitElement } from 'lit';
 import '../../../../lib/parachart/parachart';
 import type { ParaChart } from '../../../../lib/parachart/parachart';
 import type { DataPanel } from '../../../../lib/control_panel/tab_panels/data';
+import { labelToBraille } from '../../../../lib/components/sparkbraille/glyphs';
 import type { SparkBraille } from '../../../../lib/components/sparkbraille';
 
 afterEach(() => {
@@ -152,6 +153,12 @@ describe('the number of braille cells', () => {
     };
     expect(await lengthWith(16)).toBe(16);
     expect(await lengthWith(40)).toBe(40);
+
+    // The series label and its gap are part of the count
+    // (stubbed, as this chart has no series)
+    vi.spyOn(strip as any, '_seriesLabel', 'get').mockReturnValue('Share');
+    expect(await lengthWith(20)).toBe(20);
+    expect(shown(strip).endsWith('\u2800' + labelToBraille('Share'))).toBe(true);
   });
 });
 
@@ -206,7 +213,7 @@ describe('the label gap field', () => {
 });
 
 describe('the number of braille cells field', () => {
-  it('starts at 20, and takes 16 or any larger number', async () => {
+  it('starts at 20, and takes 14 or any larger number', async () => {
     const { panel } = await dataTab();
     const paraState = (panel as any)._paraState;
     const count = () => paraState.config.controlPanel.sparkBrailleCellCount;
@@ -226,14 +233,14 @@ describe('the number of braille cells field', () => {
     expect(input.value).toBe('20');
     type('80');
     expect(count()).toBe(80);
-    type('16');
-    expect(count()).toBe(16);
+    type('14');
+    expect(count()).toBe(14);
     // Too few: not saved while typing, and the lowest allowed on leaving
     type('80');
-    type('15');
+    type('13');
     expect(count()).toBe(80);
     input.dispatchEvent(new Event('change'));
-    expect(count()).toBe(16);
+    expect(count()).toBe(14);
   });
 });
 

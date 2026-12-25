@@ -6,7 +6,7 @@
 // split out of the component, so they check that the split changed nothing.
 import { describe, it, expect } from 'vitest';
 import {
-  binData, binsToGlyphs, convertCells, heightCount, isBlockedKey, labelToBraille, parseData, proportionalGlyphs,
+  binData, binsToGlyphs, convertCells, dataCellCount, heightCount, isBlockedKey, labelToBraille, parseData, proportionalGlyphs,
   isFilled, stripText, type CellLayout
 } from '../../../../lib/components/sparkbraille/glyphs';
 
@@ -119,6 +119,15 @@ describe('labels', () => {
   it('puts as many empty cells between them as the reader chose', () => {
     expect(stripText('⣀⠉', 'Ab', 'after', 0)).toBe('⣀⠉⠁⠃');
     expect(stripText('⣀⠉', 'Ab', 'before', 4)).toBe('⠁⠃⠀⠀⠀⠀⣀⠉');
+  });
+
+  it('counts the label and its gap toward the cells, leaving at least half for the data', () => {
+    expect(dataCellCount(20)).toBe(20);
+    expect(dataCellCount(20, 'Share', 'none')).toBe(20);
+    expect(dataCellCount(20, 'Share')).toBe(14);
+    expect(dataCellCount(20, 'Share', 'before', 3)).toBe(12);
+    expect(dataCellCount(20, 'Percentage of market share')).toBe(10);
+    expect(dataCellCount(15, 'Percentage of market share')).toBe(8);
   });
 
   it('leaves the label out when it is off', () => {

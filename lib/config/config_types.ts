@@ -594,7 +594,7 @@ export interface ControlpanelConfig extends ConfigGroup {
   sparkBrailleLabelPosition: 'after' | 'before' | 'none';
   /** How many empty braille cells SparkBraille puts between the data and the series label */
   sparkBrailleLabelGap: number;
-  /** How many cells the reader's braille display has. SparkBraille fits pie, donut, gauge, and Venn charts to it; other charts don't use it yet */
+  /** How many cells the reader's braille display has. SparkBraille fits pie, donut, gauge, and Venn charts to it, with their series label; other charts don't use it yet */
   sparkBrailleCellCount: number;
   /** Show data table tab */
   isDataTabVisible: boolean;
