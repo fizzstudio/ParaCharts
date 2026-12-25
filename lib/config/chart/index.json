@@ -35,8 +35,7 @@
             "control": "textfield",
             "controlOptions": {
                 "inputType": "number",
-                "min": 1,
-                "max": 1000
+                "min": 1
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.general.width"
@@ -49,8 +48,7 @@
             "control": "textfield",
             "controlOptions": {
                 "inputType": "number",
-                "min": 1,
-                "max": 1000
+                "min": 1
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.general.height"

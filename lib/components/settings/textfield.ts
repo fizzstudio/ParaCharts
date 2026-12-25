@@ -20,6 +20,22 @@ export interface TextfieldSettingControlOptions {
    * so speech users can say what they see.
    */
   ariaLabel?: string;
+  /** Shown but not usable, when the setting has no effect for now */
+  disabled?: boolean;
+}
+
+/**
+ * The nearest number a field allows to what's typed in it: between min and
+ * max, and in whole steps if it gives a step. Null if what's typed isn't a
+ * number, such as a blank field.
+ */
+export function allowedNumber(
+  text: string, { min = -Infinity, max = Infinity, step }: { min?: number, max?: number, step?: number }
+): number | null {
+  const typed = parseFloat(text);
+  if (Number.isNaN(typed)) return null;
+  const stepped = step ? Math.round(typed / step) * step : typed;
+  return Math.min(max, Math.max(min, stepped));
 }
 
 @customElement('para-textfield-setting-control')
@@ -54,6 +70,32 @@ export class TextfieldSettingControl extends SettingControl<'textfield'> {
     `
   ];
 
+  // NUMBER FIELDS: what's typed on the way to a number often isn't one, or
+  // isn't allowed: a blank, or the 2 of 200 when the minimum is 100. So while
+  // the reader types, only allowed numbers change the setting, and nothing
+  // else happens. When they finish (by leaving the field or pressing Enter),
+  // the nearest allowed number is used, a blank goes back to the setting's
+  // value, and one the validator rejects gets its message.
+  protected _onNumberInput(input: HTMLInputElement) {
+    const value = allowedNumber(input.value, this.info.options!);
+    if (value === null || value !== parseFloat(input.value)
+      || this.info.validator?.(value).err) return;
+    this._setNumber(value);
+  }
+
+  protected _onNumberChange(input: HTMLInputElement) {
+    const value = allowedNumber(input.value, this.info.options!);
+    if (value !== null && value !== this._value && this._validateInput(value, input)) {
+      this._setNumber(value);
+    }
+    input.value = String(this._value);
+  }
+
+  protected _setNumber(value: number) {
+    this._value = value;
+    this._updateSetting(this.info.key, value, this.info.instanceID);
+  }
+
   protected content() {
     const opts = this.info.options;
     const isNumber = opts?.inputType === 'number';
@@ -66,20 +108,28 @@ export class TextfieldSettingControl extends SettingControl<'textfield'> {
           aria-description=${this.description ?? nothing}
           type=${opts?.inputType ?? 'text'}
           .value=${this._value as string}
-          min=${isNumber ? opts!.min : nothing}
-          max=${isNumber ? opts!.max : nothing}
+          min=${isNumber ? opts!.min ?? nothing : nothing}
+          max=${isNumber ? opts!.max ?? nothing : nothing}
           step=${isNumber && opts?.step !== undefined ? opts.step : nothing}
           size=${isColor ? nothing : (opts?.size ?? '8')}
           class=${isColor ? nothing : 'sized'}
+          ?disabled=${opts?.disabled}
           @input=${(e: Event) => {
             const input = e.target as HTMLInputElement;
-            const value = isNumber ? parseFloat(input.value) : input.value;
+            if (isNumber) {
+              this._onNumberInput(input);
+              return;
+            }
+            const value = input.value;
             if (this._validateInput(value, input)) {
               this._value = value;
               this._updateSetting(this.info.key, value, this.info.instanceID);
             } else {
               input.value = this._value!.toString();
             }
+          }}
+          @change=${(e: Event) => {
+            if (isNumber) this._onNumberChange(e.target as HTMLInputElement);
           }}
         />
       </label>

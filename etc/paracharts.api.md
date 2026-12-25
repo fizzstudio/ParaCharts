@@ -424,6 +424,7 @@ export interface ControlpanelConfig extends ConfigGroup {
     isStyleListView: boolean;
     sparkBrailleCellLayout: 'full' | 'left' | 'pair';
     sparkBrailleFill: 'auto' | 'always' | 'never';
+    sparkBrailleLabelGap: number;
     sparkBrailleLabelPosition: 'after' | 'before' | 'none';
     tabLabelStyle: TabLabelStyle;
     themeColor: string;

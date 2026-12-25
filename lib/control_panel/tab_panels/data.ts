@@ -412,6 +412,7 @@ export class DataPanel extends ControlPanelTabPanel {
           currentSeries=${this._paraState.sparkBrailleInfo?.currentSeries ?? ''}
           cellLayout=${this._paraState.config.controlPanel.sparkBrailleCellLayout}
           labelPosition=${this._paraState.config.controlPanel.sparkBrailleLabelPosition}
+          labelGap=${this._paraState.config.controlPanel.sparkBrailleLabelGap}
           @select=${(e: CustomEvent) => {
             const index = e.detail*2;
             //chart.hiliteSegmentRangeById('series', `${index}`, `${index + 1}`);

@@ -93,16 +93,16 @@ export function labelToBraille(text: string): string {
 
 /**
  * The strip's whole text: its glyphs and the series label, if there is one,
- * in the order the reader chose. Two empty cells between them keep the label
- * from reading as more data (#269).
+ * in the order the reader chose. `gap` empty cells between them keep the label
+ * from reading as more data (#269); with 0, they touch.
  */
 export function stripText(
-  glyphs: string, label = '', position: LabelPosition = 'after'
+  glyphs: string, label = '', position: LabelPosition = 'after', gap = 1
 ): string {
   if (!label || position === 'none') return glyphs + ' ';
   const parts = [glyphs, labelToBraille(label)];
   if (position === 'before') parts.reverse();
-  return parts.join('\u2800\u2800');
+  return parts.join('\u2800'.repeat(Math.max(0, gap)));
 }
 
 /**

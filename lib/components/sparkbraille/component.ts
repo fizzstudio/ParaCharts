@@ -37,6 +37,8 @@ export class SparkBraille extends ParaComponent {
   @property() cellLayout: CellLayout = 'full';
   /** Where the series label goes. */
   @property() labelPosition: LabelPosition = 'after';
+  /** How many empty cells separate the data and the series label. */
+  @property({type: Number}) labelGap = 1;
 
   @state() private _braille = '';
 
@@ -143,7 +145,7 @@ export class SparkBraille extends ParaComponent {
           ${ref(this._preRef)}
           contenteditable="false"
         >${
-          stripText(this._braille, series?.label, this.labelPosition)
+          stripText(this._braille, series?.label, this.labelPosition, this.labelGap)
         }</pre>
         <div class="data" hidden>
           <slot

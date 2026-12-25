@@ -590,6 +590,8 @@ export interface ControlpanelConfig extends ConfigGroup {
   sparkBrailleFill: 'auto' | 'always' | 'never';
   /** Where SparkBraille shows the series label: 'after' the data, 'before' it, or 'none' */
   sparkBrailleLabelPosition: 'after' | 'before' | 'none';
+  /** How many empty braille cells SparkBraille puts between the data and the series label */
+  sparkBrailleLabelGap: number;
   /** Show data table tab */
   isDataTabVisible: boolean;
   /** Show colors/appearance tab */

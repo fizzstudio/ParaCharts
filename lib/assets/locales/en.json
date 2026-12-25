@@ -755,7 +755,8 @@
                         "title": "SparkBraille Options",
                         "cell_layout": "cell layout",
                         "fill": "fill",
-                        "label_position": "series label"
+                        "label_position": "series label",
+                        "label_gap": "label gap"
                     }
                 },
                 "annotations": {

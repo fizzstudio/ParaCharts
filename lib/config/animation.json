@@ -80,9 +80,7 @@
             "default": 0,
             "control": "textfield",
             "controlOptions": {
-                "inputType": "number",
-                "min": 0,
-                "max": 10000
+                "inputType": "number"
             },
             "parentView": "controlPanel.tabs.controls.dialog.animation"
         }

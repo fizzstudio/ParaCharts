@@ -215,6 +215,7 @@ export const defaultConfig: Config = {
       sparkBrailleCellLayout: "full",
       sparkBrailleFill: "auto",
       sparkBrailleLabelPosition: "after",
+      sparkBrailleLabelGap: 1,
       isDataTabVisible: true,
       isColorsTabVisible: true,
       isAudioTabVisible: true,

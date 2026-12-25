@@ -132,6 +132,56 @@ describe('options', () => {
   });
 });
 
+describe('the label gap field', () => {
+  /** The number field in SparkBraille Options, the strip, and a way to change settings */
+  async function gapField() {
+    const { panel, strip } = await dataTab();
+    const paraState = (panel as any)._paraState;
+    const dialog = panel.shadowRoot!.querySelector('#sparkbraille-settings-dialog') as LitElement;
+    const control = litElements(dialog.shadowRoot!)
+      .find(el => el.localName === 'para-textfield-setting-control')!;
+    // It renders after the dialog it's in
+    const input = await vi.waitFor(() => {
+      const found = control.shadowRoot?.querySelector('input');
+      if (!found) throw new Error('not rendered yet');
+      return found;
+    });
+    const type = (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+    };
+    const set = (settings: object) => paraState.updateConfig((draft: any) => {
+      Object.assign(draft.controlPanel, settings);
+    });
+    const gap = () => paraState.config.controlPanel.sparkBrailleLabelGap;
+    return { panel, strip, input, type, set, gap };
+  }
+
+  it('sets the gap', async () => {
+    const { panel, strip, type, gap } = await gapField();
+    type('5');
+    expect(gap()).toBe(5);
+    await panel.updateComplete;
+    expect(strip.labelGap).toBe(5);
+  });
+
+  it('starts at 1, and takes 0 or any larger number', async () => {
+    const { input, type, gap } = await gapField();
+    expect(input.value).toBe('1');
+    type('0');
+    expect(gap()).toBe(0);
+    type('40');
+    expect(gap()).toBe(40);
+  });
+
+  it('is disabled while the series label is off', async () => {
+    const { input, set } = await gapField();
+    expect(input.disabled).toBe(false);
+    set({ sparkBrailleLabelPosition: 'none' });
+    await vi.waitFor(() => expect(input.disabled).toBe(true));
+  });
+});
+
 describe('keys and editing', () => {
   /** Whether the strip cancels `event` */
   async function cancels(event: Event) {

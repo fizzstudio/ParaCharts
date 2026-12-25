@@ -87,10 +87,15 @@ describe('labels', () => {
     expect(labelToBraille('()')).toBe('⠷⠾');
   });
 
-  it('puts two empty braille cells between the strip and its label', () => {
-    expect(stripText('⣀⠉', 'Ab')).toBe('⣀⠉⠀⠀⠁⠃');
-    expect(stripText('⣀⠉', 'Ab', 'before')).toBe('⠁⠃⠀⠀⣀⠉');
+  it('puts an empty braille cell between the strip and its label', () => {
+    expect(stripText('⣀⠉', 'Ab')).toBe('⣀⠉⠀⠁⠃');
+    expect(stripText('⣀⠉', 'Ab', 'before')).toBe('⠁⠃⠀⣀⠉');
     expect(stripText('⣀⠉').trim()).toBe('⣀⠉');
+  });
+
+  it('puts as many empty cells between them as the reader chose', () => {
+    expect(stripText('⣀⠉', 'Ab', 'after', 0)).toBe('⣀⠉⠁⠃');
+    expect(stripText('⣀⠉', 'Ab', 'before', 4)).toBe('⠁⠃⠀⠀⠀⠀⣀⠉');
   });
 
   it('leaves the label out when it is off', () => {
