@@ -8,9 +8,10 @@ import { describe, it, expect } from 'vitest';
 import {
   binData, binsToGlyphs, cellPoints, convertCells, dataCellCount, dataStart, heightCount, isBlockedKey, labelToBraille, parseData, proportionalCellPoints,
   proportionalGlyphs,
-  isFilled, stripText, type CellLayout
+  isFilled, stripText, wholeNumber, CELL_COUNT, LABEL_GAP, type CellLayout
 } from '../../../../lib/components/sparkbraille/glyphs';
 import { shareCells } from '../../../../lib/components/sparkbraille/propBinner';
+import controlPanelConfig from '../../../../lib/config/controlPanel/index.json';
 
 const SAMPLE = '3 1 4 1 5 9 2 6 5';
 
@@ -187,6 +188,17 @@ describe('labels', () => {
     }
   });
 
+  it.each([NaN, Infinity])('gives one cell each for a cell count of %s, instead of never ending', cellCount => {
+    // If it did loop, this would stop it, or the whole test run would hang
+    let passes = 0;
+    const values = [60, 40];
+    values.map = function (...args: any[]) {
+      if (++passes > 1000) throw new Error('endless loop');
+      return (Array.prototype.map as any).apply(this, args);
+    };
+    expect(shareCells(values, cellCount)).toEqual([1, 1]);
+  });
+
   it('puts equal parts in the order given', () => {
     const parts = [...'ABCD'].map(label => ({ label, value: 1 }));
     expect(proportionalGlyphs(JSON.stringify(parts), 14)).toBe(labelToBraille('AAABBBCCCDDD'));
@@ -228,6 +240,25 @@ describe('labels', () => {
   it("shows nothing for a proportional chart's '0', instead of throwing", () => {
     expect(proportionalGlyphs('0')).toBe('');
     expect(proportionalGlyphs('')).toBe('');
+  });
+});
+
+describe('wholeNumber', () => {
+  it('is the nearest whole number within the limits', () => {
+    expect([-1, 0, 1.4, 1.5, 6].map(gap => wholeNumber(gap, LABEL_GAP))).toEqual([0, 0, 1, 2, 5]);
+    expect([13, 14, 20.5, 161, 1e9].map(count => wholeNumber(count, CELL_COUNT))).toEqual([14, 14, 21, 160, 160]);
+  });
+
+  it.each([NaN, Infinity, 'abc', null, undefined])('is the default for %s', value => {
+    expect(wholeNumber(value as any, LABEL_GAP)).toBe(1);
+    expect(wholeNumber(value as any, CELL_COUNT)).toBe(20);
+  });
+
+  it("has the same limits and defaults as the dialog's fields", () => {
+    for (const [name, limits] of [['sparkBrailleLabelGap', LABEL_GAP], ['sparkBrailleCellCount', CELL_COUNT]] as const) {
+      const { controlOptions, default: defaultValue } = (controlPanelConfig as any).settings[name];
+      expect({ min: controlOptions.min, max: controlOptions.max, default: defaultValue }).toEqual(limits);
+    }
   });
 });
 

@@ -156,6 +156,11 @@ describe('the number of braille cells', () => {
     expect(await lengthWith(40)).toBe(40);
     // From a manifest or a script, which the field's limit doesn't stop
     expect(await lengthWith(1e9)).toBe(160);
+    expect(await lengthWith('abc' as any)).toBe(20);
+    // Set on the strip itself
+    strip.cellCount = NaN;
+    await strip.updateComplete;
+    expect(shown(strip)).toHaveLength(20);
 
     // The series label and its gap are part of the count
     // (stubbed, as this chart has no series)
@@ -200,6 +205,12 @@ describe('pressing a cell', () => {
   it('skips a label that comes first', async () => {
     expect(await press({ sparkBrailleLabelPosition: 'before' }, [0, 2, 3], 'Ab'))
       .toEqual([[[0]]]);
+  });
+
+  it('reads the first and last cells after a label with a gap that is not a whole number', async () => {
+    // 1.5 is drawn as 2, after the 2 cells of the label
+    expect(await press({ sparkBrailleLabelPosition: 'before', sparkBrailleLabelGap: 1.5 }, [3, 4, 7], 'Ab'))
+      .toEqual([[[0]], [[3]]]);
   });
 
   it("visits the points through the API and announces them, without the chart's cursor", async () => {

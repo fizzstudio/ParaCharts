@@ -15,12 +15,22 @@ export type CellLayout = SparkBrailleConfig['sparkBrailleCellLayout'];
 export type LabelPosition = SparkBrailleConfig['sparkBrailleLabelPosition'];
 
 /**
- * The most the strip draws, as in the dialog's number fields (their "max" in
- * config/controlPanel/index.json). Settings from a manifest or a script don't
- * go through the fields, and a huge number would freeze or break the strip.
+ * The number settings' limits and defaults, the same as their fields' in the
+ * dialog (config/controlPanel/index.json).
  */
-export const MAX_LABEL_GAP = 5;
-export const MAX_CELL_COUNT = 160;
+export const LABEL_GAP = { min: 0, max: 5, default: 1 };
+export const CELL_COUNT = { min: 14, max: 160, default: 20 };
+
+/**
+ * The whole number the strip uses for one of the settings above: the nearest
+ * one within its limits, or its default if it isn't a number at all. Settings
+ * from a manifest or a script don't go through the dialog's fields, and a bad
+ * one could freeze the page, or put clicks on the wrong cells.
+ */
+export function wholeNumber(value: number, limits: { min: number, max: number, default: number }): number {
+  if (!Number.isFinite(value)) return limits.default;
+  return Math.min(limits.max, Math.max(limits.min, Math.round(value)));
+}
 
 /**
  * Converts an array of dot specifications to a string of (Unicode) braille.

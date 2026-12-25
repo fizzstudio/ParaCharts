@@ -4,8 +4,8 @@ import { property, state, queryAssignedNodes, customElement } from 'lit/decorato
 import {type Ref, ref, createRef} from 'lit/directives/ref.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
-  MAX_CELL_COUNT, MAX_LABEL_GAP, binData, binsToGlyphs, cellPoints, dataCellCount, dataStart, heightCount, isBlockedKey,
-  parseData, proportionalCellPoints, proportionalGlyphs, stripText,
+  CELL_COUNT, LABEL_GAP, binData, binsToGlyphs, cellPoints, dataCellCount, dataStart, heightCount, isBlockedKey,
+  parseData, proportionalCellPoints, proportionalGlyphs, stripText, wholeNumber,
   type CellLayout, type LabelPosition
 } from './glyphs';
 import { ParaComponent } from '../paracomponent';
@@ -76,8 +76,9 @@ export class SparkBraille extends ParaComponent {
   }
 
   protected willUpdate(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
-    this.labelGap = Math.min(this.labelGap, MAX_LABEL_GAP);
-    this.cellCount = Math.min(this.cellCount, MAX_CELL_COUNT);
+    // First, as drawing and finding the clicked cell both use them
+    this.labelGap = wholeNumber(this.labelGap, LABEL_GAP);
+    this.cellCount = wholeNumber(this.cellCount, CELL_COUNT);
     // On every update: it reads most properties, and the series label, which
     // can change without any of them
     this._renderBraille();

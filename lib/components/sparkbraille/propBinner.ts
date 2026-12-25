@@ -8,7 +8,7 @@
  * Shortening for less would make different parts feel equal for little gain.
  *
  * Every part gets at least one cell, or it couldn't be felt, so more parts
- * than cells don't fit.
+ * than cells don't fit. One each, too, if `cellCount` isn't a finite number.
  */
 export function shareCells(values: readonly number[], cellCount: number): number[] {
     const sum = (numbers: readonly number[]) => numbers.reduce((total, number) => total + number, 0);
@@ -17,6 +17,8 @@ export function shareCells(values: readonly number[], cellCount: number): number
     // a share changes: a part with n cells gets another when its exact share
     // reaches n + 0.5. Equal parts reach it together, which keeps them equal.
     const choices = [values.map(() => 1)];
+    // Without a real limit, the loop would never end
+    if (!Number.isFinite(cellCount)) return choices[0];
     while (true) {
         const shares = choices.at(-1)!;
         const nextScales = values.map((value, i) => value > 0 ? (shares[i] + 0.5) / value : Infinity);
