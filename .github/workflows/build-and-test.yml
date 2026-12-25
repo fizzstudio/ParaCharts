@@ -68,3 +68,34 @@ jobs:
 
       - name: Verify package contents
         run: npm pack --dry-run
+
+      # THE SITE: https://fizzstudio.github.io/ParaCharts/. Put together on
+      # every run, so a pull request that would break it fails here, but
+      # published only from develop, and only once everything above passes.
+      - name: Build the showcase and the team page
+        run: npm run demo-site:build
+
+      - name: Put the site together
+        run: npm run demo-site:assemble
+
+      - name: Upload the site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: temp/site
+
+  publish-site:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    # Only this job may publish
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

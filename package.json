@@ -83,6 +83,8 @@
     "check:storybook-static": "tsx ./scripts/checkStorybookBuild.ts storybook-static",
     "demo-site:dev": "vite --config demo-site/vite.config.ts --open /demo/",
     "demo-site:build": "vite build --config demo-site/vite.config.ts",
+    "demo-site:assemble": "tsx ./scripts/assembleSite.ts",
+    "demo-site:preview": "vite preview --config demo-site/vite.config.ts --base /ParaCharts/ --outDir ../temp/site --port 5191 --open /ParaCharts/team/",
     "prepack": "npm run build",
     "config:generate": "python3 lib/config/build_settings.py lib/config",
     "fetch-models": "sh scripts/fetch-models.sh",

@@ -21,6 +21,8 @@ import type { StorybookConfig } from "@storybook/web-components-vite";
 // lib/loader/paraloader.ts).
 const CHART_DATA = 'node_modules/@fizz/chart-data/data';
 
+const NOINDEX = '<meta name="robots" content="noindex">';
+
 const config: StorybookConfig = {
   stories: [
     "../src/stories/*.stories.@(js|jsx|mjs|ts|tsx)",
@@ -52,5 +54,10 @@ const config: StorybookConfig = {
       ? [{ from: `../${CHART_DATA}`, to: `/${CHART_DATA}` }]
       : []),
   ],
+
+  // The published Storybook is for the team: ask search engines to skip it,
+  // both its own page and the one that shows each story
+  managerHead: (head = '') => `${head}\n${NOINDEX}`,
+  previewHead: (head = '') => `${head}\n${NOINDEX}`,
 };
 export default config;
