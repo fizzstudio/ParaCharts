@@ -424,27 +424,33 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
     }, SONI_PLAY_SPEEDS.at(this._soniSpeedRateIndex));
   }
 
-  protected _sparkBrailleInfo(currentSeries: string) {
+  protected _sparkBrailleInfo() {
     return {
       data: this._sparkBrailleData(),
       isBar: this._type === 'bar' || this._type === 'column',
-      currentSeries: this._paraState.model!.multi ? currentSeries : ''
+      // Only a multi-series chart needs its series named
+      currentSeries: this.model!.multi ? this._sparkBrailleSeriesKey() ?? '' : ''
     };
   }
 
-  protected _sparkBrailleData(): string {
-    if (this._navMap!.cursor!.isNodeType('top')) {
-      return this.model!.series[0].datapoints
-        .map(dp => dp.facetValueAsNumber('y')!)
-        .join(' ');
-    } else if (this._navMap!.cursor!.isNodeType(this._datapointNavNodeType)
-      || this._navMap!.cursor!.isNodeType('series')
-      || this._navMap!.cursor!.isNodeType('sequence')) {
-      return this.model!.atKey(this._navMap!.cursor.options.seriesKey)!.datapoints
-        .map(dp => dp.facetValueAsNumber('y')!)
-        .join(' ');
-    } else {
-      return '0';
+  /** The series SparkBraille's data comes from, or null if it's not from one. */
+  protected _sparkBrailleSeriesKey(): string | null {
+    const cursor = this._navMap!.cursor!;
+    if (cursor.isNodeType('top')) {
+      return this.model!.series[0].key;
+    } else if (cursor.isNodeType(this._datapointNavNodeType)
+      || cursor.isNodeType('series')
+      || cursor.isNodeType('sequence')) {
+      return cursor.options.seriesKey;
     }
+    return null;
+  }
+
+  protected _sparkBrailleData(): string {
+    const seriesKey = this._sparkBrailleSeriesKey();
+    if (seriesKey === null) return '0';
+    return this.model!.atKey(seriesKey)!.datapoints
+      .map(dp => dp.facetValueAsNumber('y')!)
+      .join(' ');
   }
 }

@@ -195,18 +195,21 @@ export class VennDiagramInfo extends BaseChartInfo {
     return Promise.resolve();
   }
 
-  protected _sparkBrailleInfo(currentSeries: string) {
+  protected _sparkBrailleInfo() {
+    const cursor = this._navMap!.cursor!;
+    // Only a series or one of its datapoints has data to show
+    const seriesKey = cursor.isNodeType('datapoint') || cursor.isNodeType('series')
+      ? cursor.options.seriesKey
+      : null;
     return {
-      data: (this._navMap!.cursor!.isNodeType('datapoint')
-        || this._navMap!.cursor!.isNodeType('series'))
-        ? JSON.stringify(this._paraState.model!.atKey(
-          this._navMap!.cursor.options.seriesKey)!.datapoints.map(dp => ({
+      data: seriesKey === null
+        ? '0'
+        : JSON.stringify(this._paraState.model!.atKey(seriesKey)!.datapoints.map(dp => ({
             label: dp.facetValue('x') as string,
             value: dp.facetValueAsNumber('y')
-          })))
-        : '0',
+          }))),
       isProportional: true,
-      currentSeries
+      currentSeries: seriesKey ?? ''
     };
   }
 

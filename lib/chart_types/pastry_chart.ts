@@ -90,11 +90,12 @@ export class PastryChartInfo extends BaseChartInfo {
     return Promise.resolve();
   }
 
-  protected _sparkBrailleInfo(currentSeries: string) {
+  protected _sparkBrailleInfo() {
     return {
       data: this._sparkBrailleData(),
       isProportional: true,
-      currentSeries: this._paraState.model!.multi ? currentSeries : ''
+      // The data is always the first series' (_sparkBrailleData())
+      currentSeries: this.model!.multi ? this.model!.series[0].key : ''
     };
   }
 
