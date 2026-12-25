@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   popupsOn, pointerCrosshairOn, focusPopupsShown, coveredBySelection,
-  focusPopupCarriesAnnotations, focusPopupType, navigationPopupNote, type PopupTrigger,
+  focusPopupCarriesAnnotations, navigationPopupNote, type PopupTrigger,
 } from '../../../../lib/view/popup_activation';
 
 // The single triggers; 'all' is tested on its own
@@ -115,29 +115,13 @@ describe('coveredBySelection', () => {
   });
 });
 
-describe('focusPopupType', () => {
-  it("is the cursor's while its own points are the visited ones", () => {
-    expect(focusPopupType('chord', ['a@1', 'b@1'], new Set(['b@1', 'a@1']))).toBe('chord');
-  });
-
-  it("is the points' own when others are visited, even some of the cursor's", () => {
-    expect(focusPopupType('series', ['a@0', 'a@1'], new Set(['b@1']))).toBe('datapoint');
-    expect(focusPopupType('series', ['a@0', 'a@1'], new Set(['a@1']))).toBe('datapoint');
-    expect(focusPopupType('chord', ['a@1', 'b@1'], new Set(['a@1', 'b@1', 'a@2']))).toBe('datapoint');
-  });
-
-  it("is the cursor's when nothing is visited", () => {
-    expect(focusPopupType('series', ['a@0'], new Set())).toBe('series');
-  });
-});
-
 describe('focusPopupCarriesAnnotations', () => {
   const settings = (activation: PopupTrigger, isShowPopups = true) =>
     ({ popup: { activation }, chart: { isShowPopups } });
-  // A visited point under the plain conditions: a single-point cursor, not
+  // A visited point under the plain conditions: visited on its own, not
   // selected (with the crosshair on, its popup is the crosshair's, which
   // carries the text too)
-  const point = { cursorType: 'datapoint', isSelected: false };
+  const point = { visitType: 'datapoint', isSelected: false };
 
   it('is true when the keyboard\'s popup for the point is built', () => {
     expect(focusPopupCarriesAnnotations(settings('onFocus'), 'keyboard', point)).toBe(true);
@@ -151,9 +135,9 @@ describe('focusPopupCarriesAnnotations', () => {
     expect(focusPopupCarriesAnnotations(settings('all'), 'pointer', point)).toBe(false);
   });
 
-  it('is false for chord, sequence, and series cursors, which have popups of their own', () => {
-    for (const cursorType of ['chord', 'sequence', 'series']) {
-      expect(focusPopupCarriesAnnotations(settings('onFocus'), 'keyboard', { ...point, cursorType })).toBe(false);
+  it('is false for points visited as a chord, sequence, or series, which have popups of their own', () => {
+    for (const visitType of ['chord', 'sequence', 'series']) {
+      expect(focusPopupCarriesAnnotations(settings('onFocus'), 'keyboard', { ...point, visitType })).toBe(false);
     }
   });
 

@@ -2,10 +2,10 @@
 // crosshair, wherever the chart's cursor is.
 //
 // Why: visiting a point through the API (as a press on a SparkBraille cell
-// does) leaves the cursor where it is. At the top level the cursor has no
-// points, and the popup code looked for the chart on the cursor's first point,
-// so every redraw failed. It showed in Minimal mode, which turns on popups for
-// keyboard focus.
+// does) leaves the cursor where it is. The popup code went by the cursor, so
+// with the cursor at the top level, which has no points, every redraw failed,
+// and with it on a series, the series' popup showed instead of the point's.
+// Each visit now records what the points were visited as (ParaState.visitType).
 //
 // How: PopupLayer.addPopups() on a stand-in for the layer, with a real
 // ParaState and what else the step reads.
@@ -16,20 +16,24 @@ import { PlanePlotView } from '../../../../lib/view/layers/data/chart_type/plane
 import { ParaState } from '../../../../lib/state/parastate';
 import { GlobalState } from '../../../../lib/state';
 
+type VisitType = ParaState['visitType'];
+
 /**
- * Draw popups with one point visited, and the cursor at the top level or on
- * this node
+ * Draw popups with the cursor on a node of this type, which visits its point,
+ * and then, unless `isCursorVisit`, the point visited on its own
  */
-function drawWithVisitedPoint(
-  isCrosshairShown: boolean, cursor: { type: string, datapoints: any[] } = { type: 'top', datapoints: [] }
-) {
+function drawWithVisitedPoint(isCrosshairShown: boolean, cursorType: VisitType = 'top', isCursorVisit = false) {
   const paraState = new ParaState(new GlobalState({}), {});
   paraState.updateConfig(draft => {
     draft.chart.isShowPopups = true;
     draft.popup.activation = 'onFocus';
     draft.crosshair.isShown = isCrosshairShown;
   });
-  paraState.visit([{ seriesKey: 'north', datapointIndex: 1 } as any]);
+  const point = { seriesKey: 'north', datapointIndex: 1 } as any;
+  const cursor = { type: cursorType, datapoints: cursorType === 'top' ? [] : [point] };
+  // As NavMap.visitDatapoints() does
+  paraState.visit(cursor.datapoints, cursor.type);
+  if (!isCursorVisit) paraState.visit([point]);
 
   const makeCrosshairsLocked = vi.fn();
   const chart = Object.create(PlanePlotView.prototype, {
@@ -72,17 +76,16 @@ describe('a visited point, with the cursor at the top level', () => {
 });
 
 describe('a visited point, with the cursor on a group of points', () => {
-  const visited = { seriesKey: 'north', datapointIndex: 1 };
-  const other = { seriesKey: 'north', datapointIndex: 2 };
+  const GROUPS: VisitType[] = ['chord', 'sequence', 'series'];
 
-  it.each(['chord', 'sequence', 'series'])("gets its popup, not the cursor's %s's", type => {
-    const { view, groupPopups } = drawWithVisitedPoint(false, { type, datapoints: [visited, other] });
+  it.each(GROUPS)("gets its popup, not the cursor's %s's", type => {
+    const { view, groupPopups } = drawWithVisitedPoint(false, type);
     expect(view.addDatapointPopup).toHaveBeenCalledOnce();
     expect(groupPopups).not.toHaveBeenCalled();
   });
 
-  it.each(['chord', 'sequence', 'series'])("leaves the %s's popup when its points are the visited ones", type => {
-    const { view, groupPopups } = drawWithVisitedPoint(false, { type, datapoints: [visited] });
+  it.each(GROUPS)("gives way to the %s's popup when the cursor visits it", type => {
+    const { view, groupPopups } = drawWithVisitedPoint(false, type, true);
     expect(groupPopups).toHaveBeenCalledOnce();
     expect(view.addDatapointPopup).not.toHaveBeenCalled();
   });

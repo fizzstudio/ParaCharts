@@ -114,34 +114,12 @@ export function coveredBySelection(
 }
 
 /**
- * The kind of popup the keyboard's step shows: the navigation cursor's type,
- * or 'datapoint' (a popup for each visited point) when points other than the
- * cursor's have been visited. Moving the cursor visits its points, so the two
- * usually match; visiting points through the API, as a press on a SparkBraille
- * cell does, leaves the cursor where it is. A chord, sequence, or series popup
- * would then be about the cursor's points, not the ones just visited.
- *
- * With nothing visited, it's still the cursor's type, as it was before this
- * check: that means the visit was cleared, not that other points were visited.
- */
-export function focusPopupType(
-  cursorType: string,
-  /** Datapoint ids */
-  cursorIds: readonly string[],
-  visitedIds: ReadonlySet<string>,
-): string {
-  const isCursorVisited = visitedIds.size === new Set(cursorIds).size
-    && cursorIds.every(id => visitedIds.has(id));
-  return visitedIds.size === 0 || isCursorVisited ? cursorType : 'datapoint';
-}
-
-/**
  * Whether the keyboard's popup for a visited datapoint is built, and so
  * carries the text of the point's unselected annotations after its value
  * (one popup, not one for the value and another for the annotation). It's
  * built (by the point, or by a crosshair locked to it) when the keyboard's
- * popups show, the cursor is on single points (not a chord, sequence, or
- * series, which have popups of their own), and it isn't left out for a
+ * popups show, the points are visited on their own (not as a chord, sequence,
+ * or series, which have popups of their own), and it isn't left out for a
  * selection popup under 'all'. Where it isn't built, each annotation gets a
  * popup of its own, with the value too. PopupLayer asks this for both, so
  * an annotation's text is shown exactly once.
@@ -154,15 +132,15 @@ export function focusPopupCarriesAnnotations(
   activeInput: ActiveInput,
   point: {
     /**
-     * The kind of popup shown (focusPopupType()): 'chord', 'sequence',
-     * 'series', or another
+     * What the point was visited as (ParaState.visitType): 'chord',
+     * 'sequence', 'series', or another
      */
-    readonly cursorType: string;
+    readonly visitType: string;
     readonly isSelected: boolean;
   },
 ): boolean {
   return focusPopupsShown(config, activeInput)
-    && !['chord', 'sequence', 'series'].includes(point.cursorType)
+    && !['chord', 'sequence', 'series'].includes(point.visitType)
     && !coveredBySelection(config, 'focus', point.isSelected);
 }
 
