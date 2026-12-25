@@ -137,7 +137,7 @@ If a generated page is renamed or removed, update its template or `pages` output
 
 The Build and Test workflow builds the library, runs unit tests, builds docs, and runs `docs:check`. Generated Markdown remains ignored because the production build proves it can be recreated.
 
-GitHub Pages deployment runs only after Build and Test succeeds on `main`. Deploy Docs also supports manual dispatch. Deployment rebuilds the site rather than relying on local or committed generated Markdown.
+The docs are part of the [ParaCharts site](https://fizzstudio.github.io/ParaCharts/) on GitHub Pages, with the showcase, the team page, and Storybook (see `demo-site/README.md`). Build and Test publishes the site on each push to `develop`, once everything else in it has passed. Pull requests build the site too, but never publish it. If a build fails, the site keeps the last good version. The site is always built fresh, not from local or committed generated Markdown.
 
 ## Troubleshooting
 
