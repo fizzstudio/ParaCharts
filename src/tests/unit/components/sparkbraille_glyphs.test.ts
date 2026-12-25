@@ -160,8 +160,11 @@ describe('labels', () => {
 
   it.each([
     ['fills the cells when the shares come out even', [50, 25, 25], 20, [10, 5, 5]],
-    ['leaves cells empty when that is more accurate', [60, 40], 14, [6, 4]],
-    ['leaves cells empty when that is more accurate, with three parts', [50, 25, 25], 14, [6, 3, 3]],
+    ['leaves cells empty when that is much more accurate', [60, 40], 14, [6, 4]],
+    ['leaves cells empty when that is much more accurate, with three parts', [50, 25, 25], 14, [6, 3, 3]],
+    // 3, 2, 2, 1, 1, 1 is only 0.3 points more accurate, and merges more parts
+    ['is as long as it can be when shorter is only a little more accurate',
+      [28, 22, 17, 13, 11, 9], 14, [4, 3, 2, 2, 2, 1]],
     ['uses at least half of the cells, though 3 would be exact', [2, 1], 14, [8, 4]],
     ['gives a tiny part a cell', [98, 1, 1], 20, [18, 1, 1]],
     ['gives a part with nothing in it a cell', [1, 0], 14, [13, 1]],

@@ -1,12 +1,14 @@
 /**
- * How many cells each part of a whole gets, at most `cellCount` in all: the
- * most accurate shares that fit, even if they leave some cells empty. Equal
- * values always get equal shares, so 6 equal parts of 20 cells get 3 each, for
- * 18, and 60 and 40 of 14 get 6 and 4, for 10.
+ * How many cells each part of a whole gets, at most `cellCount` in all, even
+ * if that leaves some cells empty. Equal values always get equal shares, so 6
+ * equal parts of 20 cells get 3 each, for 18.
+ *
+ * The parts are as long as they can be, unless shorter ones are much more
+ * accurate: 60 and 40 of 14 cells get 6 and 4, which is exact, not 8 and 6.
+ * Shortening for less would make different parts feel equal for little gain.
  *
  * Every part gets at least one cell, or it couldn't be felt, so more parts
- * than cells don't fit. At least half of the cells are used if possible, as
- * a short strip shows less detail.
+ * than cells don't fit.
  */
 export function shareCells(values: readonly number[], cellCount: number): number[] {
     const sum = (numbers: readonly number[]) => numbers.reduce((total, number) => total + number, 0);
@@ -24,13 +26,16 @@ export function shareCells(values: readonly number[], cellCount: number): number
         if (scale === Infinity || sum(next) > cellCount) break;
         choices.push(next);
     }
-    const longEnough = choices.filter(shares => sum(shares) >= cellCount / 2);
-    if (!longEnough.length) return choices.at(-1)!;
+    const longest = choices.at(-1)!;
     /** How far off the worst part is, as a fraction of the whole */
     const error = (shares: readonly number[]) => Math.max(...shares.map((share, i) =>
         Math.abs(share / sum(shares) - values[i] / sum(values))));
-    // The most accurate, or the longest of those just as accurate
-    return longEnough.reduce((best, shares) => error(shares) <= error(best) + 1e-9 ? shares : best);
+    // The most accurate that uses at least half of the cells, or the longest of
+    // those just as accurate. It has to at least halve the longest's error.
+    const best = choices
+        .filter(shares => sum(shares) >= cellCount / 2)
+        .reduce((best, shares) => error(shares) <= error(best) + 1e-9 ? shares : best, longest);
+    return error(best) <= error(longest) / 2 ? best : longest;
 }
 
 /** @internal */
