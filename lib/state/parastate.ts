@@ -335,8 +335,6 @@ export class ParaState extends BaseState {
   @property() protected _visitedDatapoints = new Set<string>();
   protected _prevVisitedDatapoints = new Set<string>();
   protected _everVisitedDatapoints = new Set<string>();
-  // SparkBraille's highlights (readBraillePoints()), as annotation ids
-  protected _brailleHighlightIds: string[] = [];
   @property() protected _highlightedDatapoints = new Set<string>();
   @property() protected _lowlightedDatapoints = new Set<string>();
   @property() protected _hiddenDatapoints = new Set<string>();
@@ -2638,9 +2636,6 @@ export class ParaState extends BaseState {
   }
 
   visit(datapoints: Datapoint[]) {
-    // Before the visit is announced, or it would read the highlight as an
-    // annotation
-    this.clearBrailleHighlights();
     this._prevVisitedDatapoints = this._visitedDatapoints;
     this._visitedDatapoints = new Set();
     datapoints.forEach(datapoint => {
@@ -2716,47 +2711,10 @@ export class ParaState extends BaseState {
     this._hiddenDatapoints = set;
   }
 
-  highlightDatapoint(seriesKey: string, index: number, creator: 'User' | 'ParaCharts' = 'ParaCharts'): string | null {
+  highlightDatapoint(seriesKey: string, index: number, creator: 'User' | 'ParaCharts' = 'ParaCharts') {
     const highlightText = this.chartInfo ? this.chartInfo.summarizer.getDatapointSummary(this.model!.series.filter(s =>
       s.key == seriesKey)[0].datapoints[index], 'statusBar') : '';
-    return this.annotatePoint(highlightText, seriesKey, index, 0, true, creator);
-  }
-
-  /**
-   * Highlight these points and announce their values, for a press on a
-   * SparkBraille cell. The chart's cursor doesn't move. The highlight lasts
-   * until the next press or the cursor's next move.
-   */
-  readBraillePoints(seriesKey: string, indices: readonly number[]) {
-    this.clearBrailleHighlights();
-    const points = indices.flatMap(index => this.model?.atKeyAndIndex(seriesKey, index) ?? []);
-    if (points.length === 0) return;
-    for (const point of points) {
-      const id = this.highlightDatapoint(seriesKey, point.datapointIndex);
-      if (id) this._brailleHighlightIds.push(id);
-    }
-    this.announce(points.map(point =>
-      this.chartInfo.summarizer.getDatapointSummary(point, 'statusBar')));
-    this.requestUpdate();
-  }
-
-  /**
-   * Remove the highlights readBraillePoints() added, and no others. By id, as
-   * clearDatapointHighlight() removes a point's first annotation, which could
-   * be one the reader wrote.
-   */
-  clearBrailleHighlights() {
-    for (const id of this._brailleHighlightIds) {
-      // Escape or the API may have cleared it already, and removeAnnotation()
-      // can remove a different annotation from the manifest when the id isn't
-      // there
-      if (this.model?.annotations.some(annot => annot.id === id)) {
-        this.model.removeAnnotation(id);
-      }
-      this.removeSelectedAnnotation(id);
-      this._removeAnnotationPopups(id);
-    }
-    this._brailleHighlightIds = [];
+    this.annotatePoint(highlightText, seriesKey, index, 0, true, creator);
   }
 
   clearDatapointHighlight(seriesKey: string, index: number) {
@@ -3137,7 +3095,6 @@ export class ParaState extends BaseState {
       : SettingsManager.get(FORMAT_CONTEXT_SETTINGS[context], this.config) as FormatType;
   }
 
-  /** Returns the new annotation's id, or null if the point already has it. */
   annotatePoint(
     text: string,
     seriesKey: string,
@@ -3145,10 +3102,10 @@ export class ParaState extends BaseState {
     datasetIndex = 0,
     isTemporary = false,
     creator: 'User' | 'ParaCharts' = 'User'
-  ): string | null {
+  ) {
     if (this.model?.annotations.find((annot: DatapointAnnotation) =>
       this.model!.seriesKeys[annot.seriesIndex] === seriesKey && annot.datapointIndex === datapointIndex && annot.text === text)) {
-      return null;
+      return;
     }
     const seriesIndex = this.model!.seriesKeys.indexOf(seriesKey) ?? 0;
     const recordLabel = formatXYDatapointX(
@@ -3167,7 +3124,6 @@ export class ParaState extends BaseState {
     }
     this._selectedAnnotations.push(id);
     this.model!.addAnnotation(annot);
-    return id;
   }
 
   annotateSequence(

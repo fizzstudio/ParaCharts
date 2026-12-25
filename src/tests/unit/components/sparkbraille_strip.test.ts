@@ -5,6 +5,7 @@
 // the fill didn't redraw it.
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { LitElement } from 'lit';
+import { modelFromInlineManifest } from '@fizz/chartsignal-internal';
 import '../../../../lib/parachart/parachart';
 import type { ParaChart } from '../../../../lib/parachart/parachart';
 import type { DataPanel } from '../../../../lib/control_panel/tab_panels/data';
@@ -167,7 +168,7 @@ describe('pressing a cell', () => {
   async function press(settings: object, cells: number[], label?: string) {
     const { panel, strip } = await dataTab();
     const paraState = (panel as any)._paraState;
-    const read = vi.spyOn(paraState, 'readBraillePoints').mockImplementation(() => {});
+    const read = vi.spyOn(panel as any, '_readPoints').mockImplementation(() => {});
     if (label) vi.spyOn(strip as any, '_seriesLabel', 'get').mockReturnValue(label);
     paraState.sparkBrailleInfo = { data: '1 2  4', currentSeries: '', seriesKey: 'North' };
     paraState.updateConfig((draft: any) => {
@@ -185,17 +186,50 @@ describe('pressing a cell', () => {
   }
 
   it("reads the cell's point, and nothing for a missing value or outside the cells", async () => {
-    expect(await press({}, [1, 2, 3, 4, -1])).toEqual([['North', [1]], ['North', [3]]]);
+    expect(await press({}, [1, 2, 3, 4, -1])).toEqual([[[1]], [[3]]]);
   });
 
   it('reads both points in the two-value layout', async () => {
     expect(await press({ sparkBrailleCellLayout: 'pair' }, [0, 1]))
-      .toEqual([['North', [0, 1]], ['North', [3]]]);
+      .toEqual([[[0, 1]], [[3]]]);
   });
 
   it('skips a label that comes first', async () => {
     expect(await press({ sparkBrailleLabelPosition: 'before' }, [0, 2, 3], 'Ab'))
-      .toEqual([['North', [0]]]);
+      .toEqual([[[0]]]);
+  });
+
+  it("visits the points through the API and announces them, without the chart's cursor", async () => {
+    const { panel } = await dataTab();
+    const paraState = (panel as any)._paraState;
+    const facet = (label: string, variableType: string) => ({
+      label, variableType, measure: 'ratio', datatype: 'number',
+      displayType: { type: 'axis', orientation: label === 'x' ? 'horizontal' : 'vertical' }
+    });
+    // The real model and API; there's no nav map, so using the cursor would throw
+    const model = modelFromInlineManifest({ jim: { version: '0.0.0', datasets: [{
+      title: 'Test', representation: { type: 'chart', subtype: 'line' },
+      facets: { x: facet('x', 'independent'), y: facet('y', 'dependent') },
+      series: [{
+        key: 'North', theme: { baseQuantity: 'q', baseKind: 'number' },
+        records: [{ x: '1', y: '10' }, { x: '2', y: '20' }, { x: '3', y: '30' }]
+      }],
+      data: { source: 'inline' }
+    }] } } as any);
+    vi.spyOn(paraState, 'model', 'get').mockReturnValue(model);
+    vi.spyOn(paraState, 'chartInfo', 'get').mockReturnValue({
+      storeDidChange: async () => {},
+      summarizer: { getDatapointSummary: (point: any) => `value ${point.facetValueAsNumber('y')}` }
+    });
+    const announce = vi.spyOn(paraState, 'announce').mockImplementation(() => {});
+    // The library makes its own keys from the manifest's
+    const seriesKey = model.series[0].key;
+    paraState.sparkBrailleInfo = { data: '10 20 30', currentSeries: '', seriesKey };
+    (panel as any)._readPoints([1, 2]);
+    expect([...paraState.visitedDatapoints]).toEqual([`${seriesKey}@1`, `${seriesKey}@2`]);
+    expect(announce).toHaveBeenCalledWith(['value 20', 'value 30']);
+    // Nothing to remove later, unlike a highlight
+    expect(model.annotations).toEqual([]);
   });
 });
 

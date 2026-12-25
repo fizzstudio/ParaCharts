@@ -24,6 +24,20 @@ export class DataPanel extends ControlPanelTabPanel {
   // Whether the Save menu is open
   @state() protected _isSaveOpen = false;
 
+  /**
+   * Visit these points of the strip's series, which highlights them, and
+   * announce their values. The API's visit() leaves the chart's cursor where
+   * it is, so the arrow keys carry on from there.
+   */
+  protected _readPoints(indices: number[]) {
+    const seriesKey = this._paraState.sparkBrailleInfo?.seriesKey;
+    if (!seriesKey) return;
+    this._controlPanel.paraChart.api.getSeries(seriesKey).getPoints(...indices).visit();
+    const { model, chartInfo } = this._paraState;
+    this._paraState.announce(indices.map(index =>
+      chartInfo.summarizer.getDatapointSummary(model!.atKeyAndIndex(seriesKey, index)!, 'statusBar')));
+  }
+
   // SAVE MENU ------------------------------------------------------------
   // A WAI-ARIA menu button with two items, Save data and Save chart. The
   // items have tabindex="-1", so they're reached with the arrow keys, not
@@ -393,7 +407,7 @@ export class DataPanel extends ControlPanelTabPanel {
         id="sparkbraille"
         ?hidden=${!this.isSparkBrailleVisible}
       >
-        <!-- Pressing a cell highlights and reads its points -->
+        <!-- Pressing a cell visits its points and reads their values -->
         <fizz-sparkbraille
           ${ref(this._sparkBrailleRef)}
           .globalState=${this._controlPanel.paraChart.globalState}
@@ -413,10 +427,7 @@ export class DataPanel extends ControlPanelTabPanel {
           labelPosition=${this._paraState.config.controlPanel.sparkBrailleLabelPosition}
           cellCount=${this._paraState.config.controlPanel.sparkBrailleCellCount}
           labelGap=${this._paraState.config.controlPanel.sparkBrailleLabelGap}
-          @cellpress=${(e: CustomEvent<number[]>) => {
-            const seriesKey = this._paraState.sparkBrailleInfo?.seriesKey;
-            if (seriesKey) this._paraState.readBraillePoints(seriesKey, e.detail);
-          }}
+          @cellpress=${(e: CustomEvent<number[]>) => this._readPoints(e.detail)}
         >
         </fizz-sparkbraille>
       </div>
