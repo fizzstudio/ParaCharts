@@ -32,7 +32,10 @@ export function manifestsNamedIn(script: string): string[] {
  * script as data: URLs, which can't go missing, so they're left out.
  */
 export function assetsNamedIn(script: string): string[] {
-  const names = script.matchAll(/new URL\(\s*["'`]([^"'`$]+)["'`]\s*,\s*import\.meta\.url/g);
+  // Storybook keeps each story's source, as text, to show in its docs. A
+  // new URL() written there never runs, so it's left out.
+  const code = script.replace(/originalSource:`(?:\\.|[^`\\])*`/g, '');
+  const names = code.matchAll(/new URL\(\s*["'`]([^"'`$]+)["'`]\s*,\s*import\.meta\.url/g);
   return [...new Set([...names].map((match) => match[1]))]
     .filter((name) => !/^[a-z][a-z\d+.-]*:/i.test(name));
 }

@@ -22,6 +22,12 @@ describe('reading the built files', () => {
     expect(assetsNamedIn(script)).toEqual(['venn-abc.json']);
   });
 
+  it('leaves out the story source that Storybook keeps as text', () => {
+    const script = "source:{originalSource:`{\\n  a: \\`b\\`, filename: new URL('./venn.json', import.meta.url).href\\n}`};"
+      + 'new URL("real.json",import.meta.url)';
+    expect(assetsNamedIn(script)).toEqual(['real.json']);
+  });
+
   it('finds addresses that start at the top of the site, but not other sites', () => {
     const html = '<link href="/favicon.svg"><script src="./a.js"></script>'
       + '<a href="//example.com/x"></a><a href="https://example.com/"></a>';
