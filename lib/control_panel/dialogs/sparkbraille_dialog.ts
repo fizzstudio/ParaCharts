@@ -33,7 +33,9 @@ export class SparkBrailleSettingsDialog extends SettingControlContainer {
   // This dialog's controls, registered by whatever renders it, before it
   // renders (SettingControlContainer explains why)
   static registerControls(paraState: ParaState) {
-    paraState.settingControls.insert('controlPanel.isSparkBrailleCompact');
+    paraState.settingControls.insert('controlPanel.sparkBrailleCellLayout');
+    paraState.settingControls.insert('controlPanel.sparkBrailleFill');
+    paraState.settingControls.insert('controlPanel.sparkBrailleLabelPosition');
   }
 
   render() {
@@ -41,7 +43,7 @@ export class SparkBrailleSettingsDialog extends SettingControlContainer {
       <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="SparkBraille Options"
+        heading=${this._globalState.l10n.localize('cpanel.tabs.chart.sparkbraille_dialog.title')}
         .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.sparkbraille.dialog')}

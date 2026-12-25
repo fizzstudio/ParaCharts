@@ -1,13 +1,20 @@
 // SparkBraille's logic, with no DOM or Lit: data to braille characters, and
 // which keys the strip blocks. Pure functions, so they can be unit-tested.
 import { nabccToUnicode } from '../../braille/nabcc_to_unicode';
+import { type Config } from '../../config/config_types';
 import { DataBinner } from './binner';
 import { BinsToBraille } from './bins2braille';
 import { ProportionalDataBinner } from './propBinner';
 
 const BRAILLE_UNICODE_BLOCK = 0x2800;
 
-// Wide mode's glyphs, indexed by bin: the bin's row, in both columns
+type SparkBrailleConfig = Config['controlPanel'];
+/** How values fit into cells (controlPanel.sparkBrailleCellLayout). */
+export type CellLayout = SparkBrailleConfig['sparkBrailleCellLayout'];
+/** Where the series label goes (controlPanel.sparkBrailleLabelPosition). */
+export type LabelPosition = SparkBrailleConfig['sparkBrailleLabelPosition'];
+
+// The 'full' layout's glyphs, indexed by bin: the bin's row, in both columns
                    // 28C0, 28E4, 28F6, 28FF
 const BRAILLE_FILLED = ['⣀', '⣤', '⣶', '⣿'];
                    // 28C0, 2824, 2812, 2809
@@ -46,19 +53,32 @@ export function binData(data: number[]): readonly number[] {
 }
 
 /**
- * The strip's braille for binned data.
- *
- * Wide mode has one cell per value; compact mode has two values per cell, the
- * first in the left column. `isFilled` also raises the dots below each
- * value's own. A missing value is left blank.
+ * Whether to fill, from the reader's setting (controlPanel.sparkBrailleFill).
+ * 'auto' fills bar and column charts only.
+ */
+export function isFilled(
+  fill: SparkBrailleConfig['sparkBrailleFill'], isBarChart: boolean
+): boolean {
+  return fill === 'always' || (fill === 'auto' && isBarChart);
+}
+
+/**
+ * The strip's braille for binned data, one value per cell ('full', in both
+ * columns, or 'left', in the left one) or two ('pair', the first in the left
+ * column). `hasFill` also raises the dots below each value's own. A missing
+ * value is left blank.
  */
 export function binsToGlyphs(
-  bins: readonly number[], isCompact: boolean, isFilled: boolean
+  bins: readonly number[], layout: CellLayout, hasFill: boolean
 ): string {
-  if (isCompact) {
-    return convertCells(new BinsToBraille(bins, isFilled).cells);
+  if (layout === 'pair') {
+    return convertCells(new BinsToBraille(bins, hasFill).cells);
   }
-  const glyphs = isFilled ? BRAILLE_FILLED : BRAILLE_EMPTY;
+  if (layout === 'left') {
+    // A pair with no second value leaves the right column blank
+    return convertCells(bins.map(bin => new BinsToBraille([bin], hasFill).cells[0]));
+  }
+  const glyphs = hasFill ? BRAILLE_FILLED : BRAILLE_EMPTY;
   return bins.map(bin => glyphs[bin] ?? String.fromCharCode(BRAILLE_UNICODE_BLOCK)).join('');
 }
 
@@ -72,11 +92,17 @@ export function labelToBraille(text: string): string {
 }
 
 /**
- * The strip's whole text: its glyphs, then the series label, if there is one,
- * after two empty cells that keep the label from reading as more data (#269).
+ * The strip's whole text: its glyphs and the series label, if there is one,
+ * in the order the reader chose. Two empty cells between them keep the label
+ * from reading as more data (#269).
  */
-export function stripText(glyphs: string, label = ''): string {
-  return label ? glyphs + '\u2800\u2800' + labelToBraille(label) : glyphs + ' ';
+export function stripText(
+  glyphs: string, label = '', position: LabelPosition = 'after'
+): string {
+  if (!label || position === 'none') return glyphs + ' ';
+  const parts = [glyphs, labelToBraille(label)];
+  if (position === 'before') parts.reverse();
+  return parts.join('\u2800\u2800');
 }
 
 /**

@@ -100,12 +100,52 @@
             "panel": "data",
             "keywords": ["data", "sparkbraille", "braille"]
         },
-        "isSparkBrailleCompact": {
-            "label": "cpanel.tabs.chart.sparkbraille_dialog.sb_compact",
-            "description": "Whether to use a single braille dot per datapoint",
-            "type": "boolean",
-            "default": false,
-            "control": "checkbox",
+        "sparkBrailleCellLayout": {
+            "label": "cpanel.tabs.chart.sparkbraille_dialog.cell_layout",
+            "description": "How SparkBraille fits values into braille cells: 'full' (one value per cell, in both columns), 'left' (one value per cell, in the left column), or 'pair' (two values per cell, one in each column)",
+            "type": "'full' | 'left' | 'pair'",
+            "default": "full",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "full": {"label": "One value per cell, full width", "title": "Each value fills both columns of its own cell"},
+                    "left": {"label": "One value per cell, left column only", "title": "Each value has its own cell, with the right column blank"},
+                    "pair": {"label": "Two values per cell", "title": "The first value in the left column, and the second in the right, so more of the chart fits on the display"}
+                },
+                "layout": "vert"
+            },
+            "parentView": "controlPanel.tabs.chart.sparkbraille.dialog"
+        },
+        "sparkBrailleFill": {
+            "label": "cpanel.tabs.chart.sparkbraille_dialog.fill",
+            "description": "Whether SparkBraille also raises the dots below each value's own: 'auto' (for bar and column charts only), 'always', or 'never'",
+            "type": "'auto' | 'always' | 'never'",
+            "default": "auto",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "auto": {"label": "Automatic", "title": "Filled for bar and column charts only"},
+                    "always": {"label": "Always", "title": "Filled for every chart"},
+                    "never": {"label": "Never", "title": "Only each value's own dots, for every chart"}
+                },
+                "layout": "vert"
+            },
+            "parentView": "controlPanel.tabs.chart.sparkbraille.dialog"
+        },
+        "sparkBrailleLabelPosition": {
+            "label": "cpanel.tabs.chart.sparkbraille_dialog.label_position",
+            "description": "Where SparkBraille shows the series label: 'after' the data, 'before' it, or 'none'",
+            "type": "'after' | 'before' | 'none'",
+            "default": "after",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "after": {"label": "After the data", "title": "The data first, then the series label"},
+                    "before": {"label": "Before the data", "title": "The series label first, then the data"},
+                    "none": {"label": "Off", "title": "No series label"}
+                },
+                "layout": "vert"
+            },
             "parentView": "controlPanel.tabs.chart.sparkbraille.dialog"
         },
         "isDataTabVisible": {

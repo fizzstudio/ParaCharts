@@ -699,7 +699,7 @@ const NOT_LOOK: RegExp[] = [
   /^chart\.(isTactileEnabled|tactileBrailleGrade|tactileLabelMode|pageSize|tactilePageSize|pageMargin\w+)$/,
   // Which tabs and controls the Control Panel offers, and its layout
   /^controlPanel\.is\w+(TabVisible|ControlVisible)$/,
-  /^controlPanel\.(isSparkBrailleVisible|isSparkBrailleCompact|isCaptionVisible|isControlPanelDefaultOpen)$/,
+  /^controlPanel\.(isSparkBrailleVisible|sparkBraille\w+|isCaptionVisible|isControlPanelDefaultOpen)$/,
   /^scrollytelling\./,
   // The chart's language
   /^ui\.(isCustomLanguageEnabled|language|is\w+LanguageEnabled)$/,

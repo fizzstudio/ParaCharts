@@ -1,4 +1,4 @@
-// SPARKBRAILLE GLYPHS: data to braille, in wide and compact mode, with and
+// SPARKBRAILLE GLYPHS: data to braille, in each cell layout, with and
 // without fill; labels; and which keys the strip blocks (glyphs.ts).
 //
 // Why: none of this had tests. The expected glyphs for 3 1 4 1 5 9 2 6 5 were
@@ -7,14 +7,14 @@
 import { describe, it, expect } from 'vitest';
 import {
   binData, binsToGlyphs, convertCells, isBlockedKey, labelToBraille, parseData, proportionalGlyphs,
-  stripText
+  isFilled, stripText, type CellLayout
 } from '../../../../lib/components/sparkbraille/glyphs';
 
 const SAMPLE = '3 1 4 1 5 9 2 6 5';
 
 /** What the strip shows for `data` */
-function strip(data: string, isCompact = false, isFilled = false): string {
-  return binsToGlyphs(binData(parseData(data)), isCompact, isFilled);
+function strip(data: string, layout: CellLayout = 'full', hasFill = false): string {
+  return binsToGlyphs(binData(parseData(data)), layout, hasFill);
 }
 
 describe('binning', () => {
@@ -40,28 +40,38 @@ describe('binning', () => {
 
 describe('glyphs', () => {
   it.each([
-    ['wide', false, false, '⠤⣀⠤⣀⠒⠉⣀⠒⠒'],
-    ['wide, filled', false, true, '⣤⣀⣤⣀⣶⣿⣀⣶⣶'],
-    ['compact', true, false, '⢄⢄⠊⡐⠂'],
-    ['compact, filled', true, true, '⣄⣄⣾⣰⡆'],
-  ])('%s', (_name, isCompact, isFilled, expected) => {
-    expect(strip(SAMPLE, isCompact, isFilled)).toBe(expected);
+    ['full', false, '⠤⣀⠤⣀⠒⠉⣀⠒⠒'],
+    ['full', true, '⣤⣀⣤⣀⣶⣿⣀⣶⣶'],
+    ['pair', false, '⢄⢄⠊⡐⠂'],
+    ['pair', true, '⣄⣄⣾⣰⡆'],
+    ['left', false, '⠄⡀⠄⡀⠂⠁⡀⠂⠂'],
+    ['left', true, '⡄⡀⡄⡀⡆⡇⡀⡆⡆'],
+  ] as [CellLayout, boolean, string][])('layout %s, fill %s', (layout, hasFill, expected) => {
+    expect(strip(SAMPLE, layout, hasFill)).toBe(expected);
   });
 
-  it('draws a flat series as a level line, not nothing (wide) or dot 1 (compact)', () => {
+  it('draws a flat series as a level line, not nothing (full) or dot 1 (pair)', () => {
     expect(strip('7 7 7 7')).toBe('⣀⣀⣀⣀');
-    expect(strip('7 7 7 7', true)).toBe('⣀⣀');
+    expect(strip('7 7 7 7', 'pair')).toBe('⣀⣀');
   });
 
   it('leaves a missing value blank and keeps the rest in place', () => {
     expect(strip('0  4')).toBe('⣀⠀⠉');
-    // Compact: 0 and the gap share a cell, then 4 alone
-    expect(strip('0  4', true)).toBe('⡀⠁');
+    expect(strip('0  4', 'left')).toBe('⡀⠀⠁');
+    // 0 and the gap share a cell, then 4 alone
+    expect(strip('0  4', 'pair')).toBe('⡀⠁');
   });
 
   it('shows nothing for no data', () => {
     expect(strip('')).toBe('');
-    expect(strip('', true)).toBe('');
+    expect(strip('', 'left')).toBe('');
+    expect(strip('', 'pair')).toBe('');
+  });
+
+  it('fills by the setting, and in auto by the chart type', () => {
+    expect([isFilled('auto', true), isFilled('auto', false)]).toEqual([true, false]);
+    expect([isFilled('always', true), isFilled('always', false)]).toEqual([true, true]);
+    expect([isFilled('never', true), isFilled('never', false)]).toEqual([false, false]);
   });
 
   it('rejects dots a braille cell does not have', () => {
@@ -79,7 +89,12 @@ describe('labels', () => {
 
   it('puts two empty braille cells between the strip and its label', () => {
     expect(stripText('⣀⠉', 'Ab')).toBe('⣀⠉⠀⠀⠁⠃');
+    expect(stripText('⣀⠉', 'Ab', 'before')).toBe('⠁⠃⠀⠀⣀⠉');
     expect(stripText('⣀⠉').trim()).toBe('⣀⠉');
+  });
+
+  it('leaves the label out when it is off', () => {
+    expect(stripText('⣀⠉', 'Ab', 'none').trim()).toBe('⣀⠉');
   });
 
   it('gives a proportional chart a letter per label, repeated for its share of 20 cells', () => {

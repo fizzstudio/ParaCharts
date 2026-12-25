@@ -151,6 +151,9 @@
                     "title": "図表",
                     "minimal_mode": "ミニマルモード",
                     "minimal_dialog": {},
+                    "sparkbraille_dialog": {
+                        "title": "SparkBrailleのオプション"
+                    },
                     "style_dialog": {
                         "title": "チャートスタイル",
                         "none": "標準から変更された設定はありません。",

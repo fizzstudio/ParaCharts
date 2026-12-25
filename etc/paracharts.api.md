@@ -419,10 +419,12 @@ export interface ControlpanelConfig extends ConfigGroup {
     isMDRAnnotationsVisible: boolean;
     isPlainTabs: boolean;
     isShowAllAnnotations: boolean;
-    isSparkBrailleCompact: boolean;
     isSparkBrailleControlVisible: boolean;
     isSparkBrailleVisible: boolean;
     isStyleListView: boolean;
+    sparkBrailleCellLayout: 'full' | 'left' | 'pair';
+    sparkBrailleFill: 'auto' | 'always' | 'never';
+    sparkBrailleLabelPosition: 'after' | 'before' | 'none';
     tabLabelStyle: TabLabelStyle;
     themeColor: string;
     themeColorLight: string;

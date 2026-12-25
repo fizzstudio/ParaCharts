@@ -394,7 +394,9 @@ export class DataPanel extends ControlPanelTabPanel {
         <fizz-sparkbraille
           ${ref(this._sparkBrailleRef)}
           .globalState=${this._controlPanel.paraChart.globalState}
-          ?bar=${this._paraState.sparkBrailleInfo?.isBar}
+          ?bar=${sb.isFilled(
+            this._paraState.config.controlPanel.sparkBrailleFill,
+            !!this._paraState.sparkBrailleInfo?.isBar)}
           ?isProp=${this._paraState.sparkBrailleInfo?.isProportional}
           data=${this._paraState.sparkBrailleInfo?.isProportional
             ? ''
@@ -403,7 +405,8 @@ export class DataPanel extends ControlPanelTabPanel {
             ? this._paraState.sparkBrailleInfo?.data ?? ''
             : ''}
           currentSeries=${this._paraState.sparkBrailleInfo?.currentSeries ?? ''}
-          ?compact=${this._paraState.config.controlPanel.isSparkBrailleCompact}
+          cellLayout=${this._paraState.config.controlPanel.sparkBrailleCellLayout}
+          labelPosition=${this._paraState.config.controlPanel.sparkBrailleLabelPosition}
           @select=${(e: CustomEvent) => {
             const index = e.detail*2;
             //chart.hiliteSegmentRangeById('series', `${index}`, `${index + 1}`);

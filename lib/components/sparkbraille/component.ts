@@ -4,7 +4,8 @@ import { property, state, queryAssignedNodes, customElement } from 'lit/decorato
 import {type Ref, ref, createRef} from 'lit/directives/ref.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
-  binData, binsToGlyphs, isBlockedKey, parseData, proportionalGlyphs, stripText
+  binData, binsToGlyphs, isBlockedKey, parseData, proportionalGlyphs, stripText,
+  type CellLayout, type LabelPosition
 } from './glyphs';
 import { ParaComponent } from '../paracomponent';
 
@@ -32,8 +33,10 @@ export class SparkBraille extends ParaComponent {
   /** Use with labeled data to produce a proportional chart. */
   @property({ type: Boolean }) isProp = false;
   @property() currentSeries = '';
-  /** Whether to display the chart in compact mode. */
-  @property({type: Boolean}) compact = false;
+  /** How values fit into braille cells. */
+  @property() cellLayout: CellLayout = 'full';
+  /** Where the series label goes. */
+  @property() labelPosition: LabelPosition = 'after';
 
   @state() private _braille = '';
 
@@ -94,7 +97,7 @@ export class SparkBraille extends ParaComponent {
 
   protected willUpdate(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
     // Everything _renderBraille() reads
-    if (['data', 'labeledData', 'isProp', 'compact', 'bar'].some(name => changedProperties.has(name))) {
+    if (['data', 'labeledData', 'isProp', 'cellLayout', 'bar'].some(name => changedProperties.has(name))) {
       this._renderBraille();
     }
   }
@@ -140,7 +143,7 @@ export class SparkBraille extends ParaComponent {
           ${ref(this._preRef)}
           contenteditable="false"
         >${
-          stripText(this._braille, series?.label)
+          stripText(this._braille, series?.label, this.labelPosition)
         }</pre>
         <div class="data" hidden>
           <slot
@@ -168,7 +171,7 @@ export class SparkBraille extends ParaComponent {
       return;
     }
     this._binnedData = binData(parseData(this.data ?? ''));
-    this._braille = binsToGlyphs(this._binnedData, this.compact, this.bar);
+    this._braille = binsToGlyphs(this._binnedData, this.cellLayout, this.bar);
   }
 }
 

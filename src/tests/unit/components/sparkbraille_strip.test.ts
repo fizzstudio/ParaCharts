@@ -75,6 +75,27 @@ describe('drawing', () => {
   });
 });
 
+describe('options', () => {
+  it('draws with the cell layout and fill settings', async () => {
+    const { panel, strip } = await dataTab();
+    const paraState = (panel as any)._paraState;
+    paraState.sparkBrailleInfo = { data: '1 2 3 4', isBar: true, currentSeries: '' };
+    /** The strip after changing these controlPanel settings */
+    const drawWith = async (settings: object) => {
+      paraState.updateConfig((draft: any) => {
+        Object.assign(draft.controlPanel, settings);
+      });
+      await panel.updateComplete;
+      await strip.updateComplete;
+      return shown(strip);
+    };
+    expect(await drawWith({})).toBe('⣀⣤⣶⣿');
+    expect(await drawWith({ sparkBrailleFill: 'never' })).toBe('⣀⠤⠒⠉');
+    expect(await drawWith({ sparkBrailleCellLayout: 'left' })).toBe('⡀⠄⠂⠁');
+    expect(await drawWith({ sparkBrailleCellLayout: 'pair' })).toBe('⡠⠊');
+  });
+});
+
 describe('keys and editing', () => {
   /** Whether the strip cancels `event` */
   async function cancels(event: Event) {
