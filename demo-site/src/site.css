@@ -1,0 +1,99 @@
+/* The showcase and the team page. Sizes are in rem, so the pages follow the
+   reader's text size, and colors have a light and a dark value. */
+:root {
+  color-scheme: light dark;
+  --text: #1d1a20;
+  --quiet-text: #57505e;
+  --background: #fff;
+  --panel: #f6f1f9;
+  --line: #8b7f94;
+  --accent: #6f358d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #f1edf4;
+    --quiet-text: #c2b8ca;
+    --background: #000; /* the charts' own background in dark mode */
+    --panel: #221b27;
+    --line: #8f8398;
+    --accent: #d9b3ec;
+  }
+}
+
+body {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  color: var(--text);
+  background: var(--background);
+  font: 1.125rem/1.6 system-ui, sans-serif;
+}
+
+h1, h2, h3 { line-height: 1.25; }
+h1 { margin-block: 0 0.5rem; }
+h2 { margin-block: 3rem 0.5rem; }
+h3 { margin-block: 1.5rem 0.25rem; font-size: 1.125rem; }
+
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* Off the screen until the keyboard reaches it */
+a[href="#main"]:not(:focus) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+aside {
+  padding: 0.75rem 1rem;
+  border-inline-start: 0.25rem solid var(--accent);
+  background: var(--panel);
+}
+
+kbd {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--line);
+  border-radius: 0.25em;
+  background: var(--panel);
+  font: 0.9em ui-monospace, monospace;
+  white-space: nowrap;
+}
+
+button {
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.25rem;
+  color: var(--accent);
+  background: var(--background);
+  font: inherit;
+  cursor: pointer;
+}
+
+table { border-collapse: collapse; }
+th, td {
+  padding: 0.4rem 1rem 0.4rem 0;
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+dt { font-weight: bold; }
+dd { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+
+footer {
+  margin-block-start: 3rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--line);
+  color: var(--quiet-text);
+}
+
+/* Charts are a fixed 600 pixels wide, so on a narrow screen each one scrolls
+   sideways in its own box, and the page doesn't. Only there: the box also
+   clips whatever is drawn outside it. */
+@media (max-width: 42rem) {
+  .chart { overflow-x: auto; }
+}
+
+/* A chart setting, set in CSS as any site can: this chart's arrow keys move
+   trend by trend instead of point by point */
+#income-chart { --para-type-line-is-trend-navigation-mode-enabled: true; }

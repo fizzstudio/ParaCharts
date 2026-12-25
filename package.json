@@ -81,6 +81,8 @@
     "build:stories": "node src/stories/storiesBuilder.ts",
     "build:storybook-static": "storybook build",
     "check:storybook-static": "tsx ./scripts/checkStorybookBuild.ts storybook-static",
+    "demo-site:dev": "vite --config demo-site/vite.config.ts --open /demo/",
+    "demo-site:build": "vite build --config demo-site/vite.config.ts",
     "prepack": "npm run build",
     "config:generate": "python3 lib/config/build_settings.py lib/config",
     "fetch-models": "sh scripts/fetch-models.sh",

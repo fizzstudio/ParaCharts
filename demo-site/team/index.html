@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ParaCharts team page</title>
+  <!-- Public, but not meant for searchers -->
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../../public/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../src/site.css">
+</head>
+<body>
+  <main>
+    <h1>ParaCharts team page</h1>
+    <p>The latest build of ParaCharts, to try and to test. This page is public, so keep anything private off it.</p>
+
+    <h2>This build</h2>
+    <p>Please include the commit in bug reports.</p>
+    <dl>
+      <dt>Version</dt>
+      <dd>{{version}}</dd>
+      <dt>Commit</dt>
+      <dd><a href="https://github.com/fizzstudio/ParaCharts/commit/{{commit}}">{{shortCommit}}</a></dd>
+      <dt>Date of the commit</dt>
+      <dd><time datetime="{{date}}">{{dateText}}</time></dd>
+    </dl>
+
+    <h2>Links</h2>
+    <ul>
+      <li><a href="../storybook/">Storybook</a>: every chart</li>
+      <li><a href="../demo/">Showcase</a>: six charts for customers and collaborators</li>
+      <li><a href="../">Documentation</a></li>
+      <li><a href="https://github.com/fizzstudio/ParaCharts/issues/new/choose">Report a problem</a> on GitHub</li>
+    </ul>
+
+    <!-- Kept by hand: change it when there's something new to test -->
+    <h2>What to test now</h2>
+    <h3>SparkBraille</h3>
+    <p>On the <a href="../storybook/?path=/story/demos--demo-chart-5">pie chart</a> and the <a href="../storybook/?path=/story/demos--demo-chart-10">Venn diagram</a>, press <kbd>B</kbd>. Click a braille cell: the chart should go to the slice or region that cell shows.</p>
+    <h3>Minimal style</h3>
+    <p>On the <a href="../storybook/?path=/story/demos--demo-chart-6">multi-series line chart</a>, open the Control Panel's Chart tab, and set Style to Minimal. Then try the arrow keys, and pointing at the lines.</p>
+    <h3>Shift+click</h3>
+    <p>On the <a href="../storybook/?path=/story/demos--demo-chart-3">two-line chart</a>, click a point, then Shift+click another: both should be selected. Then Shift+click an empty area: nothing should change.</p>
+
+    <h2>Good to know</h2>
+    <ul>
+      <li>Charts remember your settings, and every page here shares them. To start fresh, use Reset chart settings on the <a href="../demo/#reset">showcase</a>.</li>
+      <li>Downloaded voices aren't on this site yet. Your system's voices work.</li>
+    </ul>
+  </main>
+</body>
+</html>
