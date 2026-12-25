@@ -45,7 +45,7 @@ export class SparkBraille extends ParaComponent {
 
   /**
    * How many cells the braille display has. A proportional chart and its
-   * series label fill them; other charts ignore it.
+   * series label fit in them; other charts ignore it.
    */
   @property({type: Number}) cellCount = 20;
 

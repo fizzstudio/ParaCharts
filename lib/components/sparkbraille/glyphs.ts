@@ -135,8 +135,9 @@ export function dataCellCount(
 
 /**
  * The strip's braille for a pie, donut, gauge, or Venn chart: a letter per
- * label, repeated for its share of `cellCount` cells. Every part gets at least
- * one, so more parts than cells make a longer strip. `labeledData` is JSON.
+ * label, repeated for its share of `cellCount` cells, which it may not fill
+ * (shareCells()). Every part gets at least one, so more parts than cells make
+ * a longer strip. `labeledData` is JSON.
  */
 export function proportionalGlyphs(labeledData: string, cellCount = 20): string {
   return labelToBraille(new ProportionalDataBinner(labeledData, cellCount).returnString);

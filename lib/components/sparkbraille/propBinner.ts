@@ -1,10 +1,42 @@
+/**
+ * How many cells each part of a whole gets, at most `cellCount` in all: the
+ * most accurate shares that fit, even if they leave some cells empty. Equal
+ * values always get equal shares, so 6 equal parts of 20 cells get 3 each, for
+ * 18, and 60 and 40 of 14 get 6 and 4, for 10.
+ *
+ * Every part gets at least one cell, or it couldn't be felt, so more parts
+ * than cells don't fit. At least half of the cells are used if possible, as
+ * a short strip shows less detail.
+ */
+export function shareCells(values: readonly number[], cellCount: number): number[] {
+    const sum = (numbers: readonly number[]) => numbers.reduce((total, number) => total + number, 0);
+    // Every way to scale the parts up together, shortest first, rounding each
+    // one's share to the nearest cell. Each step goes to the next scale where
+    // a share changes: a part with n cells gets another when its exact share
+    // reaches n + 0.5. Equal parts reach it together, which keeps them equal.
+    const choices = [values.map(() => 1)];
+    while (true) {
+        const shares = choices.at(-1)!;
+        const nextScales = values.map((value, i) => value > 0 ? (shares[i] + 0.5) / value : Infinity);
+        const scale = Math.min(...nextScales);
+        // The margin is for rounding errors, where two parts should tie
+        const next = shares.map((share, i) => nextScales[i] <= scale * (1 + 1e-9) ? share + 1 : share);
+        if (scale === Infinity || sum(next) > cellCount) break;
+        choices.push(next);
+    }
+    const longEnough = choices.filter(shares => sum(shares) >= cellCount / 2);
+    if (!longEnough.length) return choices.at(-1)!;
+    /** How far off the worst part is, as a fraction of the whole */
+    const error = (shares: readonly number[]) => Math.max(...shares.map((share, i) =>
+        Math.abs(share / sum(shares) - values[i] / sum(values))));
+    // The most accurate, or the longest of those just as accurate
+    return longEnough.reduce((best, shares) => error(shares) <= error(best) + 1e-9 ? shares : best);
+}
 
 /** @internal */
 export class ProportionalDataBinner {
 
-    private total!: number;
     private _letters: LabeledCandidate[] = [];
-    private _proportions: LabeledData[] = [];
     protected _returnString: string = ''
     private _cellIndices: number[] = [];
     protected labeledData: LabeledData[] = [];
@@ -28,25 +60,18 @@ export class ProportionalDataBinner {
         // Copies that remember their place, as sorting loses it
         this.labeledData = parsed.map((data, index) => ({ ...data, index }))
         this.labeledData.sort((a, b) => b.value - a.value)
-        this.findTotal()
         for (let datapoints of this.labeledData) {
             this.findCandidateLetter(datapoints.label)
         }
-        this.assignProportions()
         this.composeString()
-    }
-
-    private findTotal() {
-        let total = 0
-        for (let d of this.labeledData) {
-            total += d.value
-        }
-        this.total = total
     }
 
     // Choose a letter for a label: the first unused of its own first letter,
     // its second word's initial, and the rest of its letters in order. "?" if
     // they're all taken (two labels that are both "A", for example).
+    //
+    // Only letters that make one cell, so that each cell matches its point:
+    // the capital of "ß" is "SS", and an emoji takes up two characters.
     findCandidateLetter(label: string) {
         const used = this._letters.map(letter => letter.candidate);
         const letters = [...label.replace(/\s+/g, '')];
@@ -55,45 +80,20 @@ export class ProportionalDataBinner {
             ...letters.slice(0, 1),
             ...(secondInitial ? [secondInitial] : []),
             ...letters.slice(1)
-        ].map(letter => letter.toUpperCase());
+        ].map(letter => letter.toUpperCase()).filter(letter => letter.length === 1);
         const candidate = choices.find(letter => !used.includes(letter)) ?? '?';
         this._letters.push({ label: label, candidate: candidate });
     }
 
-    assignProportions() {
-        // Largest part first, as labeledData is sorted
-        const exact = this.labeledData.map(data => data.value / this.total * this.binCount);
-        const shares = exact.map(cells => Math.max(1, Math.round(cells)));
-        // The largest part gets the cells the others leave. Rounding up can
-        // leave it too few (10 equal parts of 16 cells round to 2 each), so
-        // until it has at least as many as the next largest, take a cell from
-        // the part rounded up the most (the smallest of them, in a tie). Every
-        // part keeps at least one, so more parts than cells don't fit.
-        const leftover = () => this.binCount - shares.slice(1).reduce((sum, share) => sum + share, 0);
-        while (leftover() < (shares[1] ?? 1)) {
-            let from = 0;
-            for (let i = 1; i < shares.length; i++) {
-                if (shares[i] > 1 && (!from || shares[i] - exact[i] >= shares[from] - exact[from])) {
-                    from = i;
-                }
-            }
-            if (!from) break;
-            shares[from]--;
-        }
-        if (shares.length) shares[0] = Math.max(1, leftover());
-        for (let i = shares.length - 1; i > -1; i--) {
-            // By position, not label: two points can have the same label. The
-            // letters were chosen in this order.
-            this._proportions.push({ label: this._letters[i].candidate, value: shares[i], index: this.labeledData[i].index })
-        }
-        this._proportions.sort((a, b) => b.value - a.value)
-    }
-
+    // Largest part first, as labeledData is sorted; equal parts in the order
+    // given. The letters were chosen in this order too. (By position, not
+    // label: two points can have the same label.)
     composeString() {
-        for (let data of this._proportions) {
-            this._returnString = this._returnString.concat(data.label.repeat(data.value))
-            for (let i = 0; i < data.value; i++) this._cellIndices.push(data.index!)
-        }
+        const shares = shareCells(this.labeledData.map(data => data.value), this.binCount);
+        this.labeledData.forEach((data, i) => {
+            this._returnString += this._letters[i].candidate.repeat(shares[i]);
+            for (let n = 0; n < shares[i]; n++) this._cellIndices.push(data.index!);
+        });
     }
 }
 

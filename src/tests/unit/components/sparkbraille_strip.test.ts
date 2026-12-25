@@ -160,7 +160,8 @@ describe('the number of braille cells', () => {
     // The series label and its gap are part of the count
     // (stubbed, as this chart has no series)
     vi.spyOn(strip as any, '_seriesLabel', 'get').mockReturnValue('Share');
-    expect(await lengthWith(20)).toBe(20);
+    // 16 cells for the data, which 3 to 1 fills
+    expect(await lengthWith(22)).toBe(22);
     expect(shown(strip).endsWith('\u2800' + labelToBraille('Share'))).toBe(true);
   });
 });

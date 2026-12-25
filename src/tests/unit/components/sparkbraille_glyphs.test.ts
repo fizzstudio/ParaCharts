@@ -10,6 +10,7 @@ import {
   proportionalGlyphs,
   isFilled, stripText, type CellLayout
 } from '../../../../lib/components/sparkbraille/glyphs';
+import { shareCells } from '../../../../lib/components/sparkbraille/propBinner';
 
 const SAMPLE = '3 1 4 1 5 9 2 6 5';
 
@@ -146,22 +147,46 @@ describe('labels', () => {
     expect(proportionalGlyphs(data, 40)).toBe('⠃'.repeat(30) + '⠁'.repeat(10));
   });
 
-  it('fits any number of equal parts, up to one per cell', () => {
-    // Before: 12 equal parts of 20 cells threw, because each rounded up to 2
-    for (const cellCount of [16, 20, 40]) {
+  it('gives equal parts equal shares, the most that fit', () => {
+    // Before: 14 equal parts of 20 cells got 7 for the first and 1 for each of
+    // the others. The test only checked the total, so it passed.
+    for (const cellCount of [14, 20, 40, 160]) {
       for (let count = 1; count <= cellCount; count++) {
-        const parts = Array.from({ length: count }, () => ({ label: 'A', value: 1 }));
-        expect(proportionalGlyphs(JSON.stringify(parts), cellCount)).toHaveLength(cellCount);
+        const share = Math.floor(cellCount / count);
+        expect(shareCells(Array(count).fill(1), cellCount)).toEqual(Array(count).fill(share));
       }
     }
   });
 
-  it('never gives the largest part fewer cells than another', () => {
-    const parts = [...'ABCDEFGHIJ'].map((label, i) => ({ label, value: 100 - i }));
-    const cells = [...proportionalGlyphs(JSON.stringify(parts), 16)];
-    const count = (letter: string) => cells.filter(cell => cell === labelToBraille(letter)).length;
-    expect(cells).toHaveLength(16);
-    expect(count('A')).toBe(Math.max(...[...'ABCDEFGHIJ'].map(count)));
+  it.each([
+    ['fills the cells when the shares come out even', [50, 25, 25], 20, [10, 5, 5]],
+    ['leaves cells empty when that is more accurate', [60, 40], 14, [6, 4]],
+    ['leaves cells empty when that is more accurate, with three parts', [50, 25, 25], 14, [6, 3, 3]],
+    ['uses at least half of the cells, though 3 would be exact', [2, 1], 14, [8, 4]],
+    ['gives a tiny part a cell', [98, 1, 1], 20, [18, 1, 1]],
+    ['gives a part with nothing in it a cell', [1, 0], 14, [13, 1]],
+    ['gives one cell each when there is nothing to share', [0, 0], 14, [1, 1]],
+  ])('%s', (_, values, cellCount, shares) => {
+    expect(shareCells(values, cellCount)).toEqual(shares);
+  });
+
+  it('never uses more cells than there are, or fewer than half, or shows a smaller part as larger', () => {
+    // Numbers that look random, but are the same each time
+    let seed = 1;
+    const next = () => (seed = seed * 48271 % 2147483647) % 60 + 1;
+    for (let i = 0; i < 300; i++) {
+      const values = Array.from({ length: 2 + i % 9 }, next).sort((a, b) => b - a);
+      const shares = shareCells(values, 20);
+      const total = shares.reduce((sum, share) => sum + share, 0);
+      expect(total).toBeLessThanOrEqual(20);
+      expect(total).toBeGreaterThanOrEqual(10);
+      expect(shares).toEqual([...shares].sort((a, b) => b - a));
+    }
+  });
+
+  it('puts equal parts in the order given', () => {
+    const parts = [...'ABCD'].map(label => ({ label, value: 1 }));
+    expect(proportionalGlyphs(JSON.stringify(parts), 14)).toBe(labelToBraille('AAABBBCCCDDD'));
   });
 
   it('gives every part a cell when there are more parts than cells, instead of throwing', () => {
@@ -186,6 +211,15 @@ describe('labels', () => {
 
   it('gives two points with the same label different letters', () => {
     expect(twoParts('Acme', 'Acme')).toBe(cells('A', 'C'));
+  });
+
+  it('skips a letter that would take more than one cell, so each cell matches its point', () => {
+    // The capital of "ß" is "SS", and an emoji is two characters long
+    const parts = ['B', 'ß', '🍎 Apple'].map(label => ({ label, value: 1 }));
+    const data = JSON.stringify(parts);
+    expect(proportionalGlyphs(data, 15)).toBe(labelToBraille('BBBBB?????AAAAA'));
+    expect(proportionalCellPoints(data, 15))
+      .toEqual([...Array(5).fill([0]), ...Array(5).fill([1]), ...Array(5).fill([2])]);
   });
 
   it("shows nothing for a proportional chart's '0', instead of throwing", () => {
