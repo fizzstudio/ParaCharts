@@ -115,6 +115,24 @@ export function withSharedTexts(drafts: Drafts, earlier: Drafts = {}): Drafts {
   return all;
 }
 
+/**
+ * The other way: without the ones at `paths` that their places would share
+ * anyway. A downloaded file has a shared translation in every place, and if
+ * each were saved, changing one would no longer change the others.
+ */
+export function withoutRepeats(drafts: Drafts, paths: readonly string[], earlier: Drafts = {}): Drafts {
+  let kept = drafts;
+  for (const path of paths) {
+    // One that can't be used yet is kept, since it's the translator's work
+    if (ownText(path, kept) === undefined) continue;
+    const { [path]: _, ...rest } = kept;
+    const isSame = placesWithSameText(path).every((place) =>
+      controlTextInUse(place, rest, earlier) === controlTextInUse(place, kept, earlier));
+    if (isSame) kept = rest;
+  }
+  return kept;
+}
+
 /** Have the Control Panel, and everything in it, show its text again */
 export function refreshControls(panel: Element): void {
   const update = (element: Element) => {

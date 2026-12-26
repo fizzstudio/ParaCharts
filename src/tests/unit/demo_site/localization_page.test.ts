@@ -1,7 +1,7 @@
 // THE LOCALIZATION PAGE ITSELF: that it starts in each kind of language, with
 // what can be translated in it. The page is the real one, but the chart is a
 // stand-in, since a real one can't be drawn without a browser.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { modelFromInlineManifest } from '@fizz/chartsignal-internal';
 
@@ -29,7 +29,18 @@ async function load(language: string): Promise<void> {
   });
   await import('../../../../demo-site/src/localization/main');
   await vi.waitFor(() => expect(find<HTMLButtonElement>('#download').disabled).toBe(false), 10_000);
-  expect(find('#tool-status').textContent).toBe('');
+}
+
+/** Choose a file for "Load a file", and wait for what the page says, or for it to start again */
+async function choose(contents: string, reload: { mock: { calls: unknown[] } }): Promise<string> {
+  const input = find<HTMLInputElement>('#file');
+  find('#tool-status').textContent = '';
+  Object.defineProperty(input, 'files', { configurable: true, value: [new File([contents], 'es.json')] });
+  const before = reload.mock.calls.length;
+  input.dispatchEvent(new Event('change'));
+  await vi.waitFor(() =>
+    expect(find('#tool-status').textContent !== '' || reload.mock.calls.length > before).toBe(true));
+  return find('#tool-status').textContent!;
 }
 
 const isShown = (selector: string) => !find(selector).closest('[hidden]');
@@ -44,10 +55,12 @@ async function fieldsIn(tab: string): Promise<HTMLTextAreaElement[]> {
 }
 
 describe('the localization page', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
+  afterEach(() => vi.restoreAllMocks());
 
   it('has descriptions, with goals, and the finished text to check, in Spanish', async () => {
     await load('es-MX');
+    expect(find('#tool-status').textContent).toBe('');
     expect(find('h1').textContent).toBe('Localization test: Spanish (Mexico)');
     expect(find<HTMLSelectElement>('#language').value).toBe('es');
     expect(find<HTMLSelectElement>('#subtag').value).toBe('MX');
@@ -136,6 +149,43 @@ describe('the localization page', () => {
     await load('es-ES');
     expect(isShown('#shared-language')).toBe(false);
     expect((await fieldsIn('colors'))[0].value).toBe('colores');
+  });
+
+  it('loads a translator\'s file into the language it\'s for, and asks before replacing changes', async () => {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    const COLORS = 'cpanel.tabs.colors.title';
+    const file = (language: string, colors: string) => JSON.stringify({ language, phrases: {
+      [COLORS]: { english: 'colors', translation: colors },
+      'RECORD#other': { english: 'records', translation: 'datos' },
+      'cpanel.tabs.data.title': { translation: '<img src=x onerror=alert(1)>' },
+    } });
+    await load('es-CL');
+    expect(await choose('{"a": 1}', reload)).toBe('That isn\'t a file from this page.');
+    expect(await choose(file('de', 'Farben'), reload)).toBe('That file is for German. Change the language first.');
+    expect(reload).not.toHaveBeenCalled();
+
+    // Latin America's is what Chile starts from, not Chile's own
+    await choose(file('es-419', 'los colores'), reload);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('localization-tool:es-CL')).toBeNull();
+    await load('es-CL');
+    expect(find('#tool-status').textContent).toBe('Loaded 3 phrases for Spanish (Latin America).');
+    expect(find('#texts').textContent).toContain('21 datos');
+    expect((await fieldsIn('colors'))[0].value).toBe('los colores');
+    expect((await fieldsIn('data'))[0].value).toBe('datos');
+    expect(document.querySelector('img')).toBeNull();
+
+    // Saying no keeps everything as it was
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    const input = find<HTMLInputElement>('#file');
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File([file('es-419', 'otros')], 'es.json')] });
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(confirm).toHaveBeenCalledWith(
+      'This replaces 1 saved change to Spanish (Latin America). Load the file?'));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem('localization-tool:es-419')).toContain('los colores');
+    vi.unstubAllGlobals();
   });
 
   it('starts from ParaCharts\' own Japanese', async () => {

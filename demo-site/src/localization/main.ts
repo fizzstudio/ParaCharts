@@ -6,7 +6,7 @@
 // Plan: _ignore/ai/claude/localization-tool-plan.md
 import { // first: see there
   DESCRIBED_IN, drafts, earlier, IS_ENGLISH, LANGUAGE, LANGUAGE_NAME, LANGUAGES, nameOf, shared,
-  SHARED_LANGUAGE, sharedRight, tagFor,
+  SHARED_LANGUAGE, sharedRight, tagFor, TAGS,
 } from './language';
 import '../../../lib/index';
 import { modelFromInlineManifest, type LangTag, type Manifest } from '@fizz/chartsignal-internal';
@@ -19,7 +19,9 @@ import {
 } from './controls';
 import { download, translationFile } from './download';
 import { loadDrafts, saveDrafts } from './drafts';
+import { earlierTexts } from './earlier';
 import { GOALS } from './goals';
+import { readTranslationFile, withFile } from './load';
 import { PANEL_OUTLINE, type PanelNode } from './panel_outline';
 import {
   addToOutline, childrenIn, COUNTED, examplesOf, isStillEnglish, LivePhrases,
@@ -30,6 +32,8 @@ import { checkTerm, termPlural, termsOf, withTerms, type Term } from './terms';
 
 /** How long after the last keystroke the descriptions change */
 const PAUSE_MS = 400;
+/** Where the message about a loaded file is kept while the page starts again */
+const LOADED_KEY = 'localization-tool:loaded';
 
 const chart = document.querySelector('para-chart')!;
 const textsElement = document.querySelector<HTMLElement>('#texts')!;
@@ -39,6 +43,8 @@ const controlsPart = document.querySelector<HTMLDetailsElement>('#controls-part'
 const controlsElement = document.querySelector<HTMLElement>('#controls')!;
 const status = document.querySelector<HTMLElement>('#tool-status')!;
 const downloadButton = document.querySelector<HTMLButtonElement>('#download')!;
+const loadButton = document.querySelector<HTMLButtonElement>('#load')!;
+const fileInput = document.querySelector<HTMLInputElement>('#file')!;
 const languageMenu = document.querySelector<HTMLSelectElement>('#language')!;
 const subtagMenu = document.querySelector<HTMLSelectElement>('#subtag')!;
 const restoreButton = document.querySelector<HTMLButtonElement>('#restore')!;
@@ -68,7 +74,14 @@ async function start(): Promise<void> {
   await chart.ready;
   if (DESCRIBED_IN) await startDescriptions(DESCRIBED_IN);
   downloadButton.disabled = false;
+  loadButton.disabled = false;
   restoreButton.disabled = false;
+  // Set only after a file was saved, so there's somewhere to read it from
+  const loaded = window.sessionStorage?.getItem(LOADED_KEY);
+  if (loaded) {
+    status.textContent = loaded;
+    sessionStorage.removeItem(LOADED_KEY);
+  }
 }
 
 /** The kinds of the language that's chosen in the menu. One with none has nothing to choose. */
@@ -95,7 +108,7 @@ function renderLanguage(): void {
   document.querySelector('h1')!.append(`: ${LANGUAGE_NAME}`);
   if (SHARED_LANGUAGE) {
     const note = document.querySelector<HTMLElement>('#shared-language')!;
-    note.textContent = `This starts from ${nameOf(SHARED_LANGUAGE)}. Change only what's different here.`;
+    note.textContent = `This starts from ${nameOf(SHARED_LANGUAGE)}. Change only what's different here. If someone else translates that, load their file first.`;
     note.hidden = false;
   }
   if (DESCRIBED_IN) return;
@@ -495,6 +508,49 @@ downloadButton.addEventListener('click', () => {
     ? `Downloaded ${count} ${count === 1 ? 'phrase' : 'phrases'}.`
     : 'There\'s nothing to download yet.';
 });
+
+// The button opens the browser's own way to choose a file
+loadButton.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => {
+  const [file] = fileInput.files ?? [];
+  if (!file) return;
+  void file.text().then(loadFile).catch(() => { status.textContent = 'That file couldn\'t be read.'; });
+  // So that the same file can be chosen again
+  fileInput.value = '';
+});
+
+/**
+ * Add a downloaded file to what's saved for its language: this one, or the
+ * one this starts from. Then start again, since both are read at the start.
+ */
+function loadFile(contents: string): void {
+  const file = readTranslationFile(contents);
+  if (!file || !TAGS.includes(file.language)) {
+    status.textContent = 'That isn\'t a file from this page.';
+    return;
+  }
+  const { language } = file;
+  const name = nameOf(language);
+  if (language !== LANGUAGE && language !== SHARED_LANGUAGE) {
+    status.textContent = `That file is for ${name}. Change the language first.`;
+    return;
+  }
+  const count = Object.keys(file.phrases).length;
+  if (count === 0) {
+    status.textContent = 'There\'s nothing in that file.';
+    return;
+  }
+  const saved = { changed: loadDrafts(language), right: loadDrafts(language, 'right') };
+  const { changed, right, replaced } =
+    withFile(file, saved, language === LANGUAGE ? earlier : earlierTexts(language));
+  if (replaced > 0 && !confirm(`This replaces ${replaced} saved ${replaced === 1 ? 'change' : 'changes'} to ${name}. Load the file?`)) return;
+  if (!saveDrafts(language, changed) || !saveDrafts(language, right, 'right')) {
+    status.textContent = 'This browser isn\'t saving changes, so the file can\'t be loaded.';
+    return;
+  }
+  sessionStorage.setItem(LOADED_KEY, `Loaded ${count} ${count === 1 ? 'phrase' : 'phrases'} for ${name}.`);
+  location.reload();
+}
 
 restoreButton.addEventListener('click', () => {
   if (!confirm('Remove all your changes on this page?')) return;

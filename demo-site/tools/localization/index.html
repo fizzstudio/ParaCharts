@@ -43,6 +43,9 @@
       <section aria-labelledby="phrases-heading">
         <h2 id="phrases-heading">Text to translate</h2>
         <p><button type="button" id="download" disabled>Download my changes</button>
+          <button type="button" id="load" disabled>Load a file</button>
+          <!-- The button above opens this -->
+          <input type="file" id="file" accept=".json,application/json" hidden>
           <button type="button" id="restore" disabled>Remove my changes</button></p>
         <p id="tool-status" role="status"></p>
         <p id="shared-language" hidden></p>

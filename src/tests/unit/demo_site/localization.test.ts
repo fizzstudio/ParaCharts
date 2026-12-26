@@ -16,6 +16,7 @@ import {
 import { PANEL_OUTLINE, type PanelNode } from '../../../../demo-site/src/localization/panel_outline';
 import { descriptionsOf, englishPlural, phraseTable, pluralsMade, usePlurals } from '../../../../demo-site/src/localization/descriptions';
 import { translationFile } from '../../../../demo-site/src/localization/download';
+import { readTranslationFile, withFile } from '../../../../demo-site/src/localization/load';
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
 import { earlierTexts } from '../../../../demo-site/src/localization/earlier';
 import { checkTerm, termPlural, termsOf, withTerms } from '../../../../demo-site/src/localization/terms';
@@ -420,6 +421,42 @@ describe('controls and messages', () => {
     refreshControls(panel);
     expect(updated).toEqual(['panel', 'tabs', 'tab']);
   });
+});
+
+describe('loading a downloaded file', () => {
+  it('reads only files from this page, and only text in them', () => {
+    for (const other of ['', 'null', '[]', '{"language":"de"}', '{"phrases":{}}']) {
+      expect(readTranslationFile(other)).toBeUndefined();
+    }
+    const phrases = { A: { translation: 'eins', isRight: true }, B: { translation: 2 }, C: null, D: { translation: ' ' } };
+    expect(readTranslationFile(JSON.stringify({ language: 'de', phrases })))
+      .toEqual({ language: 'de', phrases: { A: { translation: 'eins', isRight: true } } });
+  });
+
+  it('gives back what was saved, with shared translations still shared', () => {
+    const places = pathsWithRepeats();
+    const changed = { [places[0]]: 'eins', RISES: 'steigt' };
+    const all = withSharedTexts(changed);
+    expect(Object.keys(all)).toHaveLength(places.length + 1);
+    const file = translationFile('de', { changed: all, right: { RISES: 'steigt' } },
+      { english: () => 'x', original: () => undefined, check: () => [] });
+    const loaded = withFile(readTranslationFile(JSON.stringify(file))!, { changed: {}, right: {} }, {});
+    expect(loaded).toMatchObject({ right: { RISES: 'steigt' }, replaced: 0 });
+    expect(withSharedTexts(loaded.changed)).toEqual(all);
+    expect(Object.keys(loaded.changed)).toHaveLength(2);
+  });
+
+  it('adds to what\'s saved, counts what it replaces, and keeps what can\'t be used yet', () => {
+    const file = { language: 'de', phrases: { A: { translation: 'neu' }, B: { translation: 'gleich' }, [PATH]: { translation: '<b>' } } };
+    expect(withFile(file, { changed: { A: 'alt', B: 'gleich', C: 'mein' }, right: { C: 'mein' } }, {})).toEqual({
+      changed: { A: 'neu', B: 'gleich', C: 'mein', [PATH]: '<b>' }, right: { C: 'mein' }, replaced: 1,
+    });
+  });
+
+  const PATH = 'cpanel.tabs.colors.title';
+  /** The places of a text that's in more than one */
+  const pathsWithRepeats = () =>
+    stringsUnder('cpanel').map(placesWithSameText).find((places) => places.length > 2)!;
 });
 
 describe('the downloaded file', () => {
