@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addDescriptionLanguage, resolveLanguages, primaryLanguage, isLanguageAvailable, type LanguageSettings,
 } from '../../../lib/l10n/languages';
-import { Localization } from '../../../lib/l10n/l10n';
+import { addControlsStrings, Localization } from '../../../lib/l10n/l10n';
 import { resolveVoice } from '../../../lib/components/aria_live/voices';
 
 // Settings builders: every part checked; Custom language off; and Custom
@@ -132,5 +132,16 @@ describe('addDescriptionLanguage', () => {
     expect(resolveLanguages(on('de'), ['en-US'])).toMatchObject({ descriptions: 'de', controls: 'en' });
     expect(isLanguageAvailable('descriptions', 'de')).toBe(true);
     expect(isLanguageAvailable('controls', 'de')).toBe(false);
+  });
+});
+
+describe('addControlsStrings', () => {
+  it('lets a page supply the controls\' text, falling back to English', () => {
+    addControlsStrings('de', (path) => path === 'cpanel.tabs.controls.help' ? 'Hilfe' : undefined);
+    expect(resolveLanguages(on('de'), ['en-US']).controls).toBe('de');
+    const l10n = new Localization(() => 'de');
+    expect(l10n.localize('cpanel.tabs.controls.help')).toBe('Hilfe');
+    expect(l10n.localize('cpanel.tabs.controls.fullscreen')).toBe('fullscreen');
+    expect(new Localization().localize('cpanel.tabs.controls.help')).toBe('help');
   });
 });

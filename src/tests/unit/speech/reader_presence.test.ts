@@ -106,8 +106,8 @@ describe('Voicing with the reader away', () => {
 
 describe('voicingSwitchMessage', () => {
   it('says the reader\'s switch', () => {
-    expect(voicingSwitchMessage(true, false, false)).toBe('Self-voicing enabled.');
-    expect(voicingSwitchMessage(false, false, false)).toBe('Self-voicing disabled.');
+    expect(voicingSwitchMessage(true, false, false)).toBe('messages.self_voicing_on');
+    expect(voicingSwitchMessage(false, false, false)).toBe('messages.self_voicing_off');
   });
 
   it('says nothing for a restored preference, Reset, or an import', () => {
@@ -116,8 +116,8 @@ describe('voicingSwitchMessage', () => {
   });
 
   it('says the Tour Guide\'s switch, which is programmatic so it isn\'t saved', () => {
-    expect(voicingSwitchMessage(true, true, true)).toBe('Tour guide enabled.');
-    expect(voicingSwitchMessage(false, true, true)).toBe('Tour guide disabled.');
-    expect(voicingSwitchMessage(true, true, false)).toBe('Tour guide enabled.');
+    expect(voicingSwitchMessage(true, true, true)).toBe('messages.tour_guide_on');
+    expect(voicingSwitchMessage(false, true, true)).toBe('messages.tour_guide_off');
+    expect(voicingSwitchMessage(true, true, false)).toBe('messages.tour_guide_on');
   });
 });

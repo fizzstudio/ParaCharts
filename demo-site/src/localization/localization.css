@@ -22,7 +22,17 @@ body { max-width: 90rem; }
   }
 }
 
-#phrases {
+summary {
+  padding-block: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* The descriptions are only in the way while the controls are translated */
+main:has(#controls-part[open]) #descriptions-now { display: none; }
+
+.phrases {
   padding: 0;
   list-style: none;
 }
@@ -36,16 +46,16 @@ body { max-width: 90rem; }
   padding-inline-start: 2.5rem;
   list-style: none;
 }
-#phrases > .phrase { margin-block-end: 1rem; }
-#phrases label {
+.phrases > .phrase { margin-block-end: 1rem; }
+.phrases label {
   font-weight: bold;
   overflow-wrap: anywhere;
 }
-#phrases p {
+.phrases p {
   margin-block: 0.25rem;
   overflow-wrap: anywhere;
 }
-#phrases p[id^="english-"] {
+.phrases p[id^="english-"] {
   color: var(--quiet-text);
   font: 0.9rem/1.5 ui-monospace, monospace;
 }
@@ -58,32 +68,32 @@ body { max-width: 90rem; }
   gap: 0.5rem 0.75rem;
   margin-block: 0.25rem;
 }
-#phrases .forms label { font-weight: normal; }
+.phrases .forms label { font-weight: normal; }
 
 /* What the phrase says, one language above the other, lined up so that they're
    easy to compare */
-#phrases dl {
+.phrases dl {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.25rem 0.75rem;
   margin-block: 0.5rem;
   padding-inline-start: 1.5rem;
 }
-#phrases dt {
+.phrases dt {
   color: var(--quiet-text);
   font-weight: normal;
 }
-#phrases dd {
+.phrases dd {
   margin: 0;
   font-style: italic;
 }
-#phrases dd ul {
+.phrases dd ul {
   margin: 0;
   padding-inline-start: 1.25rem;
 }
-#phrases .same-as-english { color: var(--untranslated); }
+.phrases :is(.missing, .same-as-english) { color: var(--untranslated); }
 
-#phrases label.right {
+.phrases label.right {
   display: block;
   inline-size: fit-content;
   padding-inline-start: 1.5rem;
@@ -121,7 +131,7 @@ body { max-width: 90rem; }
 /* Beside the icon, so it covers no text. Lines with an icon leave room for it,
    so it can't go off the page. Narrow pages have no room: it's above the icon. */
 @media (min-width: 48rem) {
-  #phrases dd:has(.status) { padding-inline-end: 9rem; }
+  .phrases dd:has(.status) { padding-inline-end: 9rem; }
   .status > :not([aria-hidden]) {
     inset-block: 50% auto;
     inset-inline: calc(100% + 0.5rem) auto;

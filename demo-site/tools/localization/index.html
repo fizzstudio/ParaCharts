@@ -18,23 +18,34 @@
   </header>
   <main>
     <h1>Localization test: German</h1>
-    <p>Change a German phrase, and the chart's descriptions change when you pause. Your changes are saved only in this browser.</p>
-    <aside aria-label="About this page">This is a first test, with one chart. In the finished tool, nobody will have to edit code like <kbd>${subject:string}</kbd>.</aside>
+    <p>Change the German, and the chart changes. Your changes are saved only in this browser.</p>
+    <aside aria-label="About this page">This is a prototype, with one chart, and part of its Control Panel. In the finished tool, nobody will have to edit code like <kbd>${subject:string}</kbd>.</aside>
     <div>
       <section aria-labelledby="chart-heading">
         <h2 id="chart-heading">The chart</h2>
         <div class="chart"><para-chart manifest="data/median-age.json"></para-chart></div>
-        <h2>What it says</h2>
-        <p>The words from the phrase you're changing are marked.</p>
-        <div id="texts"></div>
+        <section id="descriptions-now" aria-labelledby="descriptions-heading">
+          <h2 id="descriptions-heading">What it says</h2>
+          <p>The words from the phrase you're changing are marked.</p>
+          <div id="texts"></div>
+        </section>
       </section>
       <section aria-labelledby="phrases-heading">
-        <h2 id="phrases-heading">Phrases in this chart</h2>
-        <p>Keep the code, such as <kbd>${label:string}</kbd> and <kbd>&lt;/span&gt;</kbd>. You can move it within the phrase.</p>
+        <h2 id="phrases-heading">Text to translate</h2>
         <p><button type="button" id="download" disabled>Download my changes</button>
           <button type="button" id="restore" disabled>Remove my changes</button></p>
         <p id="tool-status" role="status"></p>
-        <ul id="phrases"></ul>
+        <!-- The same name: opening one closes the other -->
+        <details name="part" open>
+          <summary>Descriptions</summary>
+          <p>Keep the code, such as <kbd>${label:string}</kbd> and <kbd>&lt;/span&gt;</kbd>. You can move it within the phrase.</p>
+          <ul id="phrases" class="phrases"></ul>
+        </details>
+        <details name="part" id="controls-part">
+          <summary>Controls and messages</summary>
+          <p>The Control Panel under the chart shows the controls. Messages are read aloud, and most also show in its Captions tab.</p>
+          <div id="controls"></div>
+        </details>
       </section>
     </div>
   </main>

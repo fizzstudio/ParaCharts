@@ -1,12 +1,16 @@
-// THE LOCALIZATION TOOL, STEP 1: one line chart, described in German, with the
-// phrases its descriptions are made of. Changing a phrase changes the chart.
+// THE LOCALIZATION TOOL, A PROTOTYPE: one line chart, described in German, with
+// the phrases its descriptions are made of, one tab of its Control Panel, and
+// some of its system messages. Changing a text changes the chart.
 // Plan: _ignore/ai/claude/localization-tool-plan.md
-import { LANGUAGE } from './language'; // first: see there
+import { drafts, LANGUAGE } from './language'; // first: see there
 import '../../../lib/index';
 import { html, nothing, render, type TemplateResult } from 'lit';
 import {
   descriptionsOf, phraseTable, pluralsMade, usePlurals, type Description,
 } from './descriptions';
+import {
+  checkControlText, CONTROL_GROUPS, englishAt, refreshControls, type ControlText,
+} from './controls';
 import { download, translationFile } from './download';
 import { loadDrafts, saveDrafts } from './drafts';
 import { GOALS } from './goals';
@@ -22,6 +26,8 @@ const PAUSE_MS = 400;
 const chart = document.querySelector('para-chart')!;
 const textsElement = document.querySelector<HTMLElement>('#texts')!;
 const phrasesElement = document.querySelector<HTMLElement>('#phrases')!;
+const controlsPart = document.querySelector<HTMLDetailsElement>('#controls-part')!;
+const controlsElement = document.querySelector<HTMLElement>('#controls')!;
 const status = document.querySelector<HTMLElement>('#tool-status')!;
 const downloadButton = document.querySelector<HTMLButtonElement>('#download')!;
 const restoreButton = document.querySelector<HTMLButtonElement>('#restore')!;
@@ -35,7 +41,6 @@ const texts = new Map<string, TracedText>();
 const outline: Outline = new Map();
 /** What's in the text boxes that isn't in use, because of a problem */
 const rejected = new Map<string, string>();
-const drafts = loadDrafts(LANGUAGE);
 /** Phrases that are right as they are, though they're the same as the English */
 const right = loadDrafts(LANGUAGE, 'right');
 let focused: string | undefined;
@@ -109,6 +114,7 @@ function showError(error: unknown): void {
 function renderAll(): void {
   render(descriptions.map(textTemplate), textsElement);
   render(childrenIn(outline).map(phraseTemplate), phrasesElement);
+  renderControls();
 }
 
 function textTemplate({ id, title }: Description): TemplateResult {
@@ -153,7 +159,8 @@ const fieldsOf = (id: string): Field[] => COUNTED.includes(id)
 const problemsWith = (id: string) =>
   rejected.has(id) ? checkPhrase(english.get(id)!, rejected.get(id)!) : [];
 const hasEnglish = (id: string) => isStillEnglish(english.get(id)!, phrases.get(id)!);
-const isRight = (id: string) => right[id] === phrases.get(id);
+const textNow = (id: string) => phrases.get(id) ?? drafts[id];
+const isRight = (id: string) => right[id] === textNow(id);
 const statusOf = (id: string): Status | undefined =>
   hasEnglish(id) && !isRight(id) ? 'same-as-english' : undefined;
 
@@ -189,17 +196,22 @@ function phraseTemplate(id: string): TemplateResult {
           ${examplesTemplate('German', LANGUAGE, examplesOf(id, texts.values()).map((text) =>
             ({ text, status: statusOf(id) })))}`}
       </dl>
-      ${sameAsEnglish.length > 0 && problems.length === 0 ? html`
-        <label class="right">
-          <input type="checkbox" aria-describedby="name-${id}" .checked=${sameAsEnglish.every(isRight)}
-            @change=${(event: Event) => markRight(sameAsEnglish, (event.target as HTMLInputElement).checked)}>
-          This is right
-        </label>` : nothing}
+      ${sameAsEnglish.length > 0 && problems.length === 0 ? rightTemplate(sameAsEnglish, id) : nothing}
       <p id="problems-${id}">${problems.length > 0
         ? problems.join(' ')
         : isInUse ? nothing : 'Not in these descriptions now.'}</p>
       ${parts.length > 0 ? html`<ul>${parts.map(phraseTemplate)}</ul>` : nothing}
     </li>`;
+}
+
+/** The checkbox that says texts are right, though they're the same as the English */
+function rightTemplate(ids: string[], mainId: string): TemplateResult {
+  return html`
+    <label class="right">
+      <input type="checkbox" aria-describedby="name-${mainId}" .checked=${ids.every(isRight)}
+        @change=${(event: Event) => markRight(ids, (event.target as HTMLInputElement).checked)}>
+      This is right
+    </label>`;
 }
 
 /** The text box for a phrase, or for one form of the phrase `mainId` */
@@ -214,8 +226,56 @@ function fieldTemplate(id: string, mainId: string): TemplateResult {
     ></textarea>`;
 }
 
+// ---------------------------------------------------------------------------
+// The Control Panel's text, and system messages
+// ---------------------------------------------------------------------------
+
+function renderControls(): void {
+  render(CONTROL_GROUPS.map(({ title, texts }) => html`
+    <h3>${title}</h3>
+    <ul class="phrases">${texts.map(controlTemplate)}</ul>`), controlsElement);
+}
+
+function controlTemplate({ path, when }: ControlText): TemplateResult {
+  const english = englishAt(path)!;
+  const text = drafts[path] ?? '';
+  const problems = checkControlText(english, text);
+  const isSame = text === english;
+  const status: Status | undefined = text.trim() === '' ? 'missing'
+    : isSame && right[path] !== text ? 'same-as-english'
+    : undefined;
+  return html`
+    <li class="phrase">
+      <label id="name-${path}" for="text-${path}">${english}</label>
+      <span id="status-${path}" class=${status ?? nothing}>${status ? iconTemplate(status) : nothing}</span>
+      ${when ? html`<p id="when-${path}">${when}</p>` : nothing}
+      <textarea id="text-${path}" lang=${LANGUAGE} rows="1" spellcheck="true"
+        aria-describedby="status-${path} when-${path} problems-${path}"
+        aria-invalid=${problems.length > 0}
+        .value=${text}
+        @input=${(event: Event) => editControl(path, (event.target as HTMLTextAreaElement).value)}
+      ></textarea>
+      ${isSame ? rightTemplate([path], path) : nothing}
+      <p id="problems-${path}">${problems.length > 0 ? `Not used yet. ${problems.join(' ')}` : nothing}</p>
+    </li>`;
+}
+
+function editControl(path: string, text: string): void {
+  if (text === '') delete drafts[path];
+  else drafts[path] = text;
+  save('');
+  renderControls();
+  refreshControls(chart.controlPanel);
+}
+
+// Show the tab that's being translated
+controlsPart.addEventListener('toggle', () => {
+  if (controlsPart.open) void chart.ready.then(() => chart.controlPanel.showControlsTab());
+});
+
 /** What a translator may need to know about a phrase: an icon after it, and what the icon means */
 const STATUSES = {
+  'missing': { icon: '?', text: 'Missing' },
   'same-as-english': { icon: '=', text: 'Same as English' },
 } as const;
 type Status = keyof typeof STATUSES;
@@ -248,7 +308,7 @@ function edit(id: string, text: string): void {
 
 function markRight(ids: string[], areRight: boolean): void {
   for (const id of ids) {
-    if (areRight) right[id] = phrases.get(id)!;
+    if (areRight) right[id] = textNow(id)!;
     else delete right[id];
   }
   save('');
@@ -263,8 +323,12 @@ function save(message: string): void {
 }
 
 downloadButton.addEventListener('click', () => {
-  const file = translationFile(
-    LANGUAGE, english, (id) => phrases.original(id), { changed: drafts, right });
+  const file = translationFile(LANGUAGE, { changed: drafts, right }, {
+    english: (id) => english.get(id) ?? englishAt(id),
+    original: (id) => phrases.original(id),
+    check: (id, english, text) => phrases.original(id) === undefined
+      ? checkControlText(english, text) : checkPhrase(english, text),
+  });
   const count = Object.keys(file.phrases).length;
   if (count > 0) download(file);
   status.textContent = count > 0
@@ -282,6 +346,7 @@ restoreButton.addEventListener('click', () => {
   rejected.clear();
   save('Your changes are removed.');
   renderAll();
+  refreshControls(chart.controlPanel);
   updateSoon();
 });
 

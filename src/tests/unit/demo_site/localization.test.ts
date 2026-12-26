@@ -9,6 +9,9 @@ import {
   addToOutline, checkPhrase, childrenIn, examplesOf, isStillEnglish, LivePhrases, phrasesIn, placeRanges,
   readMarks,
 } from '../../../../demo-site/src/localization/phrases';
+import {
+  checkControlText, CONTROL_GROUPS, controlTextInUse, englishAt, refreshControls,
+} from '../../../../demo-site/src/localization/controls';
 import { descriptionsOf, phraseTable, pluralsMade, usePlurals } from '../../../../demo-site/src/localization/descriptions';
 import { translationFile } from '../../../../demo-site/src/localization/download';
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
@@ -187,11 +190,52 @@ describe('changing ChartSignal\'s phrases', () => {
   });
 });
 
+describe('controls and messages', () => {
+  const paths = CONTROL_GROUPS.flatMap(({ texts }) => texts.map(({ path }) => path));
+
+  it('are all in the language file, and every message is here', () => {
+    for (const path of paths) expect(englishAt(path), path).toBeTruthy();
+    const file = JSON.parse(readFileSync(resolve(__dirname, '../../../../lib/assets/locales/en.json'), 'utf8'));
+    const messages = Object.keys(file.en.messages).map((name) => `messages.${name}`);
+    expect(paths.filter((path) => path.startsWith('messages.')).sort()).toEqual(messages.sort());
+  });
+
+  it('must have the English\'s placeholders, and no HTML', () => {
+    expect(checkControlText('Chart style: {style}', 'Diagrammstil: {style}')).toEqual([]);
+    expect(checkControlText('Chart style: {style}', 'Diagrammstil: {stil}')).toHaveLength(2);
+    expect(checkControlText('help', 'Hilfe & mehr')).toEqual([]);
+    expect(checkControlText('help', '<img src=x onerror=alert(1)>')).toHaveLength(1);
+    expect(checkControlText('help', '')).toEqual([]);
+  });
+
+  it('are used only if there\'s nothing wrong with them', () => {
+    const path = 'messages.no_further';
+    expect(controlTextInUse(path, { [path]: 'Hier ist Schluss' })).toBe('Hier ist Schluss');
+    expect(controlTextInUse(path, { [path]: '<b>Hier</b>' })).toBeUndefined();
+    expect(controlTextInUse(path, { [path]: ' ' })).toBeUndefined();
+    expect(controlTextInUse(path, {})).toBeUndefined();
+  });
+
+  it('are shown again by everything in the panel, shadow roots included', () => {
+    const updated: string[] = [];
+    const element = (name: string) => Object.assign(
+      document.createElement('div'), { requestUpdate: () => { updated.push(name); } });
+    const panel = element('panel');
+    panel.attachShadow({ mode: 'open' }).append(element('tabs'));
+    panel.shadowRoot!.firstElementChild!.append(element('tab'));
+    refreshControls(panel);
+    expect(updated).toEqual(['panel', 'tabs', 'tab']);
+  });
+});
+
 describe('the downloaded file', () => {
   const english = new Map([['A', 'rises'], ['B', 'in ${x:string}'], ['C', 'falls'], ['D', 'the']]);
   const original = new Map([['A', 'steigt'], ['B', 'in ${x:string}'], ['C', 'sinkt'], ['D', 'the']]);
   const fileWith = (changed: Record<string, string>, right: Record<string, string>) =>
-    translationFile('de', english, (id) => original.get(id), { changed, right });
+    translationFile('de', { changed, right }, {
+      english: (id) => english.get(id), original: (id) => original.get(id),
+      check: (_id, english, text) => checkPhrase(english, text),
+    });
 
   it('has what was changed, and what\'s right as it is', () => {
     expect(fileWith({ A: 'klettert' }, { B: 'in ${x:string}' })).toEqual({

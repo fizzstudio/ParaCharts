@@ -243,7 +243,7 @@ export abstract class BaseChartInfo {
     } else if (key === 'navFail') {
       this._sonifier.playNotification('bumper');
       if (count > 1) {
-        this._paraState.announce("Can't go further");
+        this._paraState.announce(this._paraState.globalState.l10n.localize('messages.no_further'));
       }
     } else if (key === 'manifestSet') {
       this._populateNavMap();
@@ -563,7 +563,7 @@ export abstract class BaseChartInfo {
   clearDatapointSelection(quiet = false) {
     this._paraState.clearSelected();
     if (!quiet) {
-      this._paraState.announce('No items selected.');
+      this._paraState.announce(this._paraState.globalState.l10n.localize('messages.no_selection'));
     }
     this._paraState.postNotice('clearSelection', null);
   }

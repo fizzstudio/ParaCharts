@@ -51,6 +51,9 @@ export class ParaAPI {
 
     // we use a function here bc the chartInfo object may get replaced
     const chartInfo = () => _paraChart.globalState.paraState.chartInfo;
+    // A system message, by its name in the language files
+    const announceMessage = (name: string) =>
+      paraView.paraState.announce(_paraChart.globalState.l10n.localize(`messages.${name}`));
     const self = this;
     this._standardActions = {
       move(args: ActionArgumentMap) {
@@ -121,7 +124,7 @@ export class ParaAPI {
         paraView.paraState.updateConfig(draft => {
           draft.sonification.isSonificationEnabled = !draft.sonification.isSonificationEnabled;
           const endisable = draft.sonification.isSonificationEnabled ? 'enable' : 'disable';
-          paraView.paraState.announce(`Sonification ${endisable + 'd'}`);
+          announceMessage(`sonification_${draft.sonification.isSonificationEnabled ? 'on' : 'off'}`);
           _paraChart.postNotice(endisable + 'Sonification', null);
         });
       },
@@ -130,14 +133,14 @@ export class ParaAPI {
         paraView.paraState.updateConfig(draft => {
           draft.type.line.isTrendNavigationModeEnabled = !draft.type.line.isTrendNavigationModeEnabled;
           const endisable = draft.type.line.isTrendNavigationModeEnabled ? 'enable' : 'disable';
-          paraView.paraState.announce(`Trend navigation ${endisable + 'd'}`);
+          announceMessage(`trend_navigation_${draft.type.line.isTrendNavigationModeEnabled ? 'on' : 'off'}`);
           _paraChart.postNotice(endisable + 'TrendNavigation', null);
         });
       },
       /** Toggle screen reader announcements. */
       toggleAnnouncementMode() {
         if (paraView.paraState.config.ui.isAnnouncementEnabled) {
-          paraView.paraState.announce('Announcements disabled');
+          announceMessage('announcements_off');
           paraView.paraState.updateConfig(draft => {
             draft.ui.isAnnouncementEnabled = false;
           });
@@ -146,7 +149,7 @@ export class ParaAPI {
           paraView.paraState.updateConfig(draft => {
             draft.ui.isAnnouncementEnabled = true;
           });
-          paraView.paraState.announce('Announcements enabled');
+          announceMessage('announcements_on');
           _paraChart.postNotice('enableAnnouncements', null);
         }
       },
@@ -164,15 +167,15 @@ export class ParaAPI {
           if (draft.color.themeMode === 'dark') {
             draft.color.themeMode = 'auto';
             _paraChart.postNotice('enableAutoColorMode', null);
-            paraView.paraState.announce('Using auto color theme.');
+            announceMessage('theme_auto');
           } else if (draft.color.themeMode === 'auto') {
             draft.color.themeMode = 'light';
             _paraChart.postNotice('enableLightColorMode', null);
-            paraView.paraState.announce('Using light color theme.');
+            announceMessage('theme_light');
           } else {
             draft.color.themeMode = 'dark';
             _paraChart.postNotice('enableDarkColorMode', null);
-            paraView.paraState.announce('Using dark color theme.');
+            announceMessage('theme_dark');
           }
         });
       },

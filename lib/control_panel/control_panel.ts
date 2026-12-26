@@ -506,6 +506,11 @@ export class ParaControlPanel extends ParaComponent {
     await this._showTab('captions');
   }
 
+  /** Open the panel if it's closed and switch to the Controls tab */
+  async showControlsTab() {
+    await this._showTab('controls');
+  }
+
   // Open the panel if it's closed and switch to the Notes tab. Does nothing
   // if the author has hidden that tab.
   async showAnnotationsTab() {

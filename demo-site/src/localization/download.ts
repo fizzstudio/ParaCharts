@@ -2,7 +2,6 @@
 // right. Each phrase has its English, so that the file can be read on its own,
 // and so that we can tell if the English has changed since.
 import { type Drafts } from './drafts';
-import { checkPhrase } from './phrases';
 
 export interface TranslationFile {
   language: string;
@@ -16,12 +15,19 @@ export interface TranslationFile {
   }>;
 }
 
-/** `original` is each phrase in ChartSignal now: one that was changed back to it is left out */
+/** What the file needs to know about phrases, by name */
+export interface PhraseSource {
+  english: (id: string) => string | undefined;
+  /** The translation there is already: a phrase that was changed back to it is left out */
+  original: (id: string) => string | undefined;
+  /** What's wrong with a translation (checkPhrase(), or checkControlText()) */
+  check: (id: string, english: string, translation: string) => string[];
+}
+
 export function translationFile(
   language: string,
-  english: ReadonlyMap<string, string>,
-  original: (id: string) => string | undefined,
   { changed, right }: { changed: Drafts; right: Drafts },
+  { english, original, check }: PhraseSource,
 ): TranslationFile {
   const phrases: TranslationFile['phrases'] = {};
   for (const id of [...new Set([...Object.keys(changed), ...Object.keys(right)])].sort()) {
@@ -30,8 +36,8 @@ export function translationFile(
     const isRight = right[id] === translation;
     if (!isRight && translation === original(id)) continue;
 
-    const text = english.get(id);
-    const problems = text === undefined ? ['ChartSignal has no such phrase now.'] : checkPhrase(text, translation);
+    const text = english(id);
+    const problems = text === undefined ? ['There\'s no such phrase now.'] : check(id, text, translation);
     phrases[id] = {
       english: text,
       translation,

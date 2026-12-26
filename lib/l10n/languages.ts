@@ -60,8 +60,22 @@ export const CHART_LANGUAGES = ['en'] as const;
 export type ChartLanguage = typeof CHART_LANGUAGES[number];
 
 /** Languages with a Control Panel string table (lib/assets/locales). */
-export const CONTROLS_LANGUAGES = ['en', 'ja'] as const;
-export type ControlsLanguage = typeof CONTROLS_LANGUAGES[number];
+export const CONTROLS_LANGUAGES = ['en', 'ja'] as const satisfies readonly Language[];
+export type ControlsLanguage = Language;
+
+const addedControlsLanguages: ControlsLanguage[] = [];
+
+/**
+ * Let controls on this page use a language that has no string table. Call
+ * addControlsStrings() (l10n.ts), which gives its strings too, and not this.
+ */
+export function addControlsLanguage(language: ControlsLanguage): void {
+  if (!controlsLanguages().includes(language)) addedControlsLanguages.push(language);
+}
+
+function controlsLanguages(): readonly ControlsLanguage[] {
+  return [...CONTROLS_LANGUAGES, ...addedControlsLanguages];
+}
 
 /**
  * The speech locale for each language. English stays 'en-US', the speech
@@ -83,7 +97,7 @@ export const SPEECH_LOCALES: Readonly<Record<Language, string>> = {
 export function isLanguageAvailable(part: Exclude<LanguagePart, 'voice'>, language: Language): boolean {
   const supported: readonly string[] = part === 'descriptions' ? descriptionLanguages()
     : part === 'chart' ? CHART_LANGUAGES
-    : CONTROLS_LANGUAGES;
+    : controlsLanguages();
   return supported.includes(language);
 }
 
@@ -157,7 +171,7 @@ export function resolveLanguages(
   return {
     descriptions,
     chart: pick(CHART_LANGUAGES, applies('chart'), chosen, browserLanguages),
-    controls: pick(CONTROLS_LANGUAGES, applies('controls'), chosen, browserLanguages),
+    controls: pick(controlsLanguages(), applies('controls'), chosen, browserLanguages),
     // No supported list for the voice: any language gets its locale, and
     // whether a voice speaks it is up to the device
     speechLocale: SPEECH_LOCALES[applies('voice') ? chosen : descriptions],

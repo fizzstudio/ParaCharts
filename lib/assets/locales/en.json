@@ -783,6 +783,27 @@
                 }
             }
         },
+        "messages": {
+            "no_further": "Can't go further",
+            "no_selection": "No items selected.",
+            "self_voicing_on": "Self-voicing enabled.",
+            "self_voicing_off": "Self-voicing disabled.",
+            "tour_guide_on": "Tour guide enabled.",
+            "tour_guide_off": "Tour guide disabled.",
+            "sonification_on": "Sonification enabled",
+            "sonification_off": "Sonification disabled",
+            "trend_navigation_on": "Trend navigation enabled",
+            "trend_navigation_off": "Trend navigation disabled",
+            "announcements_on": "Announcements enabled",
+            "announcements_off": "Announcements disabled",
+            "low_vision_on": "Low vision mode enabled",
+            "low_vision_off": "Low vision mode disabled",
+            "dyslexia_on": "Dyslexia mode enabled",
+            "dyslexia_off": "Dyslexia mode disabled",
+            "theme_auto": "Using auto color theme.",
+            "theme_light": "Using light color theme.",
+            "theme_dark": "Using dark color theme."
+        },
         "keys": {
             "alt": "Alt",
             "ctrl": "Ctrl",

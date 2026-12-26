@@ -11,7 +11,7 @@
 
 /**
  * What self-voicing says when it's switched on or off (`isEnabled` is the new
- * state), or null for nothing. Said only when the reader switches it (the
+ * state), as a path in the language files, or null for nothing. Said only when the reader switches it (the
  * Control Panel, the keyboard shortcut, the API, or the Tour Guide), not when
  * the preference manager does (`isProgrammatic`): saved preferences applied
  * after the chart has rendered (on a reload, when the manifest loads), Reset,
@@ -22,8 +22,8 @@
 export function voicingSwitchMessage(isEnabled: boolean, isTourGuideEnabled: boolean,
   isProgrammatic: boolean): string | null {
   if (isProgrammatic && !isTourGuideEnabled) return null;
-  const what = isTourGuideEnabled ? 'Tour guide' : 'Self-voicing';
-  return `${what} ${isEnabled ? 'enabled' : 'disabled'}.`;
+  const what = isTourGuideEnabled ? 'tour_guide' : 'self_voicing';
+  return `messages.${what}_${isEnabled ? 'on' : 'off'}`;
 }
 
 /**
