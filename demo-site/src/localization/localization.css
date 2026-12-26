@@ -76,6 +76,7 @@ body { max-width: 90rem; }
 /* The icon after a phrase that says something about it, and what it means,
    which shows as soon as the pointer is on the icon */
 .status {
+  display: inline-block;
   position: relative;
   margin-inline-start: 0.75em;
   font-style: normal;
@@ -92,13 +93,23 @@ body { max-width: 90rem; }
 .status > :not([aria-hidden]) {
   position: absolute;
   inset-block-end: 100%;
-  inset-inline-end: 0; /* toward the text, so it can't go off the page */
+  inset-inline-end: 0;
   z-index: 1;
   padding: 0.25rem 0.5rem;
   color: var(--background);
   background: var(--text);
   font-size: 0.9rem;
   white-space: nowrap;
+}
+/* Beside the icon, so it covers no text. Lines with an icon leave room for it,
+   so it can't go off the page. Narrow pages have no room: it's above the icon. */
+@media (min-width: 48rem) {
+  #phrases dd:has(.status) { padding-inline-end: 9rem; }
+  .status > :not([aria-hidden]) {
+    inset-block: 50% auto;
+    inset-inline: calc(100% + 0.5rem) auto;
+    translate: 0 -50%;
+  }
 }
 /* Hidden from sight only */
 .status:not(:hover) > :not([aria-hidden]) { clip-path: inset(50%); }
