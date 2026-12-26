@@ -1,24 +1,28 @@
-// THE LOCALIZATION TOOL, A PROTOTYPE: one line chart, described in German, with
-// the phrases its descriptions are made of, one tab of its Control Panel, and
-// some of its system messages. Changing a text changes the chart.
+// THE LOCALIZATION TOOL, A PROTOTYPE: one line chart in the language being
+// translated, with the phrases its descriptions are made of, its Control
+// Panel, and its messages. Changing a text changes the chart. ChartSignal
+// can't describe charts in most languages yet; those have only the controls
+// and messages.
 // Plan: _ignore/ai/claude/localization-tool-plan.md
-import { drafts, LANGUAGE } from './language'; // first: see there
+import { // first: see there
+  DESCRIBED_IN, drafts, earlier, IS_ENGLISH, LANGUAGE, LANGUAGE_NAME, LANGUAGES, tagFor,
+} from './language';
 import '../../../lib/index';
-import { modelFromInlineManifest, type Manifest } from '@fizz/chartsignal-internal';
+import { modelFromInlineManifest, type LangTag, type Manifest } from '@fizz/chartsignal-internal';
 import { html, nothing, render, type TemplateResult } from 'lit';
 import {
   descriptionsOf, englishPlural, phraseTable, pluralsMade, usePlurals, type Description,
 } from './descriptions';
 import {
-  checkControlText, englishAt, placesWithSameText, refreshControls, sharedText, withSharedTexts,
+  checkControlText, englishAt, placesWithSameText, refreshControls, translationFor, withSharedTexts,
 } from './controls';
 import { download, translationFile } from './download';
 import { loadDrafts, saveDrafts } from './drafts';
 import { GOALS } from './goals';
 import { PANEL_OUTLINE, type PanelNode } from './panel_outline';
 import {
-  addToOutline, checkPhrase, childrenIn, COUNTED, examplesOf, isStillEnglish, LivePhrases,
-  phrasesIn, pluralIdOf,
+  addToOutline, childrenIn, COUNTED, examplesOf, isStillEnglish, LivePhrases,
+  phrasesIn, pluralIdOf, problemsToFix,
   type Outline, type TracedText,
 } from './phrases';
 import { checkTerm, termPlural, termsOf, withTerms, type Term } from './terms';
@@ -34,10 +38,13 @@ const controlsPart = document.querySelector<HTMLDetailsElement>('#controls-part'
 const controlsElement = document.querySelector<HTMLElement>('#controls')!;
 const status = document.querySelector<HTMLElement>('#tool-status')!;
 const downloadButton = document.querySelector<HTMLButtonElement>('#download')!;
+const languageMenu = document.querySelector<HTMLSelectElement>('#language')!;
+const subtagMenu = document.querySelector<HTMLSelectElement>('#subtag')!;
 const restoreButton = document.querySelector<HTMLButtonElement>('#restore')!;
 
 let descriptions: Description[] = [];
-let english: Map<string, string>;
+let english = new Map<string, string>();
+/** Only if ChartSignal has the language: nothing that shows phrases is on the page without it */
 let phrases: LivePhrases;
 const englishTexts = new Map<string, TracedText>();
 const texts = new Map<string, TracedText>();
@@ -54,7 +61,44 @@ let terms: Term[] = [];
 const termTexts: Record<string, string> = {};
 
 async function start(): Promise<void> {
+  // Before the chart is ready, since opening their section opens a tab
+  renderControls();
+  renderLanguage();
   await chart.ready;
+  if (DESCRIBED_IN) await startDescriptions(DESCRIBED_IN);
+  downloadButton.disabled = false;
+  restoreButton.disabled = false;
+}
+
+/** The kinds of the language that's chosen in the menu. One with none has nothing to choose. */
+function renderSubtags(chosen?: string): void {
+  const subtags = Object.entries(LANGUAGES[languageMenu.value].subtags ?? { '': 'All' });
+  render(subtags.map(([code, name]) => html`<option value=${code}>${name}</option>`), subtagMenu);
+  subtagMenu.value = chosen ?? subtags[0][0];
+  subtagMenu.disabled = subtags.length === 1;
+}
+
+languageMenu.addEventListener('change', () => renderSubtags());
+document.querySelector('#language-form')!.addEventListener('submit', (event) => {
+  event.preventDefault();
+  location.search = `?language=${tagFor(languageMenu.value, subtagMenu.value)}`;
+});
+
+/** The menus of languages, the heading, and what can be translated */
+function renderLanguage(): void {
+  const [language, subtag] = LANGUAGE.split('-');
+  render(Object.entries(LANGUAGES).map(([code, { name }]) => html`<option value=${code}>${name}</option>`),
+    languageMenu);
+  languageMenu.value = language;
+  renderSubtags(subtag);
+  document.querySelector('h1')!.append(`: ${LANGUAGE_NAME}`);
+  if (DESCRIBED_IN) return;
+  for (const part of document.querySelectorAll<HTMLElement>('[data-needs-descriptions]')) part.hidden = true;
+  document.querySelector<HTMLElement>('#no-descriptions')!.hidden = false;
+  controlsPart.open = true;
+}
+
+async function startDescriptions(language: LangTag): Promise<void> {
   await chart.waitForManifest();
   const model = chart.paraState.model!;
   manifest = await (await fetch(chart.manifest)).json();
@@ -65,25 +109,28 @@ async function start(): Promise<void> {
   for (const [id, plural] of Object.entries(pluralsMade(model, 'en'))) {
     english.set(pluralIdOf(id), plural);
   }
-  phrases = new LivePhrases(phraseTable(model, LANGUAGE), pluralsMade(model, LANGUAGE));
-  usePlurals(model, LANGUAGE, (word) => phrases.pluralOf(word) ?? termPlural(word, termsInUse()));
   const englishPhrases = new LivePhrases(englishTable);
   for (const { id, make } of descriptions) {
     englishTexts.set(id, await englishPhrases.trace(() => make('en')));
   }
+  // After the English descriptions are made: translating a kind of English
+  // changes the same phrases, and the originals are shown beside them
+  phrases = new LivePhrases(phraseTable(model, language), pluralsMade(model, language));
+  usePlurals(model, language, (word) => phrases.pluralOf(word) ?? termPlural(word, termsInUse()));
 
   // What was saved is checked like anything typed
   for (const [id, text] of Object.entries(drafts)) {
     if (phrases.get(id) !== undefined) change(id, text);
   }
   await update();
-  downloadButton.disabled = false;
-  restoreButton.disabled = false;
 }
+
+const problemsWithText = (id: string, text: string) =>
+  problemsToFix(english.get(id)!, phrases.original(id)!, text);
 
 /** Use a phrase, unless there's a problem with it */
 function change(id: string, text: string): void {
-  if (checkPhrase(english.get(id)!, text).length > 0) {
+  if (problemsWithText(id, text).length > 0) {
     rejected.set(id, text);
   } else {
     rejected.delete(id);
@@ -94,7 +141,7 @@ function change(id: string, text: string): void {
 /** Make every description again, one at a time: tracing needs that (LivePhrases.trace()) */
 async function update(): Promise<void> {
   for (const { id, make } of descriptions) {
-    const traced = await phrases.trace(() => make(LANGUAGE));
+    const traced = await phrases.trace(() => make(DESCRIBED_IN!));
     texts.set(id, traced);
     addToOutline(outline, traced.ranges);
   }
@@ -129,7 +176,7 @@ function renderAll(): void {
 }
 
 function textTemplate({ id, title }: Description): TemplateResult {
-  const goal = GOALS[id];
+  const goal = GOALS[DESCRIBED_IN!]?.[id];
   return html`
     <section aria-labelledby="text-${id}">
       <h3 id="text-${id}">${title}</h3>
@@ -137,7 +184,7 @@ function textTemplate({ id, title }: Description): TemplateResult {
         <dt>English</dt>
         <dd>${englishTexts.get(id)!.text}</dd>
         ${goal ? html`<dt>Goal, by a translator</dt><dd lang=${LANGUAGE}>${goal}</dd>` : nothing}
-        <dt>German now</dt>
+        <dt>${LANGUAGE_NAME} now</dt>
         <dd lang=${LANGUAGE}>${withMark(texts.get(id)!)}</dd>
       </dl>
     </section>`;
@@ -168,8 +215,8 @@ const fieldsOf = (id: string): Field[] => COUNTED.includes(id)
   : [{ id }];
 
 const problemsWith = (id: string) =>
-  rejected.has(id) ? checkPhrase(english.get(id)!, rejected.get(id)!) : [];
-const hasEnglish = (id: string) => isStillEnglish(english.get(id)!, phrases.get(id)!);
+  rejected.has(id) ? problemsWithText(id, rejected.get(id)!) : [];
+const hasEnglish = (id: string) => !IS_ENGLISH && isStillEnglish(english.get(id)!, phrases.get(id)!);
 const isRight = (id: string) => right[id] === phrases.get(id);
 const statusOf = (id: string): Status | undefined =>
   hasEnglish(id) && !isRight(id) ? 'same-as-english' : undefined;
@@ -200,10 +247,10 @@ function phraseTemplate(id: string): TemplateResult {
       <dl id="examples-${id}">
         ${isCounted ? html`
           ${examplesTemplate('English', 'en', fields.map(({ id, count }) => ({ text: `${count} ${english.get(id)}` })))}
-          ${examplesTemplate('German', LANGUAGE, fields.map(({ id, count }) =>
+          ${examplesTemplate(LANGUAGE_NAME, LANGUAGE, fields.map(({ id, count }) =>
             ({ text: `${count} ${phrases.get(id)}`, status: statusOf(id) })))}` : html`
           ${examplesTemplate('English', 'en', examplesOf(id, englishTexts.values()).map((text) => ({ text })))}
-          ${examplesTemplate('German', LANGUAGE, examplesOf(id, texts.values()).map((text) =>
+          ${examplesTemplate(LANGUAGE_NAME, LANGUAGE, examplesOf(id, texts.values()).map((text) =>
             ({ text, status: statusOf(id) })))}`}
       </dl>
       ${sameAsEnglish.length > 0 && problems.length === 0 ? rightTemplate(sameAsEnglish, id, sameAsEnglish.every(isRight)) : nothing}
@@ -330,14 +377,16 @@ function controlTemplate(node: PanelNode): TemplateResult {
 function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateResult {
   const english = englishAt(path)!;
   // An empty field stays empty while it's being typed in (leaveControl())
-  const shared = drafts[path] === undefined ? sharedText(path, drafts) : undefined;
-  const text = drafts[path] ?? shared ?? '';
+  const found = drafts[path] === undefined ? translationFor(path, drafts, earlier) : undefined;
+  // A kind of English starts from the English, since most of it is the same
+  const text = drafts[path] ?? found?.text ?? (IS_ENGLISH ? english : '');
   const problems = checkControlText(english, text);
-  const isSame = text === english;
+  const isSame = !IS_ENGLISH && text === english;
   const places = placesWithSameText(path);
   const status: Status | undefined = text.trim() === '' ? 'missing'
+    : found?.from === 'earlier' ? 'earlier'
     : isSame && !places.some((place) => right[place] === text) ? 'same-as-english'
-    : shared !== undefined ? 'shared'
+    : found?.from === 'shared' ? 'shared'
     : undefined;
   return html`
     <label id="name-${key}" for="text-${key}">${english}</label>
@@ -350,7 +399,7 @@ function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateR
       @input=${(event: Event) => editControl(path, (event.target as HTMLTextAreaElement).value)}
       @change=${() => leaveControl(path)}
     ></textarea>
-    ${isSame ? rightTemplate(places, key, places.some((place) => right[place] === text), text) : nothing}
+    ${isSame && status !== 'earlier' ? rightTemplate(places, key, places.some((place) => right[place] === text), text) : nothing}
     <p id="problems-${key}">${problems.length > 0 ? `Not used yet. ${problems.join(' ')}` : nothing}</p>`;
 }
 
@@ -361,7 +410,7 @@ function editControl(path: string, text: string): void {
   refreshControls(chart.controlPanel);
 }
 
-/** A place left empty goes back to the translation it shares, if there's one */
+/** A place left empty goes back to its earlier translation, or the one it shares, if there's one */
 function leaveControl(path: string): void {
   if (drafts[path] !== '') return;
   delete drafts[path];
@@ -373,6 +422,7 @@ function leaveControl(path: string): void {
 const STATUSES = {
   'missing': { icon: '?', text: 'Missing' },
   'same-as-english': { icon: '=', text: 'Same as English' },
+  'earlier': { icon: '✎', text: 'From earlier work: please check it' },
   'shared': { icon: '↔', text: 'From another place with the same English' },
 } as const;
 type Status = keyof typeof STATUSES;
@@ -410,7 +460,8 @@ function markRight(ids: readonly string[], areRight: boolean, text?: string): vo
     else delete right[id];
   }
   save('');
-  renderAll();
+  if (DESCRIBED_IN) renderAll();
+  else renderControls();
 }
 
 function save(message: string): void {
@@ -421,11 +472,11 @@ function save(message: string): void {
 }
 
 downloadButton.addEventListener('click', () => {
-  const file = translationFile(LANGUAGE, { changed: withSharedTexts(drafts), right }, {
+  const file = translationFile(LANGUAGE, { changed: withSharedTexts(drafts, earlier), right }, {
     english: (id) => english.get(id) ?? englishAt(id),
-    original: (id) => phrases.original(id),
-    check: (id, english, text) => phrases.original(id) === undefined
-      ? checkControlText(english, text) : checkPhrase(english, text),
+    original: (id) => phrases?.original(id) ?? earlier[id] ?? (IS_ENGLISH ? englishAt(id) : undefined),
+    check: (id, source, text) => phrases?.original(id) === undefined
+      ? checkControlText(source, text) : problemsWithText(id, text),
   });
   const count = Object.keys(file.phrases).length;
   if (count > 0) download(file);
@@ -437,15 +488,16 @@ downloadButton.addEventListener('click', () => {
 restoreButton.addEventListener('click', () => {
   if (!confirm('Remove all your changes on this page?')) return;
   for (const id of Object.keys(drafts)) {
-    if (phrases.get(id) !== undefined) phrases.set(id, phrases.original(id)!);
+    if (phrases?.get(id) !== undefined) phrases.set(id, phrases.original(id)!);
     delete drafts[id];
   }
   for (const id of Object.keys(right)) delete right[id];
   for (const id of Object.keys(termTexts)) delete termTexts[id];
   rejected.clear();
   save('Your changes are removed.');
-  renderAll();
   refreshControls(chart.controlPanel);
+  if (!DESCRIBED_IN) return renderControls();
+  renderAll();
   useTerms();
   void reloadChart().catch(showError);
 });

@@ -1,0 +1,118 @@
+// THE LOCALIZATION PAGE ITSELF: that it starts in each kind of language, with
+// what can be translated in it. The page is the real one, but the chart is a
+// stand-in, since a real one can't be drawn without a browser.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { modelFromInlineManifest } from '@fizz/chartsignal-internal';
+
+vi.mock('../../../../lib/index', () => ({}));
+
+const PAGE = readFileSync('demo-site/tools/localization/index.html', 'utf8');
+const DATA = readFileSync('demo-site/public/tools/localization/data/median-age.json', 'utf8');
+const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
+
+/** Load the page for a language, and wait until it can be used */
+async function load(language: string): Promise<void> {
+  // The page's modules keep the language they start with
+  vi.resetModules();
+  (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM
+    .setURL(`http://localhost/tools/localization/?language=${language}`);
+  document.body.innerHTML = PAGE.slice(PAGE.indexOf('<body>') + 6, PAGE.indexOf('</body>'));
+  vi.stubGlobal('fetch', async () => new Response(DATA));
+  Object.assign(find('para-chart'), {
+    ready: Promise.resolve(),
+    waitForManifest: async () => {},
+    manifest: 'data/median-age.json',
+    paraState: { model: modelFromInlineManifest(JSON.parse(DATA)) },
+    api: { chartInfo: { refreshDescriptions: async () => {} } },
+    controlPanel: Object.assign(document.createElement('div'), { showTab: async () => {} }),
+  });
+  await import('../../../../demo-site/src/localization/main');
+  await vi.waitFor(() => expect(find<HTMLButtonElement>('#download').disabled).toBe(false), 10_000);
+  expect(find('#tool-status').textContent).toBe('');
+}
+
+const isShown = (selector: string) => !find(selector).closest('[hidden]');
+/** The text boxes in the Control Panel's tab with this name, once it's open */
+async function fieldsIn(tab: string): Promise<HTMLTextAreaElement[]> {
+  const details = [...document.querySelectorAll<HTMLDetailsElement>('#controls details')]
+    .find((each) => each.querySelector('summary')!.textContent === tab)!;
+  details.open = true;
+  details.dispatchEvent(new Event('toggle'));
+  await vi.waitFor(() => expect(details.querySelector('textarea')).not.toBeNull());
+  return [...details.querySelectorAll('textarea')];
+}
+
+describe('the localization page', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('has descriptions, with goals, and the finished text to check, in Spanish', async () => {
+    await load('es-MX');
+    expect(find('h1').textContent).toBe('Localization test: Spanish (Mexico)');
+    expect(find<HTMLSelectElement>('#language').value).toBe('es');
+    expect(find<HTMLSelectElement>('#subtag').value).toBe('MX');
+    expect(find('para-chart').getAttribute('config')).toContain('"es-MX"');
+    expect(isShown('#phrases') && isShown('#terms')).toBe(true);
+    expect(isShown('#no-descriptions')).toBe(false);
+    expect(find('#texts').textContent).toContain('El gráfico tiene 21 registros');
+    expect(find('#texts').textContent).toContain('la evolución de la edad mediana');
+    expect(document.querySelectorAll('#phrases textarea').length).toBeGreaterThan(10);
+
+    const [colors] = await fieldsIn('colors');
+    expect(colors.value).toBe('colores');
+    expect(colors.closest('li')!.querySelector('.status')!.textContent).toContain('please check it');
+  });
+
+  it('has only the controls and messages in a language ChartSignal doesn\'t have', async () => {
+    await load('fr-CA');
+    expect(isShown('#phrases') || isShown('#terms') || isShown('#texts')).toBe(false);
+    expect(isShown('#no-descriptions') && isShown('#controls')).toBe(true);
+    expect(find<HTMLDetailsElement>('#controls-part').open).toBe(true);
+
+    const [colors] = await fieldsIn('colors');
+    expect(colors.value).toBe('');
+    colors.value = 'couleurs';
+    colors.dispatchEvent(new Event('input'));
+    expect(localStorage.getItem('localization-tool:fr-CA')).toContain('couleurs');
+  });
+
+  it('has a second menu, with the kinds of the language in the first', async () => {
+    await load('de');
+    const [language, subtag] = [find<HTMLSelectElement>('#language'), find<HTMLSelectElement>('#subtag')];
+    const kinds = () => [...subtag.options].map(({ text }) => text);
+    expect(subtag.disabled).toBe(true);
+    expect(kinds()).toEqual(['All']);
+    language.value = 'fr';
+    language.dispatchEvent(new Event('change'));
+    expect(subtag.disabled).toBe(false);
+    expect(kinds()).toEqual(['France', 'Canada']);
+    subtag.value = 'CA';
+    find('#language-form').dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(location.search).toBe('?language=fr-CA');
+  });
+
+  it('starts a kind of English from the English, and keeps the original beside it', async () => {
+    await load('en-GB');
+    expect(find('h1').textContent).toBe('Localization test: English (UK)');
+    // Being the same as the English isn't a problem here
+    expect(document.querySelectorAll('.same-as-english, .missing')).toHaveLength(0);
+    const [colors] = await fieldsIn('colors');
+    expect(colors.value).toBe('colors');
+    expect(document.querySelectorAll('.same-as-english, .missing')).toHaveLength(0);
+
+    const texts = () => [...find('#texts').querySelectorAll('dd')].map((each) => each.textContent!);
+    const [original, now] = texts();
+    expect(now).toBe(original);
+    const plural = find<HTMLTextAreaElement>('[id="phrase-RECORD#other"]');
+    plural.value = 'entries';
+    plural.dispatchEvent(new Event('input'));
+    await vi.waitFor(() => expect(texts().join(' ')).toContain('21 entries'), 3000);
+    expect(texts().join(' ')).toContain('21 records');
+  });
+
+  it('starts from ParaCharts\' own Japanese', async () => {
+    await load('ja');
+    const [colors] = await fieldsIn('colors');
+    expect(colors.value).toMatch(/\p{Script=Han}|\p{Script=Katakana}/u);
+  });
+});

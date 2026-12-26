@@ -63,6 +63,17 @@ export function checkPhrase(english: string, translation: string): string[] {
 }
 
 /**
+ * What a translator has to fix: what checkPhrase() finds, but not code that
+ * the translation ChartSignal has already was missing too. Some of its Spanish
+ * lacks its highlights, which would keep a translator from fixing a word.
+ * Only a "missing" is let through, which can't be unsafe.
+ */
+export function problemsToFix(english: string, original: string, translation: string): string[] {
+  const known = checkPhrase(english, original).filter((problem) => problem.endsWith(' is missing.'));
+  return checkPhrase(english, translation).filter((problem) => !known.includes(problem));
+}
+
+/**
  * Whether a phrase still has the English's words. One that's only code has
  * none to translate. Some are right as they are, such as "in" in German.
  */

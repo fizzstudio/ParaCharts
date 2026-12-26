@@ -169,10 +169,3 @@ button:disabled {
   opacity: 0.6;
   cursor: default;
 }
-
-/* Chart settings (docs/css.md): describe the chart in German, whatever the
-   browser's language */
-para-chart {
-  --para-ui-is-custom-language-enabled: true;
-  --para-ui-language: de;
-}

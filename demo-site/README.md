@@ -4,7 +4,7 @@ Pages for the GitHub Pages site, beside the docs and Storybook:
 
 - `demo/`: the showcase, for customers and collaborators, at `/ParaCharts/demo/`
 - `team/`: the team page, at `/ParaCharts/team/`
-- `tools/localization/`: a first test of a tool for translators, at `/ParaCharts/tools/localization/`. Its code is in `src/localization/`.
+- `tools/localization/`: a first test of a tool for translators, at `/ParaCharts/tools/localization/`. Its code is in `src/localization/`. Add `?language=es-MX` to its address for a link to one language. To add a language, or a region of one, add it to `LANGUAGES` in `language.ts` there.
 
 Everything here is public. Don't put customer names, plans, or testers' details in it.
 

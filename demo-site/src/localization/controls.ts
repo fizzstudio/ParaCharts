@@ -15,10 +15,15 @@ export function englishAt(path: string): string | undefined {
 
 /** The paths of every string in a part of the language file, in its order */
 export function stringsUnder(path: string): string[] {
-  const pathsIn = (value: unknown, at: string): string[] => typeof value === 'string'
-    ? [at]
-    : Object.entries(value as object).flatMap(([name, inner]) => pathsIn(inner, `${at}.${name}`));
-  return pathsIn(englishStrings.localize(path), path);
+  const found: unknown = englishStrings.localize(path);
+  return typeof found === 'string' ? [path] : Object.keys(pathsIn(found as object)).map((inner) => `${path}.${inner}`);
+}
+
+/** Every string in part of a language file, by its path in that part */
+export function pathsIn(group: object): Record<string, string> {
+  return Object.fromEntries(Object.entries(group).flatMap(([name, value]: [string, unknown]) =>
+    typeof value === 'string' ? [[name, value]]
+      : Object.entries(pathsIn(value as object)).map(([inner, text]) => [`${name}.${inner}`, text])));
 }
 
 // Every path, by its English. Capitals don't count: the panel capitalizes
@@ -71,18 +76,35 @@ export function sharedText(path: string, drafts: Drafts): string | undefined {
   return undefined;
 }
 
-/** The translation to show in the chart, or undefined for the English */
-export function controlTextInUse(path: string, drafts: Drafts): string | undefined {
-  return ownText(path, drafts) ?? sharedText(path, drafts);
+/** A translation, and where it's from: this place, earlier work on this place, or another place */
+export interface FoundText {
+  text: string;
+  from: 'here' | 'earlier' | 'shared';
 }
 
-/** The changes, with each shared translation in every place that uses it */
-export function withSharedTexts(drafts: Drafts): Drafts {
+/** The translation for a place. The translator's own come before `earlier` ones (earlier.ts). */
+export function translationFor(path: string, drafts: Drafts, earlier: Drafts = {}): FoundText | undefined {
+  const found = (text: string | undefined, from: FoundText['from']) => text === undefined ? undefined : { text, from };
+  return found(ownText(path, drafts), 'here') ?? found(ownText(path, earlier), 'earlier')
+    ?? found(sharedText(path, drafts) ?? sharedText(path, earlier), 'shared');
+}
+
+/** The translation to show in the chart, or undefined for the English */
+export function controlTextInUse(path: string, drafts: Drafts, earlier: Drafts = {}): string | undefined {
+  return translationFor(path, drafts, earlier)?.text;
+}
+
+/**
+ * The changes, with each shared translation in every place that uses it. A
+ * place with an earlier one of its own doesn't.
+ */
+export function withSharedTexts(drafts: Drafts, earlier: Drafts = {}): Drafts {
   const all: Drafts = Object.fromEntries(Object.entries(drafts).filter(([, text]) => text !== ''));
   for (const path of Object.keys(all)) {
     if (englishAt(path) === undefined) continue;
     for (const place of placesWithSameText(path)) {
-      const text = all[place] === undefined ? sharedText(place, drafts) : undefined;
+      const text = all[place] === undefined && ownText(place, earlier) === undefined
+        ? sharedText(place, drafts) : undefined;
       if (text !== undefined) all[place] = text;
     }
   }

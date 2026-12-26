@@ -16,7 +16,7 @@ import { dialogLayoutStyles, panelButtonStyles, resetButton } from '../../ui';
 import * as ui from '../../ui';
 import { defaultConfig } from '../../config/config_defaults';
 import {
-  browserLanguages, isLanguageAvailable, primaryLanguage, LANGUAGE_NAMES, SPEECH_LOCALES,
+  browserLanguages, isLanguageAvailable, primaryLanguage, LANGUAGE_NAMES, languageLabel, speechLocaleFor,
   type Language, type LanguagePart,
 } from '../../l10n/languages';
 import { hostedVoices } from '../../speech/hosted_voice';
@@ -245,7 +245,7 @@ export class LanguageDialog extends SettingControlContainer {
   // (network) voice on its own. The match is on the primary language, so
   // any Spanish voice counts for Spanish.
   protected _hasVoiceFor(language: Language): boolean {
-    const primary = primaryLanguage(SPEECH_LOCALES[language]);
+    const primary = primaryLanguage(speechLocaleFor(language));
     return eligibleVoices(voiceInventory.rawVoices)
       .some(v => v.localService && primaryLanguage(v.lang) === primary);
   }
@@ -266,7 +266,7 @@ export class LanguageDialog extends SettingControlContainer {
       ? (isAvailable ? 'voice_available' : 'voice_not_available')
       : (isAvailable ? 'available' : 'not_available');
     const label = this._globalState.l10n.localize(`${KEY}.${key}`)
-      .replace('{language}', LANGUAGE_NAMES[language]);
+      .replace('{language}', languageLabel(language));
     return html`
       <span class="availability ${isAvailable ? 'yes' : 'no'}" role="img" aria-label=${label} title=${label}>
         ${isAvailable ? checkIcon : crossIcon}
@@ -285,7 +285,7 @@ export class LanguageDialog extends SettingControlContainer {
     if (isOffered) {
       // The language name in bold, wherever the translation puts it
       const [before, after = ''] = l10n.localize(`${KEY}.no_downloaded_voice`).split('{language}');
-      message = html`${before}<strong>${LANGUAGE_NAMES[language]}</strong>${after}`;
+      message = html`${before}<strong>${languageLabel(language)}</strong>${after}`;
     } else if (this._switchedToSystem) {
       message = l10n.localize(`${KEY}.using_system_voices`);
     }

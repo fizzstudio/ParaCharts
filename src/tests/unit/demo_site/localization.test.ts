@@ -7,18 +7,19 @@ import { resolve } from 'node:path';
 import { modelFromInlineManifest } from '@fizz/chartsignal-internal';
 import {
   addToOutline, checkPhrase, childrenIn, examplesOf, isStillEnglish, LivePhrases, phrasesIn, placeRanges,
-  readMarks,
+  problemsToFix, readMarks,
 } from '../../../../demo-site/src/localization/phrases';
 import {
   checkControlText, controlTextInUse, englishAt, placesWithSameText, refreshControls, stringsUnder,
-  withSharedTexts,
+  translationFor, withSharedTexts,
 } from '../../../../demo-site/src/localization/controls';
 import { PANEL_OUTLINE, type PanelNode } from '../../../../demo-site/src/localization/panel_outline';
 import { descriptionsOf, englishPlural, phraseTable, pluralsMade, usePlurals } from '../../../../demo-site/src/localization/descriptions';
 import { translationFile } from '../../../../demo-site/src/localization/download';
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
+import { earlierTexts } from '../../../../demo-site/src/localization/earlier';
 import { checkTerm, termPlural, termsOf, withTerms } from '../../../../demo-site/src/localization/terms';
-import { LANGUAGE } from '../../../../demo-site/src/localization/language';
+import { chartConfig, describedIn, LANGUAGE, languageFrom, nameOf, TAGS } from '../../../../demo-site/src/localization/language';
 import { ParaState } from '../../../../lib/state/parastate';
 import { clearSavedSettings } from '../../../../demo-site/src/reset_settings';
 
@@ -195,13 +196,89 @@ describe('changing ChartSignal\'s phrases', () => {
   });
 });
 
-describe('the page\'s chart', () => {
-  it('is in the language being translated, whatever the browser\'s is', () => {
-    const page = readFileSync('demo-site/tools/localization/index.html', 'utf8');
-    const config = JSON.parse(/config='([^']+)'/.exec(page)![1]);
+describe('the language being translated', () => {
+  it('is the one in the page\'s address, if it\'s in the menu', () => {
+    expect(languageFrom('?language=es-MX')).toBe('es-MX');
+    // Links without a region still work
+    expect(languageFrom('?language=es')).toBe('es-MX');
+    expect(languageFrom('?language=fr')).toBe('fr-FR');
+    for (const search of ['', '?language=xx', '?language=constructor', '?language=%3Cb%3E']) {
+      expect(languageFrom(search), search).toBe('de');
+    }
+  });
+
+  it('has a code the browser knows, for every one in the menu', () => {
+    expect(Intl.getCanonicalLocales([...TAGS])).toEqual(TAGS);
+    expect(TAGS).toEqual(expect.arrayContaining(['de', 'fr-CA', 'pt-BR', 'zh-Hans', 'en-US', 'en-GB', 'en-CA', 'en-AU']));
+    expect([nameOf('de'), nameOf('en-GB')]).toEqual(['German', 'English (UK)']);
+  });
+
+  it('is described by ChartSignal in every kind of Spanish and English, and not yet in most languages', () => {
+    expect(TAGS.filter((tag) => describedIn(tag) && !tag.startsWith('en'))).toEqual(['de', 'es-MX', 'es-ES']);
+    expect(describedIn('en-GB')).toBe('en');
+    expect(describedIn('es-ES')).toBe('es');
+  });
+
+  it('is the chart\'s too, whatever the browser\'s is', () => {
     const store = new ParaState();
-    store.setPageSettings(config);
-    expect(store.languages).toMatchObject({ descriptions: LANGUAGE, controls: LANGUAGE });
+    store.setPageSettings(chartConfig(LANGUAGE) as never);
+    expect(store.languages).toMatchObject({ descriptions: 'de', controls: 'de' });
+  });
+
+  it('isn\'t written into the page', () => {
+    const page = readFileSync('demo-site/tools/localization/index.html', 'utf8');
+    expect(page).not.toMatch(/config=|German/);
+  });
+});
+
+describe('Spanish descriptions', () => {
+  it('use the translator\'s plural, and leave English plurals alone', async () => {
+    const phrases = new LivePhrases(phraseTable(model, 'es'), pluralsMade(model, 'es'));
+    usePlurals(model, 'es', (word) => phrases.pluralOf(word));
+    const orientation = descriptionsOf(model).find(({ id }) => id === 'orientation')!;
+    expect(await orientation.make('es')).toContain('21 registros');
+    phrases.set('RECORD#other', 'puntos de datos');
+    expect(await orientation.make('es')).toContain('21 puntos de datos');
+    expect(await orientation.make('en')).toContain('21 records');
+    phrases.set('RECORD#other', 'registros');
+  });
+
+  // Some of ChartSignal's Spanish has no highlights
+  it('can be fixed without adding code that was already missing', () => {
+    const english = '@[highlightAllSeries]the lines</span>';
+    expect(problemsToFix(english, 'las líneas', 'las rayas')).toEqual([]);
+    expect(problemsToFix(english, 'las líneas', '@[highlightAllSeries]las rayas</span>')).toEqual([]);
+    expect(problemsToFix(english, english, 'las rayas')).toHaveLength(1);
+    expect(problemsToFix(english, 'las líneas', '@[other]las rayas</span>')).toHaveLength(1);
+    expect(problemsToFix(english, 'las líneas', '<b>las rayas</b>')).not.toEqual([]);
+    expect(problemsToFix(english, 'las líneas', '')).toHaveLength(1);
+  });
+});
+
+describe('translations from before this tool', () => {
+  it('are there for Spanish and Japanese, and every one can be used', () => {
+    expect(Object.keys(earlierTexts('es-MX')).length).toBeGreaterThan(100);
+    expect(earlierTexts('es-ES')).toEqual(earlierTexts('es-MX'));
+    expect(Object.keys(earlierTexts('ja')).length).toBeGreaterThan(150);
+    expect(earlierTexts('fr')).toEqual({});
+    for (const language of ['es-MX', 'ja']) {
+      for (const [path, text] of Object.entries(earlierTexts(language))) {
+        expect(checkControlText(englishAt(path)!, text), path).toEqual([]);
+      }
+    }
+  });
+
+  it('are under the translator\'s own, and above those of other places', () => {
+    const [chart, sameEnglish] = ['cpanel.tabs.chart.title', 'cpanel.tabs.chart.text_dialog.chart'];
+    const earlier = { [chart]: 'gráfico' };
+    expect(translationFor(chart, {}, earlier)).toEqual({ text: 'gráfico', from: 'earlier' });
+    expect(translationFor(sameEnglish, {}, earlier)).toEqual({ text: 'gráfico', from: 'shared' });
+    expect(translationFor(chart, { [chart]: 'diagrama' }, earlier)).toEqual({ text: 'diagrama', from: 'here' });
+    // Another place's change doesn't replace it, in the chart or in the file
+    const drafts = { [sameEnglish]: 'diagrama' };
+    expect(controlTextInUse(chart, drafts, earlier)).toBe('gráfico');
+    expect(withSharedTexts(drafts, earlier)[chart]).toBeUndefined();
+    expect(withSharedTexts(drafts)[chart]).toBe('diagrama');
   });
 });
 

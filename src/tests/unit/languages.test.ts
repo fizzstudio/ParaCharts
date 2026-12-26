@@ -6,7 +6,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
-  addDescriptionLanguage, resolveLanguages, primaryLanguage, isLanguageAvailable, type LanguageSettings,
+  addDescriptionLanguage, languageLabel, resolveLanguages, primaryLanguage, isLanguageAvailable, speechLocaleFor, type LanguageSettings,
 } from '../../../lib/l10n/languages';
 import { addControlsStrings, choicePath, Localization } from '../../../lib/l10n/l10n';
 import { localizeChoices } from '../../../lib/state/settings_controls';
@@ -75,6 +75,24 @@ describe('resolveLanguages with Custom language on', () => {
     const langs = resolveLanguages(on('de', { descriptions: false, chart: false, controls: false }), ['en-US']);
     expect(langs.descriptions).toBe('en');
     expect(langs.speechLocale).toBe('de-DE');
+  });
+});
+
+// A page can add languages that ParaCharts doesn't offer yet
+describe('a language with a region, or that isn\'t in the list', () => {
+  it('uses the same language from elsewhere, where a part has only that', () => {
+    const langs = resolveLanguages(on('es-MX'), ['en-US']);
+    expect(langs).toMatchObject({ descriptions: 'es', controls: 'en', speechLocale: 'es-MX' });
+    expect(isLanguageAvailable('descriptions', 'es-MX')).toBe(true);
+    expect(isLanguageAvailable('controls', 'fr')).toBe(false);
+  });
+
+  it('has a name and a voice, even if a manifest\'s code is nonsense', () => {
+    expect(languageLabel('es')).toBe('Español');
+    expect(languageLabel('fr')).toBe('français');
+    expect(speechLocaleFor('fr')).toBe('fr');
+    expect(languageLabel('<b>')).toBe('<b>');
+    expect(speechLocaleFor('<b>')).toBe('en-US');
   });
 });
 
