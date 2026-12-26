@@ -17,7 +17,7 @@ import { PANEL_OUTLINE, type PanelNode } from '../../../../demo-site/src/localiz
 import { type Description, descriptionsOf, englishPlural, phraseTable, pluralsMade, usePlurals } from '../../../../demo-site/src/localization/descriptions';
 import { translationFile } from '../../../../demo-site/src/localization/download';
 import { readTranslationFile, withFile } from '../../../../demo-site/src/localization/load';
-import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
+import { keyFor, loadWork, mergeWork, saveWork } from '../../../../demo-site/src/localization/drafts';
 import { earlierTexts } from '../../../../demo-site/src/localization/earlier';
 import { checkTerm, termPlural, termsOf, withTerms } from '../../../../demo-site/src/localization/terms';
 import { chartConfig, describedIn, LANGUAGE, languageFrom, nameOf, sharedBy, TAGS } from '../../../../demo-site/src/localization/language';
@@ -499,25 +499,44 @@ describe('the downloaded file', () => {
 describe('saving drafts', () => {
   beforeEach(() => localStorage.clear());
 
-  it('keeps them by language, and through the showcase\'s Reset chart settings', () => {
-    saveDrafts('de', { 'TREND.RISES': 'klettert' });
-    clearSavedSettings(localStorage);
-    expect(loadDrafts('de')).toEqual({ 'TREND.RISES': 'klettert' });
-    expect(loadDrafts('es')).toEqual({});
-  });
+  const work = { changed: { 'TREND.RISES': 'klettert' }, right: { 'PLANE.X': 'in' } };
+  const none = { changed: {}, right: {} };
 
-  it('keeps phrases that are right as they are apart from changed ones', () => {
-    saveDrafts('de', { 'TREND.RISES': 'klettert' });
-    saveDrafts('de', { 'PLANE.X': 'in' }, 'right');
+  it('keeps them by language, and through the showcase\'s Reset chart settings', () => {
+    expect(saveWork('de', work)).toBe(true);
     clearSavedSettings(localStorage);
-    expect(loadDrafts('de')).toEqual({ 'TREND.RISES': 'klettert' });
-    expect(loadDrafts('de', 'right')).toEqual({ 'PLANE.X': 'in' });
+    expect(loadWork('de')).toEqual(work);
+    expect(loadWork('es')).toEqual(none);
   });
 
   it('ignores what isn\'t a draft', () => {
-    localStorage.setItem('localization-tool:de', '{"A": 1, "B": "b"}');
-    expect(loadDrafts('de')).toEqual({ B: 'b' });
-    localStorage.setItem('localization-tool:de', 'not JSON');
-    expect(loadDrafts('de')).toEqual({});
+    for (const other of ['not JSON', 'null', '[]', '{"changed": "a"}', '{"changed": null, "right": 3}']) {
+      localStorage.setItem(keyFor('de'), other);
+      expect(loadWork('de'), other).toEqual(none);
+    }
+    localStorage.setItem(keyFor('de'), '{"changed": {"A": 1, "B": "b", "C": ""}}');
+    expect(loadWork('de')).toEqual({ changed: { B: 'b' }, right: {} });
+  });
+
+  it('merges what two tabs changed, and what they removed', () => {
+    const before = { changed: { A: 'a', B: 'b', C: 'c' }, right: { X: 'x', Y: 'y' } };
+    // This tab changed A, removed B, and marked Z. The other changed C, added D, and unmarked X.
+    const mine = { changed: { A: 'a2', B: '', C: 'c' }, right: { X: 'x', Y: 'y', Z: 'z' } };
+    const now = { changed: { A: 'a', B: 'b', C: 'c2', D: 'd' }, right: { Y: 'y' } };
+    const { work, others, conflicts } = mergeWork(before, mine, now);
+    expect(work).toEqual({ changed: { A: 'a2', C: 'c2', D: 'd' }, right: { Y: 'y', Z: 'z' } });
+    expect(others).toEqual([
+      { part: 'changed', id: 'C', text: 'c2' }, { part: 'changed', id: 'D', text: 'd' },
+      { part: 'right', id: 'X', text: undefined },
+    ]);
+    expect(conflicts).toEqual([]);
+  });
+
+  it('uses this tab\'s when both changed the same one, and says what the other was', () => {
+    const [before, mine, now] = ['a', 'mine', 'theirs'].map((A) => ({ changed: { A }, right: {} }));
+    expect(mergeWork(before, mine, now)).toEqual({
+      work: mine, others: [], conflicts: [{ part: 'changed', id: 'A', text: 'theirs' }],
+    });
+    expect(mergeWork(before, mine, mine).conflicts).toEqual([]);
   });
 });

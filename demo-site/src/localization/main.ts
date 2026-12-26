@@ -5,7 +5,7 @@
 // and messages.
 // Plan: _ignore/ai/claude/localization-tool-plan.md
 import { // first: see there
-  DESCRIBED_IN, drafts, earlier, IS_ENGLISH, LANGUAGE, LANGUAGE_NAME, LANGUAGES, nameOf, shared,
+  DESCRIBED_IN, drafts, earlier, IS_ENGLISH, LANGUAGE, LANGUAGE_NAME, LANGUAGES, nameOf, right, shared,
   SHARED_LANGUAGE, sharedRight, tagFor, TAGS,
 } from './language';
 import {
@@ -21,7 +21,7 @@ import {
   checkControlText, englishAt, placesWithSameText, refreshControls, translationFor, withSharedTexts,
 } from './controls';
 import { download, translationFile } from './download';
-import { loadDrafts, saveDrafts } from './drafts';
+import { copyOf, keyFor, loadWork, mergeWork, saveWork, type OtherChange } from './drafts';
 import { earlierTexts } from './earlier';
 import { goalsFor } from './goals';
 import { readTranslationFile, withFile } from './load';
@@ -64,8 +64,8 @@ const texts = new Map<string, TracedText>();
 const outline: Outline = new Map();
 /** What's in the text boxes that isn't in use, because of a problem */
 const rejected = new Map<string, string>();
-/** Texts that are right as they are, though they're the same as the English, or from earlier work */
-const right = loadDrafts(LANGUAGE, 'right');
+/** The work as this tab last read or saved it, to tell what was changed here from what another tab changed */
+let savedWork = copyOf({ changed: drafts, right });
 let focused: string | undefined;
 /** The chart's data as it came, the words in it, and what's typed for them. Only here: they aren't saved. */
 let manifest: Manifest;
@@ -82,12 +82,11 @@ async function start(): Promise<void> {
   downloadButton.disabled = false;
   loadButton.disabled = false;
   restoreButton.disabled = false;
-  // Set only after a file was saved, so there's somewhere to read it from
-  const loaded = window.sessionStorage?.getItem(LOADED_KEY);
-  if (loaded) {
-    status.textContent = loaded;
+  // Set when a file is loaded
+  try {
+    status.textContent = sessionStorage.getItem(LOADED_KEY);
     sessionStorage.removeItem(LOADED_KEY);
-  }
+  } catch { /* Storage is blocked, so no file was loaded */ }
 }
 
 /** The kinds of the language that's chosen in the menu. One with none has nothing to choose. */
@@ -240,8 +239,8 @@ function renderAll(): void {
 }
 
 // ---------------------------------------------------------------------------
-// How many are left: missing, or not marked right though they're the same as
-// the English, or from earlier work
+// How many are left: missing, not used because of a problem, or not marked
+// right though they're the same as the English, or from earlier work
 // ---------------------------------------------------------------------------
 
 const isLeft = (status?: Status) =>
@@ -250,7 +249,7 @@ const isLeft = (status?: Status) =>
 /** The phrases left in these charts, each once. A counted phrase is one, whichever of its forms is left. */
 const phrasesLeft = (charts: readonly ChartChoice[]): number =>
   [...new Set(charts.flatMap(phrasesOf))]
-    .filter((id) => fieldsOf(id).some((field) => isLeft(statusOf(field.id)))).length;
+    .filter((id) => fieldsOf(id).some((field) => rejected.has(field.id) || isLeft(statusOf(field.id)))).length;
 
 /** For a menu: " (12 left)". Nothing if none are, or until the phrases are ready. */
 function leftInCharts(charts: readonly ChartChoice[]): string {
@@ -270,7 +269,10 @@ const pathsUnder = ({ path, children }: PanelNode): string[] =>
   [...(path ? [path] : []), ...children.flatMap(pathsUnder)];
 /** The controls and messages left in part of the outline */
 const controlsLeft = (nodes: readonly PanelNode[]): string => IS_ENGLISH ? ''
-  : `${nodes.flatMap(pathsUnder).filter((path) => isLeft(controlStatus(path).status)).length} left`;
+  : `${nodes.flatMap(pathsUnder).filter((path) => {
+    const { status, problems } = controlStatus(path);
+    return problems.length > 0 || isLeft(status);
+  }).length} left`;
 
 function textTemplate({ id, title }: Description): TemplateResult {
   const goal = goalsFor(DESCRIBED_IN!, CHART)[id];
@@ -509,15 +511,14 @@ function controlStatus(path: string) {
     : isSame && !isRight ? 'same-as-english'
     : found?.from === 'shared' ? 'shared'
     : undefined;
-  return { english, text, places, isRight, needsRight: isSame || isEarlier, status };
+  return { english, text, problems: checkControlText(english, text), places, isRight, needsRight: isSame || isEarlier, status };
 }
 
 function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateResult {
-  const { english, text, places, isRight, needsRight, status } = controlStatus(path);
+  const { english, text, problems, places, isRight, needsRight, status } = controlStatus(path);
   // Only the places that say the same: earlier work has different texts for
   // some that have the same English, and each is checked on its own
   const samePlaces = () => places.filter((place) => right[place] === text || controlStatus(place).text === text);
-  const problems = checkControlText(english, text);
   return html`
     <label id="name-${key}" for="text-${key}">${english}</label>
     <span id="status-${key}" class=${status ?? nothing}>${status ? iconTemplate(status) : nothing}</span>
@@ -595,14 +596,66 @@ function markRight(ids: readonly string[], areRight: boolean, text?: string): vo
   else renderControls();
 }
 
+/**
+ * Save what was changed in this tab. Another tab may have the same language
+ * open, with another chart, so this doesn't replace the rest (mergeWork()).
+ */
 function save(message: string): void {
-  const isSaved = saveDrafts(LANGUAGE, drafts) && saveDrafts(LANGUAGE, right, 'right');
-  status.textContent = isSaved
-    ? message
-    : 'This browser isn\'t saving your changes.';
+  const { work, others, conflicts } = mergeWork(savedWork, { changed: drafts, right }, loadWork(LANGUAGE));
+  if (!saveWork(LANGUAGE, work)) {
+    status.textContent = 'This browser isn\'t saving your changes.';
+    return;
+  }
+  savedWork = work;
+  takeIn(others);
+  const conflict = conflicts.find(({ part, text }) => part === 'changed' && text !== undefined);
+  // As text, never HTML
+  status.textContent = conflict
+    ? `This was changed in another tab too, to “${conflict.text}”. Yours is saved instead.`
+    : message;
 }
 
+/** Show what another tab saved, and keep what was changed here and isn't saved yet */
+function readSaved(): void {
+  const now = loadWork(LANGUAGE);
+  const { others } = mergeWork(savedWork, { changed: drafts, right }, now);
+  // Only what's taken in, so that the next save still knows what this tab changed
+  for (const { part, id, text } of others) {
+    if (text === undefined) delete savedWork[part][id];
+    else savedWork[part][id] = text;
+  }
+  takeIn(others);
+}
+
+function takeIn(others: readonly OtherChange[]): void {
+  if (others.length === 0) return;
+  for (const { part, id, text } of others) {
+    const drafted = part === 'changed' ? drafts : right;
+    if (text === undefined) delete drafted[id];
+    else drafted[id] = text;
+    if (part === 'changed' && phrases?.get(id) !== undefined) change(id, text ?? phrases.original(id)!);
+  }
+  refreshControls(chart.controlPanel);
+  if (phrases) {
+    renderAll();
+    updateSoon();
+  } else {
+    renderControls();
+  }
+}
+
+// Another tab saved something. No key means that everything was removed.
+window.addEventListener('storage', ({ key }) => {
+  if (key === null || key === keyFor(LANGUAGE)) readSaved();
+  if (SHARED_LANGUAGE && key === keyFor(SHARED_LANGUAGE)) {
+    status.textContent = `${nameOf(SHARED_LANGUAGE)} was changed in another tab. Reload this page to start from it.`;
+  }
+});
+// The Back button can bring this page back as it was, without those events
+window.addEventListener('pageshow', ({ persisted }) => { if (persisted) readSaved(); });
+
 downloadButton.addEventListener('click', () => {
+  readSaved();
   const file = translationFile(LANGUAGE, { changed: withSharedTexts(drafts, earlier), right }, {
     english: (id) => english.get(id) ?? englishAt(id),
     original: (id) => phrases?.original(id) ?? earlier[id] ?? (IS_ENGLISH ? englishAt(id) : undefined),
@@ -647,20 +700,23 @@ function loadFile(contents: string): void {
     status.textContent = 'There\'s nothing in that file.';
     return;
   }
-  const saved = { changed: loadDrafts(language), right: loadDrafts(language, 'right') };
-  const { changed, right, replaced } =
-    withFile(file, saved, language === LANGUAGE ? earlier : earlierTexts(language));
+  const { replaced, ...work } =
+    withFile(file, loadWork(language), language === LANGUAGE ? earlier : earlierTexts(language));
   if (replaced > 0 && !confirm(`This replaces ${replaced} saved ${replaced === 1 ? 'change' : 'changes'} to ${name}. Load the file?`)) return;
-  if (!saveDrafts(language, changed) || !saveDrafts(language, right, 'right')) {
+  if (!saveWork(language, work)) {
     status.textContent = 'This browser isn\'t saving changes, so the file can\'t be loaded.';
     return;
   }
-  sessionStorage.setItem(LOADED_KEY, `Loaded ${count} ${count === 1 ? 'phrase' : 'phrases'} for ${name}.`);
+  try {
+    sessionStorage.setItem(LOADED_KEY, `Loaded ${count} ${count === 1 ? 'phrase' : 'phrases'} for ${name}.`);
+  } catch { /* It's loaded, and only the message is lost */ }
   location.reload();
 }
 
 restoreButton.addEventListener('click', () => {
   if (!confirm('Remove all your changes on this page?')) return;
+  // What other tabs saved, too
+  readSaved();
   for (const id of Object.keys(drafts)) {
     if (phrases?.get(id) !== undefined) phrases.set(id, phrases.original(id)!);
     delete drafts[id];

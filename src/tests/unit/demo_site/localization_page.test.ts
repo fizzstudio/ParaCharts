@@ -45,6 +45,14 @@ async function choose(contents: string, reload: { mock: { calls: unknown[] } }):
   return find('#tool-status').textContent!;
 }
 
+const keyOf = (language: string) => `localization-tool:work:${language}`;
+const workIn = (language: string) => JSON.parse(localStorage.getItem(keyOf(language))!);
+const type = (field: HTMLTextAreaElement, text: string) => {
+  field.value = text;
+  field.dispatchEvent(new Event('input'));
+};
+const numberIn = (element: Element) => Number(element.textContent!.match(/\d+/)![0]);
+
 const isShown = (selector: string) => !find(selector).closest('[hidden]');
 /** The text boxes in the Control Panel's tab with this name, once it's open */
 async function fieldsIn(tab: string): Promise<HTMLTextAreaElement[]> {
@@ -87,7 +95,7 @@ describe('the localization page', () => {
     expect(colors.value).toBe('');
     colors.value = 'couleurs';
     colors.dispatchEvent(new Event('input'));
-    expect(localStorage.getItem('localization-tool:fr-CA')).toContain('couleurs');
+    expect(localStorage.getItem(keyOf('fr-CA'))).toContain('couleurs');
   });
 
   it('has a second menu, with the kinds of the language in the first', async () => {
@@ -125,8 +133,8 @@ describe('the localization page', () => {
   });
 
   it('starts a country\'s Spanish from Latin America\'s, and keeps only what\'s different', async () => {
-    const save = (key: string, texts: object) =>
-      localStorage.setItem(`localization-tool:${key}`, JSON.stringify(texts));
+    const save = (language: string, changed: object) =>
+      localStorage.setItem(keyOf(language), JSON.stringify({ changed }));
     const [COLORS, DATA_TAB] = ['cpanel.tabs.colors.title', 'cpanel.tabs.data.title'];
     save('es-419', { 'RECORD#other': 'datos', [COLORS]: 'los colores', [DATA_TAB]: '<b>datos</b>' });
     save('es-GT', { 'RECORD': 'dato' });
@@ -143,8 +151,8 @@ describe('the localization page', () => {
 
     colors.value = 'colorcitos';
     colors.dispatchEvent(new Event('input'));
-    expect(JSON.parse(localStorage.getItem('localization-tool:es-GT')!)).toEqual({ RECORD: 'dato', [COLORS]: 'colorcitos' });
-    expect(localStorage.getItem('localization-tool:es-419')).toContain('los colores');
+    expect(workIn('es-GT').changed).toEqual({ RECORD: 'dato', [COLORS]: 'colorcitos' });
+    expect(localStorage.getItem(keyOf('es-419'))).toContain('los colores');
 
     // Spain doesn't start from it
     await load('es-ES');
@@ -168,7 +176,7 @@ describe('the localization page', () => {
     // Latin America's is what Chile starts from, not Chile's own
     await choose(file('es-419', 'los colores'), reload);
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem('localization-tool:es-CL')).toBeNull();
+    expect(localStorage.getItem(keyOf('es-CL'))).toBeNull();
     await load('es-CL');
     expect(find('#tool-status').textContent).toBe('Loaded 3 phrases for Spanish (Latin America).');
     expect(find('#texts').textContent).toContain('21 datos');
@@ -185,7 +193,7 @@ describe('the localization page', () => {
     await vi.waitFor(() => expect(confirm).toHaveBeenCalledWith(
       'This replaces 1 saved change to Spanish (Latin America). Load the file?'));
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(localStorage.getItem('localization-tool:es-419')).toContain('los colores');
+    expect(localStorage.getItem(keyOf('es-419'))).toContain('los colores');
     vi.unstubAllGlobals();
   });
 
@@ -250,12 +258,12 @@ describe('the localization page', () => {
     checkbox.click();
     expect(left()).toBeLessThan(before);
     expect(item.querySelector(':scope > [id^="status-"]')!.textContent).toBe('');
-    expect(JSON.parse(localStorage.getItem('localization-tool:es-419:right')!))
+    expect(workIn('es-419').right)
       .toMatchObject({ 'cpanel.tabs.colors.title': 'colores' });
     // Unchecking it undoes that
     checkbox.click();
     expect(left()).toBe(before);
-    expect(localStorage.getItem('localization-tool:es-419:right')).toBe('{}');
+    expect(workIn('es-419').right).toEqual({});
     checkbox.click();
 
     await load('es-CL');
@@ -290,6 +298,98 @@ describe('the localization page', () => {
     expect(rises().querySelector('dl .status')!.textContent).toContain('From Spanish (Latin America)');
     await load('es-ES');
     expect(left()).toEqual([inChart, inAll]);
+  });
+
+  it('keeps what two tabs change at once, and what each removes', async () => {
+    const [COLORS, DATA_TAB] = ['cpanel.tabs.colors.title', 'cpanel.tabs.data.title'];
+    localStorage.setItem(keyOf('fr-CA'), JSON.stringify({ changed: { [COLORS]: 'vieux', OLD: 'ancien' } }));
+    // Both are open, though only the second is in the document
+    await load('fr-CA');
+    const [dataInA] = await fieldsIn('data');
+    await load('fr-CA', '&type=pie&data=universe');
+    const [colorsInB] = await fieldsIn('colors');
+
+    type(dataInA, 'données');
+    type(colorsInB, '');
+    colorsInB.dispatchEvent(new Event('change'));
+    expect(workIn('fr-CA').changed).toEqual({ [DATA_TAB]: 'données', OLD: 'ancien' });
+    type(dataInA, 'les données');
+    expect(workIn('fr-CA').changed).toEqual({ [DATA_TAB]: 'les données', OLD: 'ancien' });
+
+    // An open tab shows the other's change, and doesn't wait for one of its own
+    const [dataInB] = await fieldsIn('data');
+    expect(dataInB.value).toBe('données');
+    window.dispatchEvent(new StorageEvent('storage', { key: keyOf('fr-CA') }));
+    expect(dataInB.value).toBe('les données');
+
+    // Both change the same one, before either hears of the other's
+    type(dataInA, 'A');
+    type(dataInB, 'B');
+    expect(workIn('fr-CA').changed[DATA_TAB]).toBe('B');
+    expect(find('#tool-status').textContent).toBe('This was changed in another tab too, to “A”. Yours is saved instead.');
+  });
+
+  it('loads all of a file, or none of it', async () => {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    const DATA_TAB = 'cpanel.tabs.data.title';
+    const before = { changed: { [DATA_TAB]: 'données' }, right: { A: 'a' } };
+    localStorage.setItem(keyOf('fr-CA'), JSON.stringify(before));
+    await load('fr-CA');
+    vi.stubGlobal('confirm', () => true);
+    const contents = JSON.stringify({ language: 'fr-CA', phrases: {
+      [DATA_TAB]: { translation: 'importé', isRight: true }, B: { translation: 'b' },
+    } });
+    // The browser's storage is full
+    const storage = localStorage;
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.getItem(key), setItem: () => { throw new Error('full'); },
+    });
+    expect(await choose(contents, reload)).toContain('can\'t be loaded');
+    vi.stubGlobal('localStorage', storage);
+    expect(reload).not.toHaveBeenCalled();
+    expect(workIn('fr-CA')).toEqual(before);
+    expect((await fieldsIn('data'))[0].value).toBe('données');
+
+    await choose(contents, reload);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(workIn('fr-CA')).toEqual({ changed: { [DATA_TAB]: 'importé', B: 'b' }, right: { A: 'a', [DATA_TAB]: 'importé' } });
+    vi.unstubAllGlobals();
+  });
+
+  it('counts a text with a problem as left, whatever was there before', async () => {
+    await load('fr-CA');
+    const [colors] = await fieldsIn('colors');
+    const missing = numberIn(find('#controls-left'));
+    type(colors, 'couleurs>');
+    expect(colors.getAttribute('aria-invalid')).toBe('true');
+    expect(numberIn(find('#controls-left'))).toBe(missing);
+    type(colors, 'couleurs');
+    expect(numberIn(find('#controls-left'))).toBeLessThan(missing);
+
+    await load('de');
+    const plural = () => find<HTMLTextAreaElement>('[id="phrase-RECORD#other"]');
+    type(find<HTMLTextAreaElement>('[id="phrase-RECORD"]'), 'Eintrag');
+    type(plural(), 'Einträge');
+    const done = find('#phrases-left').textContent!;
+    const inMenu = () => numberIn(find<HTMLSelectElement>('#chart-data').selectedOptions[0]);
+    const doneInMenu = inMenu();
+    // Only one of its two forms
+    type(plural(), 'Einträge>');
+    const left = find('#phrases-left').textContent!;
+    expect(left.match(/\d+/g)!.map(Number)).toEqual(done.match(/\d+/g)!.map((count) => Number(count) + 1));
+    expect(inMenu()).toBe(doneInMenu + 1);
+    type(plural(), 'Einträge');
+    expect(find('#phrases-left').textContent).toBe(done);
+    // The same after a reload. ChartSignal's phrases stay changed between
+    // loads in a test, though not in a browser, so its text is put back first.
+    type(find<HTMLTextAreaElement>('[id="phrase-RECORD"]'), 'record');
+    type(plural(), 'records');
+    localStorage.setItem(keyOf('de'), JSON.stringify({ changed: { 'RECORD': 'Eintrag', 'RECORD#other': 'Einträge>' } }));
+    await load('de');
+    expect(plural().getAttribute('aria-invalid')).toBe('true');
+    expect(find('#phrases-left').textContent).toBe(left);
+    type(plural(), 'Einträge');
+    expect(find('#phrases-left').textContent).toBe(done);
   });
 
   it('shows another chart\'s own descriptions, goal, and dataset terms', async () => {

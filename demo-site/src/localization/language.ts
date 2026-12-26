@@ -8,7 +8,7 @@ import { type LangTag } from '@fizz/chartsignal-internal';
 import { addDescriptionLanguage, primaryLanguage } from '../../../lib/l10n/languages';
 import { addControlsStrings } from '../../../lib/l10n/l10n';
 import { controlTextInUse, usableControls } from './controls';
-import { loadDrafts } from './drafts';
+import { loadWork } from './drafts';
 import { earlierTexts } from './earlier';
 
 /** A language in the menus: its English name, and its kinds, by subtag */
@@ -100,15 +100,19 @@ export const LANGUAGE_NAME = nameOf(LANGUAGE);
 export const IS_ENGLISH = primaryLanguage(LANGUAGE) === 'en';
 export const DESCRIBED_IN = describedIn(LANGUAGE);
 
-/** What the translator has changed. The Control Panel's text is read from here as it's shown. */
-export const drafts = loadDrafts(LANGUAGE);
+/**
+ * What the translator has changed, and which texts are right as they are,
+ * though they're the same as the English, or from earlier work. The Control
+ * Panel's text is read from here as it's shown.
+ */
+export const { changed: drafts, right } = loadWork(LANGUAGE);
 /**
  * What's changed in the language this one starts from, in this browser, and
  * what's right in it as it is. Checked before it's used, like anything saved.
  */
 export const SHARED_LANGUAGE = sharedBy(LANGUAGE);
-export const shared = SHARED_LANGUAGE ? loadDrafts(SHARED_LANGUAGE) : {};
-export const sharedRight = SHARED_LANGUAGE ? loadDrafts(SHARED_LANGUAGE, 'right') : {};
+export const { changed: shared, right: sharedRight } =
+  SHARED_LANGUAGE ? loadWork(SHARED_LANGUAGE) : { changed: {}, right: {} };
 /** The controls' text under the translator's own: from before this tool, and over that, the shared language's */
 export const earlier = { ...earlierTexts(LANGUAGE), ...usableControls(shared) };
 
