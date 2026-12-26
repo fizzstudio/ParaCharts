@@ -382,15 +382,14 @@ export class DataSymbol extends View {
     }
     if (this.hidden) return svg``;
     if (this.paraview.paraState.colors.palette.isPattern && this._options.colorIndex !== undefined) {
-      // Series beyond the last pattern start again from the first
-      const index = this.paraview.paraState.colors.wrapColorIndex(this._options.colorIndex);
+      const fill = this.paraview.paraState.colors.patternFill(this._options.colorIndex);
       const x = this._x - this.width / 2;
       const y = this._y - this.height / 2;
       return svg`
         <rect x=${x} y=${y} width=${this.width} height=${this.height}
           fill="white" stroke="none" />
         <rect x=${x} y=${y} width=${this.width} height=${this.height}
-          fill="url(#Pattern${index})" stroke="none"
+          fill=${fill} stroke="none"
           @pointerenter=${this._options.pointerEnter ?? nothing}
           @pointerleave=${this._options.pointerLeave ?? nothing}
           @click=${this._options.click ?? nothing} />

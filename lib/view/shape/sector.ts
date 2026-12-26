@@ -305,7 +305,7 @@ export class SectorShape extends Shape {
   render() {
     const index = this.parent?.index;
     if (this.paraview.paraState.colors.palette.isPattern && index !== undefined) {
-      this._styleInfo.fill = `url(#Pattern${index})`
+      this._styleInfo.fill = this.paraview.paraState.colors.patternFill(index)
       return svg`
           <path
             d=${this._pathD}

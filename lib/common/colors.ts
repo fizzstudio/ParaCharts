@@ -1086,17 +1086,6 @@ export class Colors {
   }
 
   /**
-   * Wrap color index if out of range, as colorValueAt() does.
-   * @param index - The color index to wrap
-   * @returns valid index
-   */
-  wrapColorIndex(index: number) {
-    // Not the last color, which is 'visit' (counting it gave the series after
-    // a palette's last color the wrong one)
-    return index % this.numSeriesColors;
-  }
-
-  /**
    * Get palette index of a color.
    * @param name - The name of the color to look up
    * @returns index or -1 if not found
@@ -1195,6 +1184,16 @@ export class Colors {
     }
     // Never use 'visit' for any series/datapoint color
     return patterns![index % (patterns!.length - 1)].value;
+  }
+
+  /**
+   * The fill that draws a series or data point in its pattern. Past the last
+   * pattern, they start again from the first. There are fewer patterns than the
+   * pattern palette has colors, so this wraps by the patterns (without the
+   * last, 'visit', which isn't one).
+   */
+  patternFill(index: number): string {
+    return `url(#Pattern${index % (this.palette.patterns!.length - 1)})`;
   }
 
   contrastValueAt(index: number) {

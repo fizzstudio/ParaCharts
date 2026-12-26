@@ -41,10 +41,13 @@ function toHex(color: string): string {
   ctx.fillStyle = '#000000';
   ctx.fillStyle = color;
   // fillStyle normalizes opaque colors to #rrggbb, translucent ones to rgba()
-  return ctx.fillStyle.startsWith('#') ? ctx.fillStyle : '#000000';
+  // (and oklch() stays as it is, in some browsers)
+  return ctx.fillStyle.startsWith('#') ? ctx.fillStyle : cssColorToHex(color) ?? '#000000';
 }
 
-// One color as the dialog edits it; saved as given (see _save())
+// One color as the dialog edits it; saved as given (see _save()). Its value is
+// #rrggbb from the start, so that the picker, the contrast check, and what's
+// saved can't differ.
 interface DraftColor {
   name: string;
   value: string;
@@ -153,9 +156,9 @@ export class CustomPaletteDialog extends SettingControlContainer {
             const colorLabel = text('color').replace('{n}', String(i + 1));
             return html`
               <div class="color" role="group" aria-label=${colorLabel}
-                aria-description=${failing.has(cssColorToHex(color.value) ?? '') ? hardToSee : nothing}>
+                aria-description=${failing.has(color.value) ? hardToSee : nothing}>
                 <input type="color" aria-label=${colorLabel}
-                  .value=${toHex(color.value)}
+                  .value=${color.value}
                   @input=${(e: Event) => this._setColor(i, { value: (e.target as HTMLInputElement).value })}>
                 <input type="text" aria-label=${text('color_name').replace('{n}', String(i + 1))}
                   .value=${color.name}
@@ -202,11 +205,9 @@ export class CustomPaletteDialog extends SettingControlContainer {
     if (!prefs) return true;
     const palette = {
       name: this._name.trim() || this._defaultName(),
-      // Values are stored as #rrggbb, whatever CSS color the palette
-      // started from
       colors: this._colors.map((c, i) => ({
         name: this._colorName(i),
-        value: toHex(c.value),
+        value: c.value,
       })),
     };
     let key = this._editing;
@@ -282,7 +283,7 @@ export class CustomPaletteDialog extends SettingControlContainer {
       // Built-in names are hyphenated ('light-blue'); shown as words
       // in the controls language, except in a palette the user already named
       const name = editKey && own[i] ? color.name : this._globalState.l10n.localizeColorName(color.name);
-      return { name: name.replace(/-/g, ' '), value: color.value };
+      return { name: name.replace(/-/g, ' '), value: toHex(color.value) };
     });
     this._editing = editKey;
     // A new palette starts unnamed, so it gets a numbered name unless the

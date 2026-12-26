@@ -34,6 +34,13 @@ describe('cssColorToHex', () => {
     expect(cssColorToHex('hsl(0 0% 100%)')).toBe('#ffffff');
   });
 
+  it('converts rgb with commas or spaces, and short hex', () => {
+    expect(cssColorToHex('rgb(255, 255, 255)')).toBe('#ffffff');
+    expect(cssColorToHex('rgb(26 43 60)')).toBe('#1a2b3c');
+    expect(cssColorToHex('rgb(0,0,0)')).toBe('#000000');
+    expect(cssColorToHex('#FfA')).toBe('#ffffaa');
+  });
+
   it('converts oklch strings', () => {
     // oklch(1 0 0) is pure white
     const hex = cssColorToHex('oklch(1 0 0)');
@@ -42,7 +49,9 @@ describe('cssColorToHex', () => {
   });
 
   it('returns null for unrecognised formats', () => {
-    expect(cssColorToHex('rgb(0,0,0)')).toBeNull();
+    expect(cssColorToHex('hwb(0 0% 0%)')).toBeNull();
+    // Seen through, so its contrast depends on what's behind it
+    expect(cssColorToHex('rgb(0 0 0 / 50%)')).toBeNull();
     expect(cssColorToHex('not-a-color')).toBeNull();
   });
 });

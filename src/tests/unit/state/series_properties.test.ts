@@ -34,9 +34,4 @@ describe('series colors', () => {
     state.updateConfig(draft => { draft.color.colorPalette = 'diva'; });
     expect(drawn()).toEqual(state.colors.palette.colors.slice(0, 10).map(c => c.value));
   });
-
-  it('never wrap to the visit color', () => {
-    const { state } = tenSeries();
-    expect([7, 8, 9].map(i => state.colors.wrapColorIndex(i))).toEqual([7, 0, 1]);
-  });
 });
