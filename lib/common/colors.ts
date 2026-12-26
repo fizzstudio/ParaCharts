@@ -1084,12 +1084,14 @@ export class Colors {
   }
 
   /**
-   * Wrap color index if out of range.
+   * Wrap color index if out of range, as colorValueAt() does.
    * @param index - The color index to wrap
    * @returns valid index
    */
   wrapColorIndex(index: number) {
-    return index % this.palette.colors.length;
+    // Not the last color, which is 'visit' (counting it gave the series after
+    // a palette's last color the wrong one)
+    return index % this.numSeriesColors;
   }
 
   /**

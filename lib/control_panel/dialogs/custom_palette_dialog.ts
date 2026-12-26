@@ -6,8 +6,9 @@
 // - The edit button (pen) on one of the user's own cards: that palette. OK
 //   saves the changes and chooses it; Delete removes it, after asking.
 // A palette has a name (its first 12 characters are shown on its card) and
-// eight colors, each with a name (used where a series' color is named). The
-// close button (×) drops any changes.
+// 14 colors, each with a name (used where a series' color is named). Colors
+// that are hard to see against the chart's background are listed below them.
+// The close button (×) drops any changes.
 
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles } from '../../ui';
@@ -15,16 +16,18 @@ import { type Palette } from '../../common/colors';
 
 import * as ui from '../../ui';
 
-import { html, css } from 'lit';
+import { html, css, type nothing, type TemplateResult } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 // Which setting choosing the new palette changes (dark mode's own palette)
 import { palettePathForTheme } from '../../common/palette_choice';
+// The box of colors that are hard to see, as in Color Preference Options
+import { contrastWarningStyles, renderContrastWarnings } from '../contrast_warnings';
 
 const KEY = 'cpanel.tabs.colors.custom_palette_dialog';
 
 /** How many colors a palette made here has */
-export const CUSTOM_PALETTE_SIZE = 8;
+export const CUSTOM_PALETTE_SIZE = 14;
 
 /** What the dialog did, as its show() promise resolves */
 export type CustomPaletteResult = 'saved' | 'deleted' | 'closed';
@@ -72,7 +75,7 @@ export class CustomPaletteDialog extends SettingControlContainer {
   // Not @state: it never affects rendering.
   protected _result: CustomPaletteResult = 'closed';
 
-  static styles = [dialogLayoutStyles, css`
+  static styles = [dialogLayoutStyles, contrastWarningStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
@@ -84,20 +87,21 @@ export class CustomPaletteDialog extends SettingControlContainer {
     .name input {
       width: 16em;
     }
-    /* Two columns of four, in palette order down each column */
+    /* Two rows of seven, in palette order along each row */
     .colors {
       display: grid;
-      grid-template-rows: repeat(4, auto);
-      grid-auto-flow: column;
-      gap: 0.6rem 2rem;
+      grid-template-columns: repeat(7, auto);
+      gap: 1rem 0.75rem;
     }
+    /* The picker, with the color's name under it */
     .color {
       display: flex;
-      align-items: center;
-      gap: 0.5rem;
+      flex-direction: column;
+      gap: 0.25rem;
     }
-    .color input[type="text"] {
-      width: 8em;
+    .color input {
+      box-sizing: border-box;
+      width: 7.5em;
     }
     /* ::first-letter doesn't apply to flex containers like these labels,
        so the label text sits in an inline-block span */
@@ -152,6 +156,7 @@ export class CustomPaletteDialog extends SettingControlContainer {
             `;
           })}
         </div>
+        ${this._renderContrastWarnings()}
       </fizz-dialog>
       <!-- Asks before a palette is deleted -->
       <fizz-conf-dialog
@@ -160,6 +165,20 @@ export class CustomPaletteDialog extends SettingControlContainer {
         .closeLabel=${this._closeText}
       ></fizz-conf-dialog>
     `;
+  }
+
+  // The colors that are hard to see against the chart's background now, by
+  // the names they'd be saved with. Checked on each render, so it follows
+  // the colors as they're chosen.
+  protected _renderContrastWarnings(): TemplateResult | typeof nothing {
+    const uses = this._colors.map((c, i) => ({ color: c.value, label: this._colorName(i) }));
+    return renderContrastWarnings(
+      this._paraState.preferences?.checkDataColors(uses) ?? [], this._globalState.l10n);
+  }
+
+  // A color's name; an unnamed color is named by number ("color 3")
+  protected _colorName(index: number): string {
+    return this._colors[index].name.trim() || this._text('color').replace('{n}', String(index + 1));
   }
 
   // Change one color's name or value. A new array, so Lit sees the change
@@ -176,10 +195,10 @@ export class CustomPaletteDialog extends SettingControlContainer {
     if (!prefs) return true;
     const palette = {
       name: this._name.trim() || this._defaultName(),
-      // An unnamed color is named by number ("color 3"); values are stored
-      // as #rrggbb, whatever CSS color the palette started from
+      // Values are stored as #rrggbb, whatever CSS color the palette
+      // started from
       colors: this._colors.map((c, i) => ({
-        name: c.name.trim() || this._text('color').replace('{n}', String(i + 1)),
+        name: this._colorName(i),
         value: toHex(c.value),
       })),
     };
@@ -240,7 +259,7 @@ export class CustomPaletteDialog extends SettingControlContainer {
 
   /**
    * Show the dialog for a new palette, filled from a palette (the one in
-   * use): its first eight colors and their names, with the first palette's
+   * use): its first 14 colors and their names, with the first palette's
    * colors after them if it has fewer. Or, given one of the user's own
    * palettes' keys, for editing that palette (`from` is then that palette).
    * Resolves when the dialog closes, with what it did.

@@ -382,7 +382,8 @@ export class DataSymbol extends View {
     }
     if (this.hidden) return svg``;
     if (this.paraview.paraState.colors.palette.isPattern && this._options.colorIndex !== undefined) {
-      const index = this._options.colorIndex;
+      // Series beyond the last pattern start again from the first
+      const index = this.paraview.paraState.colors.wrapColorIndex(this._options.colorIndex);
       const x = this._x - this.width / 2;
       const y = this._y - this.height / 2;
       return svg`
