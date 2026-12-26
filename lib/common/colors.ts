@@ -1190,9 +1190,11 @@ export class Colors {
    * The fill that draws a series or data point in its pattern. Past the last
    * pattern, they start again from the first. There are fewer patterns than the
    * pattern palette has colors, so this wraps by the patterns (without the
-   * last, 'visit', which isn't one).
+   * last, 'visit', which isn't one). A visited point (-1) is solid, in the
+   * visited color, so it stands out from the patterns.
    */
   patternFill(index: number): string {
+    if (index === -1) return this.colorValueAt(-1);
     return `url(#Pattern${index % (this.palette.patterns!.length - 1)})`;
   }
 

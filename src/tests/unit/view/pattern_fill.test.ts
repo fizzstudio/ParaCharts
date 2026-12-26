@@ -50,6 +50,22 @@ describe('pattern fills', () => {
       DataSymbol.fromType(paraview, 'circle.solid', { colorIndex: i }).render())))).toEqual(EXPECTED);
   });
 
+  it('are solid for a visited point\'s symbol, in the visited color', () => {
+    const visited = () => draw(DataSymbol.fromType(paraview, 'circle.outline', { colorIndex: -1 }).render());
+    expect(patternIn(visited())).toBeUndefined();
+    expect(visited().querySelector('rect:last-of-type')!.getAttribute('fill')).toBe('#ff0000');
+    // As chosen in Highlight Options
+    state.updateConfig(draft => { draft.highlight.visitedColor = '#123456'; });
+    expect(visited().querySelector('rect:last-of-type')!.getAttribute('fill')).toBe('#123456');
+    state.updateConfig(draft => { draft.highlight.visitedColor = '#ff0000'; });
+  });
+
+  it('leave the ring around a crossing hollow', () => {
+    const ring = draw(DataSymbol.fromType(paraview, 'circle.empty', { colorIndex: -1 }).render());
+    expect(ring.querySelector('rect')).toBeNull();
+    expect(ring.querySelector('use')!.classList.contains('empty')).toBe(true);
+  });
+
   it.each([
     ['bars', () => new RectShape(paraview, { x: 0, y: 0, width: 10, height: 10 })],
     ['slices', () => new SectorShape(paraview, { x: 0, y: 0, r: 10, centralAngle: 90 } as any)],
