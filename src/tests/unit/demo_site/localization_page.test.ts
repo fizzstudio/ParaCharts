@@ -239,6 +239,34 @@ describe('the localization page', () => {
     expect(find('#controls-left').textContent).toBe('');
   });
 
+  it('counts earlier work as left until someone says it\'s right, and its countries don\'t check it again', async () => {
+    const left = () => Number(find('#controls-left').textContent!.match(/\d+/)![0]);
+    const colorsItem = async () => (await fieldsIn('colors'))[0].closest('li')!;
+    await load('es-419');
+    const before = left();
+    const item = await colorsItem();
+    const checkbox = item.querySelector<HTMLInputElement>(':scope > .right input')!;
+    expect(checkbox.checked).toBe(false);
+    checkbox.click();
+    expect(left()).toBeLessThan(before);
+    expect(item.querySelector(':scope > [id^="status-"]')!.textContent).toBe('');
+    expect(JSON.parse(localStorage.getItem('localization-tool:es-419:right')!))
+      .toMatchObject({ 'cpanel.tabs.colors.title': 'colores' });
+    // Unchecking it undoes that
+    checkbox.click();
+    expect(left()).toBe(before);
+    expect(localStorage.getItem('localization-tool:es-419:right')).toBe('{}');
+    checkbox.click();
+
+    await load('es-CL');
+    const there = await colorsItem();
+    expect(there.querySelector('.status')!.textContent).toContain('From Spanish (Latin America)');
+    expect(there.querySelector(':scope > .right')).toBeNull();
+    // Spain doesn't start from it, so it's checked there too
+    await load('es-ES');
+    expect((await colorsItem()).querySelector<HTMLInputElement>(':scope > .right input')!.checked).toBe(false);
+  });
+
   it('shows another chart\'s own descriptions, goal, and dataset terms', async () => {
     await load('de', '&type=donut&data=universe');
     expect(find('#texts').textContent).toContain('This donut chart shows');

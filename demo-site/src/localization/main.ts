@@ -64,7 +64,7 @@ const texts = new Map<string, TracedText>();
 const outline: Outline = new Map();
 /** What's in the text boxes that isn't in use, because of a problem */
 const rejected = new Map<string, string>();
-/** Phrases that are right as they are, though they're the same as the English */
+/** Texts that are right as they are, though they're the same as the English, or from earlier work */
 const right = loadDrafts(LANGUAGE, 'right');
 let focused: string | undefined;
 /** The chart's data as it came, the words in it, and what's typed for them. Only here: they aren't saved. */
@@ -240,7 +240,8 @@ function renderAll(): void {
 }
 
 // ---------------------------------------------------------------------------
-// How many are left: missing, or the same as the English and not marked right
+// How many are left: missing, or not marked right though they're the same as
+// the English, or from earlier work
 // ---------------------------------------------------------------------------
 
 /** The phrases left in these charts, each once. A counted phrase is one, whichever of its forms is left. */
@@ -266,7 +267,7 @@ const pathsUnder = ({ path, children }: PanelNode): string[] =>
   [...(path ? [path] : []), ...children.flatMap(pathsUnder)];
 /** The controls and messages left in part of the outline */
 const controlsLeft = (nodes: readonly PanelNode[]): string => IS_ENGLISH ? ''
-  : `${nodes.flatMap(pathsUnder).filter((path) => ['missing', 'same-as-english'].includes(controlStatus(path).status!)).length} left`;
+  : `${nodes.flatMap(pathsUnder).filter((path) => ['missing', 'same-as-english', 'earlier'].includes(controlStatus(path).status!)).length} left`;
 
 function textTemplate({ id, title }: Description): TemplateResult {
   const goal = goalsFor(DESCRIBED_IN!, CHART)[id];
@@ -355,7 +356,7 @@ function phraseTemplate(id: string): TemplateResult {
     </li>`;
 }
 
-/** The checkbox that says texts are right, though they're the same as the English */
+/** The checkbox that says texts are right, though they're the same as the English, or from earlier work */
 function rightTemplate(
   ids: readonly string[], nameId: string, areRight: boolean, text?: string,
 ): TemplateResult {
@@ -481,17 +482,26 @@ function controlStatus(path: string) {
   // A kind of English starts from the English, since most of it is the same
   const text = drafts[path] ?? found?.text ?? (IS_ENGLISH ? english : '');
   const places = placesWithSameText(path);
-  const isSame = !IS_ENGLISH && text === english && !places.some((place) => sharedRight[place] === text);
+  const isRight = places.some((place) => right[place] === text);
+  // Or it was marked right in the language this one starts from
+  const isRightThere = places.some((place) => sharedRight[place] === text);
+  const isSame = !IS_ENGLISH && text === english && !isRightThere;
+  const isFromThere = found?.from === 'earlier' && (shared[path] === text || isRightThere);
+  const isEarlier = found?.from === 'earlier' && !isFromThere;
   const status: Status | undefined = text.trim() === '' ? 'missing'
-    : found?.from === 'earlier' ? (shared[path] === found.text ? 'shared-language' : 'earlier')
-    : isSame && !places.some((place) => right[place] === text) ? 'same-as-english'
+    : isFromThere ? 'shared-language'
+    : isEarlier && !isRight ? 'earlier'
+    : isSame && !isRight ? 'same-as-english'
     : found?.from === 'shared' ? 'shared'
     : undefined;
-  return { english, found, text, places, isSame, status };
+  return { english, text, places, isRight, needsRight: isSame || isEarlier, status };
 }
 
 function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateResult {
-  const { english, found, text, places, isSame, status } = controlStatus(path);
+  const { english, text, places, isRight, needsRight, status } = controlStatus(path);
+  // Only the places that say the same: earlier work has different texts for
+  // some that have the same English, and each is checked on its own
+  const samePlaces = () => places.filter((place) => right[place] === text || controlStatus(place).text === text);
   const problems = checkControlText(english, text);
   return html`
     <label id="name-${key}" for="text-${key}">${english}</label>
@@ -504,7 +514,7 @@ function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateR
       @input=${(event: Event) => editControl(path, (event.target as HTMLTextAreaElement).value)}
       @change=${() => leaveControl(path)}
     ></textarea>
-    ${isSame && found?.from !== 'earlier' ? rightTemplate(places, key, places.some((place) => right[place] === text), text) : nothing}
+    ${needsRight ? rightTemplate(samePlaces(), key, isRight, text) : nothing}
     <p id="problems-${key}">${problems.length > 0 ? `Not used yet. ${problems.join(' ')}` : nothing}</p>`;
 }
 

@@ -6,8 +6,8 @@ export type Drafts = Record<string, string>;
 
 /**
  * What's saved: the phrases that were changed, or those the translator says
- * are right though they're the same as the English. Those are saved with their
- * text, since only that text is right.
+ * are right though they're the same as the English, or from earlier work.
+ * Those are saved with their text, since only that text is right.
  */
 export type DraftKind = 'changed' | 'right';
 

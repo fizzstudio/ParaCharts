@@ -8,7 +8,7 @@ export interface TranslationFile {
   phrases: Record<string, {
     english?: string;
     translation: string;
-    /** The translator says it's right, though it's the same as the English */
+    /** The translator says it's right, though it's the same as the English, or from earlier work */
     isRight?: true;
     /** Why it can't be used yet */
     problems?: string[];
