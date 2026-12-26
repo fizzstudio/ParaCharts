@@ -126,11 +126,13 @@ export type Outline = Map<string, string | undefined>;
 /**
  * Add a description's phrases to an outline of how they're made of each other.
  * Each is there once, under the first phrase it was found in, even if others
- * use it too. Those already there stay where they are.
+ * use it too. A plural is part of its singular. Those already there stay
+ * where they are.
  */
 export function addToOutline(outline: Outline, ranges: PhraseRange[]): void {
   for (const { id, parent } of ranges) {
-    if (!outline.has(id)) outline.set(id, parent);
+    const mainId = mainIdOf(id);
+    if (!outline.has(mainId)) outline.set(mainId, parent);
   }
 }
 
@@ -163,6 +165,24 @@ export function phrasesIn(table: PhraseTable): Map<string, string> {
     : Object.entries(value).map(([inner, text]) => [`${name}.${inner}`, text] as const)));
 }
 
+// ---------------------------------------------------------------------------
+// Counted phrases: "1 record", "21 records"
+// ---------------------------------------------------------------------------
+
+// ChartSignal has only the singular of a noun, and makes the plural by English
+// rules in every language. So here the plural is a phrase of its own, named
+// after the singular ("RECORD#other"), and is checked, changed, and saved like
+// any other. "other" is the plural in Intl.PluralRules: all that English and
+// German need. Spanish has another, for millions, and Mandarin has no plural.
+
+/** The phrases that are counted. Only this one for now: other nouns come from the chart's data. */
+export const COUNTED = ['RECORD'];
+
+const PLURAL = '#other';
+export const pluralIdOf = (id: string) => id + PLURAL;
+/** The phrase that this is a form of, or itself */
+const mainIdOf = (id: string) => id.endsWith(PLURAL) ? id.slice(0, -PLURAL.length) : id;
+
 /** One language's phrases in ChartSignal, which can be changed while the page is open */
 export class LivePhrases {
   private readonly _original: Map<string, string>;
@@ -171,8 +191,10 @@ export class LivePhrases {
   private _isMarking = false;
   private _read = new Set<string>();
 
-  constructor(table: PhraseTable) {
+  /** `plurals` are the counted phrases' plurals now, by the singular's name */
+  constructor(table: PhraseTable, plurals: Readonly<Record<string, string>> = {}) {
     this._original = phrasesIn(table);
+    for (const [id, plural] of Object.entries(plurals)) this._original.set(pluralIdOf(id), plural);
     this._current = new Map(this._original);
     this._ids = [...this._original.keys()];
     // ChartSignal keeps the table itself, in several places, so each phrase
@@ -187,17 +209,28 @@ export class LivePhrases {
   }
 
   private _replace(group: object, name: string, id: string): void {
-    const mark = String.fromCharCode(FIRST_MARK + this._ids.indexOf(id));
     Object.defineProperty(group, name, {
       enumerable: true,
       configurable: true,
       get: () => {
-        const text = this._current.get(id)!;
-        if (!this._isMarking) return text;
-        this._read.add(id);
-        return mark + text + String.fromCharCode(END_MARK);
+        if (this._isMarking) this._read.add(id);
+        return this._textOf(id);
       },
     });
+  }
+
+  /** A phrase's text, as ChartSignal gets it: marked, while tracing */
+  private _textOf(id: string): string {
+    const text = this._current.get(id)!;
+    return this._isMarking
+      ? String.fromCharCode(FIRST_MARK + this._ids.indexOf(id)) + text + String.fromCharCode(END_MARK)
+      : text;
+  }
+
+  /** The plural of a word ChartSignal is about to count, if it's one of the counted phrases */
+  pluralOf(word: string): string | undefined {
+    const id = COUNTED.find((id) => this._original.has(pluralIdOf(id)) && this._textOf(id) === word);
+    return id && this._textOf(pluralIdOf(id));
   }
 
   get(id: string): string | undefined {

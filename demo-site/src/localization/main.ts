@@ -4,11 +4,14 @@
 import { LANGUAGE } from './language'; // first: see there
 import '../../../lib/index';
 import { html, nothing, render, type TemplateResult } from 'lit';
-import { descriptionsOf, phraseTable, type Description } from './descriptions';
+import {
+  descriptionsOf, phraseTable, pluralsMade, usePlurals, type Description,
+} from './descriptions';
 import { loadDrafts, saveDrafts } from './drafts';
 import { GOALS } from './goals';
 import {
-  addToOutline, checkPhrase, childrenIn, examplesOf, isStillEnglish, LivePhrases, phrasesIn,
+  addToOutline, checkPhrase, childrenIn, COUNTED, examplesOf, isStillEnglish, LivePhrases,
+  phrasesIn, pluralIdOf,
   type Outline, type TracedText,
 } from './phrases';
 
@@ -42,7 +45,11 @@ async function start(): Promise<void> {
   descriptions = descriptionsOf(model);
   const englishTable = phraseTable(model, 'en');
   english = phrasesIn(englishTable);
-  phrases = new LivePhrases(phraseTable(model, LANGUAGE));
+  for (const [id, plural] of Object.entries(pluralsMade(model, 'en'))) {
+    english.set(pluralIdOf(id), plural);
+  }
+  phrases = new LivePhrases(phraseTable(model, LANGUAGE), pluralsMade(model, LANGUAGE));
+  usePlurals(model, LANGUAGE, (word) => phrases.pluralOf(word));
   const englishPhrases = new LivePhrases(englishTable);
   for (const { id, make } of descriptions) {
     englishTexts.set(id, await englishPhrases.trace(() => make('en')));
@@ -129,40 +136,79 @@ function withMark({ text, ranges, isPlaced }: TracedText) {
   return [...parts, text.slice(position)];
 }
 
+/** One of a phrase's text boxes: a counted phrase has one for each form, and others only one */
+interface Field {
+  id: string;
+  /** For a form, a number it goes with */
+  count?: number;
+}
+
+const fieldsOf = (id: string): Field[] => COUNTED.includes(id)
+  ? [{ id, count: 1 }, { id: pluralIdOf(id), count: 21 }]
+  : [{ id }];
+
+const problemsWith = (id: string) =>
+  rejected.has(id) ? checkPhrase(english.get(id)!, rejected.get(id)!) : [];
+const hasEnglish = (id: string) => isStillEnglish(english.get(id)!, phrases.get(id)!);
+const isRight = (id: string) => right[id] === phrases.get(id);
+const statusOf = (id: string): Status | undefined =>
+  hasEnglish(id) && !isRight(id) ? 'same-as-english' : undefined;
+
 function phraseTemplate(id: string): TemplateResult {
-  const text = rejected.get(id) ?? phrases.get(id)!;
-  const problems = rejected.has(id) ? checkPhrase(english.get(id)!, text) : [];
-  const stillEnglish = isStillEnglish(english.get(id)!, phrases.get(id)!);
-  const isRight = right[id] === phrases.get(id);
+  const fields = fieldsOf(id);
+  const isCounted = fields.length > 1;
+  const problems = fields.flatMap(({ id, count }) => {
+    const found = problemsWith(id);
+    return found.length > 0 ? [`${count ? `${count} …: ` : ''}Not used yet. ${found.join(' ')}`] : [];
+  });
+  const sameAsEnglish = fields.map((field) => field.id).filter(hasEnglish);
   const parts = childrenIn(outline, id);
-  const isInUse = [...texts.values()].some(({ ranges }) => ranges.some((range) => range.id === id));
+  const isInUse = [...texts.values()].some(({ ranges }) =>
+    ranges.some((range) => fields.some((field) => field.id === range.id)));
   return html`
     <li class="phrase">
-      <label id="name-${id}" for="phrase-${id}">${id}</label>
-      <p id="english-${id}">${english.get(id)}</p>
-      <textarea id="phrase-${id}" lang=${LANGUAGE} rows="2" spellcheck="true"
-        aria-describedby="english-${id} examples-${id} problems-${id}"
-        aria-invalid=${problems.length > 0}
-        .value=${text}
-        @focus=${() => { focused = id; renderAll(); }}
-        @input=${(event: Event) => edit(id, (event.target as HTMLTextAreaElement).value)}
-      ></textarea>
+      ${isCounted ? html`
+        <strong id="name-${id}">${id}</strong>
+        <div class="forms" role="group" aria-labelledby="name-${id}">
+          ${fields.map((field) => html`
+            <label for="phrase-${field.id}">${field.count} …</label>
+            ${fieldTemplate(field.id, id)}`)}
+        </div>` : html`
+        <label id="name-${id}" for="phrase-${id}">${id}</label>
+        <p id="english-${id}">${english.get(id)}</p>
+        ${fieldTemplate(id, id)}`}
       <dl id="examples-${id}">
-        ${examplesTemplate('English', 'en', examplesOf(id, englishTexts.values()))}
-        ${examplesTemplate('German', LANGUAGE, examplesOf(id, texts.values()),
-          stillEnglish && !isRight ? 'same-as-english' : undefined)}
+        ${isCounted ? html`
+          ${examplesTemplate('English', 'en', fields.map(({ id, count }) => ({ text: `${count} ${english.get(id)}` })))}
+          ${examplesTemplate('German', LANGUAGE, fields.map(({ id, count }) =>
+            ({ text: `${count} ${phrases.get(id)}`, status: statusOf(id) })))}` : html`
+          ${examplesTemplate('English', 'en', examplesOf(id, englishTexts.values()).map((text) => ({ text })))}
+          ${examplesTemplate('German', LANGUAGE, examplesOf(id, texts.values()).map((text) =>
+            ({ text, status: statusOf(id) })))}`}
       </dl>
-      ${stillEnglish && problems.length === 0 ? html`
+      ${sameAsEnglish.length > 0 && problems.length === 0 ? html`
         <label class="right">
-          <input type="checkbox" aria-describedby="name-${id}" .checked=${isRight}
-            @change=${(event: Event) => markRight(id, (event.target as HTMLInputElement).checked)}>
+          <input type="checkbox" aria-describedby="name-${id}" .checked=${sameAsEnglish.every(isRight)}
+            @change=${(event: Event) => markRight(sameAsEnglish, (event.target as HTMLInputElement).checked)}>
           This is right
         </label>` : nothing}
       <p id="problems-${id}">${problems.length > 0
-        ? `Not used yet. ${problems.join(' ')}`
+        ? problems.join(' ')
         : isInUse ? nothing : 'Not in these descriptions now.'}</p>
       ${parts.length > 0 ? html`<ul>${parts.map(phraseTemplate)}</ul>` : nothing}
     </li>`;
+}
+
+/** The text box for a phrase, or for one form of the phrase `mainId` */
+function fieldTemplate(id: string, mainId: string): TemplateResult {
+  return html`
+    <textarea id="phrase-${id}" lang=${LANGUAGE} rows="2" spellcheck="true"
+      aria-describedby="english-${mainId} examples-${mainId} problems-${mainId}"
+      aria-invalid=${problemsWith(id).length > 0}
+      .value=${rejected.get(id) ?? phrases.get(id)!}
+      @focus=${() => { focused = id; renderAll(); }}
+      @input=${(event: Event) => edit(id, (event.target as HTMLTextAreaElement).value)}
+    ></textarea>`;
 }
 
 /** What a translator may need to know about a phrase: an icon after it, and what the icon means */
@@ -172,12 +218,13 @@ const STATUSES = {
 type Status = keyof typeof STATUSES;
 
 /** What a phrase says in the chart, for people who don't read code: a list, if it's more than one thing */
-function examplesTemplate(title: string, lang: string, examples: string[], status?: Status) {
+function examplesTemplate(title: string, lang: string, examples: { text: string; status?: Status }[]) {
   if (examples.length === 0) return nothing;
-  const items = examples.map((example) => html`${example}${status ? iconTemplate(status) : nothing}`);
+  const items = examples.map(({ text, status }) =>
+    html`<span class=${status ?? nothing}>${text}${status ? iconTemplate(status) : nothing}</span>`);
   return html`
     <dt>${title}:</dt>
-    <dd lang=${lang} class=${status ?? nothing}>${items.length === 1
+    <dd lang=${lang}>${items.length === 1
       ? items[0]
       : html`<ul>${items.map((item) => html`<li>${item}</li>`)}</ul>`}</dd>`;
 }
@@ -196,9 +243,11 @@ function edit(id: string, text: string): void {
   updateSoon();
 }
 
-function markRight(id: string, isRight: boolean): void {
-  if (isRight) right[id] = phrases.get(id)!;
-  else delete right[id];
+function markRight(ids: string[], areRight: boolean): void {
+  for (const id of ids) {
+    if (areRight) right[id] = phrases.get(id)!;
+    else delete right[id];
+  }
   save('');
   renderAll();
 }

@@ -9,7 +9,7 @@ import {
   addToOutline, checkPhrase, childrenIn, examplesOf, isStillEnglish, LivePhrases, phrasesIn, placeRanges,
   readMarks,
 } from '../../../../demo-site/src/localization/phrases';
-import { descriptionsOf, phraseTable } from '../../../../demo-site/src/localization/descriptions';
+import { descriptionsOf, phraseTable, pluralsMade, usePlurals } from '../../../../demo-site/src/localization/descriptions';
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
 import { clearSavedSettings } from '../../../../demo-site/src/reset_settings';
 
@@ -92,7 +92,8 @@ describe('placing phrases in the real text', () => {
 });
 
 describe('changing ChartSignal\'s phrases', () => {
-  const phrases = new LivePhrases(phraseTable(model, 'de'));
+  const phrases = new LivePhrases(phraseTable(model, 'de'), pluralsMade(model, 'de'));
+  usePlurals(model, 'de', (word) => phrases.pluralOf(word));
   const descriptions = descriptionsOf(model);
   const full = descriptions[0];
   const restore = () => phrases.set('TREND.RISES', phrases.original('TREND.RISES')!);
@@ -118,6 +119,25 @@ describe('changing ChartSignal\'s phrases', () => {
     const { text, ranges } = await phrases.trace(() => full.make('de'));
     const { start, end } = ranges.find(({ id }) => id === 'TREND.RISES')!;
     expect(text.slice(start, end)).toBe(phrases.get('TREND.RISES'));
+  });
+
+  it('uses the plural it\'s given, and not one made by English rules', async () => {
+    const orientation = descriptions.find(({ id }) => id === 'orientation')!;
+    expect(await orientation.make('de')).toContain('21 records');
+    phrases.set('RECORD', 'Datenpunkt');
+    phrases.set('RECORD#other', 'Datenpunkte');
+    const { text, ranges, isPlaced } = await phrases.trace(() => orientation.make('de'));
+    expect(text).toMatch(/21 Datenpunkte\b/);
+    expect(isPlaced).toBe(true);
+    const { start, end } = ranges.find(({ id }) => id === 'RECORD#other')!;
+    expect(text.slice(start, end)).toBe('Datenpunkte');
+    expect(await orientation.make('en')).toContain('21 records');
+
+    // In the outline, it's part of its singular
+    const outline = new Map<string, string | undefined>();
+    addToOutline(outline, ranges);
+    expect(childrenIn(outline, 'PLANE.CHART_LABEL')).toEqual(['RECORD']);
+    for (const id of ['RECORD', 'RECORD#other']) phrases.set(id, phrases.original(id)!);
   });
 
   it('outlines which phrases are made of which, with each one once', async () => {
