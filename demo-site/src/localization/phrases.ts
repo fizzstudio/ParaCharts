@@ -110,6 +110,23 @@ export interface TracedText {
   unused: string[];
 }
 
+/**
+ * What a phrase says in these descriptions, with its code filled in, such as
+ * "the median age". Each wording once, whatever its capitals.
+ */
+export function examplesOf(id: string, texts: Iterable<TracedText>): string[] {
+  const examples = new Map<string, string>();
+  for (const { text, ranges, isPlaced } of texts) {
+    if (!isPlaced) continue;
+    for (const range of ranges) {
+      const example = text.slice(range.start, range.end).trim();
+      const key = example.toLowerCase();
+      if (range.id === id && example !== '' && !examples.has(key)) examples.set(key, example);
+    }
+  }
+  return [...examples.values()];
+}
+
 /** Every phrase in a table, by name: 'TREND.RISES', or 'COPULA' if it's in no group */
 export function phrasesIn(table: PhraseTable): Map<string, string> {
   return new Map(Object.entries(table).flatMap(([name, value]) => typeof value === 'string'

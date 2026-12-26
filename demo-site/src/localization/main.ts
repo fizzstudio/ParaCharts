@@ -7,7 +7,7 @@ import { html, nothing, render, type TemplateResult } from 'lit';
 import { descriptionsOf, phraseTable, type Description } from './descriptions';
 import { loadDrafts, saveDrafts } from './drafts';
 import { GOALS } from './goals';
-import { checkPhrase, LivePhrases, phrasesIn, type TracedText } from './phrases';
+import { checkPhrase, examplesOf, LivePhrases, phrasesIn, type TracedText } from './phrases';
 
 /** How long after the last keystroke the descriptions change */
 const PAUSE_MS = 400;
@@ -21,7 +21,7 @@ const restoreButton = document.querySelector<HTMLButtonElement>('#restore')!;
 let descriptions: Description[] = [];
 let english: Map<string, string>;
 let phrases: LivePhrases;
-const englishTexts = new Map<string, string>();
+const englishTexts = new Map<string, TracedText>();
 const texts = new Map<string, TracedText>();
 /** The phrases to list. One that's no longer used stays, so none disappears while it's being changed. */
 const listed: string[] = [];
@@ -35,9 +35,13 @@ async function start(): Promise<void> {
   await chart.waitForManifest();
   const model = chart.paraState.model!;
   descriptions = descriptionsOf(model);
-  english = phrasesIn(phraseTable(model, 'en'));
+  const englishTable = phraseTable(model, 'en');
+  english = phrasesIn(englishTable);
   phrases = new LivePhrases(phraseTable(model, LANGUAGE));
-  for (const { id, make } of descriptions) englishTexts.set(id, await make('en'));
+  const englishPhrases = new LivePhrases(englishTable);
+  for (const { id, make } of descriptions) {
+    englishTexts.set(id, await englishPhrases.trace(() => make('en')));
+  }
 
   // What was saved is checked like anything typed
   for (const [id, text] of Object.entries(drafts)) {
@@ -101,7 +105,7 @@ function textTemplate({ id, title }: Description): TemplateResult {
       <h3 id="text-${id}">${title}</h3>
       <dl>
         <dt>English</dt>
-        <dd>${englishTexts.get(id)}</dd>
+        <dd>${englishTexts.get(id)!.text}</dd>
         ${goal ? html`<dt>Goal, by a translator</dt><dd lang=${LANGUAGE}>${goal}</dd>` : nothing}
         <dt>German now</dt>
         <dd lang=${LANGUAGE}>${withMark(texts.get(id)!)}</dd>
@@ -131,16 +135,26 @@ function phraseTemplate(id: string): TemplateResult {
       <label for="phrase-${id}">${id}</label>
       <p id="english-${id}">${english.get(id)}</p>
       <textarea id="phrase-${id}" lang=${LANGUAGE} rows="2" spellcheck="true"
-        aria-describedby="english-${id} problems-${id}"
+        aria-describedby="english-${id} examples-${id} problems-${id}"
         aria-invalid=${problems.length > 0}
         .value=${text}
         @focus=${() => { focused = id; renderAll(); }}
         @input=${(event: Event) => edit(id, (event.target as HTMLTextAreaElement).value)}
       ></textarea>
+      <dl id="examples-${id}">
+        ${examplesTemplate('In English', 'en', examplesOf(id, englishTexts.values()))}
+        ${examplesTemplate('In German now', LANGUAGE, examplesOf(id, texts.values()))}
+      </dl>
       <p id="problems-${id}">${problems.length > 0
         ? `Not used yet. ${problems.join(' ')}`
         : isInUse ? nothing : 'Not in these descriptions now.'}</p>
     </li>`;
+}
+
+/** What a phrase says in the chart, for people who don't read code */
+function examplesTemplate(title: string, lang: string, examples: string[]) {
+  if (examples.length === 0) return nothing;
+  return html`<dt>${title}</dt>${examples.map((example) => html`<dd lang=${lang}>${example}</dd>`)}`;
 }
 
 function edit(id: string, text: string): void {

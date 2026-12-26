@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { modelFromInlineManifest } from '@fizz/chartsignal-internal';
-import { checkPhrase, LivePhrases, phrasesIn, placeRanges, readMarks } from '../../../../demo-site/src/localization/phrases';
+import { checkPhrase, examplesOf, LivePhrases, phrasesIn, placeRanges, readMarks } from '../../../../demo-site/src/localization/phrases';
 import { descriptionsOf, phraseTable } from '../../../../demo-site/src/localization/descriptions';
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
 import { clearSavedSettings } from '../../../../demo-site/src/reset_settings';
@@ -107,6 +107,17 @@ describe('changing ChartSignal\'s phrases', () => {
     const { text, ranges } = await phrases.trace(() => full.make('de'));
     const { start, end } = ranges.find(({ id }) => id === 'TREND.RISES')!;
     expect(text.slice(start, end)).toBe(phrases.get('TREND.RISES'));
+  });
+
+  it('shows phrases in real words, each wording once', async () => {
+    const english = new LivePhrases(phraseTable(model, 'en'));
+    const texts = [];
+    for (const { make } of descriptions) texts.push(await english.trace(() => make('en')));
+    expect(examplesOf('TOPIC.DIMENSIONED_BASE_QUANTITY', texts).map((text) => text.toLowerCase()))
+      .toContain('the median age');
+    expect(examplesOf('TREND.RISES', texts)).toEqual(['rises']);
+    expect(examplesOf('TOPIC.LOCATION_PREPOSITIONAL_PHRASE', texts)).toEqual(['in Vietnam']);
+    expect(examplesOf('COPULA', texts)).toEqual([]);
   });
 
   it('leaves no marks behind if a description fails', async () => {
