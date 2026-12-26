@@ -334,15 +334,6 @@ export function moveCrosshairLabel(
   label.box.y += dy;
 };
 
-export const trendTranslation = {
-  /** A single rising sequence */
-  "1": "Rising",
-  /** A single falling sequence */
-  "-1": "Falling",
-  /** A single stable sequence */
-  "0": "Stable",
-}
-
 export function preciseAdd(a: number, b: number) {
   const aSplit = a.toString().split(".")
   const bSplit = b.toString().split(".")

@@ -50,6 +50,29 @@ export function choicePath(text: string): string {
   return `cpanel.choices.${text.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`;
 }
 
+/** What goes in a message's {name}s. Text goes in as it is, and a number in the message's own language. */
+export type MessageValues = Readonly<Record<string, string | number | RoundedNumber>>;
+
+/** A number to round to this many significant digits */
+export interface RoundedNumber {
+  number: number;
+  digits: number;
+}
+
+function formatValue(value: string | number | RoundedNumber, language: ControlsLanguage): string {
+  if (typeof value === 'string') return value;
+  const { number, digits } = typeof value === 'number' ? { number: value, digits: undefined } : value;
+  // "1.2 million": the same as ChartSignal's numbers
+  return new Intl.NumberFormat(language, {
+    maximumSignificantDigits: digits, notation: 'compact', compactDisplay: 'long',
+  }).format(number);
+}
+
+// All at once, so that a {name} in the author's data is left alone
+const fill = (text: string, values: MessageValues, language: ControlsLanguage): string =>
+  text.replace(/\{(\w+)\}/g, (whole, name: string) =>
+    Object.hasOwn(values, name) ? formatValue(values[name], language) : whole);
+
 export class Localization {
   /**
    * @param _language - Returns the current controls language. It's read on
@@ -70,14 +93,44 @@ export class Localization {
   }
 
   localize(path: string): string {
-    const language = this._language();
-    if (language !== 'en') {
-      // Only a string counts: a missing key, or a group of strings, falls
-      // through to English
-      const text = added.get(language)?.(path) ?? lookup(TABLES[language], path);
-      if (typeof text === 'string') return text;
-    }
     // As before, English returns whatever is at the path
-    return lookup(TABLES.en, path);
+    return this._translation(path) ?? lookup(TABLES.en, path);
+  }
+
+  /** The string in the controls language, or undefined if that's English, or it isn't translated */
+  protected _translation(path: string): string | undefined {
+    const language = this._language();
+    if (language === 'en') return undefined;
+    // Only a string counts: a missing key, or a group of strings, falls
+    // through to English
+    const text = added.get(language)?.(path) ?? lookup(TABLES[language], path);
+    return typeof text === 'string' ? text : undefined;
+  }
+
+  /** A message with its {name}s filled in */
+  message(path: string, values: MessageValues = {}): string {
+    const translation = this._translation(path);
+    return translation === undefined
+      ? fill(lookup(TABLES.en, path), values, 'en')
+      : fill(translation, values, this._language());
+  }
+
+  /**
+   * A message that depends on a count: `path` has a form for "one", and one
+   * for every "other" number. The language's own rules choose the form, so
+   * one that has no singular, such as Japanese, always uses "other". Its {count} is
+   * filled in too, unless `values` has one.
+   */
+  // Some languages have more forms ("few"); they use "other" until the
+  // tables have those too
+  countMessage(path: string, count: number, values: MessageValues = {}): string {
+    const form = (language: ControlsLanguage) =>
+      `${path}.${new Intl.PluralRules(language).select(count) === 'one' ? 'one' : 'other'}`;
+    const all = { count, ...values };
+    const language = this._language();
+    const translation = this._translation(form(language));
+    return translation === undefined
+      ? fill(lookup(TABLES.en, form('en')), all, 'en')
+      : fill(translation, all, language);
   }
 }

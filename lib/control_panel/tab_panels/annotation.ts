@@ -496,7 +496,14 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     (editButton ?? this.renderRoot.querySelector<HTMLButtonElement>('#annotation-buttons button'))?.focus();
   }
 
+  // An annotation's name in the list. The words around the author's or the
+  // chart's own (a series' name, a value, or the annotation's text) come from
+  // the language files, under messages.annotation. Each kind has a whole
+  // sentence of its own, not pieces put together here ("Y axis" + "threshold"),
+  // so that a translator can change the order of the words. Numbers are given
+  // as text, so that they're shown as they are in the data, not shortened.
   getAnnotationMessage(annot: BaseAnnotation) {
+    const l10n = this._globalState.l10n;
     if (annot.type == 'datapoint-annotation') {
       const datapointAnnot = annot as DatapointAnnotation;
       const seriesLabel = this._paraState.model?.series[datapointAnnot.seriesIndex].label
@@ -505,15 +512,13 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     else if (annot.type == 'axis-annotation') {
       if (annot.kind == 'threshold') {
         const axisAnnot = annot as ThresholdAnnotation;
-        const cap = axisAnnot.axis == 'y' ? "Y axis" : "X axis";
-        const isThreshold = axisAnnot.kind == 'threshold' ? "threshold" : "marker";
-        return `${cap} ${isThreshold} - ${axisAnnot.value}: ${axisAnnot.text}`;
+        return l10n.message(`messages.annotation.${axisAnnot.axis == 'y' ? 'y' : 'x'}_threshold`,
+          { value: String(axisAnnot.value), text: axisAnnot.text });
       }
       else if (annot.kind == 'highlight') {
         const axisAnnot = annot as ThresholdAnnotation;
-        const cap = axisAnnot.axis == 'y' ? "Y axis" : "X axis";
         const label = axisAnnot.axis == 'y' ? this._paraState.chartInfo.vertFacet?.label : this._paraState.chartInfo.horizFacet?.label
-        return `${cap}: ${label}`
+        return l10n.message(`messages.annotation.${axisAnnot.axis == 'y' ? 'y' : 'x'}_axis`, { label: String(label) });
       }
     }
     else if (annot.type == 'intersection-annotation') {
@@ -523,23 +528,26 @@ export class AnnotationPanel extends ControlPanelTabPanel {
       const targetSeries2 = series[intersectionAnnot.series2Index];
       if (intersectionAnnot.intersection.record.index !== null) {
         const loc = targetSeries1.datapoints[intersectionAnnot.intersection.record.index].facetBox('x')!.raw;
-        return `Intersection between ${targetSeries1.label} and ${targetSeries2.label} at ${loc}`;
+        return l10n.message('messages.annotation.intersection_at',
+          { first: targetSeries1.label, second: targetSeries2.label, place: loc });
       }
       else if (intersectionAnnot.intersection.record.beforeIndex !== null && intersectionAnnot.intersection.record.afterIndex !== null) {
         const loc1 = targetSeries1.datapoints[intersectionAnnot.intersection.record.beforeIndex].facetBox('x')!.raw;
         const loc2 = targetSeries1.datapoints[intersectionAnnot.intersection.record.afterIndex].facetBox('x')!.raw;
-        return `Intersection between ${targetSeries1.label} and ${targetSeries2.label} between ${loc1} and ${loc2}`;
+        return l10n.message('messages.annotation.intersection_between',
+          { first: targetSeries1.label, second: targetSeries2.label, start: loc1, end: loc2 });
       }
     }
     else if (annot.type == 'title-annotation') {
-      return `Title: ${annot.text}`;
+      return l10n.message('messages.annotation.title', { text: annot.text });
     }
     else if (annot.type == 'sequence-annotation') {
       const sequenceAnnot = annot as SequenceAnnotation;
       const seriesKey = this._paraState.model!.seriesKeys[sequenceAnnot.seriesIndex];
       const seriesAnalysis = this._paraState.seriesAnalyses[seriesKey]!;
       const index = seriesAnalysis!.sequences.findIndex(s => s.start === sequenceAnnot.startIndex && s.end === sequenceAnnot.endIndex) + 1;
-      return `Sequence ${index}/${seriesAnalysis!.sequences.length}: ${annot.text}`;
+      return l10n.message('messages.annotation.sequence',
+        { index: String(index), count: String(seriesAnalysis!.sequences.length), text: annot.text });
     }
     return annot.text;
   }

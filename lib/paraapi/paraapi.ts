@@ -424,13 +424,18 @@ export class ParaAPI {
       while (this._liveUpdateRecordCount) {
         this._liveUpdateWaiting = true;
         const concise = await this._paraChart.paraState.chartInfo.summarizer.getConciseSummaryHighlighted();
-        const announcement = `Live update: ${this._liveUpdateRecordCount} record${this._liveUpdateRecordCount > 1 ? 's' : ''} added. ${concise.text}`;
+        const l10n = this._paraChart.globalState.l10n;
+        const count = this._liveUpdateRecordCount;
+        // Two sentences: this one in the controls' language, then the summary in
+        // the descriptions' language
+        const added = l10n.countMessage('messages.live_update.added', count, { count: String(count) });
+        const announcement = `${added} ${concise.text}`;
         this._liveUpdateRecordCount = 0;
         if (this._paraChart.paraState.config.ui.voicing.isEnabled) {
           await this._paraChart.paraView.ariaLiveRegion.voicing.speak(announcement, []);
           await sleep(liveUpdateDelayMs);
         } else {
-          this._paraChart.paraState.announce(announcement + ' Press spacebar for next update.');
+          this._paraChart.paraState.announce(`${announcement} ${l10n.message('messages.live_update.next')}`);
           // Await spacebar OR ui.voicing.isEnabled becoming true
           await Promise.any([
             waitKey(' '),

@@ -953,7 +953,95 @@
             "dyslexia_off": "Dyslexia mode disabled",
             "theme_auto": "Using auto color theme.",
             "theme_light": "Using light color theme.",
-            "theme_dark": "Using dark color theme."
+            "theme_dark": "Using dark color theme.",
+            "explore": {
+                "chart": "Displaying Chart: {title}",
+                "series": {
+                    "one": "{series}. {count} datapoint",
+                    "other": "{series}. {count} datapoints"
+                },
+                "datapoint": "{series} {point}. Datapoint {index} of {count}.",
+                "percent_of_chart": "{percent}% of total amount in chart. Datapoint {index} of {count}.",
+                "percent_of_series": "{percent}% of total amount in series: {series}. Datapoint {index} of {count}.",
+                "series_low": "Series low",
+                "series_and_chart_low": "Series low and chart low",
+                "series_high": "Series high",
+                "series_and_chart_high": "Series high and chart high"
+            },
+            "compare": {
+                "selected": "Comparison to selected datapoints",
+                "other_selected": "Comparison to other selected datapoints",
+                "more": "{difference} more than {series} {point}",
+                "less": "{difference} less than {series} {point}",
+                "equal": "{difference} equal to {series} {point}",
+                "previous_growing": "grew by {difference} ({percent}%) from {point}",
+                "previous_shrinking": "decreased by {difference} ({percent}%) from {point}",
+                "previous_equal": "stayed the same from {point}",
+                "next_growing": "will grow by {difference} ({percent}%) in {point}",
+                "next_shrinking": "will decrease by {difference} ({percent}%) in {point}",
+                "next_equal": "will stay the same in {point}",
+                "previous_and_next": "{previous} and {next}"
+            },
+            "select": {
+                "point": "Selected {point}.",
+                "deselected_point": "Deselected {point}.",
+                "points": {
+                    "one": "Selected {count} point.",
+                    "other": "Selected {count} points."
+                },
+                "total": {
+                    "one": "{count} point selected.",
+                    "other": "{count} points selected."
+                },
+                "none": "No points selected."
+            },
+            "visit": {
+                "record": "record {label}",
+                "candlestick": "candlestick {label}",
+                "stack": "Stack {index} of {count}",
+                "annotations": {
+                    "one": "Annotation: {text}",
+                    "other": "Annotations: {text}"
+                },
+                "all_series": "All-series landing. {records} records, {count} series: {names}",
+                "venn_only": "{series} only: {items}",
+                "venn_pair": "Intersection of {first} and {second}: {items}",
+                "venn_all": "Intersection of {series}: {items}",
+                "venn_other": "other series"
+            },
+            "live_update": {
+                "added": {
+                    "one": "Live update: {count} record added.",
+                    "other": "Live update: {count} records added."
+                },
+                "next": "Press spacebar for next update."
+            },
+            "trend": {
+                "detected": "Detected trend: {count} datapoint sequences from {sequences}.",
+                "sequence": "{start} to {end} ({trend})",
+                "rising": "Rising",
+                "falling": "Falling",
+                "stable": "Stable",
+                "rising_trend": "Rising trend",
+                "falling_trend": "Falling trend",
+                "stable_trend": "Stable trend",
+                "records": {
+                    "one": "{count} record",
+                    "other": "{count} records"
+                }
+            },
+            "annotation": {
+                "x_threshold": "X axis threshold - {value}: {text}",
+                "y_threshold": "Y axis threshold - {value}: {text}",
+                "x_axis": "X axis: {label}",
+                "y_axis": "Y axis: {label}",
+                "intersection": "Intersection between {first} and {second}",
+                "intersection_at": "Intersection between {first} and {second} at {place}",
+                "intersection_between": "Intersection between {first} and {second} between {start} and {end}",
+                "title": "Title: {text}",
+                "sequence": "Sequence {index}/{count}: {text}",
+                "line_break": "{series}, {place}: Added line break"
+            }
         },
         "keys": {
             "alt": "Alt",
@@ -990,6 +1078,10 @@
             "spoken_Comma": "comma",
             "spoken_Period": "period",
             "spoken_Slash": "slash"
+        },
+        "labels": {
+            "count_of": "Count of {label}",
+            "datapoint_count": "Datapoint count"
         }
     }
 }

@@ -24,7 +24,7 @@ type Draft = Omit<PanelNode, 'key' | 'children'> & { children: Draft[] };
 
 /** A path in full: most are in cpanel.tabs, which the lists below leave out */
 const fullPath = (path: string) =>
-  /^(cpanel|messages|keys)(\.|$)/.test(path) ? path : `cpanel.tabs.${path}`;
+  /^(cpanel|messages|keys|labels)(\.|$)/.test(path) ? path : `cpanel.tabs.${path}`;
 
 const text = (path: string, ...children: Draft[]): Draft => ({ path: fullPath(path), children });
 const texts = (group: string, names: string): Draft[] =>
@@ -65,6 +65,12 @@ const choice = (english: string): Draft[] =>
 
 /** Everything in a part of the language file, for text that isn't a setting's */
 const everything = (path: string): Draft[] => stringsUnder(fullPath(path)).map((name) => text(name));
+
+/** A group of messages, each with when it's used: its own note in `notes`, else `when` */
+const messages = (title: string, path: string, when: string, notes: Record<string, string> = {}): Draft =>
+  group(title, ...everything(path).map((draft) => ({
+    ...draft, when: notes[draft.path!.slice(path.length + 1).split('.')[0]] ?? when,
+  })));
 
 const OUTLINE: Draft[] = [
   {
@@ -229,8 +235,42 @@ const OUTLINE: Draft[] = [
   group('System messages',
     { ...text('messages.no_further'), when: 'When a reader keeps pressing an arrow key at the end of the line' },
     { ...text('messages.no_selection'), when: 'When a reader clears the data points they selected' },
-    ...everything('messages').filter(({ path }) => !/no_further|no_selection/.test(path!)),
+    // The groups of messages are below
+    ...everything('messages').filter(({ path }) =>
+      !/no_further|no_selection/.test(path!) && path!.split('.').length === 2),
     ...everything('cpanel.announce')),
+  group('Exploring the chart',
+    messages('Moving through the chart', 'messages.visit', 'When a reader moves to this part of a chart', {
+      record: 'When a reader moves to all the points at one place, such as a year',
+      stack: 'When a reader moves to a stack in a stacked bar chart',
+      annotations: 'After a data point that has annotations',
+      all_series: 'When a reader moves to all the lines, or other series, together',
+      venn_other: 'In a Venn diagram, in place of a circle with no name',
+    }),
+    messages('Asking about a point', 'messages.explore', 'When a reader asks what they\'re on (Q)', {
+      percent_of_chart: 'In a pie or donut chart',
+      percent_of_series: 'In a pie or donut chart',
+    }),
+    messages('Comparing points', 'messages.compare', 'When a reader asks what they\'re on (Q)', {
+      selected: 'Before a list of comparisons to the points the reader selected',
+      other_selected: 'Before a list of comparisons to the points the reader selected',
+      previous_and_next: 'Joins the comparisons to the points before and after',
+    }),
+    messages('Selecting points', 'messages.select', 'When a reader selects points, or clears them'),
+    messages('Live updates', 'messages.live_update', 'When new data is added to a chart'),
+    messages('Trends', 'messages.trend', 'In the note about a line\'s trends', {
+      rising_trend: 'In a trend\'s popup',
+      falling_trend: 'In a trend\'s popup',
+      stable_trend: 'In a trend\'s popup',
+      records: 'In the popup of a trend, or of a whole line',
+    }),
+    messages('Annotations', 'messages.annotation', 'In the list of annotations, in the Notes tab', {
+      intersection: 'In the popup where two lines cross',
+    })),
+  messages('Labels added to the chart', 'labels', 'On a chart that counts its data', {
+    count_of: 'On an axis of a histogram',
+    datapoint_count: 'In a heat map',
+  }),
 ];
 
 /** Give every place a key of its own, from where it is */

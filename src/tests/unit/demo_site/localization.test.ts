@@ -283,7 +283,7 @@ describe('controls and messages', () => {
       /^cpanel\.tabs\.controls\.(animation_settings|live_update_delay|focus_\w+|nav_run_timeout)$/,
     ];
     const listed = new Set(nodes.map(({ path }) => path));
-    const missing = ['cpanel', 'messages', 'keys'].flatMap(stringsUnder)
+    const missing = ['cpanel', 'messages', 'keys', 'labels'].flatMap(stringsUnder)
       .filter((path) => !placesWithSameText(path).some((place) => listed.has(place)))
       .filter((path) => !NOT_SHOWN.some((pattern) => pattern.test(path)));
     expect(missing).toEqual([]);

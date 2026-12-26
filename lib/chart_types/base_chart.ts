@@ -471,7 +471,7 @@ export abstract class BaseChartInfo {
   protected _composeChordAnnouncement(): string {
     const index = (this._navMap!.cursor!.options as ChordNavNodeOptions).index;
     const x = this.model!.series[0].datapoints[index].facetBox('x')!.raw;
-    return `record ${x}`;
+    return this._paraState.globalState.l10n.message('messages.visit.record', { label: x });
   }
 
   protected seriesAndVal = (datapointId: string) => {
@@ -493,27 +493,36 @@ export abstract class BaseChartInfo {
     const justSelected = new Set(Array.from(selected).filter(id => !prevSelected.has(id)));
     const justDeselected = new Set(Array.from(prevSelected).filter(id => !selected.has(id)));
 
-    const s = newTotalSelected === 1 ? '' : 's';
-    const newTotSel = `${newTotalSelected} point${s} selected.`;
+    // Each announcement is one or two whole sentences from the language files:
+    // what changed, then how many are selected now. The code used to add an
+    // "s" for the plural; countMessage() picks the form by the language's rules.
+    // Counts are given as text, so that they stay plain digits: a number would
+    // be shortened ("1.2 thousand").
+    const l10n = this._paraState.globalState.l10n;
+    const change = (name: 'point' | 'deselected_point', ids: Set<string>) =>
+      l10n.message(`messages.select.${name}`, { point: this.seriesAndVal(ids.values().next().value!) });
+    const total = (count: number) => count === 0
+      ? l10n.message('messages.select.none')
+      : l10n.countMessage('messages.select.total', count, { count: String(count) });
 
     if (oldTotalSelected === 0) {
       // None were selected; selected 1
-      return `Selected ${this.seriesAndVal(justSelected.values().next().value!)}`;
+      return change('point', justSelected);
     } else if (oldTotalSelected === 1 && !newTotalSelected) {
       // 1 was selected; it has been deselected
-      return `Deselected ${this.seriesAndVal(justDeselected.values().next().value!)}. No points selected.`;
+      return `${change('deselected_point', justDeselected)} ${total(0)}`;
     } else if (!isExtend && justSelected.size && oldTotalSelected) {
       // Selected 1 new, deselected others
-      return `Selected ${this.seriesAndVal(justSelected.values().next().value!)}. 1 point selected.`;
+      return `${change('point', justSelected)} ${total(1)}`;
     } else if (!isExtend && newTotalSelected && oldTotalSelected) {
       // Kept 1 selected, deselected others
-      return `Deselected ${this.seriesAndVal(justDeselected.values().next().value!)}. 1 point selected.`;
+      return `${change('deselected_point', justDeselected)} ${total(1)}`;
     } else if (isExtend && justDeselected.size) {
       // Deselected 1
-      return `Deselected ${this.seriesAndVal(justDeselected.values().next().value!)}. ${newTotSel}`;
+      return `${change('deselected_point', justDeselected)} ${total(newTotalSelected)}`;
     } else if (isExtend && justSelected.size) {
       // Selected 1
-      return `Selected ${this.seriesAndVal(justSelected.values().next().value!)}. ${newTotSel}`;
+      return `${change('point', justSelected)} ${total(newTotalSelected)}`;
     } else {
       return 'ERROR';
     }
@@ -532,10 +541,12 @@ export abstract class BaseChartInfo {
       }
     }
 
-    let s = newTotalSelected === 1 ? '' : 's';
-    const newTotSelText = `${newTotalSelected} point${s} selected.`;
-    s = justSelected.length === 1 ? '' : 's';
-    const justSelText = `Selected ${justSelected.length} point${s}.`;
+    const l10n = this._paraState.globalState.l10n;
+    // Counts as text: see composePointSelectionAnnouncement()
+    const newTotSelText = l10n.countMessage(
+      'messages.select.total', newTotalSelected, { count: String(newTotalSelected) });
+    const justSelText = l10n.countMessage(
+      'messages.select.points', justSelected.length, { count: String(justSelected.length) });
 
     if (oldTotalSelected === 0) {
       return justSelText;
@@ -674,7 +685,9 @@ export abstract class BaseChartInfo {
       const annotations = datapoint.annotations;
       if (annotations.length > 0) {
         const annotationsText = annotations.filter((a) => 'text' in a).map((a) => a.text).join(', ');
-        announcements.push(`Annotation${annotations.length > 1 ? 's' : ''}: ${annotationsText}`);
+        // "Annotation" or "Annotations", by how many there are
+        announcements.push(this._paraState.globalState.l10n.countMessage(
+          'messages.visit.annotations', annotations.length, { text: annotationsText }));
       }
       const isSeriesChange = !this._paraState.wasVisitedSeries(cursor.options.seriesKey);
       if (isSeriesChange) {
@@ -732,8 +745,10 @@ export abstract class BaseChartInfo {
       const numRecords = this.model!.series[0].datapoints.length;
       const numSeries = this.model!.series.length;
       const seriesNames = this.model!.series.map(series => series.label).join(', ');
-      this._paraState.announce(
-        `All-series landing. ${numRecords} records, ${numSeries} series: ${seriesNames}`);
+      // Counts as text, so that they stay plain digits
+      this._paraState.announce(this._paraState.globalState.l10n.message('messages.visit.all_series', {
+        records: String(numRecords), count: String(numSeries), names: seriesNames,
+      }));
     }
   }
 
