@@ -98,14 +98,13 @@ document.querySelector('#language-form')!.addEventListener('submit', (event) => 
   location.search = `?language=${tagFor(languageMenu.value, subtagMenu.value)}`;
 });
 
-/** The menus of languages, the heading, and what can be translated */
+/** The menus of languages, and what can be translated */
 function renderLanguage(): void {
   const [language, subtag] = LANGUAGE.split('-');
   render(Object.entries(LANGUAGES).map(([code, { name }]) => html`<option value=${code}>${name}</option>`),
     languageMenu);
   languageMenu.value = language;
   renderSubtags(subtag);
-  document.querySelector('h1')!.append(`: ${LANGUAGE_NAME}`);
   if (SHARED_LANGUAGE) {
     const note = document.querySelector<HTMLElement>('#shared-language')!;
     note.textContent = `This starts from ${nameOf(SHARED_LANGUAGE)}. Change only what's different here. If someone else translates that, load their file first.`;

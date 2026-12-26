@@ -5,6 +5,36 @@
 
 body { max-width: 90rem; }
 
+/* The title, and the Dark mode switch at the other end of its line */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-block-end: 1rem;
+  text-align: start;
+}
+h1 { margin: 0; }
+
+/* The menus, one under the other, with their labels lined up */
+#language-form {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+#language-form label { grid-column: 1; }
+#language-form :is(select, button) {
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+}
+/* Under the menus, or beside the second if there's room */
+#language-form button { grid-column: 2; }
+@media (min-width: 42rem) {
+  #language-form button { grid-column: 3; }
+}
+
 @media (min-width: 75rem) {
   main > div {
     display: grid;

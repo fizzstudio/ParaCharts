@@ -61,7 +61,6 @@ describe('the localization page', () => {
   it('has descriptions, with goals, and the finished text to check, in Spanish', async () => {
     await load('es-MX');
     expect(find('#tool-status').textContent).toBe('');
-    expect(find('h1').textContent).toBe('Localization test: Spanish (Mexico)');
     expect(find<HTMLSelectElement>('#language').value).toBe('es');
     expect(find<HTMLSelectElement>('#subtag').value).toBe('MX');
     expect(find('para-chart').getAttribute('config')).toContain('"es-MX"');
@@ -106,7 +105,7 @@ describe('the localization page', () => {
 
   it('starts a kind of English from the English, and keeps the original beside it', async () => {
     await load('en-GB');
-    expect(find('h1').textContent).toBe('Localization test: English (UK)');
+    expect(find<HTMLSelectElement>('#subtag').value).toBe('GB');
     // Being the same as the English isn't a problem here
     expect(document.querySelectorAll('.same-as-english, .missing')).toHaveLength(0);
     const [colors] = await fieldsIn('colors');
