@@ -10,6 +10,7 @@ import {
   readMarks,
 } from '../../../../demo-site/src/localization/phrases';
 import { descriptionsOf, phraseTable, pluralsMade, usePlurals } from '../../../../demo-site/src/localization/descriptions';
+import { translationFile } from '../../../../demo-site/src/localization/download';
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
 import { clearSavedSettings } from '../../../../demo-site/src/reset_settings';
 
@@ -183,6 +184,35 @@ describe('changing ChartSignal\'s phrases', () => {
 
   it('refuses a name that isn\'t a phrase', () => {
     expect(() => phrases.set('TREND.NOPE', 'x')).toThrow(/TREND.NOPE/);
+  });
+});
+
+describe('the downloaded file', () => {
+  const english = new Map([['A', 'rises'], ['B', 'in ${x:string}'], ['C', 'falls'], ['D', 'the']]);
+  const original = new Map([['A', 'steigt'], ['B', 'in ${x:string}'], ['C', 'sinkt'], ['D', 'the']]);
+  const fileWith = (changed: Record<string, string>, right: Record<string, string>) =>
+    translationFile('de', english, (id) => original.get(id), { changed, right });
+
+  it('has what was changed, and what\'s right as it is', () => {
+    expect(fileWith({ A: 'klettert' }, { B: 'in ${x:string}' })).toEqual({
+      language: 'de',
+      phrases: {
+        A: { english: 'rises', translation: 'klettert' },
+        B: { english: 'in ${x:string}', translation: 'in ${x:string}', isRight: true },
+      },
+    });
+  });
+
+  it('leaves out what was changed back, and "right" for a text that has changed since', () => {
+    expect(fileWith({ C: 'sinkt', D: 'das' }, { D: 'the' }).phrases)
+      .toEqual({ D: { english: 'the', translation: 'das' } });
+  });
+
+  it('keeps work that can\'t be used yet, and says why', () => {
+    const { B, OLD } = fileWith({ B: 'in', OLD: 'alt' }, {}).phrases;
+    expect(B).toMatchObject({ translation: 'in', problems: ['${x:string} is missing.'] });
+    expect(OLD.translation).toBe('alt');
+    expect(OLD.problems).toHaveLength(1);
   });
 });
 

@@ -7,6 +7,7 @@ import { html, nothing, render, type TemplateResult } from 'lit';
 import {
   descriptionsOf, phraseTable, pluralsMade, usePlurals, type Description,
 } from './descriptions';
+import { download, translationFile } from './download';
 import { loadDrafts, saveDrafts } from './drafts';
 import { GOALS } from './goals';
 import {
@@ -22,6 +23,7 @@ const chart = document.querySelector('para-chart')!;
 const textsElement = document.querySelector<HTMLElement>('#texts')!;
 const phrasesElement = document.querySelector<HTMLElement>('#phrases')!;
 const status = document.querySelector<HTMLElement>('#tool-status')!;
+const downloadButton = document.querySelector<HTMLButtonElement>('#download')!;
 const restoreButton = document.querySelector<HTMLButtonElement>('#restore')!;
 
 let descriptions: Description[] = [];
@@ -60,6 +62,7 @@ async function start(): Promise<void> {
     if (phrases.get(id) !== undefined) change(id, text);
   }
   await update();
+  downloadButton.disabled = false;
   restoreButton.disabled = false;
 }
 
@@ -258,6 +261,16 @@ function save(message: string): void {
     ? message
     : 'This browser isn\'t saving your changes.';
 }
+
+downloadButton.addEventListener('click', () => {
+  const file = translationFile(
+    LANGUAGE, english, (id) => phrases.original(id), { changed: drafts, right });
+  const count = Object.keys(file.phrases).length;
+  if (count > 0) download(file);
+  status.textContent = count > 0
+    ? `Downloaded ${count} ${count === 1 ? 'phrase' : 'phrases'}.`
+    : 'There\'s nothing to download yet.';
+});
 
 restoreButton.addEventListener('click', () => {
   if (!confirm('Remove all your changes on this page?')) return;
