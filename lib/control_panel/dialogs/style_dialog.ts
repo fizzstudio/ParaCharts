@@ -48,6 +48,8 @@ import { configMetadata } from '../../config/config_metadata';
 import type { ConfigSetting } from '../../config/config_types';
 // Values whose controls show them in words of their own
 import { gridlineSummary } from '../gridline_choice';
+import { paletteTitle } from '../palette_cards';
+import { type Palette } from '../../common/colors';
 import { paddingParts } from '../padding_sides';
 // The style as a manifest snippet or CSS, and back
 import { styleSnippet, styleCss, styleFileName, readStyleSnippet } from '../../state/style_export';
@@ -88,11 +90,6 @@ export class ChartStyleDialog extends SettingControlContainer {
 
   /** The Control Panel, which opens the options dialogs */
   @property({ attribute: false }) controlPanel?: ParaControlPanel;
-
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
 
   // Which view shows, side by side or the list of disclosures, is the
   // reader's saved preference, controlPanel.isStyleListView (the List view
@@ -337,10 +334,12 @@ export class ChartStyleDialog extends SettingControlContainer {
   // setting's metadata (a label that's a localization key, localized)
   protected _value(path: string, value: ConfigSetting): string | TemplateResult {
     const l10n = this._globalState.l10n;
+    const paletteName = (palette?: Palette) =>
+      palette && paletteTitle(palette, name => l10n.localizeChoice(name));
     if (path === 'color.colorPalette' || path === 'color.darkPalette') {
       return value === ''
         ? l10n.localize('cpanel.tabs.colors.color_dialog.same_as_light')
-        : this._paraState.colors.palettes.find(p => p.key === value)?.title ?? String(value);
+        : paletteName(this._paraState.colors.palettes.find(p => p.key === value)) ?? String(value);
     }
     if (/^grid\.(horiz|vert)StrokeWidth$/.test(path)) {
       const axes = (k: string) => l10n.localize(`cpanel.tabs.chart.axes_dialog.${k}`);
@@ -360,7 +359,8 @@ export class ChartStyleDialog extends SettingControlContainer {
         html`<dt>${name}</dt><dd>${px}px</dd>`)}</dl>`;
     }
     // A control's own label may be a localization key; a value never is
-    const text = formatSettingValue(settingMeta(METADATA, path), value, this._text('on'), this._text('off'));
+    const text = formatSettingValue(settingMeta(METADATA, path), value, this._text('on'), this._text('off'),
+      label => l10n.localizeChoice(label));
     return text.startsWith('cpanel.') ? l10n.localize(text) : text;
   }
 
@@ -507,10 +507,11 @@ export class ChartStyleDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${this._text('title')}
         .buttons=${[
           ...reset ? [resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._reset())] : [],
-          { tag: 'ok', text: this.btnText },
+          { tag: 'ok', text: this._okText },
         ]}
       >
         <!-- The Style dropdown and New on the left; List view on the right -->
@@ -524,7 +525,7 @@ export class ChartStyleDialog extends SettingControlContainer {
         </div>
         <!-- What the style in effect is based on, read-only -->
         <p class="basis">${this._text('based_on').replace('{basis}',
-          this._paraState.styleBasis === 'minimal' ? 'Minimal' : 'Standard')}</p>
+          l10n.localize(`cpanel.tabs.chart.style_${this._paraState.styleBasis}`))}</p>
         <!-- One of the reader's own styles: its name, which renames it
              when changed, and Delete -->
         ${own ? html`
@@ -543,7 +544,11 @@ export class ChartStyleDialog extends SettingControlContainer {
           : this._paraState.config.controlPanel.isStyleListView ? this._renderList(groups) : this._renderSideBySide(groups)}
         ${this._renderExports()}
       </fizz-dialog>
-      <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>
+      <fizz-conf-dialog
+        ${ref(this._confirmRef)}
+        .heading=${this._globalState.l10n.localize('cpanel.dialogs.confirm')}
+        .closeLabel=${this._closeText}
+      ></fizz-conf-dialog>
     `;
   }
 

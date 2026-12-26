@@ -23,8 +23,6 @@ export class LowVisionModeDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -132,8 +130,9 @@ export class LowVisionModeDialog extends SettingControlContainer {
       <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${this._globalState.l10n.localize('cpanel.tabs.colors.low_vision_dialog.title')}
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         <!-- Two columns: theme, contrast and color palette; then focus
              ring, font size, and layout and behavior -->

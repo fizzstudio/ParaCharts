@@ -27,6 +27,18 @@ export class ParaComponent extends LitElement {
     return this._globalState.paraState;
   }
 
+  // What every dialog's buttons say, in the controls language. Read on each
+  // render, so that a language change shows. The dialogs in lib/ui don't know
+  // the language, so each one is given these.
+  protected get _okText(): string {
+    return this._globalState.l10n.localize('cpanel.dialogs.ok');
+  }
+
+  /** The name of a dialog's × button, for screen readers */
+  protected get _closeText(): string {
+    return this._globalState.l10n.localize('cpanel.dialogs.close');
+  }
+
   extractStyles(id: string) {
     const stylesheets = this.shadowRoot!.adoptedStyleSheets;
     const out: string[] = [];

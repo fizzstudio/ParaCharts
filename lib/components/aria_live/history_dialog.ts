@@ -9,11 +9,6 @@ export class AriaLiveHistoryDialog extends ParaComponent {
   protected _dialogRef: Ref<ui.Dialog> = createRef();
 
   /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
-  /**
    * Status bar history.
    */
   @property({type: Array}) history: readonly string[] = [];
@@ -25,11 +20,12 @@ export class AriaLiveHistoryDialog extends ParaComponent {
   `;
 
   render() {
-    const buttons = [{tag: 'ok', text: this.btnText}];
+    const buttons = [{tag: 'ok', text: this._okText}];
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)} 
-        heading="History" 
+        .closeLabel=${this._closeText}
+        heading=${this._globalState.l10n.localize('cpanel.tabs.description.history_title')} 
         .buttons=${buttons}
       >
         <ul class="history"

@@ -138,6 +138,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
       brand: l10n.localize('cpanel.tabs.colors.brand_palette'),
       newPalette: l10n.localize('cpanel.tabs.colors.custom_palette'),
       edit: l10n.localize('cpanel.tabs.colors.custom_palette_dialog.edit'),
+      choice: name => l10n.localizeChoice(name),
     };
   }
 

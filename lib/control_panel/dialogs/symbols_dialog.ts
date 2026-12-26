@@ -32,11 +32,6 @@ export class SymbolsDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -57,10 +52,11 @@ export class SymbolsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize('cpanel.tabs.chart.symbols_dialog.title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
-          { tag: 'ok', text: this.btnText },
+          { tag: 'ok', text: this._okText },
         ]}
       >
         <!-- Sliders show their label above the track, as in Axes and Grid

@@ -160,10 +160,13 @@ export interface SettingDisplayMeta {
  * (lowercased: the buttons' labels are capitalized, but a value in a list
  * isn't), a dropdown option's label (as it is: a font's name keeps its
  * capital), a slider's value with its unit, a checkbox's `on` or `off`
- * (localized by the caller), or the value itself.
+ * (localized by the caller), or the value itself. `choice` gives a label in
+ * the controls language, from its English; that keeps its own capitals, since
+ * a German noun has one anywhere.
  */
 export function formatSettingValue(
   meta: SettingDisplayMeta | undefined, value: ConfigSetting, on: string, off: string,
+  choice: (label: string) => string = label => label,
 ): string {
   const opts = meta?.controlOptions;
   switch (meta?.control) {
@@ -171,13 +174,15 @@ export function formatSettingValue(
       return value ? on : off;
     case 'radio': {
       const label = opts?.buttons?.[String(value)]?.label;
-      return label ? label.charAt(0).toLowerCase() + label.slice(1) : String(value);
+      if (!label) return String(value);
+      const local = choice(label);
+      return local === label ? label.charAt(0).toLowerCase() + label.slice(1) : local;
     }
     case 'dropdown': {
       const options = opts?.options ?? [];
       const values = opts?.values ?? options;
       const i = values.findIndex(v => String(v) === String(value));
-      return i >= 0 && options[i] !== undefined ? options[i] : String(value);
+      return i >= 0 && options[i] !== undefined ? choice(options[i]) : String(value);
     }
     case 'slider':
       return `${value}${opts?.unit ?? ''}`;

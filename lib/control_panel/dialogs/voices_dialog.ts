@@ -54,11 +54,6 @@ export class VoicesDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   // VOICE SELECTION: set by the Audio tab, to reach the chart's Voicing
   @property({ attribute: false }) parachart?: ParaChart;
 
@@ -241,8 +236,9 @@ export class VoicesDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${key('title')}
-        .buttons=${[resetButton(key('reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .buttons=${[resetButton(key('reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         <!-- HOSTED VOICES: shown only when the page offers downloaded voices.
              Checked, they replace the system voices in the lists below (after
@@ -269,7 +265,7 @@ export class VoicesDialog extends SettingControlContainer {
               @change=${(e: Event) => this._setLocale((e.target as HTMLSelectElement).value)}
             >
               ${voiceLocales(lang, voices).map(l => html`
-                <option value=${l} .selected=${live(l === locale)}>${languageName(l)}</option>
+                <option value=${l} .selected=${live(l === locale)}>${this._languageName(l)}</option>
               `)}
             </select>
           </label>
@@ -332,6 +328,13 @@ export class VoicesDialog extends SettingControlContainer {
         ${import.meta.env.DEV && hostedVoices.isOffered ? this._renderDevTuning() : nothing}
       </fizz-dialog>
     `;
+  }
+
+  // A voice's language, named in the controls language ("German" or "Deutsch")
+  protected _languageName(locale: string): string {
+    const l10n = this._globalState.l10n;
+    return languageName(locale, l10n.language, place =>
+      l10n.localize(`cpanel.tabs.audio.voices_dialog.places.${place.toLowerCase()}`));
   }
 
   // The samples offered in development builds: the standard preview text (a

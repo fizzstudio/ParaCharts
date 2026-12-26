@@ -790,10 +790,13 @@ export class ParaState extends BaseState {
    * ("Calm (Minimal, mine)").
    */
   styleChoices(localize: (key: string) => string): { options: string[]; values: string[] } {
+    // The built-in styles' names, in the controls language
+    const standard = localize('cpanel.tabs.chart.style_standard');
+    const minimal = localize('cpanel.tabs.chart.style_minimal');
     // A name with what's in parentheses after it: its basis if it's
     // Minimal, and "mine"
     const label = (name: string, basis: 'standard' | 'minimal', mine = false) => {
-      const notes = [...basis === 'minimal' ? ['Minimal'] : [],
+      const notes = [...basis === 'minimal' ? [minimal] : [],
         ...mine ? [localize('cpanel.tabs.chart.style_mine')] : []];
       return notes.length ? `${name} (${notes.join(', ')})` : name;
     };
@@ -809,13 +812,13 @@ export class ParaState extends BaseState {
       return {
         options: [
           label(this.styleName(localize, 'author'), this._authorBasis),
-          'Standard', 'Minimal', ...customOptions, asAuthored.charAt(0).toUpperCase() + asAuthored.slice(1),
+          standard, minimal, ...customOptions, asAuthored.charAt(0).toUpperCase() + asAuthored.slice(1),
         ],
         values: ['author', 'standard', 'minimal', ...customValues, 'asAuthored'],
       };
     }
     return {
-      options: ['Standard', 'Minimal', ...customOptions],
+      options: [standard, minimal, ...customOptions],
       values: [this.config.chart.style === 'standard' ? 'standard' : 'author', 'minimal', ...customValues],
     };
   }
@@ -830,9 +833,9 @@ export class ParaState extends BaseState {
   styleName(localize: (key: string) => string, choice: string = this._choiceInEffect): string {
     const custom = this._customStyle(choice);
     if (custom) return custom.name;
-    if (choice === 'standard') return 'Standard';
-    if (choice === 'minimal') return 'Minimal';
-    if (!this._authorStyle) return 'Standard';
+    if (choice === 'standard') return localize('cpanel.tabs.chart.style_standard');
+    if (choice === 'minimal') return localize('cpanel.tabs.chart.style_minimal');
+    if (!this._authorStyle) return localize('cpanel.tabs.chart.style_standard');
     const name = this._authorStyle.name.trim();
     if (name && !['standard', 'minimal'].includes(name.toLowerCase())) return name;
     const author = localize('cpanel.tabs.chart.style_author');

@@ -898,7 +898,11 @@ export class KeyBindingsTable extends ParaComponent {
         ${ref(this._conflictRef)}
         .globalState=${this._globalState}
       ></para-key-conflict-dialog>
-      <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>
+      <fizz-conf-dialog
+        ${ref(this._confirmRef)}
+        .heading=${this._globalState.l10n.localize('cpanel.dialogs.confirm')}
+        .closeLabel=${this._closeText}
+      ></fizz-conf-dialog>
     `;
   }
 }

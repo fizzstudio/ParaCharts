@@ -256,7 +256,8 @@ export class ParaAPI {
       },
       /** Announce the ParaCharts version information. */
       announceVersionInfo() {
-        paraView.paraState.announce(`Version ${__APP_VERSION__}; commit ${__COMMIT_HASH__}`);
+        paraView.paraState.announce(_paraChart.globalState.l10n.message('messages.version',
+          { version: __APP_VERSION__, commit: __COMMIT_HASH__ }));
       },
       /** Toggle chord mode. */
       jumpToChordLanding() {

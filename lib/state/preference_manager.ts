@@ -1446,8 +1446,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       const named = (to ?? from) as StoredPalette | undefined;
       const name = named?.name ?? rest.join('.');
       const template = this._localize('cpanel.tabs.colors.custom_palette_dialog.import_label');
-      // _localize() returns the path itself when there's no string
-      label = template.startsWith('cpanel.') ? `Palette: ${name}` : template.replace('{name}', name);
+      label = template.replace('{name}', name);
       // A palette's value is shown as its color names
       const describe = (p: unknown) => p === undefined ? undefined
         : (p as StoredPalette).colors.map(c => c.name).join(', ');

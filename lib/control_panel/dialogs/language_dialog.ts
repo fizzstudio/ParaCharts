@@ -90,11 +90,6 @@ export class LanguageDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   // Set when the user switches to system voices here, to confirm it; cleared
   // when the dialog opens
   @state() protected _switchedToSystem = false;
@@ -218,8 +213,9 @@ export class LanguageDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize(`${KEY}.title`)}
-        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         <div class="top">
           ${controls.info('ui.isCustomLanguageEnabled')?.render()}

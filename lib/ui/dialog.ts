@@ -24,6 +24,9 @@
 // - `DialogButtonInfo.secondary` shows a button without that emphasis, for
 //   actions that shouldn't look like the main one (e.g. Reset to defaults
 //   beside OK).
+// - 2026-12-26: `closeLabel` (on every dialog, and `Overlay`) names the ×
+//   button, and `MessageDialog` and `ConfirmDialog` take a `heading`, so that
+//   ParaCharts can give them in the reader's language. They were English only.
 
 import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -105,6 +108,10 @@ export class Overlay extends LitElement {
   /** Whether the overlay is initially visible. */
   @property({type: Boolean})
   open = false;
+
+  /** Accessible name of the × button. */
+  @property()
+  closeLabel = 'Close';
 
   /** Accessible name for the dialog. */
   @property()
@@ -193,7 +200,7 @@ export class Overlay extends LitElement {
               ${ref(this.xButtonRef)}
               type="button"
               class="close-x"
-              aria-label="Close"
+              aria-label=${this.closeLabel}
               @click=${this.didCancel}
             >
               <img src=${dialogX} alt="">
@@ -346,6 +353,10 @@ export class Dialog extends LitElement {
   @property()
   heading = 'TITLE';
 
+  /** Accessible name of the × button (passed to the overlay). */
+  @property()
+  closeLabel = 'Close';
+
   /**
    * Buttons to close the dialog with specific intents.
    */
@@ -431,7 +442,8 @@ export class Dialog extends LitElement {
   render() {
     // Each button gets one look: secondary wins over warning
     return html`
-      <fizz-overlay modal .cancel=${DIALOG_CANCEL_OPTIONS} .label=${this.heading}>
+      <fizz-overlay modal .cancel=${DIALOG_CANCEL_OPTIONS} .label=${this.heading}
+        .closeLabel=${this.closeLabel}>
         <!-- Always level 2: the dialog can't know the page's heading levels.
              It's also the drag handle (the pointer handlers). -->
         <h2
@@ -595,6 +607,14 @@ const MESSAGE_DIALOG_HEADING = 'Message';
 export class MessageDialog extends LitElement {
   private dialog?: Dialog;
 
+  /** Title text. */
+  @property()
+  heading = MESSAGE_DIALOG_HEADING;
+
+  /** Accessible name of the × button. */
+  @property()
+  closeLabel = 'Close';
+
   /** Close button text. */
   @property()
   btnText = 'OK';
@@ -606,7 +626,8 @@ export class MessageDialog extends LitElement {
   render() {
     return html`
       <fizz-dialog
-        heading=${MESSAGE_DIALOG_HEADING}
+        heading=${this.heading}
+        .closeLabel=${this.closeLabel}
         .buttons=${[{tag: 'ok', text: this.btnText}]}
       >
         <div class="text">${this.text}</div>
@@ -636,12 +657,21 @@ const CONFIRM_DIALOG_HEADING = 'Confirm';
  * Dialog that displays some sort of request for confirmation and
  * a pair of buttons to confirm or not.
  *
- * Not used anywhere in ParaCharts; kept as part of the vendored API.
+ * The Control Panel asks with it before deleting a style, palette, or
+ * annotation, and before replacing keys.
  * @public
  */
 @customElement('fizz-conf-dialog')
 export class ConfirmDialog extends LitElement {
   private dialog?: Dialog;
+
+  /** Title text. */
+  @property()
+  heading = CONFIRM_DIALOG_HEADING;
+
+  /** Accessible name of the × button. */
+  @property()
+  closeLabel = 'Close';
 
   /** Cancel button text. */
   @property()
@@ -659,7 +689,8 @@ export class ConfirmDialog extends LitElement {
   render() {
     return html`
       <fizz-dialog
-        heading=${CONFIRM_DIALOG_HEADING}
+        heading=${this.heading}
+        .closeLabel=${this.closeLabel}
         .buttons=${[
           // Cancel is secondary, so the confirming button stands out
           {tag: 'cancel', text: this.cancelText, secondary: true},

@@ -661,7 +661,11 @@ export class AnnotationPanel extends ControlPanelTabPanel {
         .globalState=${this._globalState}
       ></para-marker-settings-dialog>
       <!-- Asks before an annotation is deleted -->
-      <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>
+      <fizz-conf-dialog
+        ${ref(this._confirmRef)}
+        .heading=${this._globalState.l10n.localize('cpanel.dialogs.confirm')}
+        .closeLabel=${this._closeText}
+      ></fizz-conf-dialog>
     `;
   }
 }

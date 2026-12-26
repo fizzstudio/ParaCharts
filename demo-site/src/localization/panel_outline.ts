@@ -72,6 +72,11 @@ const messages = (title: string, path: string, when: string, notes: Record<strin
     ...draft, when: notes[draft.path!.slice(path.length + 1).split('.')[0]] ?? when,
   })));
 
+/** The built-in palettes that have a word for a name: on a card, then in full */
+const PALETTE_NAMES = ['Warm', 'warm hues (color-blind safe)', 'Cold', 'cold hues (color-blind safe)',
+  'Rainbow', 'rainbow (color-blind safe)', 'Semantic', 'semantic colors', 'Pattern',
+  'Low-Vis', 'low-vision', 'Custom', 'Custom palette'];
+
 const OUTLINE: Draft[] = [
   {
     ...text('description.title',
@@ -81,7 +86,7 @@ const OUTLINE: Draft[] = [
           ...settings('description.caption.dialog'),
           text('audio.captions_dialog.preview'),
           ...everything('chart.caption_dialog'))),
-      text('description.history')),
+      text('description.history', text('description.history_title'))),
     tab: 'captions',
   },
   {
@@ -90,7 +95,8 @@ const OUTLINE: Draft[] = [
       text('annotations.confirm_delete', text('annotations.confirm_cancel')),
       text('annotations.show_all_annotations'),
       text('annotations.marker_settings',
-        dialog('chart.marker_dialog.title', ...settings('chart.marker.dialog'))),
+        dialog('chart.marker_dialog.title',
+          ...settings('chart.marker.dialog'), ...everything('chart.marker_dialog'))),
       text('annotations.advanced',
         dialog('annotations.line_break_title',
           ...texts('annotations', 'add_line_breaks remove_line_breaks show_annotations')))),
@@ -98,7 +104,7 @@ const OUTLINE: Draft[] = [
   },
   {
     ...text('data.title',
-      ...texts('data', 'source unknown source_links data_table'),
+      ...texts('data', 'source unknown source_links source_links_title data_table jim_title'),
       text('data.sparkbraille',
         text('cpanel.gear.sparkbraille'),
         dialog('chart.sparkbraille_dialog.title', ...settings('chart.sparkbraille.dialog'))),
@@ -113,7 +119,8 @@ const OUTLINE: Draft[] = [
           ...settings('color.colorPrefs.dialog'),
           ...texts('colors.color_dialog', 'palettes light_palette dark_palette same_as_light contrast'),
           ...['System', 'Lower', 'Normal', 'Higher', 'Custom'].flatMap(choice),
-          ...everything('colors.color_dialog'))),
+          ...everything('colors.color_dialog'),
+          group('Names of colors', ...everything('colors.color_names')))),
       text('colors.low_vision',
         text('cpanel.gear.low_vision'),
         dialog('colors.low_vision_dialog.title',
@@ -132,6 +139,7 @@ const OUTLINE: Draft[] = [
           'Grayscale printing or achromotopsia'].flatMap(choice)),
       text('colors.palette_group',
         text('colors.brand_palette'),
+        ...PALETTE_NAMES.flatMap(choice),
         text('colors.custom_palette',
           dialog('colors.custom_palette_dialog.title', ...everything('colors.custom_palette_dialog'))))),
     tab: 'colors',
@@ -158,7 +166,7 @@ const OUTLINE: Draft[] = [
   {
     ...text('chart.title',
       text('chart.size', ...texts('chart', 'width height')),
-      text('chart.y_axis', ...texts('chart', 'min min_y max max_y')),
+      text('chart.y_axis', ...texts('chart', 'min min_y max max_y min_too_high max_too_low')),
       text('chart.axes_and_grid',
         dialog('chart.axes_dialog.title', ...everything('chart.axes_dialog'))),
       text('chart.spacing',
@@ -191,7 +199,7 @@ const OUTLINE: Draft[] = [
         text('cpanel.gear.tactile'),
         dialog('chart.tactile_dialog.title', ...settings('chart.tactile.dialog'))),
       text('chart.chart_style',
-        ...texts('chart', 'style_author style_as_authored style_mine'),
+        ...texts('chart', 'style_standard style_minimal style_author style_as_authored style_mine'),
         text('cpanel.gear.style'),
         dialog('chart.style_dialog.title',
           ...everything('chart.style_dialog'), ...everything('chart.minimal_dialog'))),
@@ -228,18 +236,25 @@ const OUTLINE: Draft[] = [
           dialog('controls.keys_dialog.conflict_dialog.title', ...everything('controls.keys_dialog.conflict_dialog')),
           group('Names of keys', ...everything('keys')),
           group('Words that find an action, when someone searches', ...everything('controls.keys_dialog.keywords')))),
-      text('controls.help')),
+      text('controls.help',
+        dialog('controls.help_dialog.title', ...everything('controls.help_dialog')))),
     tab: 'controls',
   },
+  group('The panel itself', ...everything('cpanel.panel')),
   group('Everywhere in the panel', ...everything('cpanel.dialogs'), ...everything('cpanel.footer')),
   group('System messages',
     { ...text('messages.no_further'), when: 'When a reader keeps pressing an arrow key at the end of the line' },
     { ...text('messages.no_selection'), when: 'When a reader clears the data points they selected' },
+    { ...text('messages.version'), when: 'When a reader asks which version of ParaCharts this is' },
     // The groups of messages are below
     ...everything('messages').filter(({ path }) =>
-      !/no_further|no_selection/.test(path!) && path!.split('.').length === 2),
+      !/no_further|no_selection|version/.test(path!) && path!.split('.').length === 2),
     ...everything('cpanel.announce')),
   group('Exploring the chart',
+    messages('The chart\'s name, for screen readers', 'messages.chart', 'When a screen reader reaches the chart', {
+      loading: 'While the chart is loading',
+      press_tab: 'Just before the chart',
+    }),
     messages('Moving through the chart', 'messages.visit', 'When a reader moves to this part of a chart', {
       record: 'When a reader moves to all the points at one place, such as a year',
       stack: 'When a reader moves to a stack in a stacked bar chart',
@@ -247,6 +262,7 @@ const OUTLINE: Draft[] = [
       all_series: 'When a reader moves to all the lines, or other series, together',
       venn_other: 'In a Venn diagram, in place of a circle with no name',
     }),
+    messages('Thresholds', 'messages.threshold', 'In a data point\'s popup, on a chart with markers'),
     messages('Asking about a point', 'messages.explore', 'When a reader asks what they\'re on (Q)', {
       percent_of_chart: 'In a pie or donut chart',
       percent_of_series: 'In a pie or donut chart',

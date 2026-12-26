@@ -43,11 +43,6 @@ const FOCUS_VIEW = 'controlPanel.tabs.color.highlight.dialog.focus';
 export class HighlightDialog extends ParaComponent {
   protected _dialogRef = createRef<Dialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     /* The visited state's two options side by side in a framed group, like
        the dialogs' others, and the visited series' and the focus ring's
@@ -129,8 +124,9 @@ export class HighlightDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize('cpanel.tabs.colors.highlight_dialog.title')}
-        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), {tag: 'ok', text: this.btnText}]}
+        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), {tag: 'ok', text: this._okText}]}
       >
         <!-- Highlighted while opened from the Chart Style dialog, where the
              style sets the visited style (dialogLayoutStyles) -->

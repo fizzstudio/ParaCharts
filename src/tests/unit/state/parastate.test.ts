@@ -1296,6 +1296,8 @@ describe('the chart style', () => {
 
   it('lists the author\'s style by name and basis, and As authored, only when there is one', () => {
     const strings: Record<string, string> = {
+      'cpanel.tabs.chart.style_standard': 'Standard',
+      'cpanel.tabs.chart.style_minimal': 'Minimal',
       'cpanel.tabs.chart.style_author': 'author',
       'cpanel.tabs.chart.style_as_authored': 'as authored',
     };
@@ -1335,7 +1337,12 @@ describe('the chart style', () => {
         'user-style-2': { name: 'Bright', basis: 'standard', settings: {} },
       },
     } as never;
-    const localize = (key: string) => key === 'cpanel.tabs.chart.style_mine' ? 'mine' : key;
+    const strings: Record<string, string> = {
+      'cpanel.tabs.chart.style_standard': 'Standard',
+      'cpanel.tabs.chart.style_minimal': 'Minimal',
+      'cpanel.tabs.chart.style_mine': 'mine',
+    };
+    const localize = (key: string) => strings[key] ?? key;
     // The basis shown where it's Minimal, for the reader's styles too
     state.preferences!.customStyles['user-style-2'].basis = 'minimal';
     expect(state.styleChoices(localize)).toEqual({

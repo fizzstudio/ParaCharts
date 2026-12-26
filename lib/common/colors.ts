@@ -172,7 +172,7 @@ export class Colors {
           },
           {
             value: 'hsl(328, 100%, 54%)',
-            name: 'fuschia'
+            name: 'fuchsia'
           },
           {
             value: 'hsl(177, 70%, 41%)',
@@ -593,7 +593,7 @@ export class Colors {
           { value: 'hsl(39, 100%, 50%)', name: 'orange' },
           { value: 'hsl(300, 100%, 25%)', name: 'royal purple' },
           { value: 'hsl(51, 100%, 50%)', name: 'lemon yellow' },
-          { value: 'hsl(328, 100%, 54%)', name: 'fuschia' },
+          { value: 'hsl(328, 100%, 54%)', name: 'fuchsia' },
           { value: 'hsl(177, 70%, 41%)', name: 'cyan' },
           { value: 'hsl(0, 100%, 50%)', name: 'visit' }
         ],
@@ -815,7 +815,7 @@ export class Colors {
           },
           {
             value: 'hsl(328, 100%, 54%)',
-            name: 'fuschia'
+            name: 'fuchsia'
           },
           {
             value: 'hsl(177, 70%, 41%)',

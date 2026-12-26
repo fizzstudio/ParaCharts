@@ -30,11 +30,6 @@ const THEME_VIEW = 'controlPanel.tabs.controls.dialog.theme';
 export class ControlPanelSettingsDialog extends ParaComponent {
   protected _dialogRef = createRef<Dialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -93,8 +88,9 @@ export class ControlPanelSettingsDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize('cpanel.tabs.controls.control_panel_dialog.title')}
-        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), {tag: 'ok', text: this.btnText}]}
+        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), {tag: 'ok', text: this._okText}]}
       >
         <div class="top-row">
           <!-- The tab label style, then Plain tabs on its own, so it can be

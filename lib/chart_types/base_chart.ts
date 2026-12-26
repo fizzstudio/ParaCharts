@@ -329,6 +329,20 @@ export abstract class BaseChartInfo {
     return uses;
   }
 
+  // Why a minimum or maximum y-value can't be used, for the message the Control
+  // Panel shows. As strings, since a message rounds a number ("1.2 thousand").
+  protected _yRangeError(name: 'min_too_high' | 'max_too_low', value: unknown, limit: unknown): string {
+    return this._paraState.globalState.l10n.message(`cpanel.tabs.chart.${name}`,
+      { value: String(value), limit: String(limit) });
+  }
+
+  // What a color is used for, when it isn't a series, for the contrast warnings
+  // in Color Preference Options. In the language when the colors are checked,
+  // not when the warnings are shown.
+  protected _colorUseText(name: 'heat_map_cells' | 'increases' | 'decreases' | 'start_and_total'): string {
+    return this._paraState.globalState.l10n.localize(`cpanel.tabs.colors.color_dialog.${name}`);
+  }
+
   protected _paletteColorUse(index: number, label: string): ChartColorUse {
     const colors = this._paraState.colors;
     const color = colors.colorValueAt(index);

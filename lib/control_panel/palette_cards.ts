@@ -34,6 +34,8 @@ export interface PaletteCardText {
   newPalette: string;
   /** A user palette's edit button name, with {name} ("edit palette {name}") */
   edit: string;
+  /** A built-in palette's name in the controls language (Localization.localizeChoice()) */
+  choice: (name: string) => string;
 }
 
 // Short labels for palettes whose keys don't fit a card
@@ -44,6 +46,15 @@ const SHORT_LABELS: Record<string, string> = {
 /** A built-in palette's card label from its key ('low-vision' → "Low-Vis") */
 export function paletteLabel(key: string): string {
   return SHORT_LABELS[key] ?? key.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+
+/**
+ * A palette's full name, in the controls language if it's a built-in one. The
+ * user's own names for their palettes stay as they wrote them, even if one is
+ * also a word in the language files ("Warm").
+ */
+export function paletteTitle(palette: Pick<Palette, 'key' | 'title'>, choice: (name: string) => string): string {
+  return palette.key.startsWith(USER_PALETTE_PREFIX) ? palette.title : choice(palette.title);
 }
 
 /**
@@ -79,7 +90,7 @@ export function paletteChoices(
   const nonCvd = palettes.filter(p => !p.cvd);
   const brand = hasBrandPalette(color);
   return {
-    labels: [...nonCvd.map(p => p.title), ...(brand ? [brandName(color, text)] : [])],
+    labels: [...nonCvd.map(p => paletteTitle(p, text.choice)), ...(brand ? [brandName(color, text)] : [])],
     keys: [...nonCvd.map(p => p.key), ...(brand ? ['custom'] : [])],
   };
 }
@@ -100,8 +111,8 @@ export function paletteCards(
       // A pattern palette's first four patterns, drawn as swatches
       const p = palette.patterns!;
       builtIn[palette.key] = {
-        label: paletteLabel(palette.key),
-        title: palette.title,
+        label: text.choice(paletteLabel(palette.key)),
+        title: text.choice(palette.title),
         svgSwatches: svg`
           <svg viewBox="0 0 62 14" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -127,7 +138,9 @@ export function paletteCards(
         editLabel: text.edit.replace('{name}', palette.title),
       };
     } else {
-      builtIn[palette.key] = { label: paletteLabel(palette.key), title: palette.title, swatches };
+      builtIn[palette.key] = {
+        label: text.choice(paletteLabel(palette.key)), title: text.choice(palette.title), swatches,
+      };
     }
   }
   // The author's palette, only if it exists. Its first four colors, as the
@@ -143,12 +156,10 @@ export function paletteCards(
     };
   }
   // Last, Custom: not a palette but a button that makes one (the Custom
-  // Palette dialog), with placeholder swatches, since it has no colors.
-  // KNOWN ISSUE: the 'Custom' label is English only (its tooltip is
-  // localized), as is the Colors tab's "Color palette" legend.
+  // Palette dialog), with placeholder swatches, since it has no colors
   const PLACEHOLDER = '#ccc';
   const newPalette: CardDescriptor = {
-    label: 'Custom',
+    label: text.choice('Custom'),
     title: text.newPalette,
     swatches: [PLACEHOLDER, PLACEHOLDER, PLACEHOLDER, PLACEHOLDER],
     isAction: true,

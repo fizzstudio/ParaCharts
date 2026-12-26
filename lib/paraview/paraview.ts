@@ -1695,9 +1695,12 @@ export class ParaView extends ParaComponent implements ViewContext {
     // THE SEAL (static styles): sealed unless the author lets the page's
     // styles in
     this.toggleAttribute('page-styled', this._paraState.config.chart.isPageStyled);
+    // The chart's names for screen readers, in the controls language, like the
+    // messages
+    const l10n = this._globalState.l10n;
     return html`
     <svg role="img"
-    aria-label= "Press tab to interact with ParaChart"
+    aria-label=${l10n.localize('messages.chart.press_tab')}
     height="1"
     width="1"
     viewBox="0 0 1 1"
@@ -1708,7 +1711,9 @@ export class ParaView extends ParaComponent implements ViewContext {
     <svg
         role="application"
         tabindex=${this.disableFocus ? -1 : 0}
-        aria-label=${this._documentView ? `${this._documentView.titleText}, accessible chart. Use the arrow keys to navigate.` : 'loading...'}
+        aria-label=${this._documentView
+          ? l10n.message('messages.chart.name', { title: this._documentView.titleText })
+          : l10n.localize('messages.chart.loading')}
         ${ref(this._rootRef)}
         xmlns=${SVGNS}
         data-charttype=${this.paraChart.type ?? this.type}

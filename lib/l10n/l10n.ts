@@ -41,13 +41,17 @@ function lookup(table: any, path: string): any {
   return cursor;
 }
 
+const CHOICES = 'cpanel.choices';
+const COLOR_NAMES = 'cpanel.tabs.colors.color_names';
+
 /**
  * Where a choice's text is: one of a setting's options ('box with arrow'), a
  * radio button's label, or its tooltip. The config files have these in
- * English, so they're found by their English, not by a path.
+ * English, so they're found by their English, not by a path. Another `group`
+ * of strings can be found the same way.
  */
-export function choicePath(text: string): string {
-  return `cpanel.choices.${text.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`;
+export function choicePath(text: string, group = CHOICES): string {
+  return `${group}.${text.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`;
 }
 
 /** What goes in a message's {name}s. Text goes in as it is, and a number in the message's own language. */
@@ -85,11 +89,16 @@ export class Localization {
   }
 
   /** A choice in the controls language; as it is if there's no translation, or it's a name */
-  localizeChoice(text: string): string {
+  localizeChoice(text: string, group = CHOICES): string {
     if (this._language() === 'en') return text;
-    const local: unknown = this.localize(choicePath(text));
+    const local: unknown = this.localize(choicePath(text, group));
     // English from the table could differ in capitals from the English given
     return typeof local === 'string' && local.toLowerCase() !== text.toLowerCase() ? local : text;
+  }
+
+  /** A palette color's name ("light blue"). An author's own name for a color stays as it is. */
+  localizeColorName(name: string): string {
+    return this.localizeChoice(name, COLOR_NAMES);
   }
 
   localize(path: string): string {

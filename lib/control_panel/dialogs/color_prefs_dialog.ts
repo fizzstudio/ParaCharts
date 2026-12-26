@@ -31,8 +31,6 @@ export class ColorPrefsDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -147,8 +145,9 @@ export class ColorPrefsDialog extends SettingControlContainer {
       <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${this._globalState.l10n.localize('cpanel.tabs.colors.color_dialog.title')}
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         ${this._paraState.settingControls.getContent(THEME_VIEW)}
 
@@ -197,7 +196,8 @@ export class ColorPrefsDialog extends SettingControlContainer {
     const warnings = this._paraState.colorContrastWarnings;
     if (!warnings.length) return null;
 
-    const text = (key: string) => this._globalState.l10n.localize(`cpanel.tabs.colors.color_dialog.${key}`);
+    const l10n = this._globalState.l10n;
+    const text = (key: string) => l10n.localize(`cpanel.tabs.colors.color_dialog.${key}`);
     const seen = new Set<string>();
     const unique = warnings.filter(w => {
       const key = `${w.role}:${w.fg}`;
@@ -214,11 +214,11 @@ export class ColorPrefsDialog extends SettingControlContainer {
             <li>
               ${w.role === 'series' ? html`
                 <span class="series-label">
-                  <span class="color-swatch" style="background-color:${w.fg}"></span>${w.usedBy?.join(', ')}${w.colorName ? html` (${w.colorName})` : ''}
+                  <span class="color-swatch" style="background-color:${w.fg}"></span>${w.usedBy?.join(', ')}${w.colorName ? html` (${l10n.localizeColorName(w.colorName)})` : ''}
                 </span>
               ` : text(`role_${w.role}`) ?? w.role}:
-              WCAG ${w.result.wcag.ratio.toFixed(1)}:1
-              ${w.result.wcag.AA ? '' : html`<em>(AA fail)</em>`}
+              ${l10n.message('cpanel.tabs.colors.color_dialog.wcag_ratio', { ratio: w.result.wcag.ratio.toFixed(1) })}
+              ${w.result.wcag.AA ? '' : html`<em>${text('below_aa')}</em>`}
             </li>
           `)}
         </ul>
@@ -242,6 +242,7 @@ export class ColorPrefsDialog extends SettingControlContainer {
       brand: l10n.localize('cpanel.tabs.colors.brand_palette'),
       newPalette: l10n.localize('cpanel.tabs.colors.custom_palette'),
       edit: l10n.localize('cpanel.tabs.colors.custom_palette_dialog.edit'),
+      choice: name => l10n.localizeChoice(name),
     });
     const options = (chosen: string) => keys.map((k, i) => html`
       <option value=${k} ?selected=${k === chosen}>${labels[i]}</option>`);

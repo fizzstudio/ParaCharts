@@ -299,7 +299,8 @@ export class DataPanel extends ControlPanelTabPanel {
             <span id="source-name">${this._globalState.l10n.localize('cpanel.tabs.data.unknown')}</span>
           </p>
           <button
-            @click=${() => this.controlPanel.dialog.show('Source links')}
+            @click=${() => this.controlPanel.dialog.show(
+              this._globalState.l10n.localize('cpanel.tabs.data.source_links_title'))}
           >
             ${this._globalState.l10n.localize('cpanel.tabs.data.source_links')}
           </button>
@@ -388,7 +389,7 @@ export class DataPanel extends ControlPanelTabPanel {
           <button
             @click=${() => {
               this.controlPanel.dialog.show(
-                'JSON Image Metadata',
+                this._globalState.l10n.localize('cpanel.tabs.data.jim_title'),
                 html`
                   <pre>
                     <code>

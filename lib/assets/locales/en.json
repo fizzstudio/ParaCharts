@@ -5,7 +5,11 @@
                 "chart_style": "Chart style: {style}"
             },
             "dialogs": {
-                "reset": "reset to defaults"
+                "reset": "reset to defaults",
+                "ok": "OK",
+                "close": "Close",
+                "confirm": "Confirm",
+                "message": "Message"
             },
             "choices": {
                 "y_axis": "Y-axis",
@@ -123,7 +127,19 @@
                 "grayscale_printing_or_achromotopsia": "Grayscale printing or achromotopsia",
                 "system": "System",
                 "lower": "Lower",
-                "higher": "Higher"
+                "higher": "Higher",
+                "warm": "Warm",
+                "cold": "Cold",
+                "rainbow": "Rainbow",
+                "semantic": "Semantic",
+                "pattern": "Pattern",
+                "low_vis": "Low-Vis",
+                "low_vision": "Low-Vision",
+                "warm_hues_color_blind_safe": "warm hues (color-blind safe)",
+                "cold_hues_color_blind_safe": "cold hues (color-blind safe)",
+                "rainbow_color_blind_safe": "rainbow (color-blind safe)",
+                "semantic_colors": "semantic colors",
+                "custom_palette": "Custom palette"
             },
             "footer": {
                 "credit": "ParaCharts from Fizz Studio",
@@ -148,6 +164,7 @@
             "tabs": {
                 "description": {
                     "history": "history",
+                    "history_title": "History",
                     "title": "captions",
                     "captions_and_descriptions": "Captions & Descriptions",
                     "exploration_bar": "Exploration Bar"
@@ -161,7 +178,9 @@
                     "save_data": "save data",
                     "save_chart": "save chart",
                     "data_table": "data table",
-                    "source_links": "source links"
+                    "source_links": "source links",
+                    "source_links_title": "Source links",
+                    "jim_title": "JSON Image Metadata"
                 },
                 "colors": {
                     "title": "colors",
@@ -199,7 +218,13 @@
                         "role_axis": "Axis lines",
                         "role_gridline": "Gridlines",
                         "role_series": "Series colors",
-                        "role_visited": "Visited marker"
+                        "role_visited": "Visited marker",
+                        "wcag_ratio": "WCAG {ratio}:1",
+                        "below_aa": "(AA fail)",
+                        "heat_map_cells": "heat map cells",
+                        "increases": "increases",
+                        "decreases": "decreases",
+                        "start_and_total": "start and total"
                     },
                     "brand_palette": "Brand",
                     "custom_palette": "Make a palette of your own",
@@ -235,6 +260,64 @@
                         "vert_gridlines": "Show vertical gridlines",
                         "disable_animations": "Disable animations",
                         "enter_fullscreen": "Enter fullscreen"
+                    },
+                    "color_names": {
+                        "blue_1": "blue-1",
+                        "red_1": "red-1",
+                        "green_1": "green-1",
+                        "purple_1": "purple-1",
+                        "blue_green_1": "blue-green-1",
+                        "yellow": "yellow",
+                        "light_blue": "light blue",
+                        "olive_green": "olive green",
+                        "caramel": "caramel",
+                        "tan": "tan",
+                        "forest_green": "forest green",
+                        "red_orange": "red-orange",
+                        "brown": "brown",
+                        "bright_blue": "bright blue",
+                        "lime_green": "lime green",
+                        "orange": "orange",
+                        "royal_purple": "royal purple",
+                        "lemon_yellow": "lemon yellow",
+                        "fuchsia": "fuchsia",
+                        "cyan": "cyan",
+                        "green": "green",
+                        "red": "red",
+                        "blue": "blue",
+                        "pink": "pink",
+                        "tangerine": "tangerine",
+                        "purple": "purple",
+                        "cinnamon": "cinnamon",
+                        "pale_green": "pale green",
+                        "pale_yellow": "pale yellow",
+                        "pale_pink": "pale pink",
+                        "pale_blue": "pale blue",
+                        "blue_green": "blue-green",
+                        "lavender": "lavender",
+                        "black": "black",
+                        "positive": "positive",
+                        "negative": "negative",
+                        "neutral": "neutral",
+                        "blue_2": "blue-2",
+                        "green_2": "green-2",
+                        "magenta_1": "magenta-1",
+                        "brown_1": "brown-1",
+                        "clay": "clay",
+                        "sage": "sage",
+                        "plum": "plum",
+                        "olive": "olive",
+                        "violet": "violet",
+                        "teal": "teal",
+                        "rosewood": "rosewood",
+                        "custom_1": "custom-1",
+                        "custom_2": "custom-2",
+                        "custom_3": "custom-3",
+                        "custom_4": "custom-4",
+                        "custom_5": "custom-5",
+                        "custom_6": "custom-6",
+                        "custom_7": "custom-7",
+                        "custom_8": "custom-8"
                     }
                 },
                 "audio": {
@@ -282,7 +365,12 @@
                         "voice_status_hosted_failed": "The downloaded voices couldn't be loaded, so system voices are used.",
                         "voice_status_hosted_ready": "The downloaded voices are ready.",
                         "voice_download_label": "voices downloaded",
-                        "voice_download_amount": "{loaded} of {total} MB"
+                        "voice_download_amount": "{loaded} of {total} MB",
+                        "places": {
+                            "scotland": "Scotland",
+                            "wales": "Wales",
+                            "england": "England"
+                        }
                     },
                     "speech_rate": "speech rate",
                     "speech_pitch": "speech pitch",
@@ -587,6 +675,33 @@
                         "preset_replace": "Replace your key changes with the {preset} keys?",
                         "preset_label": "Use the {preset} keys",
                         "added_label": "Change {keys}, an added key, for {action}"
+                    },
+                    "help_dialog": {
+                        "title": "Help",
+                        "intro": "ParaCharts is an accessible data visualization app with multimodal features for different disabilities. You can explore it using the mouse, touchscreen, or keyboard.",
+                        "navigate": "Navigate using the arrow keys:",
+                        "points": "move to the next or previous data point in this series",
+                        "series": "move to the previous or next data series",
+                        "select": "select current data point",
+                        "extend_selection": "add current data point to selection",
+                        "query": "get more information about this data point or series, and compare selected data points",
+                        "sonification": "toggle sonification on or off",
+                        "self_voicing": "toggle self-voicing on or off",
+                        "low_vision": "low vision mode",
+                        "dyslexia": "dyslexia mode",
+                        "tour_guide": "start or stop the Tour Guide, which highlights each part of the chart as its description is read aloud",
+                        "tour_guide_silent": "start or stop the Tour Guide without self-voicing, for use with a screen reader",
+                        "explainer": "open or close the chart explainer: learn how to read this chart type",
+                        "jump_keys": "High/low jump keys:",
+                        "series_maximum": "jump to the highest data point in this series",
+                        "chart_maximum": "jump to the highest data point in the chart",
+                        "series_minimum": "jump to the lowest data point in this series",
+                        "chart_minimum": "jump to the lowest data point in the chart",
+                        "stop_speaking": "stop speaking",
+                        "open_help": "open this Help dialog",
+                        "more_features": "Explore the collapsible Control Panel to find many more accessibility features, including options for color blindness, dark mode with fine-grained contrast, self-voicing, SparkBraille tactile support, and more.",
+                        "documentation": "For more details, visit the {link}.",
+                        "documentation_link": "ParaCharts Documentation"
                     }
                 },
                 "chart": {
@@ -899,7 +1014,15 @@
                         "highlight_dashed": "Make line dashed",
                         "highlight_datapoints": "Highlight datapoints",
                         "highlight_color": "Change highlight color",
-                        "highlight_under_line": "Only highlight between line and threshold"
+                        "highlight_under_line": "Only highlight between line and threshold",
+                        "no_markers": "No current markers on this chart.",
+                        "above": "Above {marker}",
+                        "below": "Below {marker}",
+                        "between": "Above {lower} but below {upper}",
+                        "left": "Left of {marker}",
+                        "right": "Right of {marker}",
+                        "between_sides": "Left of {right} but right of {left}",
+                        "both": "{height}. {side}"
                     },
                     "sparkbraille_dialog": {
                         "title": "SparkBraille Options",
@@ -909,7 +1032,11 @@
                         "label_position": "series label",
                         "label_gap": "label gap",
                         "cell_count": "number of braille cells"
-                    }
+                    },
+                    "style_standard": "Standard",
+                    "style_minimal": "Minimal",
+                    "min_too_high": "Min y-value ({value}) must be less than {limit}",
+                    "max_too_low": "Max y-value ({value}) must be greater than {limit}"
                 },
                 "annotations": {
                     "title": "notes",
@@ -932,6 +1059,14 @@
                     "show_all_annotations": "show all annotations in list",
                     "line_break_title": "Line break controls"
                 }
+            },
+            "panel": {
+                "name": "ParaCharts control panel",
+                "tabs": "Tabs",
+                "open": "Customize settings",
+                "close": "Close control panel",
+                "low_contrast": "Color contrast issues detected",
+                "low_contrast_review": "Color contrast issues detected — click to review"
             }
         },
         "messages": {
@@ -1041,6 +1176,21 @@
                 "title": "Title: {text}",
                 "sequence": "Sequence {index}/{count}: {text}",
                 "line_break": "{series}, {place}: Added line break"
+            },
+            "version": "Version {version}; commit {commit}",
+            "chart": {
+                "name": "{title}, accessible chart. Use the arrow keys to navigate.",
+                "loading": "loading...",
+                "press_tab": "Press tab to interact with ParaChart"
+            },
+            "threshold": {
+                "on": "On threshold {threshold}.",
+                "above": "Above threshold {threshold}.",
+                "below": "Below threshold {threshold}.",
+                "between": "Above threshold {lower} but below threshold {upper}.",
+                "left": "Left of threshold {threshold}.",
+                "right": "Right of threshold {threshold}.",
+                "between_sides": "Right of threshold {left} but left of threshold {right}."
             }
         },
         "keys": {
