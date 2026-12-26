@@ -20,6 +20,8 @@ import { type ParaState } from '../state';
 import { visitColorValue } from '../view/visited_style';
 // The palette in effect, with dark mode's own palette (palette_choice.ts)
 import { effectivePaletteKey } from './palette_choice';
+// Any color's hue, saturation, and lightness, for its shades
+import { cssColorToHsl } from './contrast';
 
 /** The user's own palettes' keys start with this (see UserPreferenceManager) */
 export const USER_PALETTE_PREFIX = 'user-';
@@ -1169,10 +1171,12 @@ export class Colors {
       const value = colors[i].value;
       vars[`--color-palette-series-${i}`] = value;
       // Precompute lightened variant (used by scatter plot symbols).
-      // Parses HSL numeric components; falls back to base color for non-HSL values.
-      const nums = value.match(/\d+/g)?.map(Number);
-      if (nums && nums.length >= 3) {
-        const [h, s, l] = nums;
+      // Falls back to the base color for one that can't be read. (Its numbers
+      // were taken as HSL whatever the format, so a custom palette's #rrggbb
+      // colors got the wrong shades.)
+      const hsl = cssColorToHsl(value);
+      if (hsl) {
+        const { h, s, l } = hsl;
         const sLight = Math.max(0, s - Math.min(10, s));
         const lLight = Math.min(100, l + Math.min(25, 100 - l));
         vars[`--color-palette-series-${i}-light`] = `hsl(${h}, ${sLight}%, ${lLight}%)`;
@@ -1285,23 +1289,12 @@ export class Colors {
     palette.colors = colors;
   }*/
 
-  getHslComponents(hsla: string) {
-    let hsl_regex = /hsl[a]?\(\s*(-?\d+|-?\d*.\d+)\s*,\s*(-?\d+|-?\d*.\d+)%\s*,\s*(-?\d+|-?\d*.\d+)%\s*\)/;
-    let hsl_array = hsla.match(hsl_regex)!;
-    let hsla_components = {
-      hue: +hsl_array[1],
-      h: +hsl_array[1],
-
-      saturation: +hsl_array[2],
-      s: +hsl_array[2],
-
-      lightness: +hsl_array[3],
-      l: +hsl_array[3],
-
-      alpha: 1,
-      a: 1
-    };
-    return hsla_components
+  // Of any color cssColorToHsl() reads, as a custom palette's #rrggbb (it read
+  // only hsl(), and failed on those, so heat maps and light popups did too);
+  // the default gray's (colorValue()) for one it can't
+  getHslComponents(color: string) {
+    const { h, s, l } = cssColorToHsl(color) ?? { h: 0, s: 0, l: 50 };
+    return { hue: h, h, saturation: s, s, lightness: l, l, alpha: 1, a: 1 };
   }
 
   lighten(hsl: string, shade_count: number) {

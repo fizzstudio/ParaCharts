@@ -78,6 +78,19 @@ describe('the Custom Palette dialog', () => {
     expect(warnings().filter(text => text.startsWith('snow'))).toEqual([]);
   });
 
+  it('highlights each color that\'s in the warnings, and says why', async () => {
+    const { all, fill } = await open();
+    const highlighted = () => all('.color').map((entry, i) => ({ i, why: entry.getAttribute('aria-description') }))
+      .filter(({ why }) => why !== null);
+    for (let i = 0; i < 14; i++) await fill(PICKERS, i, '#003366');
+    expect(highlighted()).toEqual([]);
+    // Two of the same color share one warning, but both are highlighted
+    await fill(PICKERS, 2, '#fafafa');
+    await fill(PICKERS, 9, '#fafafa');
+    expect(all('.contrast-warnings li')).toHaveLength(1);
+    expect(highlighted()).toEqual([2, 9].map(i => ({ i, why: 'May be hard to see' })));
+  });
+
   it('calls an unnamed color by its number, as it would be saved', async () => {
     const { fill, warnings } = await open();
     await fill(NAMES, 2, '');

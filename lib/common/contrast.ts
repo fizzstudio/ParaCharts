@@ -91,6 +91,31 @@ export function cssColorToHex(color: string): string | null {
   return null;
 }
 
+/**
+ * A CSS color's hue (0–360), saturation, and lightness (0–100), for making
+ * shades of it. hsl() colors keep their own numbers; the others that
+ * cssColorToHex() reads are converted, and rounded. Null for anything else.
+ */
+export function cssColorToHsl(color: string): { h: number; s: number; l: number } | null {
+  const own = color.trim().match(/^hsla?\(\s*(-?[\d.]+)(?:deg)?[,\s]\s*([\d.]+)%[,\s]\s*([\d.]+)%/i);
+  if (own) return { h: +own[1], s: +own[2], l: +own[3] };
+  const hex = cssColorToHex(color);
+  if (!hex) return null;
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const range = max - Math.min(r, g, b);
+  const l = max - range / 2;
+  // Grays, black and white included, have no hue
+  let h = 0;
+  if (range) {
+    if (max === r) h = ((g - b) / range + 6) % 6;
+    else if (max === g) h = (b - r) / range + 2;
+    else h = (r - g) / range + 4;
+  }
+  const s = range ? range / (1 - Math.abs(2 * l - 1)) : 0;
+  return { h: Math.round(h * 60) % 360, s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+
 // ---------------------------------------------------------------------------
 // WCAG 2.x — relative luminance and contrast ratio
 // ---------------------------------------------------------------------------
