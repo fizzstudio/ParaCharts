@@ -36,11 +36,6 @@ export class DyslexiaDialog extends SettingControlContainer {
   protected _dialogRef = createRef<ui.Dialog>();
   protected _crosshairDialogRef = createRef<CrosshairSettingsDialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, gearStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -74,10 +69,11 @@ export class DyslexiaDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize('cpanel.tabs.controls.dyslexia_dialog.title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
-          { tag: 'ok', text: this.btnText },
+          { tag: 'ok', text: this._okText },
         ]}
       >
         <p>${l10n.localize('cpanel.tabs.controls.dyslexia_dialog.intro')}</p>

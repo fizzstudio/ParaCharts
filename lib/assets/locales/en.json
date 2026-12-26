@@ -5,7 +5,141 @@
                 "chart_style": "Chart style: {style}"
             },
             "dialogs": {
-                "reset": "reset to defaults"
+                "reset": "reset to defaults",
+                "ok": "OK",
+                "close": "Close",
+                "confirm": "Confirm",
+                "message": "Message"
+            },
+            "choices": {
+                "y_axis": "Y-axis",
+                "x_axis": "X-axis",
+                "bottom": "Bottom",
+                "top": "Top",
+                "initial_value": "Initial Value",
+                "custom": "Custom",
+                "thin_100": "thin (100)",
+                "extra_light_200": "extra light (200)",
+                "light_300": "light (300)",
+                "regular_400": "regular (400)",
+                "medium_500": "medium (500)",
+                "semibold_600": "semibold (600)",
+                "bold_700": "bold (700)",
+                "extra_bold_800": "extra bold (800)",
+                "black_900": "black (900)",
+                "braille": "Braille",
+                "latin": "Latin",
+                "both": "Both",
+                "none": "None",
+                "as_each_series": "As each series",
+                "keep_each_series_own_symbol_fill": "Keep each series' own symbol fill",
+                "filled": "Filled",
+                "fill_every_symbol": "Fill every symbol",
+                "outlined": "Outlined",
+                "outline_every_symbol": "Outline every symbol",
+                "empty": "Empty",
+                "every_symbol_empty_with_no_outline_fill": "Every symbol empty, with no outline fill",
+                "auto": "Auto",
+                "follow_the_system_color_scheme": "Follow the system color scheme",
+                "light": "Light",
+                "always_use_the_light_theme": "Always use the light theme",
+                "dark": "Dark",
+                "always_use_the_dark_theme": "Always use the dark theme",
+                "left": "Left",
+                "the_exploration_bar_to_the_left_of_the_caption": "The exploration bar to the left of the caption",
+                "the_exploration_bar_below_the_caption": "The exploration bar below the caption",
+                "right": "Right",
+                "the_exploration_bar_to_the_right_of_the_caption": "The exploration bar to the right of the caption",
+                "the_exploration_bar_above_the_caption": "The exploration bar above the caption",
+                "icon_only": "Icon only",
+                "icon_and_label": "Icon and label",
+                "label_only": "Label only",
+                "one_value_per_cell_full_width": "One value per cell, full width",
+                "each_value_fills_both_columns_of_its_own_cell": "Each value fills both columns of its own cell",
+                "one_value_per_cell_left_column_only": "One value per cell, left column only",
+                "each_value_has_its_own_cell_with_the_right_column_blank": "Each value has its own cell, with the right column blank",
+                "two_values_per_cell": "Two values per cell",
+                "the_first_value_in_the_left_column_and_the_second_in_the_right_so_more_of_the_chart_fits_on_the_display": "The first value in the left column, and the second in the right, so more of the chart fits on the display",
+                "automatic": "Automatic",
+                "filled_for_bar_and_column_charts_only": "Filled for bar and column charts only",
+                "always": "Always",
+                "filled_for_every_chart": "Filled for every chart",
+                "never": "Never",
+                "only_each_value_s_own_dots_for_every_chart": "Only each value's own dots, for every chart",
+                "after_the_data": "After the data",
+                "the_data_first_then_the_series_label": "The data first, then the series label",
+                "before_the_data": "Before the data",
+                "the_series_label_first_then_the_data": "The series label first, then the data",
+                "off": "Off",
+                "no_series_label": "No series label",
+                "all_datapoints": "all datapoints",
+                "closest_datapoint": "closest datapoint",
+                "pointer": "pointer",
+                "axis_side": "axis side",
+                "opposite_side": "opposite side",
+                "both_sides": "both sides",
+                "dashed": "dashed",
+                "solid": "solid",
+                "full": "full",
+                "concise": "concise",
+                "color_and_size": "Color and size",
+                "the_visited_point_in_the_highlight_color_larger": "The visited point in the highlight color, larger",
+                "halo": "Halo",
+                "a_ring_around_the_visited_point_in_its_series_color": "A ring around the visited point, in its series color",
+                "east": "east",
+                "west": "west",
+                "north": "north",
+                "south": "south",
+                "box": "box",
+                "box_with_arrow": "box with arrow",
+                "text_only": "text only",
+                "hover": "hover",
+                "focus": "focus",
+                "selection": "selection",
+                "hover_focus_and_selection": "hover, focus, and selection",
+                "series_color": "series color",
+                "light_tint": "light tint",
+                "chart_background": "chart background",
+                "counts": "Counts",
+                "percentage": "Percentage",
+                "captions": "Captions",
+                "apply_to_the_caption_only": "Apply to the caption only",
+                "chart": "Chart",
+                "apply_to_the_chart_s_text_only_font_family_and_size": "Apply to the chart's text only (font family and size)",
+                "apply_to_the_caption_and_the_chart_s_text": "Apply to the caption and the chart's text",
+                "the_text_alone_with_no_outline_arrow_or_shadow": "The text alone, with no outline, arrow or shadow",
+                "a_box": "A box",
+                "a_box_with_an_arrow_to_the_point": "A box with an arrow to the point",
+                "the_chart_s_background_color": "The chart's background color",
+                "a_light_tint_of_the_series_color": "A light tint of the series color",
+                "the_series_color": "The series color",
+                "a_short_caption": "A short caption",
+                "the_full_caption": "The full caption",
+                "normal": "Normal",
+                "trichromat_color_vision": "Trichromat color vision",
+                "deutan": "Deutan",
+                "green_red_color_blindness": "Green-red color blindness",
+                "protan": "Protan",
+                "red_green_color_blindness": "Red-green color blindness",
+                "tritan": "Tritan",
+                "blue_yellow_color_blindness": "Blue-yellow color blindness",
+                "gray": "Gray",
+                "grayscale_printing_or_achromotopsia": "Grayscale printing or achromotopsia",
+                "system": "System",
+                "lower": "Lower",
+                "higher": "Higher",
+                "warm": "Warm",
+                "cold": "Cold",
+                "rainbow": "Rainbow",
+                "semantic": "Semantic",
+                "pattern": "Pattern",
+                "low_vis": "Low-Vis",
+                "low_vision": "Low-Vision",
+                "warm_hues_color_blind_safe": "warm hues (color-blind safe)",
+                "cold_hues_color_blind_safe": "cold hues (color-blind safe)",
+                "rainbow_color_blind_safe": "rainbow (color-blind safe)",
+                "semantic_colors": "semantic colors",
+                "custom_palette": "Custom palette"
             },
             "footer": {
                 "credit": "ParaCharts from Fizz Studio",
@@ -30,6 +164,7 @@
             "tabs": {
                 "description": {
                     "history": "history",
+                    "history_title": "History",
                     "title": "captions",
                     "captions_and_descriptions": "Captions & Descriptions",
                     "exploration_bar": "Exploration Bar"
@@ -43,7 +178,9 @@
                     "save_data": "save data",
                     "save_chart": "save chart",
                     "data_table": "data table",
-                    "source_links": "source links"
+                    "source_links": "source links",
+                    "source_links_title": "Source links",
+                    "jim_title": "JSON Image Metadata"
                 },
                 "colors": {
                     "title": "colors",
@@ -68,11 +205,26 @@
                     "color_palette": "color palette",
                     "cvd_colors": "chart colors for CVD (color blindness)",
                     "color_dialog": {
+                        "title": "Color Preference Options",
                         "color_theme": "color theme",
                         "palettes": "palettes",
                         "light_palette": "palette",
                         "dark_palette": "dark mode palette",
-                        "same_as_light": "same as light"
+                        "same_as_light": "same as light",
+                        "contrast": "Contrast preference",
+                        "background": "Background color",
+                        "low_contrast": "Low contrast against this background:",
+                        "role_label": "Text labels",
+                        "role_axis": "Axis lines",
+                        "role_gridline": "Gridlines",
+                        "role_series": "Series colors",
+                        "role_visited": "Visited marker",
+                        "wcag_ratio": "WCAG {ratio}:1",
+                        "below_aa": "(AA fail)",
+                        "heat_map_cells": "heat map cells",
+                        "increases": "increases",
+                        "decreases": "decreases",
+                        "start_and_total": "start and total"
                     },
                     "brand_palette": "Brand",
                     "custom_palette": "Make a palette of your own",
@@ -91,6 +243,81 @@
                         "color_name": "color {n} name",
                         "default_name": "Custom {n}",
                         "import_label": "palette: {name}"
+                    },
+                    "color_preferences": "Color preferences",
+                    "palette_group": "Color palette",
+                    "low_vision_dialog": {
+                        "title": "Low Vision Options",
+                        "theme": "Theme",
+                        "contrast": "Contrast",
+                        "palette": "Color palette",
+                        "use_palette": "Use high-contrast (low-vision) color palette",
+                        "focus_ring": "Focus ring",
+                        "halo": "Halo",
+                        "line": "Line",
+                        "font_size": "Font size",
+                        "layout": "Layout & behavior",
+                        "vert_gridlines": "Show vertical gridlines",
+                        "disable_animations": "Disable animations",
+                        "enter_fullscreen": "Enter fullscreen"
+                    },
+                    "color_names": {
+                        "blue_1": "blue-1",
+                        "red_1": "red-1",
+                        "green_1": "green-1",
+                        "purple_1": "purple-1",
+                        "blue_green_1": "blue-green-1",
+                        "yellow": "yellow",
+                        "light_blue": "light blue",
+                        "olive_green": "olive green",
+                        "caramel": "caramel",
+                        "tan": "tan",
+                        "forest_green": "forest green",
+                        "red_orange": "red-orange",
+                        "brown": "brown",
+                        "bright_blue": "bright blue",
+                        "lime_green": "lime green",
+                        "orange": "orange",
+                        "royal_purple": "royal purple",
+                        "lemon_yellow": "lemon yellow",
+                        "fuchsia": "fuchsia",
+                        "cyan": "cyan",
+                        "green": "green",
+                        "red": "red",
+                        "blue": "blue",
+                        "pink": "pink",
+                        "tangerine": "tangerine",
+                        "purple": "purple",
+                        "cinnamon": "cinnamon",
+                        "pale_green": "pale green",
+                        "pale_yellow": "pale yellow",
+                        "pale_pink": "pale pink",
+                        "pale_blue": "pale blue",
+                        "blue_green": "blue-green",
+                        "lavender": "lavender",
+                        "black": "black",
+                        "positive": "positive",
+                        "negative": "negative",
+                        "neutral": "neutral",
+                        "blue_2": "blue-2",
+                        "green_2": "green-2",
+                        "magenta_1": "magenta-1",
+                        "brown_1": "brown-1",
+                        "clay": "clay",
+                        "sage": "sage",
+                        "plum": "plum",
+                        "olive": "olive",
+                        "violet": "violet",
+                        "teal": "teal",
+                        "rosewood": "rosewood",
+                        "custom_1": "custom-1",
+                        "custom_2": "custom-2",
+                        "custom_3": "custom-3",
+                        "custom_4": "custom-4",
+                        "custom_5": "custom-5",
+                        "custom_6": "custom-6",
+                        "custom_7": "custom-7",
+                        "custom_8": "custom-8"
                     }
                 },
                 "audio": {
@@ -138,12 +365,18 @@
                         "voice_status_hosted_failed": "The downloaded voices couldn't be loaded, so system voices are used.",
                         "voice_status_hosted_ready": "The downloaded voices are ready.",
                         "voice_download_label": "voices downloaded",
-                        "voice_download_amount": "{loaded} of {total} MB"
+                        "voice_download_amount": "{loaded} of {total} MB",
+                        "places": {
+                            "scotland": "Scotland",
+                            "wales": "Wales",
+                            "england": "England"
+                        }
                     },
                     "speech_rate": "speech rate",
                     "speech_pitch": "speech pitch",
                     "announce_screen_reader": "announce to screen reader",
                     "soni_dialog": {
+                        "title": "Sonification Options",
                         "play_series_riff": "play series riffs",
                         "lower_hertz": "lower hertz",
                         "upper_hertz": "upper hertz",
@@ -197,6 +430,7 @@
                         "crosshair": "show crosshair"
                     },
                     "anim_dialog": {
+                        "title": "Animation Options",
                         "animation_type": "animation type",
                         "animation_rate": "animation rate",
                         "animation_origin": "animation origin",
@@ -441,6 +675,33 @@
                         "preset_replace": "Replace your key changes with the {preset} keys?",
                         "preset_label": "Use the {preset} keys",
                         "added_label": "Change {keys}, an added key, for {action}"
+                    },
+                    "help_dialog": {
+                        "title": "Help",
+                        "intro": "ParaCharts is an accessible data visualization app with multimodal features for different disabilities. You can explore it using the mouse, touchscreen, or keyboard.",
+                        "navigate": "Navigate using the arrow keys:",
+                        "points": "move to the next or previous data point in this series",
+                        "series": "move to the previous or next data series",
+                        "select": "select current data point",
+                        "extend_selection": "add current data point to selection",
+                        "query": "get more information about this data point or series, and compare selected data points",
+                        "sonification": "toggle sonification on or off",
+                        "self_voicing": "toggle self-voicing on or off",
+                        "low_vision": "low vision mode",
+                        "dyslexia": "dyslexia mode",
+                        "tour_guide": "start or stop the Tour Guide, which highlights each part of the chart as its description is read aloud",
+                        "tour_guide_silent": "start or stop the Tour Guide without self-voicing, for use with a screen reader",
+                        "explainer": "open or close the chart explainer: learn how to read this chart type",
+                        "jump_keys": "High/low jump keys:",
+                        "series_maximum": "jump to the highest data point in this series",
+                        "chart_maximum": "jump to the highest data point in the chart",
+                        "series_minimum": "jump to the lowest data point in this series",
+                        "chart_minimum": "jump to the lowest data point in the chart",
+                        "stop_speaking": "stop speaking",
+                        "open_help": "open this Help dialog",
+                        "more_features": "Explore the collapsible Control Panel to find many more accessibility features, including options for color blindness, dark mode with fine-grained contrast, self-voicing, SparkBraille tactile support, and more.",
+                        "documentation": "For more details, visit the {link}.",
+                        "documentation_link": "ParaCharts Documentation"
                     }
                 },
                 "chart": {
@@ -673,6 +934,7 @@
                         "color": "line color"
                     },
                     "popup_dialog": {
+                        "title": "Popup Options",
                         "font_size": "text size",
                         "opacity": "fill opacity",
                         "left_padding": "left padding",
@@ -728,6 +990,7 @@
                         "text_options": "Text Options"
                     },
                     "tactile_dialog": {
+                        "title": "Tactile Options",
                         "enabled": "enable tactile mode",
                         "grade": "braille grade",
                         "label_mode": "label mode",
@@ -738,6 +1001,7 @@
                         "margin_bottom": "bottom margin (in)"
                     },
                     "legend_dialog": {
+                        "title": "Legend Options",
                         "direct_labels": "direct labels",
                         "direct_labels_unavailable": "Only line charts with more than one series have direct labels",
                         "show": "always show legend",
@@ -746,10 +1010,19 @@
                         "direct": "use direct legend"
                     },
                     "marker_dialog": {
+                        "title": "Marker Options",
                         "highlight_dashed": "Make line dashed",
                         "highlight_datapoints": "Highlight datapoints",
                         "highlight_color": "Change highlight color",
-                        "highlight_under_line": "Only highlight between line and threshold"
+                        "highlight_under_line": "Only highlight between line and threshold",
+                        "no_markers": "No current markers on this chart.",
+                        "above": "Above {marker}",
+                        "below": "Below {marker}",
+                        "between": "Above {lower} but below {upper}",
+                        "left": "Left of {marker}",
+                        "right": "Right of {marker}",
+                        "between_sides": "Left of {right} but right of {left}",
+                        "both": "{height}. {side}"
                     },
                     "sparkbraille_dialog": {
                         "title": "SparkBraille Options",
@@ -759,7 +1032,11 @@
                         "label_position": "series label",
                         "label_gap": "label gap",
                         "cell_count": "number of braille cells"
-                    }
+                    },
+                    "style_standard": "Standard",
+                    "style_minimal": "Minimal",
+                    "min_too_high": "Min y-value ({value}) must be less than {limit}",
+                    "max_too_low": "Max y-value ({value}) must be greater than {limit}"
                 },
                 "annotations": {
                     "title": "notes",
@@ -779,8 +1056,141 @@
                     "add_line_breaks": "add line breaks",
                     "remove_line_breaks": "remove added line breaks",
                     "show_annotations": "show trend annotations",
-                    "show_all_annotations": "show all annotations in list"
+                    "show_all_annotations": "show all annotations in list",
+                    "line_break_title": "Line break controls"
                 }
+            },
+            "panel": {
+                "name": "ParaCharts control panel",
+                "tabs": "Tabs",
+                "open": "Customize settings",
+                "close": "Close control panel",
+                "low_contrast": "Color contrast issues detected",
+                "low_contrast_review": "Color contrast issues detected — click to review"
+            }
+        },
+        "messages": {
+            "no_further": "Can't go further",
+            "no_selection": "No items selected.",
+            "self_voicing_on": "Self-voicing enabled.",
+            "self_voicing_off": "Self-voicing disabled.",
+            "tour_guide_on": "Tour guide enabled.",
+            "tour_guide_off": "Tour guide disabled.",
+            "sonification_on": "Sonification enabled",
+            "sonification_off": "Sonification disabled",
+            "trend_navigation_on": "Trend navigation enabled",
+            "trend_navigation_off": "Trend navigation disabled",
+            "announcements_on": "Announcements enabled",
+            "announcements_off": "Announcements disabled",
+            "low_vision_on": "Low vision mode enabled",
+            "low_vision_off": "Low vision mode disabled",
+            "dyslexia_on": "Dyslexia mode enabled",
+            "dyslexia_off": "Dyslexia mode disabled",
+            "theme_auto": "Using auto color theme.",
+            "theme_light": "Using light color theme.",
+            "theme_dark": "Using dark color theme.",
+            "explore": {
+                "chart": "Displaying Chart: {title}",
+                "series": {
+                    "one": "{series}. {count} datapoint",
+                    "other": "{series}. {count} datapoints"
+                },
+                "datapoint": "{series} {point}. Datapoint {index} of {count}.",
+                "percent_of_chart": "{percent}% of total amount in chart. Datapoint {index} of {count}.",
+                "percent_of_series": "{percent}% of total amount in series: {series}. Datapoint {index} of {count}.",
+                "series_low": "Series low",
+                "series_and_chart_low": "Series low and chart low",
+                "series_high": "Series high",
+                "series_and_chart_high": "Series high and chart high"
+            },
+            "compare": {
+                "selected": "Comparison to selected datapoints",
+                "other_selected": "Comparison to other selected datapoints",
+                "more": "{difference} more than {series} {point}",
+                "less": "{difference} less than {series} {point}",
+                "equal": "{difference} equal to {series} {point}",
+                "previous_growing": "grew by {difference} ({percent}%) from {point}",
+                "previous_shrinking": "decreased by {difference} ({percent}%) from {point}",
+                "previous_equal": "stayed the same from {point}",
+                "next_growing": "will grow by {difference} ({percent}%) in {point}",
+                "next_shrinking": "will decrease by {difference} ({percent}%) in {point}",
+                "next_equal": "will stay the same in {point}",
+                "previous_and_next": "{previous} and {next}"
+            },
+            "select": {
+                "point": "Selected {point}.",
+                "deselected_point": "Deselected {point}.",
+                "points": {
+                    "one": "Selected {count} point.",
+                    "other": "Selected {count} points."
+                },
+                "total": {
+                    "one": "{count} point selected.",
+                    "other": "{count} points selected."
+                },
+                "none": "No points selected."
+            },
+            "visit": {
+                "record": "record {label}",
+                "candlestick": "candlestick {label}",
+                "stack": "Stack {index} of {count}",
+                "annotations": {
+                    "one": "Annotation: {text}",
+                    "other": "Annotations: {text}"
+                },
+                "all_series": "All-series landing. {records} records, {count} series: {names}",
+                "venn_only": "{series} only: {items}",
+                "venn_pair": "Intersection of {first} and {second}: {items}",
+                "venn_all": "Intersection of {series}: {items}",
+                "venn_other": "other series"
+            },
+            "live_update": {
+                "added": {
+                    "one": "Live update: {count} record added.",
+                    "other": "Live update: {count} records added."
+                },
+                "next": "Press spacebar for next update."
+            },
+            "trend": {
+                "detected": "Detected trend: {count} datapoint sequences from {sequences}.",
+                "sequence": "{start} to {end} ({trend})",
+                "rising": "Rising",
+                "falling": "Falling",
+                "stable": "Stable",
+                "rising_trend": "Rising trend",
+                "falling_trend": "Falling trend",
+                "stable_trend": "Stable trend",
+                "records": {
+                    "one": "{count} record",
+                    "other": "{count} records"
+                }
+            },
+            "annotation": {
+                "x_threshold": "X axis threshold - {value}: {text}",
+                "y_threshold": "Y axis threshold - {value}: {text}",
+                "x_axis": "X axis: {label}",
+                "y_axis": "Y axis: {label}",
+                "intersection": "Intersection between {first} and {second}",
+                "intersection_at": "Intersection between {first} and {second} at {place}",
+                "intersection_between": "Intersection between {first} and {second} between {start} and {end}",
+                "title": "Title: {text}",
+                "sequence": "Sequence {index}/{count}: {text}",
+                "line_break": "{series}, {place}: Added line break"
+            },
+            "version": "Version {version}; commit {commit}",
+            "chart": {
+                "name": "{title}, accessible chart. Use the arrow keys to navigate.",
+                "loading": "loading...",
+                "press_tab": "Press tab to interact with ParaChart"
+            },
+            "threshold": {
+                "on": "On threshold {threshold}.",
+                "above": "Above threshold {threshold}.",
+                "below": "Below threshold {threshold}.",
+                "between": "Above threshold {lower} but below threshold {upper}.",
+                "left": "Left of threshold {threshold}.",
+                "right": "Right of threshold {threshold}.",
+                "between_sides": "Right of threshold {left} but left of threshold {right}."
             }
         },
         "keys": {
@@ -818,6 +1228,10 @@
             "spoken_Comma": "comma",
             "spoken_Period": "period",
             "spoken_Slash": "slash"
+        },
+        "labels": {
+            "count_of": "Count of {label}",
+            "datapoint_count": "Datapoint count"
         }
     }
 }

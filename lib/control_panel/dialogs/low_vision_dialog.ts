@@ -23,8 +23,6 @@ export class LowVisionModeDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -126,40 +124,43 @@ export class LowVisionModeDialog extends SettingControlContainer {
     const haloColor       = uic.lowVisionFocusRingHaloColor;
     const innerColor      = uic.lowVisionFocusRingInnerColor;
 
+    const l10n = this._globalState.l10n;
+    const text = (key: string) => l10n.localize(`cpanel.tabs.colors.low_vision_dialog.${key}`);
     return html`
       <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Low Vision Options"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .closeLabel=${this._closeText}
+        heading=${this._globalState.l10n.localize('cpanel.tabs.colors.low_vision_dialog.title')}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         <!-- Two columns: theme, contrast and color palette; then focus
              ring, font size, and layout and behavior -->
         <div class="columns">
         <section>
         <fieldset>
-          <legend>Theme</legend>
+          <legend>${text('theme')}</legend>
           <div class="radio-row">
             ${(['auto', 'light', 'dark'] as const).map(key => html`
               <label class="radio-label">
                 <input type="radio" name="lv-theme"
                   .checked=${themeDefault === key}
                   @change=${() => this._setThemeDefault(key)}>
-                ${key.charAt(0).toUpperCase() + key.slice(1)}
+                ${l10n.localizeChoice(key.charAt(0).toUpperCase() + key.slice(1))}
               </label>
             `)}
           </div>
         </fieldset>
 
         <fieldset>
-          <legend>Contrast</legend>
+          <legend>${text('contrast')}</legend>
           <div class="contrast-top">
             ${(['system', 'lower', 'normal', 'higher'] as const).map(key => html`
               <label class="radio-label">
                 <input type="radio" name="lv-contrast"
                   .checked=${contrastDefault === key}
                   @change=${() => this._setContrastDefault(key)}>
-                ${CONTRAST_LABELS[key]}
+                ${l10n.localizeChoice(CONTRAST_LABELS[key])}
               </label>
             `)}
           </div>
@@ -168,7 +169,7 @@ export class LowVisionModeDialog extends SettingControlContainer {
               <input type="radio" name="lv-contrast"
                 .checked=${contrastDefault === 'custom'}
                 @change=${() => this._setContrastDefault('custom')}>
-              Custom
+              ${l10n.localizeChoice('Custom')}
             </label>
             <input type="range" min="0" max="1" step="0.1"
               .value=${String(contrastLevel)}
@@ -179,12 +180,12 @@ export class LowVisionModeDialog extends SettingControlContainer {
         </fieldset>
 
         <fieldset>
-          <legend>Color palette</legend>
+          <legend>${text('palette')}</legend>
           <label class="check-label">
             <input type="checkbox"
               .checked=${colorPalette}
               @change=${(e: Event) => this._setColorPalette((e.target as HTMLInputElement).checked)}>
-            Use high-contrast (low-vision) color palette
+            ${text('use_palette')}
           </label>
         </fieldset>
         </section>
@@ -195,22 +196,21 @@ export class LowVisionModeDialog extends SettingControlContainer {
              A focus ring the page turns on outside the mode
              (ui.isFocusRingEnabled) has its own colors (ui.focusRingHaloColor,
              ui.focusRingInnerColor; FocusRing).
-             KNOWN ISSUE: English only, like the rest of this dialog (the
-             localization issue). -->
+             -->
         <fieldset>
-          <legend>Focus ring</legend>
+          <legend>${text('focus_ring')}</legend>
           <div class="color-row">
             <label class="color-label">
               <input type="color"
                 .value=${haloColor}
                 @input=${(e: Event) => this._setFocusRingColor('lowVisionFocusRingHaloColor', (e.target as HTMLInputElement).value)}>
-              Halo
+              ${text('halo')}
             </label>
             <label class="color-label">
               <input type="color"
                 .value=${innerColor}
                 @input=${(e: Event) => this._setFocusRingColor('lowVisionFocusRingInnerColor', (e.target as HTMLInputElement).value)}>
-              Line
+              ${text('line')}
             </label>
           </div>
         </fieldset>
@@ -218,32 +218,32 @@ export class LowVisionModeDialog extends SettingControlContainer {
         <!-- A multiplier of the chart's text size base (ui.lowVisionFontScale),
              its value in the legend, beside the name -->
         <fieldset>
-          <legend>Font size: <output for="lv-font-scale">${fontScale}×</output></legend>
+          <legend>${text('font_size')}: <output for="lv-font-scale">${fontScale}×</output></legend>
           <input id="lv-font-scale" class="font-scale" type="range" min="1" max="2.5" step="0.1"
-            aria-label="Font size"
+            aria-label=${text('font_size')}
             .value=${String(fontScale)}
             @input=${(e: Event) => this._setFontScale(+(e.target as HTMLInputElement).value)}>
         </fieldset>
 
         <fieldset>
-          <legend>Layout &amp; behavior</legend>
+          <legend>${text('layout')}</legend>
           <label class="check-label">
             <input type="checkbox"
               .checked=${vertGridlines}
               @change=${(e: Event) => this._setVertGridlines((e.target as HTMLInputElement).checked)}>
-            Show vertical gridlines
+            ${text('vert_gridlines')}
           </label>
           <label class="check-label">
             <input type="checkbox"
               .checked=${disableAnim}
               @change=${(e: Event) => this._setDisableAnimations((e.target as HTMLInputElement).checked)}>
-            Disable animations
+            ${text('disable_animations')}
           </label>
           <label class="check-label">
             <input type="checkbox"
               .checked=${fullscreen}
               @change=${(e: Event) => this._setFullscreen((e.target as HTMLInputElement).checked)}>
-            Enter fullscreen
+            ${text('enter_fullscreen')}
           </label>
         </fieldset>
         </section>

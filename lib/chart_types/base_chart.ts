@@ -117,6 +117,19 @@ export abstract class BaseChartInfo {
     if (summarizer === this._summarizer) this._conciseSummary = summary;
   }
 
+  /**
+   * Make the chart's descriptions again, and update its caption: after the
+   * description language changes, or a language's phrases do (the
+   * localization tool, demo-site/tools/localization/)
+   */
+  async refreshDescriptions(): Promise<void> {
+    this._createSummarizer();
+    // setup() makes the concise summary the caption shows, so the caption is
+    // set after it
+    await this.setup();
+    await this._paraState.setCaption();
+  }
+
   get type(): ChartType {
     return this._type;
   }
@@ -221,18 +234,16 @@ export abstract class BaseChartInfo {
     // it was, so the summarizer is rebuilt only when that language changes.
     if (LANGUAGE_SETTINGS.includes(key)
         && this._paraState.languages.descriptions !== this._descriptionLanguage) {
-      this._createSummarizer();
-      // setup() makes the concise summary the caption shows, so the caption
-      // is set after it. Not awaited: noticePosted() is synchronous. Quick
-      // changes can overlap; setup() keeps only the newest summary.
-      void this.setup().then(() => this._paraState.setCaption());
+      // Not awaited: noticePosted() is synchronous. Quick changes can
+      // overlap; setup() keeps only the newest summary.
+      void this.refreshDescriptions();
     }
     if (key === 'setData') {
       this._createSummarizer();
     } else if (key === 'navFail') {
       this._sonifier.playNotification('bumper');
       if (count > 1) {
-        this._paraState.announce("Can't go further");
+        this._paraState.announce(this._paraState.globalState.l10n.localize('messages.no_further'));
       }
     } else if (key === 'manifestSet') {
       this._populateNavMap();
@@ -316,6 +327,20 @@ export abstract class BaseChartInfo {
       addSeries(this._paraState.comboModel.series, this._paraState.comboSeriesProperties);
     }
     return uses;
+  }
+
+  // Why a minimum or maximum y-value can't be used, for the message the Control
+  // Panel shows. As strings, since a message rounds a number ("1.2 thousand").
+  protected _yRangeError(name: 'min_too_high' | 'max_too_low', value: unknown, limit: unknown): string {
+    return this._paraState.globalState.l10n.message(`cpanel.tabs.chart.${name}`,
+      { value: String(value), limit: String(limit) });
+  }
+
+  // What a color is used for, when it isn't a series, for the contrast warnings
+  // in Color Preference Options. In the language when the colors are checked,
+  // not when the warnings are shown.
+  protected _colorUseText(name: 'heat_map_cells' | 'increases' | 'decreases' | 'start_and_total'): string {
+    return this._paraState.globalState.l10n.localize(`cpanel.tabs.colors.color_dialog.${name}`);
   }
 
   protected _paletteColorUse(index: number, label: string): ChartColorUse {
@@ -460,7 +485,7 @@ export abstract class BaseChartInfo {
   protected _composeChordAnnouncement(): string {
     const index = (this._navMap!.cursor!.options as ChordNavNodeOptions).index;
     const x = this.model!.series[0].datapoints[index].facetBox('x')!.raw;
-    return `record ${x}`;
+    return this._paraState.globalState.l10n.message('messages.visit.record', { label: x });
   }
 
   protected seriesAndVal = (datapointId: string) => {
@@ -482,27 +507,36 @@ export abstract class BaseChartInfo {
     const justSelected = new Set(Array.from(selected).filter(id => !prevSelected.has(id)));
     const justDeselected = new Set(Array.from(prevSelected).filter(id => !selected.has(id)));
 
-    const s = newTotalSelected === 1 ? '' : 's';
-    const newTotSel = `${newTotalSelected} point${s} selected.`;
+    // Each announcement is one or two whole sentences from the language files:
+    // what changed, then how many are selected now. The code used to add an
+    // "s" for the plural; countMessage() picks the form by the language's rules.
+    // Counts are given as text, so that they stay plain digits: a number would
+    // be shortened ("1.2 thousand").
+    const l10n = this._paraState.globalState.l10n;
+    const change = (name: 'point' | 'deselected_point', ids: Set<string>) =>
+      l10n.message(`messages.select.${name}`, { point: this.seriesAndVal(ids.values().next().value!) });
+    const total = (count: number) => count === 0
+      ? l10n.message('messages.select.none')
+      : l10n.countMessage('messages.select.total', count, { count: String(count) });
 
     if (oldTotalSelected === 0) {
       // None were selected; selected 1
-      return `Selected ${this.seriesAndVal(justSelected.values().next().value!)}`;
+      return change('point', justSelected);
     } else if (oldTotalSelected === 1 && !newTotalSelected) {
       // 1 was selected; it has been deselected
-      return `Deselected ${this.seriesAndVal(justDeselected.values().next().value!)}. No points selected.`;
+      return `${change('deselected_point', justDeselected)} ${total(0)}`;
     } else if (!isExtend && justSelected.size && oldTotalSelected) {
       // Selected 1 new, deselected others
-      return `Selected ${this.seriesAndVal(justSelected.values().next().value!)}. 1 point selected.`;
+      return `${change('point', justSelected)} ${total(1)}`;
     } else if (!isExtend && newTotalSelected && oldTotalSelected) {
       // Kept 1 selected, deselected others
-      return `Deselected ${this.seriesAndVal(justDeselected.values().next().value!)}. 1 point selected.`;
+      return `${change('deselected_point', justDeselected)} ${total(1)}`;
     } else if (isExtend && justDeselected.size) {
       // Deselected 1
-      return `Deselected ${this.seriesAndVal(justDeselected.values().next().value!)}. ${newTotSel}`;
+      return `${change('deselected_point', justDeselected)} ${total(newTotalSelected)}`;
     } else if (isExtend && justSelected.size) {
       // Selected 1
-      return `Selected ${this.seriesAndVal(justSelected.values().next().value!)}. ${newTotSel}`;
+      return `${change('point', justSelected)} ${total(newTotalSelected)}`;
     } else {
       return 'ERROR';
     }
@@ -521,10 +555,12 @@ export abstract class BaseChartInfo {
       }
     }
 
-    let s = newTotalSelected === 1 ? '' : 's';
-    const newTotSelText = `${newTotalSelected} point${s} selected.`;
-    s = justSelected.length === 1 ? '' : 's';
-    const justSelText = `Selected ${justSelected.length} point${s}.`;
+    const l10n = this._paraState.globalState.l10n;
+    // Counts as text: see composePointSelectionAnnouncement()
+    const newTotSelText = l10n.countMessage(
+      'messages.select.total', newTotalSelected, { count: String(newTotalSelected) });
+    const justSelText = l10n.countMessage(
+      'messages.select.points', justSelected.length, { count: String(justSelected.length) });
 
     if (oldTotalSelected === 0) {
       return justSelText;
@@ -552,7 +588,7 @@ export abstract class BaseChartInfo {
   clearDatapointSelection(quiet = false) {
     this._paraState.clearSelected();
     if (!quiet) {
-      this._paraState.announce('No items selected.');
+      this._paraState.announce(this._paraState.globalState.l10n.localize('messages.no_selection'));
     }
     this._paraState.postNotice('clearSelection', null);
   }
@@ -663,7 +699,9 @@ export abstract class BaseChartInfo {
       const annotations = datapoint.annotations;
       if (annotations.length > 0) {
         const annotationsText = annotations.filter((a) => 'text' in a).map((a) => a.text).join(', ');
-        announcements.push(`Annotation${annotations.length > 1 ? 's' : ''}: ${annotationsText}`);
+        // "Annotation" or "Annotations", by how many there are
+        announcements.push(this._paraState.globalState.l10n.countMessage(
+          'messages.visit.annotations', annotations.length, { text: annotationsText }));
       }
       const isSeriesChange = !this._paraState.wasVisitedSeries(cursor.options.seriesKey);
       if (isSeriesChange) {
@@ -721,8 +759,10 @@ export abstract class BaseChartInfo {
       const numRecords = this.model!.series[0].datapoints.length;
       const numSeries = this.model!.series.length;
       const seriesNames = this.model!.series.map(series => series.label).join(', ');
-      this._paraState.announce(
-        `All-series landing. ${numRecords} records, ${numSeries} series: ${seriesNames}`);
+      // Counts as text, so that they stay plain digits
+      this._paraState.announce(this._paraState.globalState.l10n.message('messages.visit.all_series', {
+        records: String(numRecords), count: String(numSeries), names: seriesNames,
+      }));
     }
   }
 

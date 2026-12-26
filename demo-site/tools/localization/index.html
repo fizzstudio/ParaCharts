@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ParaCharts Localization Prototype</title>
+  <!-- Public, but not meant for searchers -->
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../src/site.css">
+  <link rel="stylesheet" href="../../src/localization/localization.css">
+  <script src="/demo-theme.js"></script>
+  <script type="module" src="../../src/localization/main.ts"></script>
+</head>
+<body>
+  <header>
+    <h1>ParaCharts Localization Prototype</h1>
+    <button type="button" role="switch" id="dark-mode" aria-checked="false" hidden>Dark mode</button>
+  </header>
+  <main>
+    <section aria-label="Language">
+      <!-- Loads the page again, with the language in its address. A button, so
+           that moving through the menu by keyboard doesn't load each one. -->
+      <form id="language-form">
+        <label for="language">Language</label>
+        <select id="language"></select>
+        <label for="subtag">Region or script</label>
+        <select id="subtag"></select>
+        <button>Change language</button>
+      </form>
+      <div>
+        <p>Change a translation, and the chart changes. Your changes are saved only in this browser, for each language.</p>
+        <aside aria-label="About this page">This is a prototype. In the finished tool, nobody will have to edit code like <kbd>${subject:string}</kbd>.</aside>
+      </div>
+    </section>
+    <div>
+      <section aria-labelledby="chart-heading">
+        <h2 id="chart-heading">The chart</h2>
+        <!-- Loads the page again too -->
+        <form id="chart-form">
+          <label for="chart-type">Chart type</label>
+          <select id="chart-type"></select>
+          <label for="chart-data">Dataset</label>
+          <select id="chart-data"></select>
+          <button>Show chart</button>
+        </form>
+        <nav aria-label="Charts">
+          <a id="previous-chart" rel="prev">Previous</a>
+          <span id="chart-number"></span>
+          <a id="next-chart" rel="next">Next</a>
+        </nav>
+        <!-- Its language is set by language.ts, and its data and type by charts.ts -->
+        <div class="chart"><para-chart></para-chart></div>
+        <section id="descriptions-now" data-needs-descriptions aria-labelledby="descriptions-heading">
+          <h2 id="descriptions-heading">What it says</h2>
+          <p>The words from the phrase you're changing are marked.</p>
+          <div id="texts"></div>
+        </section>
+      </section>
+      <section aria-labelledby="phrases-heading">
+        <h2 id="phrases-heading">Text to translate</h2>
+        <p><button type="button" id="download" disabled>Download my changes</button>
+          <button type="button" id="load" disabled>Load a file</button>
+          <!-- The button above opens this -->
+          <input type="file" id="file" accept=".json,application/json" hidden>
+          <button type="button" id="restore" disabled>Remove my changes</button></p>
+        <p id="tool-status" role="status"></p>
+        <p id="shared-language" hidden></p>
+        <p id="no-descriptions" hidden>ParaCharts can't describe charts in this language yet, so for now there are only the controls and messages.</p>
+        <!-- The same name: opening one closes the others -->
+        <details name="part" data-needs-descriptions>
+          <summary>Dataset terms</summary>
+          <p>These words come from the chart's data, and its author translates them. If English words in the sentences distract you, put in your own. They aren't saved or downloaded.</p>
+          <ul id="terms" class="phrases"></ul>
+        </details>
+        <details name="part" open data-needs-descriptions>
+          <summary>Descriptions <span id="phrases-left" class="left"></span></summary>
+          <p>Keep the code, such as <kbd>${label:string}</kbd> and <kbd>&lt;/span&gt;</kbd>. You can move it within the phrase.</p>
+          <ul id="phrases" class="phrases"></ul>
+        </details>
+        <details name="part" id="controls-part">
+          <summary>Controls and messages <span id="controls-left" class="left"></span></summary>
+          <p>The Control Panel under the chart shows the controls. Messages are read aloud, and most also show in its Captions tab.</p>
+          <div id="controls"></div>
+        </details>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

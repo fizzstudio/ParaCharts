@@ -1,0 +1,83 @@
+{
+ "jim": {
+  "datasets": [
+   {
+    "representation": {
+     "type": "chart",
+     "subtype": "column",
+     "structure": [
+      {
+       "role": "stack",
+       "facetKeys": [
+        "y"
+       ]
+      }
+     ]
+    },
+    "title": "Sales",
+    "topic": {
+     "baseQuantity": "sale",
+     "baseKind": "number"
+    },
+    "facets": {
+     "x": {
+      "label": "Month",
+      "variableType": "independent",
+      "measure": "nominal",
+      "datatype": "string",
+      "units": "month",
+      "displayType": {
+       "type": "axis"
+      }
+     },
+     "y": {
+      "label": "Units Sold",
+      "variableType": "dependent",
+      "measure": "ratio",
+      "datatype": "number",
+      "multiplier": 1,
+      "displayType": {
+       "type": "axis"
+      }
+     }
+    },
+    "series": [
+     {
+      "key": "Units Sold",
+      "topic": {
+       "baseQuantity": "sale",
+       "baseKind": "number",
+       "entity": "unit"
+      },
+      "records": [
+       {
+        "x": "Jan",
+        "y": "50"
+       },
+       {
+        "x": "Feb",
+        "y": "100"
+       },
+       {
+        "x": "Mar",
+        "y": "30"
+       },
+       {
+        "x": "Apr",
+        "y": "104"
+       },
+       {
+        "x": "May",
+        "y": "87"
+       },
+       {
+        "x": "Jun",
+        "y": "150"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

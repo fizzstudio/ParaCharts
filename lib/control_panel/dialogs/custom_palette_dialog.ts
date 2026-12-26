@@ -62,8 +62,6 @@ export class CustomPaletteDialog extends SettingControlContainer {
   /**
    * OK button text.
    */
-  @property() btnText = 'OK';
-
   // The palette being made or edited
   @state() protected _name = '';
   @state() protected _colors: DraftColor[] = [];
@@ -121,13 +119,14 @@ export class CustomPaletteDialog extends SettingControlContainer {
     // The work happens in closeHook, which Dialog runs before closing; a
     // false return keeps the dialog open (Delete's Cancel). Delete is shown
     // only when editing, in the warning color.
-    const ok = { tag: 'ok', text: this.btnText, closeHook: async () => this._save() };
+    const ok = { tag: 'ok', text: this._okText, closeHook: async () => this._save() };
     const buttons = this._editing
       ? [{ tag: 'delete', text: text('delete'), warning: true, closeHook: async () => this._delete() }, ok]
       : [ok];
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${text(this._editing ? 'edit_title' : 'title')}
         .buttons=${buttons}
       >
@@ -155,7 +154,11 @@ export class CustomPaletteDialog extends SettingControlContainer {
         </div>
       </fizz-dialog>
       <!-- Asks before a palette is deleted -->
-      <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>
+      <fizz-conf-dialog
+        ${ref(this._confirmRef)}
+        .heading=${this._globalState.l10n.localize('cpanel.dialogs.confirm')}
+        .closeLabel=${this._closeText}
+      ></fizz-conf-dialog>
     `;
   }
 
@@ -251,7 +254,9 @@ export class CustomPaletteDialog extends SettingControlContainer {
       // Past the palette's own colors, cycle through the first palette's
       const color = own[i] ?? first[i % first.length];
       // Built-in names are hyphenated ('light-blue'); shown as words
-      return { name: color.name.replace(/-/g, ' '), value: color.value };
+      // in the controls language, except in a palette the user already named
+      const name = editKey && own[i] ? color.name : this._globalState.l10n.localizeColorName(color.name);
+      return { name: name.replace(/-/g, ' '), value: color.value };
     });
     this._editing = editKey;
     // A new palette starts unnamed, so it gets a numbered name unless the

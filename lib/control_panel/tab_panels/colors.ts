@@ -138,6 +138,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
       brand: l10n.localize('cpanel.tabs.colors.brand_palette'),
       newPalette: l10n.localize('cpanel.tabs.colors.custom_palette'),
       edit: l10n.localize('cpanel.tabs.colors.custom_palette_dialog.edit'),
+      choice: name => l10n.localizeChoice(name),
     };
   }
 
@@ -198,7 +199,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
 
           <div class="section">
             <button @click=${() => this._colorPrefsDialogRef.value?.show()}>
-              Color preferences
+              ${this._globalState.l10n.localize('cpanel.tabs.colors.color_preferences')}
             </button>
           </div>
 
@@ -239,7 +240,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
                 @action=${() => this._customPaletteDialogRef.value?.show(this._paraState.colors.palette)}
                 @edit=${this._onPaletteEdit}
               >
-                <span slot="legend">Color palette</span>
+                <span slot="legend">${this._globalState.l10n.localize('cpanel.tabs.colors.palette_group')}</span>
               </para-card-selector>
             `
             : nothing

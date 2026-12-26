@@ -868,9 +868,8 @@ export class ParaView extends ParaComponent implements ViewContext {
         // A saved preference restored before the chart has rendered (its
         // aria-live region doesn't exist yet) is the starting state, not a
         // change, so it isn't announced, as in _handleVoicing().
-        // KNOWN ISSUE: the announcement is English only
         if (this._ariaLiveRegionRef.value) {
-          this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
+          this._paraState.announce(this._globalState.l10n.localize(`messages.dyslexia_${newValue ? 'on' : 'off'}`));
         }
         // ParaState rebuilds the config with or without the mode's values
         // once the settings observers have run (its _restyleIfNeeded()),
@@ -1110,7 +1109,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     // Not announced when the mode is set before the chart has rendered (an
     // author's config turning it on at load), as in _handleVoicing()
     if (this._ariaLiveRegionRef.value) {
-      this._paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
+      this._paraState.announce(this._globalState.l10n.localize(`messages.low_vision_${newValue ? 'on' : 'off'}`));
     }
     if (newValue && this._paraState.config.ui.lowVisionDisableAnimations) {
       this._documentView?.chartLayers.dataLayer.stopAnimation();
@@ -1128,7 +1127,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     const { voicing: { isEnabled }, isTourGuideEnabled } = this._paraState.config.ui;
     const msg = voicingSwitchMessage(isEnabled, isTourGuideEnabled,
       !!this._preferenceManager?.isProgrammaticUpdate);
-    if (msg) this.ariaLiveRegion.voicing.speak(msg, []);
+    if (msg) this.ariaLiveRegion.voicing.speak(this._globalState.l10n.localize(msg), []);
     if (!isEnabled) {
       //this.ariaLiveRegion.voicing.shutUp();
       // if (this._paraState.settings.ui.isNarrativeHighlightEnabled) {
@@ -1145,10 +1144,10 @@ export class ParaView extends ParaComponent implements ViewContext {
       //   this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
       // }
       if (this._paraState.config.ui.voicing.isEnabled) {
-        this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
+        this.ariaLiveRegion.voicing.speak(this._globalState.l10n.localize('messages.tour_guide_on'), []);
         this._paraState.announce(this.paraChart.paraState.caption);
       } else {
-        this._paraState.announce('Tour guide enabled.');
+        this._paraState.announce(this._globalState.l10n.localize('messages.tour_guide_on'));
       }
       this._paraState.startTourGuide();
       this.paraChart.api.enableTourGuideActions();
@@ -1156,7 +1155,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       // if (this._paraState.settings.ui.isVoicingEnabled) {
       //   this.ariaLiveRegion.voicing.speak('Tour guide disabled.', []);
       // }
-      this._paraState.announce('Tour guide disabled.');
+      this._paraState.announce(this._globalState.l10n.localize('messages.tour_guide_off'));
       this._paraState.endTourGuide();
       this.paraChart.captionBox.clearSpanHighlights();
       this.paraChart.api.disableTourGuideActions();
@@ -1696,9 +1695,12 @@ export class ParaView extends ParaComponent implements ViewContext {
     // THE SEAL (static styles): sealed unless the author lets the page's
     // styles in
     this.toggleAttribute('page-styled', this._paraState.config.chart.isPageStyled);
+    // The chart's names for screen readers, in the controls language, like the
+    // messages
+    const l10n = this._globalState.l10n;
     return html`
     <svg role="img"
-    aria-label= "Press tab to interact with ParaChart"
+    aria-label=${l10n.localize('messages.chart.press_tab')}
     height="1"
     width="1"
     viewBox="0 0 1 1"
@@ -1709,7 +1711,9 @@ export class ParaView extends ParaComponent implements ViewContext {
     <svg
         role="application"
         tabindex=${this.disableFocus ? -1 : 0}
-        aria-label=${this._documentView ? `${this._documentView.titleText}, accessible chart. Use the arrow keys to navigate.` : 'loading...'}
+        aria-label=${this._documentView
+          ? l10n.message('messages.chart.name', { title: this._documentView.titleText })
+          : l10n.localize('messages.chart.loading')}
         ${ref(this._rootRef)}
         xmlns=${SVGNS}
         data-charttype=${this.paraChart.type ?? this.type}

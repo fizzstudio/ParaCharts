@@ -1066,6 +1066,8 @@ describe('UserPreferenceManager user palettes', () => {
     const file = UserPreferenceManager.exportPreferences();
     expect(file.display.palettes).toEqual({ 'user-1': palette });
     localStorage.clear();
+    // The preview's labels are from the language files
+    state.globalState.init();
     const preview = manager.previewImport(file);
     expect(preview.changes.find(c => c.key === 'palettes.user-1')?.label).toContain('Ocean colors');
     const result = manager.importPreferences({ display: { palettes: {
@@ -1243,7 +1245,8 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     // the dropdown shows the basis since it's Minimal
     expect(state.styleName(k => k)).toBe('Warm copy');
     expect(state.styleBasis).toBe('minimal');
-    expect(state.styleChoices(k => k).options).toContain('Warm copy (Minimal)');
+    expect(state.styleChoices(k => k === 'cpanel.tabs.chart.style_minimal' ? 'Minimal' : k).options)
+      .toContain('Warm copy (Minimal)');
     // On a chart without an author's style, too
     state = load();
     expect(state.config.chart.style).toBe(key);

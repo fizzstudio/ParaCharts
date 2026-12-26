@@ -19,7 +19,7 @@ import { Logger, getLogger } from '@fizz/logger';
 import { ChartType, strToId, enumerate, Box, Series, formatBox, formatXYDatapoint,
   formatXYDatapointX, type PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { PlaneChartInfo, computeAxisRange, AxisRangeInfo } from './plane_chart';
-import { datapointIdToCursor, type ParaState, queryMessages, describeAdjacentDatapoints, describeSelections, getDatapointMinMax, SettingsManager } from '../state';
+import { datapointIdToCursor, type ParaState, describeAdjacentDatapoints, describeSelections, getDatapointMinMax, SettingsManager } from '../state';
 import { ConfigSetting, DeepReadonly, LegendConfig, TypeBarConfig } from '../config/config_types';
 import { type Label } from '../view/label';
 import { LegendItemsWithPosition } from '../view/legend';
@@ -136,9 +136,11 @@ export class BarChartInfo extends PlaneChartInfo {
         const numStacks = Object.values(this._clusteredData)
           .map(cluster => Object.values(cluster.stacks).length)
           .reduce((a, b) => a + b, 0);
-        this._paraState.announce(
-          `Stack ${this._navMap!.cursor.index + 1} of ${numStacks}`
-        );
+        // As text, so that they stay plain digits: message() shortens a number
+        // ("1.2 thousand")
+        this._paraState.announce(this._paraState.globalState.l10n.message('messages.visit.stack', {
+          index: String(this._navMap!.cursor.index + 1), count: String(numStacks),
+        }));
       }
     }
   }
@@ -357,16 +359,20 @@ export class BarChartInfo extends PlaneChartInfo {
     return uses;
   }
 
-  // TODO (@simonvarey): localize this text output by moving it to the summarizer. See #1427
+  // What the chart says when it's asked about where the reader is. The text is
+  // in the language files (lib/assets/locales), under messages.explore and
+  // messages.compare, so it can be translated. #1427 is about moving these
+  // methods to ChartSignal's summarizer.
   // focused view: e.options!.focus
   // all visited datapoint views: e.options!.visited
   queryData(): void {
+    const l10n = this._paraState.globalState.l10n;
     const msgArray: string[] = [];
 
     const queriedNode = this._navMap!.cursor!;
 
     if (queriedNode.isNodeType('top')) {
-      msgArray.push(`Displaying Chart: ${this._paraState.title}`);
+      msgArray.push(l10n.message('messages.explore.chart', { title: this._paraState.title }));
     } else if (queriedNode.isNodeType('series')) {
       /*
       if (e.options!.isChordMode) {
@@ -379,10 +385,7 @@ export class BarChartInfo extends PlaneChartInfo {
       const series = this._paraState.model!.atKey(seriesKey)!;
       const datapointCount = series.length;
       const seriesLabel = series.getLabel();
-      msgArray.push(this.summarizer.templum.replace(
-        queryMessages.seriesLabelLength,
-        { seriesLabel, datapointCount }
-      ));
+      msgArray.push(l10n.countMessage('messages.explore.series', datapointCount, { series: seriesLabel }));
     } else if (queriedNode.isNodeType('datapoint')) {
       /*
       if (e.options!.isChordMode) {
@@ -403,15 +406,12 @@ export class BarChartInfo extends PlaneChartInfo {
       const seriesLabel = series.getLabel();
       const datapointView = this._paraView.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
 
-      msgArray.push(this.summarizer.templum.replace(
-        queryMessages.datapointLabelLength,
-        {
-          seriesLabel,
-          datapointXY: formatXYDatapoint(datapoint, 'raw'),
-          datapointIndex: queriedNode.options.index + 1,
-          datapointCount: series.length
-        }
-      ));
+      msgArray.push(l10n.message('messages.explore.datapoint', {
+        series: seriesLabel,
+        point: formatXYDatapoint(datapoint, 'raw'),
+        index: queriedNode.options.index + 1,
+        count: series.length,
+      }));
 
       if (selectedDatapoints.size > 0) {
         // if there are selected datapoints, compare the current datapoint against each of those
@@ -420,18 +420,20 @@ export class BarChartInfo extends PlaneChartInfo {
           return this._paraView.documentView!.chartLayers.dataLayer.datapointView(cursor.seriesKey, cursor.index)!;
         });
         const selectionMsgArray = describeSelections(
+          l10n,
           datapointView,
           selectedDatapointViews
         );
         msgArray.push(...selectionMsgArray);
       } else {
         // If no selected datapoints, compare the current datapoint to previous and next datapoints in this series
-        const datapointMsg = describeAdjacentDatapoints(this._paraState.model!, datapointView);
+        const datapointMsg = describeAdjacentDatapoints(l10n, this._paraState.model!, datapointView);
         msgArray.push(datapointMsg);
       }
 
       // also add the high or low indicators
       const minMaxMsgArray = getDatapointMinMax(
+        l10n,
         this._paraState.model!,
         datapoint.facetValueAsNumber('y')!,
         seriesKey

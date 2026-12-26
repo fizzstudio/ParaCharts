@@ -19,11 +19,6 @@ export class LineBreakControlsDialog extends SettingControlContainer {
 
     protected _dialogRef = createRef<ui.Dialog>();
 
-    /**
-     * Close button text.
-     */
-    @property() btnText = 'OK';
-
     static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -38,8 +33,9 @@ export class LineBreakControlsDialog extends SettingControlContainer {
         return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Line break controls"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .closeLabel=${this._closeText}
+        heading=${this._globalState.l10n.localize('cpanel.tabs.annotations.line_break_title')}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
        <div>
           <button

@@ -3,10 +3,14 @@
 // English in Localization, and that the speech locale picks a matching
 // downloaded voice. Browser languages are passed in, so no browser is needed.
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
-import { resolveLanguages, primaryLanguage, isLanguageAvailable, type LanguageSettings } from '../../../lib/l10n/languages';
-import { Localization } from '../../../lib/l10n/l10n';
+import {
+  addDescriptionLanguage, languageLabel, resolveLanguages, primaryLanguage, isLanguageAvailable, speechLocaleFor, type LanguageSettings,
+} from '../../../lib/l10n/languages';
+import { addControlsStrings, choicePath, Localization } from '../../../lib/l10n/l10n';
+import { localizeChoices } from '../../../lib/state/settings_controls';
+import { configMetadata } from '../../../lib/config/config_metadata';
 import { resolveVoice } from '../../../lib/components/aria_live/voices';
 
 // Settings builders: every part checked; Custom language off; and Custom
@@ -74,6 +78,24 @@ describe('resolveLanguages with Custom language on', () => {
   });
 });
 
+// A page can add languages that ParaCharts doesn't offer yet
+describe('a language with a region, or that isn\'t in the list', () => {
+  it('uses the same language from elsewhere, where a part has only that', () => {
+    const langs = resolveLanguages(on('es-MX'), ['en-US']);
+    expect(langs).toMatchObject({ descriptions: 'es', controls: 'en', speechLocale: 'es-MX' });
+    expect(isLanguageAvailable('descriptions', 'es-MX')).toBe(true);
+    expect(isLanguageAvailable('controls', 'fr')).toBe(false);
+  });
+
+  it('has a name and a voice, even if a manifest\'s code is nonsense', () => {
+    expect(languageLabel('es')).toBe('Español');
+    expect(languageLabel('fr')).toBe('français');
+    expect(speechLocaleFor('fr')).toBe('fr');
+    expect(languageLabel('<b>')).toBe('<b>');
+    expect(speechLocaleFor('<b>')).toBe('en-US');
+  });
+});
+
 describe('isLanguageAvailable', () => {
   it('knows which parts have which languages', () => {
     expect(isLanguageAvailable('descriptions', 'es')).toBe(true);
@@ -119,5 +141,64 @@ describe('speech voice for a description language', () => {
   it('picks an English custom voice for English descriptions', () => {
     const { speechLocale } = resolveLanguages(off, ['en-US']);
     expect(resolveVoice(speechLocale, undefined, custom).voice?.lang).toMatch(/^en/);
+  });
+});
+
+// Last, since it lasts for the rest of the file
+describe('addDescriptionLanguage', () => {
+  it('lets a page use an unfinished language, for descriptions only', () => {
+    expect(resolveLanguages(on('de'), ['en-US']).descriptions).toBe('en');
+    addDescriptionLanguage('de');
+    expect(resolveLanguages(on('de'), ['en-US'])).toMatchObject({ descriptions: 'de', controls: 'en' });
+    expect(isLanguageAvailable('descriptions', 'de')).toBe(true);
+    expect(isLanguageAvailable('controls', 'de')).toBe(false);
+  });
+});
+
+describe('addControlsStrings', () => {
+  it('lets a page supply the controls\' text, falling back to English', () => {
+    addControlsStrings('de', (path) => path === 'cpanel.tabs.controls.help' ? 'Hilfe' : undefined);
+    expect(resolveLanguages(on('de'), ['en-US']).controls).toBe('de');
+    const l10n = new Localization(() => 'de');
+    expect(l10n.localize('cpanel.tabs.controls.help')).toBe('Hilfe');
+    expect(l10n.localize('cpanel.tabs.controls.fullscreen')).toBe('fullscreen');
+    expect(new Localization().localize('cpanel.tabs.controls.help')).toBe('help');
+  });
+});
+
+describe('choices in dropdowns and radio groups', () => {
+  beforeAll(() => addControlsStrings('de', (path) => ({
+    'cpanel.choices.box_with_arrow': 'Kasten mit Pfeil', 'cpanel.choices.auto': 'Automatisch',
+  } as Record<string, string>)[path]));
+  const german = new Localization(() => 'de');
+  const options = ['box', 'box with arrow'];
+
+  it('are found by their English, and set the same values', () => {
+    expect(localizeChoices({ options }, options, german)).toEqual(
+      { options: ['box', 'Kasten mit Pfeil'], values: options });
+    expect(localizeChoices({ buttons: { auto: { label: 'Auto' } } }, undefined, german)).toEqual(
+      { buttons: { auto: { label: 'Automatisch' } } });
+  });
+
+  it('are left alone in English, and when they\'re names', () => {
+    const names = { options: ['Box with arrow'], values: ['mine'] };
+    expect(localizeChoices(names, options, german)).toBe(names);
+    const english = { options };
+    expect(localizeChoices(english, options, new Localization())).toBe(english);
+  });
+
+  it('are in the language file as the config has them', () => {
+    const english = new Localization();
+    const notTranslated = /(^|\.)(fontFamily|language|tactilePageSize|itemOrder|contents|displayAxis|fontSize|popupFontSize|tactileBrailleGrade|style)$/;
+    for (const [group, { settings }] of Object.entries(configMetadata)) {
+      for (const [name, { controlOptions }] of Object.entries(settings ?? {})) {
+        if (notTranslated.test(name)) continue;
+        const { options = [], buttons = {} } = (controlOptions ?? {}) as
+          { options?: string[]; buttons?: Record<string, { label: string; title?: string }> };
+        for (const text of [...options, ...Object.values(buttons).flatMap(({ label, title }) => title ? [label, title] : [label])]) {
+          expect(english.localize(choicePath(text))?.toLowerCase(), `${group}.${name}`).toBe(text.toLowerCase());
+        }
+      }
+    }
   });
 });

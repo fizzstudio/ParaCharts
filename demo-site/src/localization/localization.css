@@ -1,0 +1,225 @@
+/* The localization tool, on top of site.css: the chart and its text beside the
+   phrases, so a change can be seen while it's typed */
+:root { --untranslated: #b3001b; }
+:root[data-theme="dark"] { --untranslated: #ff9c9c; }
+
+body { max-width: 90rem; }
+
+/* The title, and the Dark mode switch at the other end of its line */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-block-end: 1rem;
+  text-align: start;
+}
+h1 { margin: 0; }
+
+/* The menus, one under the other, with their labels lined up */
+form {
+  display: grid;
+  /* The menus are as wide as their longest choice, if there's room */
+  grid-template-columns: max-content minmax(0, max-content) max-content;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+form label { grid-column: 1; }
+form :is(select, button) {
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+}
+
+@media (min-width: 75rem) {
+  /* The language and the introduction line up with the columns under them */
+  main > :is(section, div) {
+    display: grid;
+    grid-template-columns: 38rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  /* The chart stays in view while the phrases scroll */
+  main > div > section:first-child {
+    position: sticky;
+    inset-block-start: 0;
+    align-self: start;
+    max-block-size: 100vh;
+    overflow-y: auto;
+  }
+}
+
+main > section > div > :first-child { margin-block-start: 0; }
+
+/* How many texts are left to translate */
+.left {
+  margin-inline-start: 0.5rem;
+  color: var(--quiet-text);
+  font-size: 1rem;
+  font-weight: normal;
+}
+
+summary {
+  padding-block: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+details details { margin-inline-start: 1rem; }
+details details summary {
+  font-size: 1.125rem;
+}
+details details summary::first-letter { text-transform: capitalize; }
+
+/* The descriptions are only in the way while the controls are translated */
+main:has(#controls-part[open]) #descriptions-now { display: none; }
+
+nav {
+  display: flex;
+  gap: 1rem;
+  margin-block: 0.75rem;
+}
+
+.phrases {
+  padding: 0;
+  list-style: none;
+}
+.phrase {
+  padding-block: 1rem 0;
+  border-block-start: 1px solid var(--line);
+}
+/* The phrases it's made of */
+.phrase > ul {
+  margin-block-start: 1rem;
+  padding-inline-start: 2.5rem;
+  list-style: none;
+}
+.phrases > .phrase { margin-block-end: 1rem; }
+.phrases label {
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+.phrases p {
+  margin-block: 0.25rem;
+  overflow-wrap: anywhere;
+}
+.phrases p[id^="english-"] {
+  color: var(--quiet-text);
+  font: 0.9rem/1.5 ui-monospace, monospace;
+}
+
+/* A counted phrase's text boxes, each beside a number it goes with */
+.forms {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-block: 0.25rem;
+}
+.phrases .forms label { font-weight: normal; }
+
+/* The translation before a change, and the button to go back to it */
+.before {
+  color: var(--quiet-text);
+  font-size: 0.9rem;
+}
+.before button {
+  margin-inline-start: 0.5rem;
+  padding: 0 0.5rem;
+}
+.forms .before { grid-column: 2; }
+
+/* What the phrase says, one language above the other, lined up so that they're
+   easy to compare */
+.phrases dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  margin-block: 0.5rem;
+  padding-inline-start: 1.5rem;
+}
+.phrases dt {
+  color: var(--quiet-text);
+  font-weight: normal;
+}
+.phrases dd {
+  margin: 0;
+  font-style: italic;
+}
+.phrases dd ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+.phrases :is(.missing, .same-as-english) { color: var(--untranslated); }
+
+.phrases label.right {
+  display: block;
+  inline-size: fit-content;
+  padding-inline-start: 1.5rem;
+  font-weight: normal;
+}
+
+/* The icon after a phrase that says something about it, and what it means,
+   which shows as soon as the pointer is on the icon */
+.status {
+  display: inline-block;
+  position: relative;
+  margin-inline-start: 0.75em;
+  font-style: normal;
+}
+.status > [aria-hidden] {
+  display: inline-grid;
+  place-content: center;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  border: 1px solid;
+  border-radius: 50%;
+  font: bold 0.8em/1 system-ui, sans-serif;
+}
+.status > :not([aria-hidden]) {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-end: 0;
+  z-index: 1;
+  padding: 0.25rem 0.5rem;
+  color: var(--background);
+  background: var(--text);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+/* Beside the icon, so it covers no text. Lines with an icon leave room for it,
+   so it can't go off the page. Narrow pages have no room: it's above the icon. */
+@media (min-width: 48rem) {
+  .phrases dd:has(.status) { padding-inline-end: 9rem; }
+  .status > :not([aria-hidden]) {
+    inset-block: 50% auto;
+    inset-inline: calc(100% + 0.5rem) auto;
+    translate: 0 -50%;
+  }
+}
+/* Hidden from sight only */
+.status:not(:hover) > :not([aria-hidden]) { clip-path: inset(50%); }
+
+textarea {
+  box-sizing: border-box;
+  field-sizing: content; /* as tall as its text */
+  inline-size: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: var(--background);
+  font: 1rem/1.5 ui-monospace, monospace;
+  resize: vertical;
+}
+textarea[aria-invalid="true"] { border: 3px dashed var(--accent); }
+
+mark {
+  color: var(--background);
+  background: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

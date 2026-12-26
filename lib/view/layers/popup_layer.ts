@@ -1,9 +1,8 @@
-import { ChartType, DatapointAnnotation, formatBox } from "@fizz/chartsignal-internal";
+import { ChartType, DatapointAnnotation, formatBox, type PlaneDatapoint } from "@fizz/chartsignal-internal";
 import { type ViewContext } from '../view_context';
-import { datapointIdToCursor, makeDatapointId, makeSequenceId } from "../../state";
+import { datapointIdToCursor, describeRun, makeDatapointId, makeSequenceId, trendName } from "../../state";
 import { Container, View } from "../base_view";
 import { Popup } from "../popup";
-import { trendTranslation } from "../../common";
 import { PlanePlotView, PlaneDatapointView } from "./data/chart_type/plane_plot_view";
 import { PlotLayer } from "./layer";
 // For the type of _pointsKey()'s parameter
@@ -601,12 +600,14 @@ export class PopupLayer extends PlotLayer {
         let text = '';
         // The usual text, built only when the caller didn't give one
         if (options.text === undefined) {
-            text = text.concat(`${trendTranslation[seriesAnalysis.sequences[index].slopeInfo.classes[0]]} trend`)
-            const changeVal = parseFloat((points[seriesAnalysis.sequences[index].end - 1].facetValueAsNumber("y")!
-                - points[seriesAnalysis.sequences[index].start].facetValueAsNumber("y")!).toFixed(4));
-            text = text.concat(`\n${changeVal > 0 ? '+' : ''}${changeVal}`);
-            text = text.concat(`\n${labels[seriesAnalysis.sequences[index].start]}-${labels[seriesAnalysis.sequences[index].end - 1]}`);
-            text = text.concat(`\n${seriesAnalysis.sequences[index].end - seriesAnalysis.sequences[index].start} records`);
+            const { start, end, slopeInfo } = seriesAnalysis.sequences[index];
+            // The words come from the language files (messages.trend in
+            // lib/assets/locales), so that they can be translated. Any new
+            // text a popup shows should too: add it there, then get it with
+            // l10n.message(), or countMessage() if it has a count.
+            const l10n = this.paraview.paraState.globalState.l10n;
+            text = describeRun(l10n, l10n.message(`messages.trend.${trendName(slopeInfo.classes[0])}_trend`),
+                points.slice(start, end) as PlaneDatapoint[], labels.slice(start, end));
         }
         else {
             text = options.text;
@@ -656,20 +657,9 @@ export class PopupLayer extends PlotLayer {
             (p) => formatBox(p.facetBox('x')!, this.paraview.paraState.getFormatType('horizTick'))
         );
         const points = this.paraview.paraState.model!.series.find(s => s.key === datapointViews[0].seriesKey)!.datapoints;
-        let text = '';
-
-        text = text.concat(`${(datapointViews[0].series.getLabel())}`);
-        //if (seriesAnalysis?.message == null) {
-        //    text = text.concat(`\nNo trend detected`);
-        // }
-        //else {
-        //text = text.concat(`\n${trendTranslation[seriesAnalysis?.message!]} trend`);
-        // }
-        let changeVal = parseFloat((points[points.length - 1].facetValueAsNumber("y")!
-            - points[0].facetValueAsNumber("y")!).toFixed(4));
-        text = text.concat(`\n${changeVal > 0 ? '+' : ''}${changeVal}`);
-        text = text.concat(`\n${labels[0]}-${labels[points.length - 1]}`);
-        text = text.concat(`\n${points.length} records`);
+        // The series' name, then the same lines as a sequence's popup
+        const text = describeRun(this.paraview.paraState.globalState.l10n,
+            datapointViews[0].series.getLabel(), points as PlaneDatapoint[], labels.slice(0, points.length));
 
         const popup = new Popup(this.paraview,
             {

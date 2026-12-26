@@ -16,7 +16,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { ChartType, type Datapoint, type PlaneDatapoint, formatXYDatapointX } from '@fizz/chartsignal-internal';
 import { BaseChartInfo, RiffOrder } from './base_chart';
-import { type ParaState, datapointIdToCursor, queryMessages, describeSelections, getDatapointMinMax } from '../state';
+import { type ParaState, datapointIdToCursor, describeSelections, getDatapointMinMax } from '../state';
 import { directions, type HorizDirection, type Direction } from '../config/config_types';
 import { NavLayer, NavNode, type VennPartNavNodeOptions } from '../view/layers/data/navigation';
 
@@ -173,15 +173,20 @@ export class VennDiagramInfo extends BaseChartInfo {
     const items = [...itemMap.entries()]
       .filter(([, includedSeries]) => this._matchesRegion(includedSeries, region))
       .map(([item]) => item);
+    const l10n = this._paraState.globalState.l10n;
+    // Each part of the diagram has a whole sentence of its own, since other
+    // languages can put the names in another order
+    const itemList = items.join(', ');
     if (part === 'only') {
-      return `${seriesLabel} only: ${items.join(', ')}`;
+      return l10n.message('messages.visit.venn_only', { series: seriesLabel, items: itemList });
     }
     if (part === 'triple') {
       const allLabels = allSeries.map(series => series.getLabel()).join(', ');
-      return `Intersection of ${allLabels}: ${items.join(', ')}`;
+      return l10n.message('messages.visit.venn_all', { series: allLabels, items: itemList });
     }
-    const otherLabel = otherSeriesKey ? this._paraState.model!.atKey(otherSeriesKey)!.getLabel() : 'other series';
-    return `Intersection of ${seriesLabel} and ${otherLabel}: ${items.join(', ')}`;
+    const otherLabel = otherSeriesKey ? this._paraState.model!.atKey(otherSeriesKey)!.getLabel()
+      : l10n.message('messages.visit.venn_other');
+    return l10n.message('messages.visit.venn_pair', { first: seriesLabel, second: otherLabel, items: itemList });
   }
 
   playDatapoints(datapoints: PlaneDatapoint[]): Promise<void> {
@@ -214,14 +219,18 @@ export class VennDiagramInfo extends BaseChartInfo {
     };
   }
 
-  // TODO (@simonvarey): localize this text output by moving it to the summarizer. See #1427
+  // What the chart says when it's asked about where the reader is. The text is
+  // in the language files (lib/assets/locales), under messages.explore and
+  // messages.compare, so it can be translated. #1427 is about moving these
+  // methods to ChartSignal's summarizer.
   queryData(): void {
+    const l10n = this._paraState.globalState.l10n;
     const msgArray: string[] = [];
 
     const queriedNode = this._navMap!.cursor!;
 
     if (queriedNode.isNodeType('top')) {
-      msgArray.push(`Displaying Chart: ${this._paraState.title}`);
+      msgArray.push(l10n.message('messages.explore.chart', { title: this._paraState.title }));
     } else if (queriedNode.isNodeType('venn-part')) {
       msgArray.push(
         this._describeVennPart(
@@ -235,10 +244,7 @@ export class VennDiagramInfo extends BaseChartInfo {
       const series = this._paraState.model!.atKey(seriesKey)!;
       const datapointCount = series.length;
       const seriesLabel = series.getLabel();
-      msgArray.push(this.summarizer.templum.replace(
-        queryMessages.seriesLabelLength,
-        { seriesLabel, datapointCount }
-      ));
+      msgArray.push(l10n.countMessage('messages.explore.series', datapointCount, { series: seriesLabel }));
     } else if (queriedNode.isNodeType('datapoint')) {
 
       const selectedDatapoints = this._paraState.selectedDatapoints;
@@ -252,33 +258,32 @@ export class VennDiagramInfo extends BaseChartInfo {
           return this._paraView.documentView!.chartLayers.dataLayer.datapointView(cursor.seriesKey, cursor.index)!;
         });
         const selectionMsgArray = describeSelections(
+          l10n,
           datapointView,
           selectedDatapointViews
         );
         msgArray.push(...selectionMsgArray);
       } else {
         const series = this._paraState.model!.atKey(seriesKey)!;
-        msgArray.push(this.summarizer.templum.replace(
-          queryMessages.percentageOfChart,
-          {
-            datapointX: formatXYDatapointX(datapoint, 'raw'),
-            datapointIndex: queriedNode.options.index + 1,
-            datapointCount: series.length
-          }
-        ));
+        // KNOWN ISSUE: `percent` gets the x value, which is the slice's or
+        // item's name, not a percentage. It was that way before the text moved
+        // to the language files.
+        msgArray.push(l10n.message('messages.explore.percent_of_chart', {
+          percent: formatXYDatapointX(datapoint, 'raw'),
+          index: queriedNode.options.index + 1,
+          count: series.length,
+        }));
         if (this._paraState.model!.multi) {
-          msgArray.push(this.summarizer.templum.replace(
-            queryMessages.percentageOfSeries,
-            {
-              seriesLabel: series.getLabel(),
-              datapointX: formatXYDatapointX(datapoint, 'raw'),
-              datapointIndex: queriedNode.options.index + 1,
-              datapointCount: series.length
-            }
-          ));
+          msgArray.push(l10n.message('messages.explore.percent_of_series', {
+            series: series.getLabel(),
+            percent: formatXYDatapointX(datapoint, 'raw'),
+            index: queriedNode.options.index + 1,
+            count: series.length,
+          }));
         }
       }
       const minMaxMsgArray = getDatapointMinMax(
+        l10n,
         this._paraState.model!,
         datapoint.facetValueAsNumber('y')!,
         seriesKey

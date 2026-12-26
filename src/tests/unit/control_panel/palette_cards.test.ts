@@ -10,6 +10,7 @@ import { type Palette } from '../../../../lib/common/colors';
 
 const text: PaletteCardText = {
   brand: 'brand', newPalette: 'Make a palette of your own', edit: 'edit palette {name}',
+  choice: name => name,
 };
 
 // A palette of these color values, each named, as Colors.palettes holds them
@@ -68,6 +69,20 @@ describe('paletteCards', () => {
     const cards = paletteCards([DIVA, lowVision], settings(), text);
     expect(cards['diva'].label).toBe('Diva');
     expect(cards['low-vision'].label).toBe('Low-Vis');
+  });
+});
+
+describe('palette names in another language', () => {
+  const german: PaletteCardText = { ...text, choice: name => ({ Warm: 'Warme Farben', Custom: 'Eigene' })[name] ?? name };
+
+  it('translates built-in palettes and the Custom button, not the user\'s own names', () => {
+    const mine = palette('user-1', 'Warm', ['#036', '#088', '#0aa', '#0cc']);
+    const cards = paletteCards([DIVA, WARM, mine], settings(), german);
+    expect(cards['warm']).toMatchObject({ label: 'Warme Farben', title: 'Warme Farben' });
+    expect(cards['diva'].label).toBe('Diva');
+    expect(cards['user-1']).toMatchObject({ label: 'Warm', title: 'Warm' });
+    expect(cards[NEW_PALETTE_KEY].label).toBe('Eigene');
+    expect(paletteChoices([DIVA, WARM, mine], settings(), german).labels).toEqual(['Diva', 'Warme Farben', 'Warm']);
   });
 });
 

@@ -42,7 +42,8 @@ export default defineConfig({
     assetsDir: 'demo-assets',
     emptyOutDir: true,
     rollupOptions: {
-      input: [resolve(here, 'demo/index.html'), resolve(here, 'team/index.html')],
+      input: ['demo', 'team', 'tools/localization']
+        .map((page) => resolve(here, page, 'index.html')),
     },
   },
 });

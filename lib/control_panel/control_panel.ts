@@ -506,6 +506,11 @@ export class ParaControlPanel extends ParaComponent {
     await this._showTab('captions');
   }
 
+  /** Open the panel if it's closed and switch to the tab named `tab` */
+  async showTab(tab: ControlPanelTab) {
+    await this._showTab(tab);
+  }
+
   // Open the panel if it's closed and switch to the Notes tab. Does nothing
   // if the author has hidden that tab.
   async showAnnotationsTab() {
@@ -565,7 +570,7 @@ export class ParaControlPanel extends ParaComponent {
   // edge).
   addPopup(isOpen: boolean, anchor?: Element) {
     let paraview = this.paraChart.paraView
-    let text = isOpen ? "Close control panel" : "Customize settings"
+    let text = this._globalState.l10n.localize(`cpanel.panel.${isOpen ? 'close' : 'open'}`)
     const near = this.paraChart.paraState.config.popup.shape === 'text' && anchor
       ? this._chartPointAbove(anchor)
       : null;
@@ -682,7 +687,8 @@ export class ParaControlPanel extends ParaComponent {
           ?open=${this.config.isControlPanelDefaultOpen}
           class=${deetsState + (this.config.isPlainTabs ? ' plain' : '')}
           tablabelmode=${tabLabelModes[this.config.tabLabelStyle]}
-		      openbuttonarialabel="ParaCharts control panel"
+          .tabListAriaLabel=${this._globalState.l10n.localize('cpanel.panel.tabs')}
+          .openButtonAriaLabel=${this._globalState.l10n.localize('cpanel.panel.name')}
           style="--tab-text-transform: capitalize"
           @pointerover=${(event: PointerEvent) => this._onTabsPointerOver(event)}
           @pointerout=${(event: PointerEvent) => this._onTabsPointerOut(event)}
@@ -749,8 +755,8 @@ export class ParaControlPanel extends ParaComponent {
         ${!this._panelOpen && this._paraState.colorContrastWarnings.length > 0 ? html`
           <button
             class="contrast-warning-badge"
-            title="Color contrast issues detected — click to review"
-            aria-label="Color contrast issues detected"
+            title=${this._globalState.l10n.localize('cpanel.panel.low_contrast_review')}
+            aria-label=${this._globalState.l10n.localize('cpanel.panel.low_contrast')}
             @click=${() => this.openColorPrefsViaAlert()}
           >${unsafeSVG(warningIcon)}</button>
         ` : nothing}
@@ -1002,9 +1008,14 @@ export class ParaControlPanel extends ParaComponent {
       <para-dialog
         ${ref(this._dialogRef)}
         id="generic-dialog"
+        .globalState=${this._globalState}
       ></para-dialog>
+      <!-- A vendored dialog, which doesn't know the language -->
       <fizz-msg-dialog
         ${ref(this._msgDialogRef)}
+        .heading=${this._globalState.l10n.localize('cpanel.dialogs.message')}
+        .btnText=${this._okText}
+        .closeLabel=${this._closeText}
       ></fizz-msg-dialog>
     `;
   }

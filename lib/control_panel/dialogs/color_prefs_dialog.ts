@@ -31,8 +31,6 @@ export class ColorPrefsDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -141,26 +139,29 @@ export class ColorPrefsDialog extends SettingControlContainer {
 
   render() {
     const { contrastMode, contrastLevel } = this._paraState.config.color;
+    const l10n = this._globalState.l10n;
+    const text = (key: string) => l10n.localize(`cpanel.tabs.colors.color_dialog.${key}`);
     return html`
       <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Color Preference Options"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .closeLabel=${this._closeText}
+        heading=${this._globalState.l10n.localize('cpanel.tabs.colors.color_dialog.title')}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         ${this._paraState.settingControls.getContent(THEME_VIEW)}
 
         ${this._renderPalettes()}
 
         <fieldset>
-          <legend>Contrast preference</legend>
+          <legend>${text('contrast')}</legend>
           <div class="contrast-top">
             ${(['system', 'lower', 'normal', 'higher'] as const).map(key => html`
               <label class="contrast-radio">
                 <input type="radio" name="color-contrast-mode"
                   .checked=${contrastMode === key}
                   @change=${() => this._setContrastMode(key)}>
-                ${CONTRAST_LABELS[key]}
+                ${l10n.localizeChoice(CONTRAST_LABELS[key])}
               </label>
             `)}
           </div>
@@ -169,7 +170,7 @@ export class ColorPrefsDialog extends SettingControlContainer {
               <input type="radio" name="color-contrast-mode"
                 .checked=${contrastMode === 'custom'}
                 @change=${() => this._setContrastMode('custom')}>
-              Custom
+              ${l10n.localizeChoice('Custom')}
             </label>
             <input type="range" min="0" max="1" step="0.1"
               .value=${String(contrastLevel)}
@@ -180,7 +181,7 @@ export class ColorPrefsDialog extends SettingControlContainer {
         </fieldset>
 
         <label class="bg-color-label">
-          Background color
+          ${text('background')}
           <input type="color"
             .value=${this._bgHex()}
             @input=${(e: Event) => this._setBackgroundColor((e.target as HTMLInputElement).value)}>
@@ -195,13 +196,8 @@ export class ColorPrefsDialog extends SettingControlContainer {
     const warnings = this._paraState.colorContrastWarnings;
     if (!warnings.length) return null;
 
-    const ROLE_LABELS: Record<string, string> = {
-      label:    'Text labels',
-      axis:     'Axis lines',
-      gridline: 'Gridlines',
-      series:   'Series colors',
-      visited:  'Visited marker',
-    };
+    const l10n = this._globalState.l10n;
+    const text = (key: string) => l10n.localize(`cpanel.tabs.colors.color_dialog.${key}`);
     const seen = new Set<string>();
     const unique = warnings.filter(w => {
       const key = `${w.role}:${w.fg}`;
@@ -212,17 +208,17 @@ export class ColorPrefsDialog extends SettingControlContainer {
 
     return html`
       <div class="contrast-warnings" role="alert">
-        <span class="warning-icon">${unsafeSVG(warningIcon)}</span> Low contrast against this background:
+        <span class="warning-icon">${unsafeSVG(warningIcon)}</span> ${text('low_contrast')}
         <ul>
           ${unique.map(w => html`
             <li>
               ${w.role === 'series' ? html`
                 <span class="series-label">
-                  <span class="color-swatch" style="background-color:${w.fg}"></span>${w.usedBy?.join(', ')}${w.colorName ? html` (${w.colorName})` : ''}
+                  <span class="color-swatch" style="background-color:${w.fg}"></span>${w.usedBy?.join(', ')}${w.colorName ? html` (${l10n.localizeColorName(w.colorName)})` : ''}
                 </span>
-              ` : ROLE_LABELS[w.role] ?? w.role}:
-              WCAG ${w.result.wcag.ratio.toFixed(1)}:1
-              ${w.result.wcag.AA ? '' : html`<em>(AA fail)</em>`}
+              ` : text(`role_${w.role}`) ?? w.role}:
+              ${l10n.message('cpanel.tabs.colors.color_dialog.wcag_ratio', { ratio: w.result.wcag.ratio.toFixed(1) })}
+              ${w.result.wcag.AA ? '' : html`<em>${text('below_aa')}</em>`}
             </li>
           `)}
         </ul>
@@ -246,6 +242,7 @@ export class ColorPrefsDialog extends SettingControlContainer {
       brand: l10n.localize('cpanel.tabs.colors.brand_palette'),
       newPalette: l10n.localize('cpanel.tabs.colors.custom_palette'),
       edit: l10n.localize('cpanel.tabs.colors.custom_palette_dialog.edit'),
+      choice: name => l10n.localizeChoice(name),
     });
     const options = (chosen: string) => keys.map((k, i) => html`
       <option value=${k} ?selected=${k === chosen}>${labels[i]}</option>`);

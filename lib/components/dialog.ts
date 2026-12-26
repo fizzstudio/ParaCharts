@@ -28,11 +28,6 @@ export class ParaDialog extends ParaComponent {
   @property() title = '';
 
   /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
-  /**
    * Generic dialog.
    */
   @property({type: Array}) contentArray: string[] = [];
@@ -93,10 +88,11 @@ export class ParaDialog extends ParaComponent {
   `;
 
   render() {
-    const buttons = [{tag: 'ok', text: this.btnText}];
+    const buttons = [{tag: 'ok', text: this._okText}];
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading="${this.title}"
         .buttons=${buttons}
       >

@@ -1,0 +1,213 @@
+{
+ "jim": {
+  "datasets": [
+   {
+    "representation": {
+     "type": "chart",
+     "subtype": "column",
+     "structure": [
+      {
+       "role": "group",
+       "facetKeys": [
+        "y"
+       ]
+      }
+     ]
+    },
+    "title": "Age distribution in India 2008 to 2018",
+    "topic": {
+     "baseQuantity": "age groups",
+     "baseKind": "proportion",
+     "locale": "India"
+    },
+    "facets": {
+     "x": {
+      "label": "Year",
+      "variableType": "independent",
+      "measure": "interval",
+      "datatype": "date",
+      "units": "year",
+      "displayType": {
+       "type": "axis"
+      }
+     },
+     "y": {
+      "label": "Percentage of total population",
+      "variableType": "dependent",
+      "measure": "ratio",
+      "datatype": "number",
+      "multiplier": 0.01,
+      "units": "percent",
+      "displayType": {
+       "type": "axis"
+      }
+     }
+    },
+    "series": [
+     {
+      "key": "0-14 years",
+      "topic": {
+       "baseQuantity": "age group",
+       "baseKind": "proportion",
+       "entity": "0 to 14 years old"
+      },
+      "records": [
+       {
+        "x": "2008",
+        "y": "31.64"
+       },
+       {
+        "x": "2009",
+        "y": "31.24"
+       },
+       {
+        "x": "2010",
+        "y": "30.81"
+       },
+       {
+        "x": "2011",
+        "y": "30.4"
+       },
+       {
+        "x": "2012",
+        "y": "29.93"
+       },
+       {
+        "x": "2013",
+        "y": "29.43"
+       },
+       {
+        "x": "2014",
+        "y": "28.93"
+       },
+       {
+        "x": "2015",
+        "y": "28.44"
+       },
+       {
+        "x": "2016",
+        "y": "27.93"
+       },
+       {
+        "x": "2017",
+        "y": "27.48"
+       },
+       {
+        "x": "2018",
+        "y": "27.05"
+       }
+      ]
+     },
+     {
+      "key": "15-64 years",
+      "topic": {
+       "baseQuantity": "age group",
+       "baseKind": "proportion",
+       "entity": "15 to 64 years old"
+      },
+      "records": [
+       {
+        "x": "2008",
+        "y": "63.41"
+       },
+       {
+        "x": "2009",
+        "y": "63.74"
+       },
+       {
+        "x": "2010",
+        "y": "64.11"
+       },
+       {
+        "x": "2011",
+        "y": "64.43"
+       },
+       {
+        "x": "2012",
+        "y": "64.81"
+       },
+       {
+        "x": "2013",
+        "y": "65.21"
+       },
+       {
+        "x": "2014",
+        "y": "65.6"
+       },
+       {
+        "x": "2015",
+        "y": "65.94"
+       },
+       {
+        "x": "2016",
+        "y": "66.27"
+       },
+       {
+        "x": "2017",
+        "y": "66.54"
+       },
+       {
+        "x": "2018",
+        "y": "66.77"
+       }
+      ]
+     },
+     {
+      "key": "65 years +",
+      "topic": {
+       "baseQuantity": "age group",
+       "baseKind": "proportion",
+       "entity": "65 plus years old"
+      },
+      "records": [
+       {
+        "x": "2008",
+        "y": "4.95"
+       },
+       {
+        "x": "2009",
+        "y": "5.02"
+       },
+       {
+        "x": "2010",
+        "y": "5.08"
+       },
+       {
+        "x": "2011",
+        "y": "5.17"
+       },
+       {
+        "x": "2012",
+        "y": "5.27"
+       },
+       {
+        "x": "2013",
+        "y": "5.36"
+       },
+       {
+        "x": "2014",
+        "y": "5.48"
+       },
+       {
+        "x": "2015",
+        "y": "5.61"
+       },
+       {
+        "x": "2016",
+        "y": "5.79"
+       },
+       {
+        "x": "2017",
+        "y": "5.98"
+       },
+       {
+        "x": "2018",
+        "y": "6.18"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -10,6 +10,7 @@ import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Threshold } from '../../view/layers/annotation/threshold';
 import { type ParaState } from '../../state';
+import { type MessageValues } from '../../l10n/l10n';
 import { listenForPageNotices } from '../../common/page_notices';
 
 
@@ -24,11 +25,6 @@ export class MarkerSettingsDialog extends SettingControlContainer {
     protected settingGroupLabels: TemplateResult[] = []
     protected numSettings = 2;
     tempMarkerIndex: number | undefined = undefined;
-    /**
-     * Close button text.
-     */
-    @property() btnText = 'OK';
-
     static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -45,7 +41,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         // empty-state label, or one group label per marker.
         this.settingGroupLabels = [];
         if (!this._paraState.thresholds.length) {
-            this.settingGroupLabels.push(html`No current markers on this chart.`)
+            this.settingGroupLabels.push(html`${this._globalState.l10n.localize('cpanel.tabs.chart.marker_dialog.no_markers')}`)
             return;
         }
         if (['line', 'stepline'].includes(this._paraState.type)) {
@@ -56,6 +52,18 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         const getLabel = (t: Threshold) => {
             return t.text ? `${t.text}: ${t.align}` : t.align;
         }
+        // Where a group's points are among the markers. A chart with both kinds
+        // of marker has both parts ("Above 10. Left of 5"). A marker's value is
+        // a string, so that a message doesn't round it.
+        const text = (name: string, values: MessageValues) =>
+            this._globalState.l10n.message(`cpanel.tabs.chart.marker_dialog.${name}`, values);
+        const one = (name: 'above' | 'below' | 'left' | 'right', t: Threshold) =>
+            text(name, { marker: String(getLabel(t)) });
+        const between = (lower: Threshold, upper: Threshold) =>
+            text('between', { lower: String(getLabel(lower)), upper: String(getLabel(upper)) });
+        const betweenSides = (left: Threshold, right: Threshold) =>
+            text('between_sides', { left: String(getLabel(left)), right: String(getLabel(right)) });
+        const both = (height: string, side: string) => text('both', { height, side });
         const addGroupLabel = (labelText: string) => {
             this.settingGroupLabels.push(html`<div style="font-weight: bold">${labelText}</div>`);
         }
@@ -73,16 +81,16 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                 const threshold = sortedHorizThresholds[i];
                 const id = `threshold-${i}`;
                 if (i == 0) {
-                    addGroupLabel(`Above ${getLabel(threshold)}`);
+                    addGroupLabel(one('above', threshold));
                 }
                 else {
                     const prevThreshold = sortedHorizThresholds[i - 1];
-                    addGroupLabel(`Above ${getLabel(threshold)} but below ${getLabel(prevThreshold)}`);
+                    addGroupLabel(between(threshold, prevThreshold));
                 }
                 addSettingControls(id);
             }
             const nextId = `threshold-${this._paraState.thresholds.length}`;
-            addGroupLabel(`Below ${getLabel(sortedHorizThresholds.at(-1)!)}`);
+            addGroupLabel(one('below', sortedHorizThresholds.at(-1)!));
             addSettingControls(nextId);
         }
         else if (sortedHorizThresholds.length == 0 && sortedVertThresholds.length > 0) {
@@ -91,16 +99,16 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                 const threshold = sortedVertThresholds[i];
                 const id = `threshold-${i}`;
                 if (i == 0) {
-                    addGroupLabel(`Left of ${getLabel(threshold)}`);
+                    addGroupLabel(one('left', threshold));
                 }
                 else {
                     const prevThreshold = sortedVertThresholds[i - 1];
-                    addGroupLabel(`Left of ${getLabel(threshold)} but right of ${getLabel(prevThreshold)}`);
+                    addGroupLabel(betweenSides(prevThreshold, threshold));
                 }
                 addSettingControls(id);
             }
             const nextId = `threshold-${this._paraState.thresholds.length}`;
-            addGroupLabel(`Right of ${getLabel(sortedVertThresholds.at(-1)!)}`);
+            addGroupLabel(one('right', sortedVertThresholds.at(-1)!));
             addSettingControls(nextId);
         }
         else {
@@ -112,47 +120,47 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                         const horizThreshold = sortedHorizThresholds[i];
                         const vertThreshold = sortedVertThresholds[j];
                         if (i == 0 && j == 0) {
-                            addGroupLabel(`Above ${getLabel(horizThreshold)}. Left of ${getLabel(vertThreshold)}`);
+                            addGroupLabel(both(one('above', horizThreshold), one('left', vertThreshold)));
                         }
                         else if (i == 0) {
                             const prevVertThreshold = sortedVertThresholds[j - 1];
-                            addGroupLabel(`Above ${getLabel(horizThreshold)}. Left of ${getLabel(vertThreshold)} but right of ${getLabel(prevVertThreshold)}`);
+                            addGroupLabel(both(one('above', horizThreshold), betweenSides(prevVertThreshold, vertThreshold)));
                         }
                         else if (j == 0) {
                             const prevHorizThreshold = sortedHorizThresholds[i - 1];
-                            addGroupLabel(`Above ${getLabel(horizThreshold)} but below ${getLabel(prevHorizThreshold)}. Left of ${getLabel(vertThreshold)}`);
+                            addGroupLabel(both(between(horizThreshold, prevHorizThreshold), one('left', vertThreshold)));
                         }
                         else {
                             const prevVertThreshold = sortedVertThresholds[j - 1];
                             const prevHorizThreshold = sortedHorizThresholds[i - 1];
-                            addGroupLabel(`Above ${getLabel(horizThreshold)} but below ${getLabel(prevHorizThreshold)}. Left of ${getLabel(vertThreshold)} but right of ${getLabel(prevVertThreshold)}`);
+                            addGroupLabel(both(between(horizThreshold, prevHorizThreshold), betweenSides(prevVertThreshold, vertThreshold)));
                         }
                     }
                     else if (i == sortedHorizThresholds.length && j == sortedVertThresholds.length) {
                         const horizThreshold = sortedHorizThresholds[i - 1];
                         const vertThreshold = sortedVertThresholds[j - 1];
-                        addGroupLabel(`Below ${getLabel(horizThreshold)}. Right of ${getLabel(vertThreshold)}`);
+                        addGroupLabel(both(one('below', horizThreshold), one('right', vertThreshold)));
                     }
                     else if (i == sortedHorizThresholds.length) {
                         const horizThreshold = sortedHorizThresholds[i - 1];
                         const vertThreshold = sortedVertThresholds[j];
                         if (j == 0) {
-                            addGroupLabel(`Below ${getLabel(horizThreshold)}. Left of ${getLabel(vertThreshold)}`);
+                            addGroupLabel(both(one('below', horizThreshold), one('left', vertThreshold)));
                         }
                         else {
                             const prevVertThreshold = sortedVertThresholds[j - 1];
-                            addGroupLabel(`Below ${getLabel(horizThreshold)}. Left of ${getLabel(vertThreshold)} but right of ${getLabel(prevVertThreshold)}`);
+                            addGroupLabel(both(one('below', horizThreshold), betweenSides(prevVertThreshold, vertThreshold)));
                         }
                     }
                     else if (j == sortedVertThresholds.length) {
                         const horizThreshold = sortedHorizThresholds[i];
                         const vertThreshold = sortedVertThresholds[j - 1];
                         if (i == 0) {
-                            addGroupLabel(`Above ${getLabel(horizThreshold)}. Right of ${getLabel(vertThreshold)}`);
+                            addGroupLabel(both(one('above', horizThreshold), one('right', vertThreshold)));
                         }
                         else {
                             const prevHorizThreshold = sortedHorizThresholds[i - 1];
-                            addGroupLabel(`Above ${getLabel(horizThreshold)} but below ${getLabel(prevHorizThreshold)}. Right of ${getLabel(vertThreshold)}`);
+                            addGroupLabel(both(between(horizThreshold, prevHorizThreshold), one('right', vertThreshold)));
                         }
                     }
                     addSettingControls(id)
@@ -233,8 +241,9 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
             <fizz-dialog
                 ${ref(this._dialogRef)}
-                heading="Marker Options"
-                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+                .closeLabel=${this._closeText}
+                heading=${this._globalState.l10n.localize('cpanel.tabs.chart.marker_dialog.title')}
+                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
             >
                 <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
                 ${content}
@@ -285,8 +294,9 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
             <fizz-dialog
                 ${ref(this._dialogRef)}
-                heading="Marker Options"
-                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+                .closeLabel=${this._closeText}
+                heading=${this._globalState.l10n.localize('cpanel.tabs.chart.marker_dialog.title')}
+                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
             >
                 <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
                 <table style="width:100%; border-collapse:collapse;">

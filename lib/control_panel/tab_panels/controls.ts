@@ -99,7 +99,7 @@ export class ControlsPanel extends ControlPanelTabPanel {
   // screen readers often skip it
   protected _keyNames(keyIds: string[]) {
     const lookup = (name: string) => this._lookup(`keys.${name}`);
-    return keyIds.map((id, i) => {
+    const names = keyIds.map(id => {
       // Only the key itself, without modifiers, is checked for a spoken
       // name ('' for a lone modifier, such as Control for shutUp)
       const { key } = splitKeyId(id);
@@ -108,9 +108,13 @@ export class ControlsPanel extends ControlPanelTabPanel {
       // punctuation, so only punctuation gets the name in parentheses.
       const spoken = key ? formatKeyId(key, lookup, undefined, true) : '';
       const named = key && spoken !== formatKeyId(key, lookup) ? ` (${spoken})` : '';
-      // KNOWN ISSUE: " or " is English only, as is the Help text itself
-      return html`${i ? ' or ' : ''}<b>${formatKeyId(id, lookup)}</b>${named}`;
+      return html`<b>${formatKeyId(id, lookup)}</b>${named}`;
     });
+    // "← or →", as the controls language writes a choice of things. The keys
+    // are templates, so their places in the list are filled in by position.
+    const list = new Intl.ListFormat(this._globalState.l10n.language, { type: 'disjunction' });
+    return list.formatToParts(names.map((_, i) => String(i)))
+      .map(({ type, value }) => type === 'element' ? names[Number(value)] : value);
   }
 
   // One item in the Help list, left out if the user has no key for it
@@ -125,50 +129,54 @@ export class ControlsPanel extends ControlPanelTabPanel {
   protected _getHelp() {
     const keys = (action: string, args?: Record<string, unknown>) => this._keysFor(action, args);
     const item = (keyIds: string[], text: string) => this._helpItem(keyIds, text);
+    const text = (name: string) => this._globalState.l10n.localize(`cpanel.tabs.controls.help_dialog.${name}`);
+    // The sentence has the link in it, wherever its language puts it
+    const [beforeLink, afterLink = ''] = text('documentation').split('{link}');
     return html`
-      <p>ParaCharts is an accessible data visualization app with multimodal features for different disabilities. You can explore it using the mouse, touchscreen, or keyboard.</p>
+      <p>${text('intro')}</p>
       <ul>
-        <li>Navigate using the arrow keys:
+        <li>${text('navigate')}
           <ul>
             ${item([...keys('move', { direction: 'right' }), ...keys('move', { direction: 'left' })],
-              'move to the next or previous data point in this series')}
+              text('points'))}
             ${item([...keys('move', { direction: 'up' }), ...keys('move', { direction: 'down' })],
-              'move to the previous or next data series')}
+              text('series'))}
           </ul>
         </li>
-        ${item(keys('select'), 'select current data point')}
-        ${item(keys('extendSelection'), 'add current data point to selection')}
-        ${item(keys('queryData'), 'get more information about this data point or series, and compare selected data points')}
-        ${item(keys('toggleSonificationMode'), 'toggle sonification on or off')}
-        ${item(keys('toggleVoicingMode'), 'toggle self-voicing on or off')}
-        ${item(keys('toggleLowVisionMode'), 'low vision mode')}
-        ${item(keys('toggleDyslexiaMode'), 'dyslexia mode')}
+        ${item(keys('select'), text('select'))}
+        ${item(keys('extendSelection'), text('extend_selection'))}
+        ${item(keys('queryData'), text('query'))}
+        ${item(keys('toggleSonificationMode'), text('sonification'))}
+        ${item(keys('toggleVoicingMode'), text('self_voicing'))}
+        ${item(keys('toggleLowVisionMode'), text('low_vision'))}
+        ${item(keys('toggleDyslexiaMode'), text('dyslexia'))}
         ${item(keys('toggleTourGuide', { noSelfVoicing: false }),
-          'start or stop the Tour Guide, which highlights each part of the chart as its description is read aloud')}
+          text('tour_guide'))}
         ${item(keys('toggleTourGuide', { noSelfVoicing: true }),
-          'start or stop the Tour Guide without self-voicing, for use with a screen reader')}
+          text('tour_guide_silent'))}
         ${item(keys('openExplainer'),
-          'open or close the chart explainer: learn how to read this chart type')}
-        <li>High/low jump keys:
+          text('explainer'))}
+        <li>${text('jump_keys')}
           <ul>
-            ${item(keys('goMaximum'), 'jump to the highest data point in this series')}
-            ${item(keys('goTotalMaximum'), 'jump to the highest data point in the chart')}
-            ${item(keys('goMinimum'), 'jump to the lowest data point in this series')}
-            ${item(keys('goTotalMinimum'), 'jump to the lowest data point in the chart')}
+            ${item(keys('goMaximum'), text('series_maximum'))}
+            ${item(keys('goTotalMaximum'), text('chart_maximum'))}
+            ${item(keys('goMinimum'), text('series_minimum'))}
+            ${item(keys('goTotalMinimum'), text('chart_minimum'))}
           </ul>
         </li>
-        ${item(keys('shutUp'), 'stop speaking')}
-        ${item(keys('openHelp'), 'open this Help dialog')}
+        ${item(keys('shutUp'), text('stop_speaking'))}
+        ${item(keys('openHelp'), text('open_help'))}
       </ul>
 
-      <p>Explore the collapsible Control Panel to find many more accessibility features, including options for color blindness, dark mode with fine-grained contrast, self-voicing, SparkBraille tactile support, and more.</p>
+      <p>${text('more_features')}</p>
 
-      <p>For more details, visit the <a href="https://fizzstudio.github.io/ParaCharts/" target="_blank">ParaCharts Documentation</a>.</p>
+      <p>${beforeLink}<a href="https://fizzstudio.github.io/ParaCharts/" target="_blank">${text('documentation_link')}</a>${afterLink}</p>
     `;
   }
 
   showHelpDialog() {
-    this.controlPanel.dialog.show('Help', this._getHelp());
+    this.controlPanel.dialog.show(
+      this._globalState.l10n.localize('cpanel.tabs.controls.help_dialog.title'), this._getHelp());
   }
 
   // The keyboard controls, where the user can also change them

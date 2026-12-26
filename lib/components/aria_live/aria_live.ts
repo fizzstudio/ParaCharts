@@ -140,6 +140,7 @@ export class AriaLive extends ParaComponent {
       ></div>
       <para-aria-live-history-dialog
         ${ref(this._historyDialogRef)}
+        .globalState=${this._globalState}
       ></para-aria-live-history-dialog>
     `;
   }

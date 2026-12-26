@@ -640,7 +640,8 @@ export function resolveVoice(lang: string, savedURI = voicePrefs.get(lang),
  * subdivision codes (`-u-sd-…`) seen in voice locales. Intl has no subdivision
  * names, so this small table supplies them. macOS uses en-GB-u-sd-gbsct for
  * its Scottish voice (Fiona); Wales and England are included as likely
- * siblings. English only, like the rest of languageName().
+ * siblings. These are their names in the language files
+ * (cpanel.tabs.audio.voices_dialog.places) as well as in English.
  */
 const SUBDIVISION_NAMES: Record<string, string> = {
   gbsct: 'Scotland',
@@ -659,8 +660,15 @@ const SUBDIVISION_NAMES: Record<string, string> = {
  * (`sd`) is added in parentheses: 'British English (Scotland)'. An unknown
  * subdivision code is shown as itself: 'British English (sd-xxxx)'. Other
  * extensions are ignored.
+ *
+ * `placeName` gives a subdivision's name in another language, from its English.
  */
-export function languageName(lang: string, displayLocale = 'en'): string {
+export function languageName(
+  lang: string, displayLocale = 'en', placeName?: (english: string) => string,
+): string {
+  // Only the few tags with a subdivision need it. They aren't remembered,
+  // since a translation can change.
+  if (placeName && /[-_]sd[-_]/i.test(lang)) return nameLanguage(lang, displayLocale, placeName);
   // WORKED OUT ONCE: this was the biggest cost of a chart load in a CPU
   // profile (about 90 ms per load in headless Chromium, more than the rest
   // of ParaCharts' own code together). It made a new Intl.DisplayNames,
@@ -683,13 +691,16 @@ export function languageName(lang: string, displayLocale = 'en'): string {
 const languageNames = new Map<string, string>();
 
 // languageName()'s work, for a name not yet remembered
-function nameLanguage(lang: string, displayLocale: string): string {
+function nameLanguage(
+  lang: string, displayLocale: string, placeName = (english: string) => english,
+): string {
   try {
     const locale = new Intl.Locale(lang.replace(/_/g, '-'));
     const name = languageDisplayNames(displayLocale).of(locale.baseName) ?? locale.baseName;
     const sd = locale.toString().match(/-u(?:-[a-z0-9]{3,8})*?-sd-([a-z0-9]{3,8})/i)?.[1]?.toLowerCase();
     if (!sd) return name;
-    return `${name} (${SUBDIVISION_NAMES[sd] ?? `sd-${sd}`})`;
+    const place = SUBDIVISION_NAMES[sd];
+    return `${name} (${place ? placeName(place) : `sd-${sd}`})`;
   } catch {
     return lang;
   }

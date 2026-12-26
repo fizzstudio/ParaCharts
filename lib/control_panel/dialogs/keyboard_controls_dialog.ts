@@ -33,10 +33,11 @@ export class KeyboardControlsDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize('cpanel.tabs.controls.keys_dialog.title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._tableRef.value?.resetAll()),
-          { tag: 'ok', text: 'OK' },
+          { tag: 'ok', text: this._okText },
         ]}
       >
         <para-key-bindings-table

@@ -386,12 +386,17 @@ export class KeyConflictDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${this._context ? this._context.text('conflict_dialog.title') : ''}
         .buttons=${this._buttons()}
       >
         ${this._renderContent()}
       </fizz-dialog>
-      <fizz-conf-dialog ${ref(this._confirmRef)}></fizz-conf-dialog>
+      <fizz-conf-dialog
+        ${ref(this._confirmRef)}
+        .heading=${this._globalState.l10n.localize('cpanel.dialogs.confirm')}
+        .closeLabel=${this._closeText}
+      ></fizz-conf-dialog>
     `;
   }
 

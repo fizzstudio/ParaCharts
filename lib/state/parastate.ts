@@ -60,7 +60,7 @@ import { isKeptWithAnyStyle, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle
 import { Colors } from '../common/colors';
 import { type NavNodeType } from '../view/layers/data/navigation';
 import { type ContrastWarning } from '../common/contrast';
-import { joinStrArray, preciseAdd, preciseMultiply, trendTranslation } from '../common/utils';
+import { joinStrArray, preciseAdd, preciseMultiply } from '../common/utils';
 import { DataSymbols } from '../view/symbol';
 import { SeriesPropertyManager } from './series_properties';
 import { actionMap } from './action_map';
@@ -72,6 +72,7 @@ import { type PathShape } from '../view/shape';
 import { type ActiveInput } from '../view/popup_activation';
 // The popup and crosshair stores, and who owns a popup (popup_store.ts)
 import { PopupStore, type PopupOwner } from './popup_store';
+import { describeRun, trendName } from './query_utils';
 // Persistent popups: what's kept, and when each shows (persistent_popups.ts)
 import {
   type PersistentPopup, type PopupConditions, type PopupSource,
@@ -789,10 +790,13 @@ export class ParaState extends BaseState {
    * ("Calm (Minimal, mine)").
    */
   styleChoices(localize: (key: string) => string): { options: string[]; values: string[] } {
+    // The built-in styles' names, in the controls language
+    const standard = localize('cpanel.tabs.chart.style_standard');
+    const minimal = localize('cpanel.tabs.chart.style_minimal');
     // A name with what's in parentheses after it: its basis if it's
     // Minimal, and "mine"
     const label = (name: string, basis: 'standard' | 'minimal', mine = false) => {
-      const notes = [...basis === 'minimal' ? ['Minimal'] : [],
+      const notes = [...basis === 'minimal' ? [minimal] : [],
         ...mine ? [localize('cpanel.tabs.chart.style_mine')] : []];
       return notes.length ? `${name} (${notes.join(', ')})` : name;
     };
@@ -808,13 +812,13 @@ export class ParaState extends BaseState {
       return {
         options: [
           label(this.styleName(localize, 'author'), this._authorBasis),
-          'Standard', 'Minimal', ...customOptions, asAuthored.charAt(0).toUpperCase() + asAuthored.slice(1),
+          standard, minimal, ...customOptions, asAuthored.charAt(0).toUpperCase() + asAuthored.slice(1),
         ],
         values: ['author', 'standard', 'minimal', ...customValues, 'asAuthored'],
       };
     }
     return {
-      options: ['Standard', 'Minimal', ...customOptions],
+      options: [standard, minimal, ...customOptions],
       values: [this.config.chart.style === 'standard' ? 'standard' : 'author', 'minimal', ...customValues],
     };
   }
@@ -829,9 +833,9 @@ export class ParaState extends BaseState {
   styleName(localize: (key: string) => string, choice: string = this._choiceInEffect): string {
     const custom = this._customStyle(choice);
     if (custom) return custom.name;
-    if (choice === 'standard') return 'Standard';
-    if (choice === 'minimal') return 'Minimal';
-    if (!this._authorStyle) return 'Standard';
+    if (choice === 'standard') return localize('cpanel.tabs.chart.style_standard');
+    if (choice === 'minimal') return localize('cpanel.tabs.chart.style_minimal');
+    if (!this._authorStyle) return localize('cpanel.tabs.chart.style_standard');
     const name = this._authorStyle.name.trim();
     if (name && !['standard', 'minimal'].includes(name.toLowerCase())) return name;
     const author = localize('cpanel.tabs.chart.style_author');
@@ -2108,7 +2112,9 @@ export class ParaState extends BaseState {
       dataset.facets["x"].displayType.orientation = 'horizontal';
       dataset.facets["y"] = {
         datatype: "number",
-        label: `Count of ${manifest.jim.datasets[0].facets["x"].label}`,
+        // In the language in use as the data loads. It's part of the manifest
+        // from then on, so a later change of language doesn't change it.
+        label: this._globalState.l10n.message('labels.count_of', { label: dataset.facets["x"].label }),
         variableType: "dependent",
         measure: "nominal",
         displayType: { type: 'axis', orientation: "vertical" }
@@ -2119,7 +2125,8 @@ export class ParaState extends BaseState {
       dataset.facets["y"].displayType.orientation = 'vertical';
       dataset.facets["x"] = {
         datatype: "number",
-        label: `Count of ${manifest.jim.datasets[0].facets["y"].label}`,
+        // Set as the data loads: see the other axis, above
+        label: this._globalState.l10n.message('labels.count_of', { label: dataset.facets["y"].label }),
         variableType: "dependent",
         measure: "nominal",
         displayType: { type: 'axis', orientation: "horizontal" }
@@ -2225,7 +2232,8 @@ export class ParaState extends BaseState {
     dataset.facets["y"].displayType.orientation = 'vertical';
     dataset.facets["z"] = {
       datatype: "number",
-      label: `Datapoint count`,
+      // Set as the data loads, like a histogram's "Count of …"
+      label: this._globalState.l10n.message('labels.datapoint_count'),
       variableType: "dependent",
       measure: "nominal",
       displayType: { type: "marking" }
@@ -2856,13 +2864,11 @@ export class ParaState extends BaseState {
       (p) => formatBox(p.facetBox('x')!, this.getFormatType('horizTick'))
     );
     const points = this.model!.series.find(s => s.key === seriesKey)!.datapoints;
-    let text = '';
-    text = text.concat(`${trendTranslation[seriesAnalysis.sequences[index].slopeInfo.classes[0]]} trend`)
-    const changeVal = parseFloat((points[seriesAnalysis.sequences[index].end - 1].facetValueAsNumber("y")!
-      - points[seriesAnalysis.sequences[index].start].facetValueAsNumber("y")!).toFixed(4));
-    text = text.concat(`\n${changeVal > 0 ? '+' : ''}${changeVal}`);
-    text = text.concat(`\n${labels[seriesAnalysis.sequences[index].start]}-${labels[seriesAnalysis.sequences[index].end - 1]}`);
-    text = text.concat(`\n${seriesAnalysis.sequences[index].end - seriesAnalysis.sequences[index].start} records`);
+    const { start, end, slopeInfo } = seriesAnalysis.sequences[index];
+    const l10n = this._globalState.l10n;
+    // The same text as the sequence's popup (popup_layer.ts)
+    const text = describeRun(l10n, l10n.message(`messages.trend.${trendName(slopeInfo.classes[0])}_trend`),
+      points.slice(start, end) as PlaneDatapoint[], labels.slice(start, end));
     this.annotateSequence(seriesKey, startIndex, endIndex, text, true, creator);
   }
 
@@ -2903,7 +2909,9 @@ export class ParaState extends BaseState {
     if (!targetIntersection) {
       return;
     }
-    const text = `Intersection between ${targetSeries1.label} and ${targetSeries2.label}`
+    // Saved in the annotation, so it stays in the language it was made in
+    const text = this._globalState.l10n.message('messages.annotation.intersection',
+      { first: targetSeries1.label, second: targetSeries2.label });
     const annot = {
       type: 'intersection-annotation',
       series1Index: series1Index,
@@ -3261,13 +3269,19 @@ export class ParaState extends BaseState {
         this.addModelLineBreaks(seriesAnalysis!.sequences, seriesKey);
         this.addModelTrendLines(seriesAnalysis!.sequences, seriesKey);
 
-        let message = `Detected trend: ${seriesAnalysis?.sequences.length} datapoint sequences from`;
-        for (let seq of relevantSequences!) {
+        const l10n = this._globalState.l10n;
+        // "1950 to 1970 (Falling)" for each sequence, which then go together into
+        // one sentence. It's saved in the annotation, so it stays in the language
+        // it was made in.
+        const sequences = relevantSequences!.map((seq) => {
           const start = formatBox(this.model!.allPoints[seq.start].facetBox("x")!, this.getFormatType('horizTick'));
           const end = formatBox(this.model!.allPoints[seq.end - 1].facetBox("x")!, this.getFormatType('horizTick'));
-          message += ` ${start} to ${end} (${trendTranslation[seq.slopeInfo.classes[0]]}),`;
-        }
-        message = message.slice(0, -1) + ".";
+          const trend = trendName(seq.slopeInfo.classes[0]);
+          return l10n.message('messages.trend.sequence', { start, end, trend: l10n.message(`messages.trend.${trend}`) });
+        });
+        const message = l10n.message('messages.trend.detected', {
+          count: String(sequences.length), sequences: sequences.join(', '),
+        });
         this.model?.removeAnnotation("trend-analysis-annotation")
         const annot = {
           type: 'trend',
@@ -3456,7 +3470,9 @@ export class ParaState extends BaseState {
         seriesIndex,
         index,
         id: `line-break-${index}`,
-        text: `${series.label}, ${series.rawData[index].x}: Added line break`,
+        // Saved in the annotation, so it stays in the language it was made in
+        text: this._globalState.l10n.message('messages.annotation.line_break',
+          { series: series.label, place: String(series.rawData[index].x) }),
         creator: "User"
       };
       this.model?.addAnnotation(annot);
