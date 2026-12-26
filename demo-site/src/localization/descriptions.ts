@@ -50,6 +50,10 @@ function adapterFor(model: Model, lang: LangTag): Adapter {
   return (summarizer as unknown as { templum: { formatter: { adapter: Adapter } } }).templum.formatter.adapter;
 }
 
+/** The plural ChartSignal makes of an English word */
+export const englishPlural = (model: Model, word: string): string =>
+  adapterFor(model, 'en').formatGrammaticalNumber('other', word);
+
 /** The plurals ChartSignal makes of the counted phrases, by the singular's name */
 export function pluralsMade(model: Model, lang: LangTag): Record<string, string> {
   const phrases = phrasesIn(phraseTable(model, lang));

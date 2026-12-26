@@ -4,9 +4,10 @@
 // Plan: _ignore/ai/claude/localization-tool-plan.md
 import { drafts, LANGUAGE } from './language'; // first: see there
 import '../../../lib/index';
+import { modelFromInlineManifest, type Manifest } from '@fizz/chartsignal-internal';
 import { html, nothing, render, type TemplateResult } from 'lit';
 import {
-  descriptionsOf, phraseTable, pluralsMade, usePlurals, type Description,
+  descriptionsOf, englishPlural, phraseTable, pluralsMade, usePlurals, type Description,
 } from './descriptions';
 import {
   checkControlText, englishAt, placesWithSameText, refreshControls, sharedText, withSharedTexts,
@@ -20,6 +21,7 @@ import {
   phrasesIn, pluralIdOf,
   type Outline, type TracedText,
 } from './phrases';
+import { checkTerm, termPlural, termsOf, withTerms, type Term } from './terms';
 
 /** How long after the last keystroke the descriptions change */
 const PAUSE_MS = 400;
@@ -27,6 +29,7 @@ const PAUSE_MS = 400;
 const chart = document.querySelector('para-chart')!;
 const textsElement = document.querySelector<HTMLElement>('#texts')!;
 const phrasesElement = document.querySelector<HTMLElement>('#phrases')!;
+const termsElement = document.querySelector<HTMLElement>('#terms')!;
 const controlsPart = document.querySelector<HTMLDetailsElement>('#controls-part')!;
 const controlsElement = document.querySelector<HTMLElement>('#controls')!;
 const status = document.querySelector<HTMLElement>('#tool-status')!;
@@ -45,11 +48,17 @@ const rejected = new Map<string, string>();
 /** Phrases that are right as they are, though they're the same as the English */
 const right = loadDrafts(LANGUAGE, 'right');
 let focused: string | undefined;
+/** The chart's data as it came, the words in it, and what's typed for them. Only here: they aren't saved. */
+let manifest: Manifest;
+let terms: Term[] = [];
+const termTexts: Record<string, string> = {};
 
 async function start(): Promise<void> {
   await chart.ready;
   await chart.waitForManifest();
   const model = chart.paraState.model!;
+  manifest = await (await fetch(chart.manifest)).json();
+  terms = termsOf(manifest, (word) => englishPlural(model, word));
   descriptions = descriptionsOf(model);
   const englishTable = phraseTable(model, 'en');
   english = phrasesIn(englishTable);
@@ -57,7 +66,7 @@ async function start(): Promise<void> {
     english.set(pluralIdOf(id), plural);
   }
   phrases = new LivePhrases(phraseTable(model, LANGUAGE), pluralsMade(model, LANGUAGE));
-  usePlurals(model, LANGUAGE, (word) => phrases.pluralOf(word));
+  usePlurals(model, LANGUAGE, (word) => phrases.pluralOf(word) ?? termPlural(word, termsInUse()));
   const englishPhrases = new LivePhrases(englishTable);
   for (const { id, make } of descriptions) {
     englishTexts.set(id, await englishPhrases.trace(() => make('en')));
@@ -114,6 +123,7 @@ function showError(error: unknown): void {
 
 function renderAll(): void {
   render(descriptions.map(textTemplate), textsElement);
+  renderTerms();
   render(childrenIn(outline).map(phraseTemplate), phrasesElement);
   renderControls();
 }
@@ -226,6 +236,57 @@ function fieldTemplate(id: string, mainId: string): TemplateResult {
       @focus=${() => { focused = id; renderAll(); }}
       @input=${(event: Event) => edit(id, (event.target as HTMLTextAreaElement).value)}
     ></textarea>`;
+}
+
+// ---------------------------------------------------------------------------
+// Dataset terms
+// ---------------------------------------------------------------------------
+
+/** The terms that are filled in, and have nothing wrong with them */
+const termsInUse = () => Object.fromEntries(terms.flatMap(({ id, english }) => {
+  const text = termTexts[id]?.trim();
+  return text && checkTerm(english, text).length === 0 ? [[id, text]] : [];
+}));
+
+function renderTerms(): void {
+  render(terms.map(termTemplate), termsElement);
+}
+
+function termTemplate({ id, english, where }: Term): TemplateResult {
+  const text = termTexts[id] ?? '';
+  const problems = checkTerm(english, text);
+  return html`
+    <li class="phrase">
+      <label for="term-${id}">${english}</label>
+      <p id="where-${id}">${where}</p>
+      <textarea id="term-${id}" lang=${LANGUAGE} rows="1" spellcheck="true"
+        aria-describedby="where-${id} term-problems-${id}"
+        aria-invalid=${problems.length > 0}
+        .value=${text}
+        @input=${(event: Event) => editTerm(id, (event.target as HTMLTextAreaElement).value)}
+        @change=${() => void reloadChart().catch(showError)}
+      ></textarea>
+      <p id="term-problems-${id}">${problems.length > 0 ? `Not used yet. ${problems.join(' ')}` : nothing}</p>
+    </li>`;
+}
+
+function editTerm(id: string, text: string): void {
+  termTexts[id] = text;
+  renderTerms();
+  useTerms();
+}
+
+/** The page's descriptions change while a term is typed */
+function useTerms(): void {
+  descriptions = descriptionsOf(modelFromInlineManifest(withTerms(manifest, termsInUse())));
+  updateSoon();
+}
+
+/** The chart changes when the field is left, since it has to load its data again. It keeps its settings. */
+async function reloadChart(): Promise<void> {
+  updating = updating.catch(showError).then(() => chart.runLoader(
+    JSON.stringify(withTerms(manifest, termsInUse())), 'content', true, undefined, false, chart.config));
+  await updating;
 }
 
 // ---------------------------------------------------------------------------
@@ -380,11 +441,13 @@ restoreButton.addEventListener('click', () => {
     delete drafts[id];
   }
   for (const id of Object.keys(right)) delete right[id];
+  for (const id of Object.keys(termTexts)) delete termTexts[id];
   rejected.clear();
   save('Your changes are removed.');
   renderAll();
   refreshControls(chart.controlPanel);
-  updateSoon();
+  useTerms();
+  void reloadChart().catch(showError);
 });
 
 start().catch(showError);

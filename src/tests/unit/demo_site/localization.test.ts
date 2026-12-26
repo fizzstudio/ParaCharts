@@ -14,9 +14,12 @@ import {
   withSharedTexts,
 } from '../../../../demo-site/src/localization/controls';
 import { PANEL_OUTLINE, type PanelNode } from '../../../../demo-site/src/localization/panel_outline';
-import { descriptionsOf, phraseTable, pluralsMade, usePlurals } from '../../../../demo-site/src/localization/descriptions';
+import { descriptionsOf, englishPlural, phraseTable, pluralsMade, usePlurals } from '../../../../demo-site/src/localization/descriptions';
 import { translationFile } from '../../../../demo-site/src/localization/download';
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
+import { checkTerm, termPlural, termsOf, withTerms } from '../../../../demo-site/src/localization/terms';
+import { LANGUAGE } from '../../../../demo-site/src/localization/language';
+import { ParaState } from '../../../../lib/state/parastate';
 import { clearSavedSettings } from '../../../../demo-site/src/reset_settings';
 
 const DATA = resolve(__dirname, '../../../../demo-site/public/tools/localization/data/median-age.json');
@@ -189,6 +192,62 @@ describe('changing ChartSignal\'s phrases', () => {
 
   it('refuses a name that isn\'t a phrase', () => {
     expect(() => phrases.set('TREND.NOPE', 'x')).toThrow(/TREND.NOPE/);
+  });
+});
+
+describe('the page\'s chart', () => {
+  it('is in the language being translated, whatever the browser\'s is', () => {
+    const page = readFileSync('demo-site/tools/localization/index.html', 'utf8');
+    const config = JSON.parse(/config='([^']+)'/.exec(page)![1]);
+    const store = new ParaState();
+    store.setPageSettings(config);
+    expect(store.languages).toMatchObject({ descriptions: LANGUAGE, controls: LANGUAGE });
+  });
+});
+
+describe('dataset terms', () => {
+  const manifest = JSON.parse(readFileSync(DATA, 'utf8'));
+  const terms = termsOf(manifest, (word) => englishPlural(model, word));
+  const texts: Record<string, string> = {
+    'quantity-0': 'Medianalter', 'locale-0': 'Vietnam (VN)', 'series-0': 'Medianalter in Jahren',
+    'units-year': 'Jahren', title: 'Medianalter der Bevölkerung', 'axis-x': 'Jahr', 'axis-y': 'Alter',
+  };
+
+  it('are all the words in the chart\'s data', () => {
+    expect(terms.map(({ english }) => english)).toEqual([
+      'median age', 'Vietnam', 'Median age in years', 'years',
+      'Median age of the population in Vietnam 2015', 'Year', 'Age in years',
+    ]);
+    expect(terms.map(({ id }) => id).sort()).toEqual(Object.keys(texts).sort());
+  });
+
+  it('take the place of the English in every description, with no English plurals', async () => {
+    usePlurals(model, 'de', (word) => termPlural(word, texts));
+    const german = descriptionsOf(modelFromInlineManifest(withTerms(manifest, texts)));
+    const made = [];
+    for (const { make } of german) made.push(await make('de'));
+    const [full, orientation, , series] = made;
+    expect(made.join(' ')).not.toMatch(/median age|\byears\b|Medianalters|Jahrens/i);
+    expect(full).toContain('in Vietnam (VN)');
+    // The values' units are the browser's
+    expect(full).toContain('24,5 Jahre ');
+    expect(orientation).toContain('Medianalter in Jahren.');
+    expect(series).toMatch(/^Medianalter in Jahren:/);
+  });
+
+  it('leave the chart\'s own data alone, and its English where nothing\'s typed', () => {
+    const before = JSON.stringify(manifest);
+    expect(withTerms(manifest, {})).toEqual(manifest);
+    withTerms(manifest, texts);
+    expect(JSON.stringify(manifest)).toBe(before);
+  });
+
+  it('can\'t have HTML or code, and can be empty', () => {
+    expect(checkTerm('Vietnam', '')).toEqual([]);
+    expect(checkTerm('Vietnam', 'Vietnam')).toEqual([]);
+    for (const unsafe of ['<img src=x onerror=alert(1)>', '@[highlightTitle]a</span>', '${a:string}']) {
+      expect(checkTerm('Vietnam', unsafe), unsafe).not.toEqual([]);
+    }
   });
 });
 

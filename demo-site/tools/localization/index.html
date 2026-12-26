@@ -23,7 +23,9 @@
     <div>
       <section aria-labelledby="chart-heading">
         <h2 id="chart-heading">The chart</h2>
-        <div class="chart"><para-chart manifest="data/median-age.json"></para-chart></div>
+        <!-- German, whatever the browser's language is -->
+        <div class="chart"><para-chart manifest="data/median-age.json"
+          config='{"ui.isCustomLanguageEnabled": true, "ui.language": "de"}'></para-chart></div>
         <section id="descriptions-now" aria-labelledby="descriptions-heading">
           <h2 id="descriptions-heading">What it says</h2>
           <p>The words from the phrase you're changing are marked.</p>
@@ -35,7 +37,12 @@
         <p><button type="button" id="download" disabled>Download my changes</button>
           <button type="button" id="restore" disabled>Remove my changes</button></p>
         <p id="tool-status" role="status"></p>
-        <!-- The same name: opening one closes the other -->
+        <!-- The same name: opening one closes the others -->
+        <details name="part">
+          <summary>Dataset terms</summary>
+          <p>These words come from the chart's data, and its author translates them. If English words in the sentences distract you, put in your own. They aren't saved or downloaded.</p>
+          <ul id="terms" class="phrases"></ul>
+        </details>
         <details name="part" open>
           <summary>Descriptions</summary>
           <p>Keep the code, such as <kbd>${label:string}</kbd> and <kbd>&lt;/span&gt;</kbd>. You can move it within the phrase.</p>
