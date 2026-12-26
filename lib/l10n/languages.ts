@@ -29,12 +29,27 @@ export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = {
 };
 
 /**
- * Languages ChartSignal can describe charts in. Typed against its LangTag,
- * so adding a language it doesn't support yet is a type error; add German
- * and Mandarin here once ChartSignal ships them.
+ * Languages charts are described in. Typed against ChartSignal's LangTag, so
+ * a language it doesn't have is a type error. Not every language it has is
+ * finished, though: German is mostly still in English, so it isn't here.
  */
 export const DESCRIPTION_LANGUAGES = ['en', 'es'] as const satisfies readonly LangTag[];
-export type DescriptionLanguage = typeof DESCRIPTION_LANGUAGES[number];
+export type DescriptionLanguage = LangTag;
+
+const addedDescriptionLanguages: DescriptionLanguage[] = [];
+
+/**
+ * Let charts on this page be described in a language that isn't finished, so
+ * that its translators can see it in a chart (demo-site/tools/localization/).
+ * Only the page's own code can call this: a manifest or a setting can't.
+ */
+export function addDescriptionLanguage(language: DescriptionLanguage): void {
+  if (!descriptionLanguages().includes(language)) addedDescriptionLanguages.push(language);
+}
+
+function descriptionLanguages(): readonly DescriptionLanguage[] {
+  return [...DESCRIPTION_LANGUAGES, ...addedDescriptionLanguages];
+}
 
 /**
  * Languages the chart's own text is available in. Only English for now: the
@@ -66,7 +81,7 @@ export const SPEECH_LOCALES: Readonly<Record<Language, string>> = {
  * device. The voice depends on the voices available, so it isn't here.
  */
 export function isLanguageAvailable(part: Exclude<LanguagePart, 'voice'>, language: Language): boolean {
-  const supported: readonly string[] = part === 'descriptions' ? DESCRIPTION_LANGUAGES
+  const supported: readonly string[] = part === 'descriptions' ? descriptionLanguages()
     : part === 'chart' ? CHART_LANGUAGES
     : CONTROLS_LANGUAGES;
   return supported.includes(language);
@@ -138,7 +153,7 @@ export function resolveLanguages(
   const chosen = settings.language;
   const applies = (part: LanguagePart) => custom && settings.parts[part];
   // Worked out first: the voice falls back to it
-  const descriptions = pick(DESCRIPTION_LANGUAGES, applies('descriptions'), chosen, browserLanguages);
+  const descriptions = pick(descriptionLanguages(), applies('descriptions'), chosen, browserLanguages);
   return {
     descriptions,
     chart: pick(CHART_LANGUAGES, applies('chart'), chosen, browserLanguages),

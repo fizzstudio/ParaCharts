@@ -4,6 +4,7 @@ Pages for the GitHub Pages site, beside the docs and Storybook:
 
 - `demo/`: the showcase, for customers and collaborators, at `/ParaCharts/demo/`
 - `team/`: the team page, at `/ParaCharts/team/`
+- `tools/localization/`: a first test of a tool for translators, at `/ParaCharts/tools/localization/`. Its code is in `src/localization/`.
 
 Everything here is public. Don't put customer names, plans, or testers' details in it.
 
@@ -12,7 +13,7 @@ Everything here is public. Don't put customer names, plans, or testers' details 
 
 ## The whole site
 
-The site is the docs, these pages, and Storybook. Build and Test publishes it on each push to `develop`, once everything has passed. To see it on your own computer:
+The site is the docs, these pages, and Storybook. Build and Test publishes it each time a pull request is merged into `develop`, once everything has passed. To see it on your own computer:
 
 1. Build each part: `npm run docs:build`, `npm run demo-site:build`, and `npm run build:storybook-static`.
 2. Run `npm run demo-site:assemble` to put them together in `temp/site/`.

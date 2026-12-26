@@ -117,6 +117,19 @@ export abstract class BaseChartInfo {
     if (summarizer === this._summarizer) this._conciseSummary = summary;
   }
 
+  /**
+   * Make the chart's descriptions again, and update its caption: after the
+   * description language changes, or a language's phrases do (the
+   * localization tool, demo-site/tools/localization/)
+   */
+  async refreshDescriptions(): Promise<void> {
+    this._createSummarizer();
+    // setup() makes the concise summary the caption shows, so the caption is
+    // set after it
+    await this.setup();
+    await this._paraState.setCaption();
+  }
+
   get type(): ChartType {
     return this._type;
   }
@@ -221,11 +234,9 @@ export abstract class BaseChartInfo {
     // it was, so the summarizer is rebuilt only when that language changes.
     if (LANGUAGE_SETTINGS.includes(key)
         && this._paraState.languages.descriptions !== this._descriptionLanguage) {
-      this._createSummarizer();
-      // setup() makes the concise summary the caption shows, so the caption
-      // is set after it. Not awaited: noticePosted() is synchronous. Quick
-      // changes can overlap; setup() keeps only the newest summary.
-      void this.setup().then(() => this._paraState.setCaption());
+      // Not awaited: noticePosted() is synchronous. Quick changes can
+      // overlap; setup() keeps only the newest summary.
+      void this.refreshDescriptions();
     }
     if (key === 'setData') {
       this._createSummarizer();

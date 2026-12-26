@@ -71,8 +71,12 @@ describe('the Dark mode switch', () => {
   const open = (name: string, { systemDark = false } = {}) => {
     vi.stubGlobal('matchMedia', () => ({ matches: systemDark, addEventListener() {} }));
     document.body.innerHTML = page(name).querySelector('header')!.outerHTML;
+    // Its listeners are removed again, or the next page's button would have them too
+    const listen = vi.spyOn(document, 'addEventListener');
     new Function(script)();
     document.dispatchEvent(new Event('DOMContentLoaded'));
+    for (const [type, listener] of listen.mock.calls) document.removeEventListener(type, listener);
+    listen.mockRestore();
   };
 
   beforeEach(() => localStorage.clear());
@@ -82,8 +86,8 @@ describe('the Dark mode switch', () => {
     delete document.documentElement.dataset.theme;
   });
 
-  it('starts light on both pages, even if the system is dark', () => {
-    for (const name of ['demo', 'team']) {
+  it('starts light on every page, even if the system is dark', () => {
+    for (const name of ['demo', 'team', 'tools/localization']) {
       open(name, { systemDark: true });
       expect(theme()).toBe('light');
       expect(button().hidden).toBe(false);

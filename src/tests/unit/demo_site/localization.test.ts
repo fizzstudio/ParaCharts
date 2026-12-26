@@ -1,0 +1,143 @@
+// THE LOCALIZATION TOOL (demo-site/src/localization/): that a changed phrase
+// reaches ChartSignal's descriptions, that the tool knows which phrases a
+// description uses, and that no unsafe phrase gets through
+import { describe, it, expect, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { modelFromInlineManifest } from '@fizz/chartsignal-internal';
+import { checkPhrase, LivePhrases, phrasesIn, placeRanges, readMarks } from '../../../../demo-site/src/localization/phrases';
+import { descriptionsOf, phraseTable } from '../../../../demo-site/src/localization/descriptions';
+import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
+import { clearSavedSettings } from '../../../../demo-site/src/reset_settings';
+
+const DATA = resolve(__dirname, '../../../../demo-site/public/tools/localization/data/median-age.json');
+const model = modelFromInlineManifest(JSON.parse(readFileSync(DATA, 'utf8')));
+
+describe('checking a phrase', () => {
+  const english = '@[highlightTitle]this ${type:string} shows </span>${topic:string#sp<}';
+
+  it('accepts code that has moved, and another format', () => {
+    expect(checkPhrase(english, '${topic:string#cap}: @[highlightTitle]zeigt ${type:string}</span>')).toEqual([]);
+  });
+
+  it('finds code that\'s missing, repeated, or new', () => {
+    expect(checkPhrase(english, '@[highlightTitle]zeigt</span>${topic:string}${topic:string}${x:string}')).toEqual([
+      '${type:string} is missing.', '${topic:string} is there too many times.', '${x:string} isn\'t in the English.',
+    ]);
+    expect(checkPhrase('a ${n:number}', 'ein ${n:string}')).toHaveLength(2);
+    expect(checkPhrase('a', ' ')).toEqual(['It\'s empty.']);
+  });
+
+  it('finds highlights that don\'t end, or end first', () => {
+    expect(checkPhrase('@[highlightTitle]a</span>', '@[highlightTitle]a')).toHaveLength(1);
+    expect(checkPhrase('@[highlightTitle]a</span>', '</span>a@[highlightTitle]')).toHaveLength(1);
+    expect(checkPhrase('${tag:Tag}a</span>', '${tag:Tag}b</span>')).toEqual([]);
+  });
+
+  it('refuses HTML, and actions the English doesn\'t have', () => {
+    for (const unsafe of [
+      '<img src=x onerror=alert(1)>', '<span data-action="x()">a</span>', 'a<b', 'a &lt;b', 'a > b',
+      '@[highlightTitle]a</span>', '@[x', '${x', '${a:string#"><img>}', 'a\uE001b',
+    ]) {
+      expect(checkPhrase('a', unsafe), unsafe).not.toEqual([]);
+    }
+  });
+
+  it('accepts every English phrase as its own translation', () => {
+    const phrases = phrasesIn(phraseTable(model, 'en'));
+    expect(phrases.size).toBeGreaterThan(200);
+    for (const [id, text] of phrases) expect(checkPhrase(text, text), id).toEqual([]);
+  });
+});
+
+describe('reading marks', () => {
+  it('says where each phrase is, one inside another too', () => {
+    expect(readMarks('\uE000the \uE001line\uF8FF rises\uF8FF.', ['A', 'B'])).toEqual({
+      text: 'the line rises.',
+      ranges: [{ id: 'A', start: 0, end: 14 }, { id: 'B', start: 4, end: 8 }],
+    });
+  });
+});
+
+describe('placing phrases in the real text', () => {
+  const place = (start: number, end: number, from: string, to: string) => {
+    const range = placeRanges([{ id: 'A', start, end }], from, to)?.[0];
+    return range && to.slice(range.start, range.end);
+  };
+
+  it('includes a plural ending, and moves what follows it', () => {
+    expect(place(3, 9, '21 record along the axis.', '21 records along the axis.')).toBe('records');
+    expect(place(10, 15, '21 record along the axis.', '21 records along the axis.')).toBe('along');
+  });
+
+  it('keeps spaces and punctuation at a phrase\'s edges as they are', () => {
+    expect(place(4, 9, 'the line rises.', 'The line rises.')).toBe('line ');
+    expect(place(9, 14, 'the line rises.', 'The line rises.')).toBe('rises');
+  });
+
+  it('gives up if the words don\'t match', () => {
+    expect(place(0, 1, 'a b', 'a b c')).toBeUndefined();
+  });
+});
+
+describe('changing ChartSignal\'s phrases', () => {
+  const phrases = new LivePhrases(phraseTable(model, 'de'));
+  const descriptions = descriptionsOf(model);
+  const full = descriptions[0];
+  const restore = () => phrases.set('TREND.RISES', phrases.original('TREND.RISES')!);
+
+  it('changes the description, but not the English one, and can be undone', async () => {
+    const before = await full.make('de');
+    expect(before).toContain('Dieses');
+    phrases.set('TREND.RISES', 'klettert');
+    expect(await full.make('de')).toContain('klettert');
+    expect(await full.make('en')).toContain('rises');
+    restore();
+    expect(await full.make('de')).toBe(before);
+  });
+
+  it('finds the phrases in every description, and where they are', async () => {
+    for (const { id, make } of descriptions) {
+      const { text, ranges, isPlaced } = await phrases.trace(() => make('de'));
+      expect(text, id).not.toBe('');
+      expect(text, id).not.toMatch(/[\uE000-\uF8FF]/);
+      expect(ranges.length, id).toBeGreaterThan(0);
+      expect(isPlaced, id).toBe(true);
+    }
+    const { text, ranges } = await phrases.trace(() => full.make('de'));
+    const { start, end } = ranges.find(({ id }) => id === 'TREND.RISES')!;
+    expect(text.slice(start, end)).toBe(phrases.get('TREND.RISES'));
+  });
+
+  it('leaves no marks behind if a description fails', async () => {
+    let calls = 0;
+    const failsWhenMarked = async () => {
+      if (++calls === 2) throw new Error('no');
+      return '';
+    };
+    await expect(phrases.trace(failsWhenMarked)).rejects.toThrow('no');
+    expect(await full.make('de')).not.toMatch(/[\uE000-\uF8FF]/);
+  });
+
+  it('refuses a name that isn\'t a phrase', () => {
+    expect(() => phrases.set('TREND.NOPE', 'x')).toThrow(/TREND.NOPE/);
+  });
+});
+
+describe('saving drafts', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('keeps them by language, and through the showcase\'s Reset chart settings', () => {
+    saveDrafts('de', { 'TREND.RISES': 'klettert' });
+    clearSavedSettings(localStorage);
+    expect(loadDrafts('de')).toEqual({ 'TREND.RISES': 'klettert' });
+    expect(loadDrafts('es')).toEqual({});
+  });
+
+  it('ignores what isn\'t a draft', () => {
+    localStorage.setItem('localization-tool:de', '{"A": 1, "B": "b"}');
+    expect(loadDrafts('de')).toEqual({ B: 'b' });
+    localStorage.setItem('localization-tool:de', 'not JSON');
+    expect(loadDrafts('de')).toEqual({});
+  });
+});

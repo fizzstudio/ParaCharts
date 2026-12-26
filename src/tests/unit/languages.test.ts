@@ -5,7 +5,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { resolveLanguages, primaryLanguage, isLanguageAvailable, type LanguageSettings } from '../../../lib/l10n/languages';
+import {
+  addDescriptionLanguage, resolveLanguages, primaryLanguage, isLanguageAvailable, type LanguageSettings,
+} from '../../../lib/l10n/languages';
 import { Localization } from '../../../lib/l10n/l10n';
 import { resolveVoice } from '../../../lib/components/aria_live/voices';
 
@@ -119,5 +121,16 @@ describe('speech voice for a description language', () => {
   it('picks an English custom voice for English descriptions', () => {
     const { speechLocale } = resolveLanguages(off, ['en-US']);
     expect(resolveVoice(speechLocale, undefined, custom).voice?.lang).toMatch(/^en/);
+  });
+});
+
+// Last, since it lasts for the rest of the file
+describe('addDescriptionLanguage', () => {
+  it('lets a page use an unfinished language, for descriptions only', () => {
+    expect(resolveLanguages(on('de'), ['en-US']).descriptions).toBe('en');
+    addDescriptionLanguage('de');
+    expect(resolveLanguages(on('de'), ['en-US'])).toMatchObject({ descriptions: 'de', controls: 'en' });
+    expect(isLanguageAvailable('descriptions', 'de')).toBe(true);
+    expect(isLanguageAvailable('controls', 'de')).toBe(false);
   });
 });
