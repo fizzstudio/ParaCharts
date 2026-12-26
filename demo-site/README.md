@@ -23,3 +23,35 @@ The site is the docs, these pages, and Storybook. Build and Test publishes it on
 Pages and charts are light until the reader turns on Dark mode. The switch (`public/demo-theme.js`) sets the charts' own saved theme, so it also applies to Storybook on the same site.
 
 The charts' data, in `public/demo/data/`, is copied from `@fizz/chart-data`.
+
+## Maintaining the site
+
+**Publish a change:** merge it into `develop`. The site updates by itself in a few minutes. The [team page](https://fizzstudio.github.io/ParaCharts/team/) shows which commit is live.
+
+**If the site didn't update:** open the repo's Actions tab, and find the latest Build and Test run on `develop`. The last good version stays up until a run passes.
+
+- If `build-and-test` failed, fix the problem, and merge the fix.
+- If only `publish-site` failed, choose "Re-run failed jobs". If it says that `develop` isn't allowed, add it under Settings > Environments > `github-pages`.
+- On a pull request, `publish-site` is always skipped. That's normal.
+
+**Undo a change:** revert its pull request on GitHub, and merge the revert.
+
+**Update what to test:** edit the "What to test now" list in `team/index.html`.
+
+**Add a chart to the showcase:**
+
+1. Put its data file in `public/demo/data/`.
+2. In `demo/index.html`, copy a chart's `<section>`, change it, and add a link to the list of charts. Update the number of charts in the text, in the page's description, and on the team page.
+3. Update the number of charts in `src/tests/unit/demo_site/demo_site.test.ts`.
+
+**Add a page,** such as `/tools/`:
+
+1. Make `tools/index.html` here. Copy the `<head>` and `<header>` from `team/index.html`, so it has the styles and the Dark mode switch. Remove the `noindex` line if searchers should find it.
+2. Add it to `input` in `vite.config.ts`.
+3. Add it to `PAGES` in `scripts/assembleSite.ts`, so the site can't publish without it.
+4. Link to it from the team page.
+
+**Add something with its own build,** as Storybook has:
+
+1. Add its built folder, and where it goes on the site, to `PARTS` in `scripts/assembleSite.ts`.
+2. Add its build to `.github/workflows/build-and-test.yml`, before "Put the site together".
