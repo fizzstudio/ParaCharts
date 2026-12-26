@@ -146,7 +146,7 @@ function phraseTemplate(id: string): TemplateResult {
       <dl id="examples-${id}">
         ${examplesTemplate('English', 'en', examplesOf(id, englishTexts.values()))}
         ${examplesTemplate('German', LANGUAGE, examplesOf(id, texts.values()),
-          isStillEnglish(english.get(id)!, phrases.get(id)!))}
+          isStillEnglish(english.get(id)!, phrases.get(id)!) ? 'same-as-english' : undefined)}
       </dl>
       <p id="problems-${id}">${problems.length > 0
         ? `Not used yet. ${problems.join(' ')}`
@@ -154,15 +154,26 @@ function phraseTemplate(id: string): TemplateResult {
     </li>`;
 }
 
-/** What a phrase says in the chart, on one line, for people who don't read code */
-function examplesTemplate(title: string, lang: string, examples: string[], isUntranslated = false) {
+/** What a translator may need to know about a phrase: an icon after it, and the icon's text */
+const STATUSES = {
+  'same-as-english': { icon: '=', text: 'Same as English' },
+} as const;
+type Status = keyof typeof STATUSES;
+
+/** What a phrase says in the chart, for people who don't read code: a list, if it's more than one thing */
+function examplesTemplate(title: string, lang: string, examples: string[], status?: Status) {
   if (examples.length === 0) return nothing;
-  // Said in words too, for people who can't see the red
+  const items = examples.map((example) => html`${example}${status ? iconTemplate(status) : nothing}`);
   return html`
-    <div class=${isUntranslated ? 'untranslated' : nothing}>
-      <dt>${title}${isUntranslated ? ' (same as English)' : nothing}:</dt>
-      <dd lang=${lang}>${examples.join(' / ')}</dd>
-    </div>`;
+    <dt>${title}:</dt>
+    <dd lang=${lang} class=${status ?? nothing}>${items.length === 1
+      ? items[0]
+      : html`<ul>${items.map((item) => html`<li>${item}</li>`)}</ul>`}</dd>`;
+}
+
+function iconTemplate(status: Status): TemplateResult {
+  const { icon, text } = STATUSES[status];
+  return html` <span role="img" lang="en" aria-label=${text} title=${text}>${icon}</span>`;
 }
 
 function edit(id: string, text: string): void {
