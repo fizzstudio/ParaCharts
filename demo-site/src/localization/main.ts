@@ -8,7 +8,9 @@ import { // first: see there
   DESCRIBED_IN, drafts, earlier, IS_ENGLISH, LANGUAGE, LANGUAGE_NAME, LANGUAGES, nameOf, shared,
   SHARED_LANGUAGE, sharedRight, tagFor, TAGS,
 } from './language';
-import { addressOf, CHART, CHARTS, DATA_URL, DATASETS, TYPE_NAMES, type MenuType } from './charts'; // before ParaCharts too
+import {
+  addressOf, CHART, CHARTS, DATA_URL, DATASETS, phrasesOf, TYPE_NAMES, type ChartChoice, type MenuType,
+} from './charts'; // before ParaCharts too
 import '../../../lib/index';
 import { modelFromInlineManifest, type LangTag, type Manifest } from '@fizz/chartsignal-internal';
 import { html, nothing, render, type TemplateResult } from 'lit';
@@ -105,7 +107,8 @@ document.querySelector('#language-form')!.addEventListener('submit', (event) => 
 /** The datasets there are for the chosen type. The one that's chosen stays, if the type has it. */
 function renderDatasets(chosen: string): void {
   const datasets = CHARTS.filter(({ type }) => type === typeMenu.value).map(({ data }) => data);
-  render(datasets.map((data) => html`<option value=${data}>${DATASETS[data].name}</option>`), dataMenu);
+  render(datasets.map((data) => html`<option value=${data}>${DATASETS[data].name}${
+    leftInCharts([{ type: typeMenu.value as MenuType, data }])}</option>`), dataMenu);
   dataMenu.value = datasets.includes(chosen) ? chosen : datasets[0];
   dataMenu.disabled = datasets.length === 1;
 }
@@ -116,9 +119,14 @@ document.querySelector('#chart-form')!.addEventListener('submit', (event) => {
   location.search = addressOf(LANGUAGE, { type: typeMenu.value as MenuType, data: dataMenu.value });
 });
 
+function renderTypes(): void {
+  render(Object.entries(TYPE_NAMES).map(([type, name]) => html`<option value=${type}>${name}${
+    leftInCharts(CHARTS.filter((chart) => chart.type === type))}</option>`), typeMenu);
+}
+
 /** The menus of charts, and the links to the ones before and after */
 function renderCharts(): void {
-  render(Object.entries(TYPE_NAMES).map(([type, name]) => html`<option value=${type}>${name}</option>`), typeMenu);
+  renderTypes();
   typeMenu.value = CHART.type;
   renderDatasets(CHART.data);
 
@@ -228,7 +236,37 @@ function renderAll(): void {
   renderTerms();
   render(childrenIn(outline).map(phraseTemplate), phrasesElement);
   renderControls();
+  renderPhrasesLeft();
 }
+
+// ---------------------------------------------------------------------------
+// How many are left: missing, or the same as the English and not marked right
+// ---------------------------------------------------------------------------
+
+/** The phrases left in these charts, each once. A counted phrase is one, whichever of its forms is left. */
+const phrasesLeft = (charts: readonly ChartChoice[]): number =>
+  [...new Set(charts.flatMap(phrasesOf))]
+    .filter((id) => fieldsOf(id).some((field) => statusOf(field.id) !== undefined)).length;
+
+/** For a menu: " (12 left)". Nothing if none are, or until the phrases are ready. */
+function leftInCharts(charts: readonly ChartChoice[]): string {
+  const count = phrases ? phrasesLeft(charts) : 0;
+  return count > 0 ? ` (${count} left)` : '';
+}
+
+function renderPhrasesLeft(): void {
+  renderTypes();
+  renderDatasets(dataMenu.value);
+  // A kind of English has only its differences, so nothing's left in it
+  document.querySelector('#phrases-left')!.textContent = IS_ENGLISH ? ''
+    : `${phrasesLeft([CHART])} left in this chart, ${phrasesLeft(CHARTS)} in all`;
+}
+
+const pathsUnder = ({ path, children }: PanelNode): string[] =>
+  [...(path ? [path] : []), ...children.flatMap(pathsUnder)];
+/** The controls and messages left in part of the outline */
+const controlsLeft = (nodes: readonly PanelNode[]): string => IS_ENGLISH ? ''
+  : `${nodes.flatMap(pathsUnder).filter((path) => ['missing', 'same-as-english'].includes(controlStatus(path).status!)).length} left`;
 
 function textTemplate({ id, title }: Description): TemplateResult {
   const goal = goalsFor(DESCRIBED_IN!, CHART)[id];
@@ -407,10 +445,11 @@ function renderControls(): void {
   render(PANEL_OUTLINE.map((node) => html`
     <!-- The same name: opening one closes the others -->
     <details name="tab" @toggle=${(event: Event) => toggleGroup(node, event.target as HTMLDetailsElement)}>
-      <summary>${node.title ?? englishAt(node.path!)}</summary>
+      <summary><span>${node.title ?? englishAt(node.path!)}</span> <span class="left">${controlsLeft([node])}</span></summary>
       ${openGroup !== node.key ? nothing : html`
         <ul class="phrases">${node.path ? controlTemplate(node) : node.children.map(controlTemplate)}</ul>`}
     </details>`), controlsElement);
+  document.querySelector('#controls-left')!.textContent = controlsLeft(PANEL_OUTLINE);
 }
 
 function toggleGroup({ key, tab }: PanelNode, { open }: HTMLDetailsElement): void {
@@ -434,13 +473,13 @@ function controlTemplate(node: PanelNode): TemplateResult {
     </li>`;
 }
 
-function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateResult {
+/** The text for a control or message now, and what its translator may need to know about it */
+function controlStatus(path: string) {
   const english = englishAt(path)!;
   // An empty field stays empty while it's being typed in (leaveControl())
   const found = drafts[path] === undefined ? translationFor(path, drafts, earlier) : undefined;
   // A kind of English starts from the English, since most of it is the same
   const text = drafts[path] ?? found?.text ?? (IS_ENGLISH ? english : '');
-  const problems = checkControlText(english, text);
   const places = placesWithSameText(path);
   const isSame = !IS_ENGLISH && text === english && !places.some((place) => sharedRight[place] === text);
   const status: Status | undefined = text.trim() === '' ? 'missing'
@@ -448,6 +487,12 @@ function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateR
     : isSame && !places.some((place) => right[place] === text) ? 'same-as-english'
     : found?.from === 'shared' ? 'shared'
     : undefined;
+  return { english, found, text, places, isSame, status };
+}
+
+function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateResult {
+  const { english, found, text, places, isSame, status } = controlStatus(path);
+  const problems = checkControlText(english, text);
   return html`
     <label id="name-${key}" for="text-${key}">${english}</label>
     <span id="status-${key}" class=${status ?? nothing}>${status ? iconTemplate(status) : nothing}</span>

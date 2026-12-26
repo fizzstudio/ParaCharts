@@ -20,7 +20,8 @@ h1 { margin: 0; }
 /* The menus, one under the other, with their labels lined up */
 form {
   display: grid;
-  grid-template-columns: repeat(3, max-content);
+  /* The menus are as wide as their longest choice, if there's room */
+  grid-template-columns: max-content minmax(0, max-content) max-content;
   align-items: center;
   gap: 0.5rem 0.75rem;
 }
@@ -31,7 +32,8 @@ form :is(select, button) {
 }
 
 @media (min-width: 75rem) {
-  main > div {
+  /* The language and the introduction line up with the columns under them */
+  main > :is(section, div) {
     display: grid;
     grid-template-columns: 38rem minmax(0, 1fr);
     gap: 2rem;
@@ -45,6 +47,16 @@ form :is(select, button) {
     max-block-size: 100vh;
     overflow-y: auto;
   }
+}
+
+main > section > div > :first-child { margin-block-start: 0; }
+
+/* How many texts are left to translate */
+.left {
+  margin-inline-start: 0.5rem;
+  color: var(--quiet-text);
+  font-size: 1rem;
+  font-weight: normal;
 }
 
 summary {

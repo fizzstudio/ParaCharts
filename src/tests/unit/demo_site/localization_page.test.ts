@@ -49,7 +49,7 @@ const isShown = (selector: string) => !find(selector).closest('[hidden]');
 /** The text boxes in the Control Panel's tab with this name, once it's open */
 async function fieldsIn(tab: string): Promise<HTMLTextAreaElement[]> {
   const details = [...document.querySelectorAll<HTMLDetailsElement>('#controls details')]
-    .find((each) => each.querySelector('summary')!.textContent === tab)!;
+    .find((each) => each.querySelector('summary span')!.textContent === tab)!;
   details.open = true;
   details.dispatchEvent(new Event('toggle'));
   await vi.waitFor(() => expect(details.querySelector('textarea')).not.toBeNull());
@@ -208,6 +208,35 @@ describe('the localization page', () => {
     expect(data.value).toBe('combo-sales');
     find('#chart-form').dispatchEvent(new Event('submit', { cancelable: true }));
     expect(location.search).toBe('?language=es-MX&type=pie&data=combo-sales');
+  });
+
+  it('says how many phrases and controls are left, and counts down', async () => {
+    await load('de');
+    const numbers = (selector: string) => find(selector).textContent!.match(/\d+/g)!.map(Number);
+    const [inChart, inAll] = numbers('#phrases-left');
+    expect(inChart).toBeGreaterThan(0);
+    expect(inAll).toBeGreaterThan(inChart);
+    const data = find<HTMLSelectElement>('#chart-data');
+    expect(data.selectedOptions[0].text).toBe(`Median age in Vietnam (${inChart} left)`);
+
+    // As many as are marked as the same as the English
+    const left = [...document.querySelectorAll('#phrases .phrase')].find((each) =>
+      each.querySelector(':scope > dl .same-as-english') && each.querySelector(':scope > .right'))!;
+    left.querySelector<HTMLInputElement>(':scope > .right input')!.click();
+    expect(numbers('#phrases-left')).toEqual([inChart - 1, inAll - 1]);
+    expect(data.value).toBe('median-age');
+    expect(data.selectedOptions[0].text).toBe(`Median age in Vietnam (${inChart - 1} left)`);
+
+    const [controls] = numbers('#controls-left');
+    const [colors] = await fieldsIn('colors');
+    colors.value = 'Farben';
+    colors.dispatchEvent(new Event('input'));
+    // Every place with the same English is done, too
+    expect(numbers('#controls-left')[0]).toBeLessThan(controls);
+
+    await load('en-GB');
+    expect(find('#phrases-left').textContent).toBe('');
+    expect(find('#controls-left').textContent).toBe('');
   });
 
   it('shows another chart\'s own descriptions, goal, and dataset terms', async () => {

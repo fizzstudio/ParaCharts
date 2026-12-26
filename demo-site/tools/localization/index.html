@@ -18,17 +18,21 @@
     <button type="button" role="switch" id="dark-mode" aria-checked="false" hidden>Dark mode</button>
   </header>
   <main>
-    <!-- Loads the page again, with the language in its address. A button, so
-         that moving through the menu by keyboard doesn't load each one. -->
-    <form id="language-form">
-      <label for="language">Language</label>
-      <select id="language"></select>
-      <label for="subtag">Region or script</label>
-      <select id="subtag"></select>
-      <button>Change language</button>
-    </form>
-    <p>Change a translation, and the chart changes. Your changes are saved only in this browser, for each language.</p>
-    <aside aria-label="About this page">This is a prototype. In the finished tool, nobody will have to edit code like <kbd>${subject:string}</kbd>.</aside>
+    <section aria-label="Language">
+      <!-- Loads the page again, with the language in its address. A button, so
+           that moving through the menu by keyboard doesn't load each one. -->
+      <form id="language-form">
+        <label for="language">Language</label>
+        <select id="language"></select>
+        <label for="subtag">Region or script</label>
+        <select id="subtag"></select>
+        <button>Change language</button>
+      </form>
+      <div>
+        <p>Change a translation, and the chart changes. Your changes are saved only in this browser, for each language.</p>
+        <aside aria-label="About this page">This is a prototype. In the finished tool, nobody will have to edit code like <kbd>${subject:string}</kbd>.</aside>
+      </div>
+    </section>
     <div>
       <section aria-labelledby="chart-heading">
         <h2 id="chart-heading">The chart</h2>
@@ -70,12 +74,12 @@
           <ul id="terms" class="phrases"></ul>
         </details>
         <details name="part" open data-needs-descriptions>
-          <summary>Descriptions</summary>
+          <summary>Descriptions <span id="phrases-left" class="left"></span></summary>
           <p>Keep the code, such as <kbd>${label:string}</kbd> and <kbd>&lt;/span&gt;</kbd>. You can move it within the phrase.</p>
           <ul id="phrases" class="phrases"></ul>
         </details>
         <details name="part" id="controls-part">
-          <summary>Controls and messages</summary>
+          <summary>Controls and messages <span id="controls-left" class="left"></span></summary>
           <p>The Control Panel under the chart shows the controls. Messages are read aloud, and most also show in its Captions tab.</p>
           <div id="controls"></div>
         </details>

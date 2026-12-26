@@ -6,6 +6,7 @@
 // Imported before ParaCharts, so that the page's chart has its data and type
 // before it starts.
 import { type ChartType } from '@fizz/chartsignal-internal';
+import chartPhrases from './chart_phrases.json';
 
 /** The types in the menu */
 export const TYPE_NAMES = {
@@ -51,6 +52,14 @@ export interface ChartChoice {
 /** Every chart, by type and then dataset */
 export const CHARTS: readonly ChartChoice[] = (Object.keys(TYPE_NAMES) as MenuType[]).flatMap((type) =>
   Object.keys(DATASETS).filter((data) => DATASETS[data].types.includes(type)).map((data) => ({ type, data })));
+
+/**
+ * The phrases that a chart's descriptions use, by name. From a file, since
+ * finding them means making every description. localization_charts.test.ts
+ * writes it, and fails if it's out of date.
+ */
+export const phrasesOf = ({ type, data }: ChartChoice): readonly string[] =>
+  (chartPhrases as Record<string, string[]>)[`${data}/${type}`] ?? [];
 
 /** The chart in an address's query. If there's no such pair, one of that type, or else the first. */
 export function chartFrom(search: string): ChartChoice {

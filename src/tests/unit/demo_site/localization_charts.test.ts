@@ -39,6 +39,7 @@ describe('the localization page\'s charts', () => {
     let phrases: LivePhrases | undefined;
     let all: string[] = [];
     const used = new Set<string>();
+    const byChart: string[] = [];
     for (const chart of CHARTS) {
       const model = modelFromInlineManifest(manifestOf(chart));
       if (!phrases) {
@@ -48,11 +49,18 @@ describe('the localization page\'s charts', () => {
       }
       const descriptions = await traceUseful(await descriptionsOf(model), phrases);
       expect(descriptions.size, `${chart.type} ${chart.data}`).toBeGreaterThan(1);
+      const inChart = new Set<string>();
       for (const { ranges, isPlaced } of descriptions.values()) {
         expect(isPlaced).toBe(true);
-        for (const { id } of ranges) used.add(id);
+        for (const { id } of ranges) inChart.add(id);
       }
+      for (const id of inChart) used.add(id);
+      byChart.push(`"${chart.data}/${chart.type}": ${JSON.stringify([...inChart].sort())}`);
     }
+    // The page counts what's left with this file. If it's out of date, add -u
+    // to the command that runs this test, to write it again.
+    await expect(`{\n${byChart.join(',\n')}\n}\n`)
+      .toMatchFileSnapshot('../../../../demo-site/src/localization/chart_phrases.json');
     expect(all.length).toBeGreaterThan(200);
     expect(all.filter((id) => !used.has(id)).sort()).toEqual([...NOT_SHOWN].sort());
   }, 30_000);
