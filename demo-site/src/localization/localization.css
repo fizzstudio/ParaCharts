@@ -1,5 +1,9 @@
 /* The localization tool, on top of site.css: the chart and its text beside the
    phrases, so a change can be seen while it's typed */
+/* Imported here, and not linked in the page: the build can put a page's links in
+   another order, and then site.css would replace what's changed here */
+@import '../site.css';
+
 :root { --untranslated: #b3001b; }
 :root[data-theme="dark"] { --untranslated: #ff9c9c; }
 

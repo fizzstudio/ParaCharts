@@ -124,6 +124,13 @@ describe('the localization page', { timeout: 20_000 }, () => {
     vi.unstubAllGlobals();
   });
 
+  it('has its own styles after the site\'s, in the built page too', () => {
+    // The build can change the order of a page's links, so there's only one
+    expect(PAGE.match(/rel="stylesheet"[^>]*/g)).toEqual(['rel="stylesheet" href="../../src/localization/localization.css"']);
+    const css = readFileSync('demo-site/src/localization/localization.css', 'utf8').replace(/\/\*[^]*?\*\//g, '');
+    expect(css.trim()).toMatch(/^@import '..\/site.css';/);
+  });
+
   it('has descriptions, with goals, and the finished text to check, in Spanish', async () => {
     await load('es-MX');
     expect(find('#tool-status').textContent).toBe('');

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ParaCharts color palettes</title>
+  <!-- Public, but not meant for searchers -->
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml">
+  <!-- It has site.css in it -->
+  <link rel="stylesheet" href="../../src/palettes/palettes.css">
+  <script src="/demo-theme.js"></script>
+  <script type="module" src="../../src/palettes/main.ts"></script>
+</head>
+<body>
+  <header>
+    <h1>ParaCharts color palettes</h1>
+    <button type="button" role="switch" id="dark-mode" aria-checked="false" hidden>Dark mode</button>
+  </header>
+  <main>
+    <!-- The names in bold are the Control Panel's own: palettes_page.test.ts
+         checks that they're still what it says -->
+    <section aria-labelledby="make">
+      <h2 id="make">Make a palette</h2>
+      <ol>
+        <li>Choose a chart. Its Control Panel is already open.</li>
+        <li>In the Control Panel, open the <b>Colors</b> tab.</li>
+        <li>Under <b>Color palette</b>, choose <b>Custom</b>. It starts with the colors in use now.</li>
+        <li>Name the palette, and change its eight colors and their names.</li>
+        <li>Choose <b>OK</b>. The chart changes to your palette, which is saved in this browser.</li>
+        <li>Choose other charts, to see your palette there too.</li>
+      </ol>
+      <p>To change or delete your palette, use the pen on its card.</p>
+
+      <h2>Save it to a file</h2>
+      <p>To keep a copy, or send it to someone:</p>
+      <ol>
+        <li>In the Control Panel, open the <b>Controls</b> tab, and choose <b>Preferences</b>.</li>
+        <li>Choose <b>Export preferences</b>. The file has your palettes, and your other chart settings.</li>
+      </ol>
+      <p>To use the file in another browser, choose <b>Import preferences</b> in the same place. It replaces the chart settings there.</p>
+
+      <h2>Good to know</h2>
+      <ul>
+        <li>A chart with more than eight parts uses some colors twice.</li>
+        <li><a href="../../demo/#reset">Reset chart settings</a>, on the showcase, deletes your palettes. Export them first.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="chart-heading">
+      <h2 id="chart-heading">The chart</h2>
+      <p>
+        <label for="chart">Chart</label>
+        <select id="chart"></select>
+      </p>
+      <div class="chart"></div>
+      <noscript><p>The charts need JavaScript, which is turned off in this browser.</p></noscript>
+    </section>
+  </main>
+</body>
+</html>
