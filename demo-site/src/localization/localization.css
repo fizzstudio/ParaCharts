@@ -73,6 +73,13 @@ body { max-width: 90rem; }
 }
 #phrases dd.same-as-english { color: var(--untranslated); }
 
+#phrases label.right {
+  display: block;
+  inline-size: fit-content;
+  padding-inline-start: 1.5rem;
+  font-weight: normal;
+}
+
 /* The icon after a phrase that says something about it, and what it means,
    which shows as soon as the pointer is on the icon */
 .status {

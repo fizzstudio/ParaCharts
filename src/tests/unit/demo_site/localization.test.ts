@@ -176,6 +176,14 @@ describe('saving drafts', () => {
     expect(loadDrafts('es')).toEqual({});
   });
 
+  it('keeps phrases that are right as they are apart from changed ones', () => {
+    saveDrafts('de', { 'TREND.RISES': 'klettert' });
+    saveDrafts('de', { 'PLANE.X': 'in' }, 'right');
+    clearSavedSettings(localStorage);
+    expect(loadDrafts('de')).toEqual({ 'TREND.RISES': 'klettert' });
+    expect(loadDrafts('de', 'right')).toEqual({ 'PLANE.X': 'in' });
+  });
+
   it('ignores what isn\'t a draft', () => {
     localStorage.setItem('localization-tool:de', '{"A": 1, "B": "b"}');
     expect(loadDrafts('de')).toEqual({ B: 'b' });

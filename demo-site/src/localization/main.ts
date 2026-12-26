@@ -31,6 +31,8 @@ const outline: Outline = new Map();
 /** What's in the text boxes that isn't in use, because of a problem */
 const rejected = new Map<string, string>();
 const drafts = loadDrafts(LANGUAGE);
+/** Phrases that are right as they are, though they're the same as the English */
+const right = loadDrafts(LANGUAGE, 'right');
 let focused: string | undefined;
 
 async function start(): Promise<void> {
@@ -130,11 +132,13 @@ function withMark({ text, ranges, isPlaced }: TracedText) {
 function phraseTemplate(id: string): TemplateResult {
   const text = rejected.get(id) ?? phrases.get(id)!;
   const problems = rejected.has(id) ? checkPhrase(english.get(id)!, text) : [];
+  const stillEnglish = isStillEnglish(english.get(id)!, phrases.get(id)!);
+  const isRight = right[id] === phrases.get(id);
   const parts = childrenIn(outline, id);
   const isInUse = [...texts.values()].some(({ ranges }) => ranges.some((range) => range.id === id));
   return html`
     <li class="phrase">
-      <label for="phrase-${id}">${id}</label>
+      <label id="name-${id}" for="phrase-${id}">${id}</label>
       <p id="english-${id}">${english.get(id)}</p>
       <textarea id="phrase-${id}" lang=${LANGUAGE} rows="2" spellcheck="true"
         aria-describedby="english-${id} examples-${id} problems-${id}"
@@ -146,8 +150,14 @@ function phraseTemplate(id: string): TemplateResult {
       <dl id="examples-${id}">
         ${examplesTemplate('English', 'en', examplesOf(id, englishTexts.values()))}
         ${examplesTemplate('German', LANGUAGE, examplesOf(id, texts.values()),
-          isStillEnglish(english.get(id)!, phrases.get(id)!) ? 'same-as-english' : undefined)}
+          stillEnglish && !isRight ? 'same-as-english' : undefined)}
       </dl>
+      ${stillEnglish && problems.length === 0 ? html`
+        <label class="right">
+          <input type="checkbox" aria-describedby="name-${id}" .checked=${isRight}
+            @change=${(event: Event) => markRight(id, (event.target as HTMLInputElement).checked)}>
+          This is right
+        </label>` : nothing}
       <p id="problems-${id}">${problems.length > 0
         ? `Not used yet. ${problems.join(' ')}`
         : isInUse ? nothing : 'Not in these descriptions now.'}</p>
@@ -186,8 +196,16 @@ function edit(id: string, text: string): void {
   updateSoon();
 }
 
+function markRight(id: string, isRight: boolean): void {
+  if (isRight) right[id] = phrases.get(id)!;
+  else delete right[id];
+  save('');
+  renderAll();
+}
+
 function save(message: string): void {
-  status.textContent = saveDrafts(LANGUAGE, drafts)
+  const isSaved = saveDrafts(LANGUAGE, drafts) && saveDrafts(LANGUAGE, right, 'right');
+  status.textContent = isSaved
     ? message
     : 'This browser isn\'t saving your changes.';
 }
@@ -198,6 +216,7 @@ restoreButton.addEventListener('click', () => {
     if (phrases.get(id) !== undefined) phrases.set(id, phrases.original(id)!);
     delete drafts[id];
   }
+  for (const id of Object.keys(right)) delete right[id];
   rejected.clear();
   save('Your changes are removed.');
   renderAll();
