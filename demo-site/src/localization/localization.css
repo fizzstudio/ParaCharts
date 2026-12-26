@@ -119,6 +119,17 @@ nav {
 }
 .phrases .forms label { font-weight: normal; }
 
+/* The translation before a change, and the button to go back to it */
+.before {
+  color: var(--quiet-text);
+  font-size: 0.9rem;
+}
+.before button {
+  margin-inline-start: 0.5rem;
+  padding: 0 0.5rem;
+}
+.forms .before { grid-column: 2; }
+
 /* What the phrase says, one language above the other, lined up so that they're
    easy to compare */
 .phrases dl {

@@ -200,6 +200,12 @@ function change(id: string, text: string): void {
   }
 }
 
+/** Go back to a phrase as it was before any changes. Not checked: it was in use already. */
+function useOriginal(id: string): void {
+  rejected.delete(id);
+  phrases.set(id, phrases.original(id)!);
+}
+
 /** Make every description again, one at a time: tracing needs that (LivePhrases.trace()) */
 async function update(): Promise<void> {
   for (const { id, make } of descriptions) {
@@ -394,7 +400,34 @@ function fieldTemplate(id: string, mainId: string): TemplateResult {
       .value=${rejected.get(id) ?? phrases.get(id)!}
       @focus=${() => { focused = id; renderAll(); }}
       @input=${(event: Event) => edit(id, (event.target as HTMLTextAreaElement).value)}
-    ></textarea>`;
+    ></textarea>
+    ${beforeTemplate(`phrase-${id}`, mainId, phrases.original(id), rejected.get(id) ?? phrases.get(id)!, english.get(id)!,
+      () => {
+        delete drafts[id];
+        save('');
+        useOriginal(id);
+        renderAll();
+        updateSoon();
+      })}`;
+}
+
+/**
+ * The translation there was before this one was changed, and a button to go
+ * back to it. Nothing if it wasn't changed, or if there was only the English,
+ * which is there already.
+ */
+function beforeTemplate(
+  fieldId: string, nameId: string, before: string | undefined, now: string, english: string, restore: () => void,
+) {
+  if (before === undefined || before === now || before === english) return nothing;
+  const goBack = () => {
+    restore();
+    // The button is gone now
+    document.getElementById(fieldId)?.focus();
+  };
+  return html`
+    <p class="before">Before: <span lang=${LANGUAGE}>${before}</span>
+      <button type="button" aria-describedby="name-${nameId}" @click=${goBack}>Restore</button></p>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -530,6 +563,12 @@ function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateR
       @input=${(event: Event) => editControl(path, (event.target as HTMLTextAreaElement).value)}
       @change=${() => leaveControl(path)}
     ></textarea>
+    ${beforeTemplate(`text-${key}`, key, translationFor(path, {}, earlier)?.text, text, english, () => {
+      delete drafts[path];
+      save('');
+      renderControls();
+      refreshControls(chart.controlPanel);
+    })}
     ${needsRight ? rightTemplate(samePlaces(), key, isRight, text) : nothing}
     <p id="problems-${key}">${problems.length > 0 ? `Not used yet. ${problems.join(' ')}` : nothing}</p>`;
 }
@@ -633,7 +672,10 @@ function takeIn(others: readonly OtherChange[]): void {
     const drafted = part === 'changed' ? drafts : right;
     if (text === undefined) delete drafted[id];
     else drafted[id] = text;
-    if (part === 'changed' && phrases?.get(id) !== undefined) change(id, text ?? phrases.original(id)!);
+    if (part === 'changed' && phrases?.get(id) !== undefined) {
+      if (text === undefined) useOriginal(id);
+      else change(id, text);
+    }
   }
   refreshControls(chart.controlPanel);
   if (phrases) {
@@ -718,7 +760,7 @@ restoreButton.addEventListener('click', () => {
   // What other tabs saved, too
   readSaved();
   for (const id of Object.keys(drafts)) {
-    if (phrases?.get(id) !== undefined) phrases.set(id, phrases.original(id)!);
+    if (phrases?.get(id) !== undefined) useOriginal(id);
     delete drafts[id];
   }
   for (const id of Object.keys(right)) delete right[id];

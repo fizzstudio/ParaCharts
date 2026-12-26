@@ -300,6 +300,40 @@ describe('the localization page', () => {
     expect(left()).toEqual([inChart, inAll]);
   });
 
+  it('shows the translation there was before a change, and can go back to it', async () => {
+    await load('es-MX');
+    const item = () => find('[id="phrase-TREND.RISES"]').closest('li')!;
+    const field = item().querySelector('textarea')!;
+    const before = field.value;
+    const left = find('#phrases-left').textContent;
+    expect(document.querySelector('.before')).toBeNull();
+    // One with a problem can go back too
+    for (const text of ['crece', 'crece>']) {
+      type(field, text);
+      expect(item().querySelector(':scope > .before span')!.textContent).toBe(before);
+      item().querySelector<HTMLButtonElement>(':scope > .before button')!.click();
+      expect(field.value).toBe(before);
+      expect(field.getAttribute('aria-invalid')).toBe('false');
+      expect(document.activeElement).toBe(field);
+      expect(document.querySelector('.before')).toBeNull();
+      expect(workIn('es-MX').changed).toEqual({});
+      expect(find('#phrases-left').textContent).toBe(left);
+    }
+
+    const [colors] = await fieldsIn('colors');
+    type(colors, 'los colores');
+    const change = colors.closest('li')!.querySelector(':scope > .before')!;
+    expect(change.querySelector('span')!.textContent).toBe('colores');
+    change.querySelector('button')!.click();
+    expect(colors.value).toBe('colores');
+
+    // The English is there already, so it isn't shown again
+    await load('fr-CA');
+    const [couleurs] = await fieldsIn('colors');
+    type(couleurs, 'couleurs');
+    expect(document.querySelector('.before')).toBeNull();
+  });
+
   it('keeps what two tabs change at once, and what each removes', async () => {
     const [COLORS, DATA_TAB] = ['cpanel.tabs.colors.title', 'cpanel.tabs.data.title'];
     localStorage.setItem(keyOf('fr-CA'), JSON.stringify({ changed: { [COLORS]: 'vieux', OLD: 'ancien' } }));
