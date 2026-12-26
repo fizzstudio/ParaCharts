@@ -381,15 +381,19 @@ export class DataSymbol extends View {
       }
     }
     if (this.hidden) return svg``;
-    if (this.paraview.paraState.colors.palette.isPattern && this._options.colorIndex !== undefined) {
-      const index = this._options.colorIndex;
+    // Not the hollow rings in the visited color, which mark where lines cross:
+    // they're drawn as with any palette, since a solid square would hide it
+    const isVisitedRing = this._options.colorIndex === -1 && this.fill === 'empty';
+    if (this.paraview.paraState.colors.palette.isPattern && this._options.colorIndex !== undefined
+      && !isVisitedRing) {
+      const fill = this.paraview.paraState.colors.patternFill(this._options.colorIndex);
       const x = this._x - this.width / 2;
       const y = this._y - this.height / 2;
       return svg`
         <rect x=${x} y=${y} width=${this.width} height=${this.height}
           fill="white" stroke="none" />
         <rect x=${x} y=${y} width=${this.width} height=${this.height}
-          fill="url(#Pattern${index})" stroke="none"
+          fill=${fill} stroke="none"
           @pointerenter=${this._options.pointerEnter ?? nothing}
           @pointerleave=${this._options.pointerLeave ?? nothing}
           @click=${this._options.click ?? nothing} />

@@ -2309,8 +2309,47 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
   }
 
   // -------------------------------------------------------------------------
-  // Private — contrast checking
+  // Contrast checking
   // -------------------------------------------------------------------------
+
+  /**
+   * Check data colors against the chart's current background: the ones it's
+   * drawn with (_checkContrast()), or a palette's while it's being edited
+   * (the Custom Palette dialog). Returns one warning per failing color. Several
+   * things may share one color (e.g. when the palette wraps), so they're
+   * grouped, and each color is checked once.
+   */
+  checkDataColors(uses: readonly ChartColorUse[]): ContrastWarning[] {
+    const bg = this._contrastBackground();
+    if (!bg) return [];
+    const colors = new Map<string, { usedBy: string[]; colorName?: string }>();
+    for (const use of uses) {
+      const fg = cssColorToHex(use.color);
+      if (!fg) continue;
+      const entry = colors.get(fg);
+      if (entry) {
+        entry.usedBy.push(use.label);
+      } else {
+        colors.set(fg, { usedBy: [use.label], colorName: use.colorName });
+      }
+    }
+    const warnings: ContrastWarning[] = [];
+    for (const [fg, { usedBy, colorName }] of colors) {
+      const result = checkContrast(fg, bg, 'non-text', 'spot');
+      if (!result.wcag.AA || !result.apca.pass) {
+        warnings.push({ role: 'series', fg, bg, result, usedBy, colorName });
+      }
+    }
+    return warnings;
+  }
+
+  // The background to check colors against, as #rrggbb; null if there's
+  // nothing to check, as under forced-colors (the OS controls rendering)
+  private _contrastBackground(): string | null {
+    const { forcedColorsMode, backgroundColor } = this._paraState.config.color;
+    if (this.getSystemState().forcedColorsActive && forcedColorsMode === 'system') return null;
+    return backgroundColor ? cssColorToHex(backgroundColor) : null;
+  }
 
   /**
    * Check WCAG and APCA contrast for key foreground colors against the resolved
@@ -2320,15 +2359,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    */
   private _checkContrast(): ContrastWarning[] {
     const color = this._paraState.config.color;
-
-    // Skip entirely under forced-colors (OS controls rendering).
-    const sys = this.getSystemState();
-    if (sys.forcedColorsActive && color.forcedColorsMode === 'system') return [];
-
     const bgRaw = color.backgroundColor;
-    if (!bgRaw) return [];
-
-    const bgHex = cssColorToHex(bgRaw);
+    const bgHex = this._contrastBackground();
     if (!bgHex) return [];
 
     // Compute the label/axis color using the same formula as paraview._rootStyle().
@@ -2367,9 +2399,6 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
     // Check only the data colors the chart actually draws. Before a chart is
     // loaded there are none; refreshContrastWarnings() re-runs this once it is.
-    // Several things may share one color (e.g. when the palette wraps), so group
-    // by color and check each once.
-    const colorUses = new Map<string, { fgCss: string; usedBy: string[]; colorName?: string }>();
     let chartColors: ChartColorUse[] = [];
     try {
       chartColors = this._paraState.chartInfo?.colorsInUse() ?? [];
@@ -2378,27 +2407,14 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       // here must not abort preference resolution in _resolve()
       this._log.warn('Could not determine chart colors for contrast check', err);
     }
-    for (const use of chartColors) {
-      const fgHex = cssColorToHex(use.color);
-      if (!fgHex) continue;
-      const entry = colorUses.get(fgHex);
-      if (entry) {
-        entry.usedBy.push(use.label);
-      } else {
-        colorUses.set(fgHex, { fgCss: use.color, usedBy: [use.label], colorName: use.colorName });
-      }
-    }
-
-    for (const [fgHex, { fgCss, usedBy, colorName }] of colorUses) {
-      const result = checkContrast(fgHex, bgHex, 'non-text', 'spot');
-      if (!result.wcag.AA || !result.apca.pass) {
-        warnings.push({ role: 'series', fg: fgHex, bg: bgHex, result, usedBy, colorName });
-        this._log.warn(
-          `Contrast warning [series]: fg=${fgCss} bg=${bgRaw} used by ${usedBy.join(', ')} ` +
-          `WCAG ${result.wcag.ratio.toFixed(2)}:1 (AA ${result.wcag.AA ? 'pass' : 'FAIL'}) ` +
-          `APCA Lc${result.apca.lc.toFixed(1)} (${result.apca.pass ? 'pass' : 'FAIL'})`
-        );
-      }
+    for (const warning of this.checkDataColors(chartColors)) {
+      warnings.push(warning);
+      const { fg, usedBy, result } = warning;
+      this._log.warn(
+        `Contrast warning [series]: fg=${fg} bg=${bgRaw} used by ${usedBy!.join(', ')} ` +
+        `WCAG ${result.wcag.ratio.toFixed(2)}:1 (AA ${result.wcag.AA ? 'pass' : 'FAIL'}) ` +
+        `APCA Lc${result.apca.lc.toFixed(1)} (${result.apca.pass ? 'pass' : 'FAIL'})`
+      );
     }
 
     return warnings;
