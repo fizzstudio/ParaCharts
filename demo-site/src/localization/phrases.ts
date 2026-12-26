@@ -253,6 +253,12 @@ export class LivePhrases {
     return this._original.get(id);
   }
 
+  /** Start from this text instead, as if ChartSignal had it. Check it first. */
+  startFrom(id: string, text: string): void {
+    this.set(id, text);
+    this._original.set(id, text);
+  }
+
   /** Use this text. Check it first (checkPhrase()). */
   set(id: string, text: string): void {
     if (!this._original.has(id)) throw new Error(`No phrase is named ${id}`);

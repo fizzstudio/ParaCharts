@@ -4,7 +4,7 @@
 //
 // Spanish: from the fizzstudio/translation repo (branch assests_translations),
 // where the English is still the same. It's Mexican in style ("agregar"), but
-// it's a start for Spain's too.
+// it's a start for the other kinds too.
 // Japanese: ParaCharts' own table, which still needs a native speaker's review.
 import jaJson from '../../../lib/assets/locales/ja.json' with { type: 'json' };
 import { primaryLanguage } from '../../../lib/l10n/languages';

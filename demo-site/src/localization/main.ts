@@ -5,7 +5,8 @@
 // and messages.
 // Plan: _ignore/ai/claude/localization-tool-plan.md
 import { // first: see there
-  DESCRIBED_IN, drafts, earlier, IS_ENGLISH, LANGUAGE, LANGUAGE_NAME, LANGUAGES, tagFor,
+  DESCRIBED_IN, drafts, earlier, IS_ENGLISH, LANGUAGE, LANGUAGE_NAME, LANGUAGES, nameOf, shared,
+  SHARED_LANGUAGE, sharedRight, tagFor,
 } from './language';
 import '../../../lib/index';
 import { modelFromInlineManifest, type LangTag, type Manifest } from '@fizz/chartsignal-internal';
@@ -92,6 +93,11 @@ function renderLanguage(): void {
   languageMenu.value = language;
   renderSubtags(subtag);
   document.querySelector('h1')!.append(`: ${LANGUAGE_NAME}`);
+  if (SHARED_LANGUAGE) {
+    const note = document.querySelector<HTMLElement>('#shared-language')!;
+    note.textContent = `This starts from ${nameOf(SHARED_LANGUAGE)}. Change only what's different here.`;
+    note.hidden = false;
+  }
   if (DESCRIBED_IN) return;
   for (const part of document.querySelectorAll<HTMLElement>('[data-needs-descriptions]')) part.hidden = true;
   document.querySelector<HTMLElement>('#no-descriptions')!.hidden = false;
@@ -119,6 +125,9 @@ async function startDescriptions(language: LangTag): Promise<void> {
   usePlurals(model, language, (word) => phrases.pluralOf(word) ?? termPlural(word, termsInUse()));
 
   // What was saved is checked like anything typed
+  for (const [id, text] of Object.entries(shared)) {
+    if (phrases.get(id) !== undefined && problemsWithText(id, text).length === 0) phrases.startFrom(id, text);
+  }
   for (const [id, text] of Object.entries(drafts)) {
     if (phrases.get(id) !== undefined) change(id, text);
   }
@@ -216,7 +225,8 @@ const fieldsOf = (id: string): Field[] => COUNTED.includes(id)
 
 const problemsWith = (id: string) =>
   rejected.has(id) ? problemsWithText(id, rejected.get(id)!) : [];
-const hasEnglish = (id: string) => !IS_ENGLISH && isStillEnglish(english.get(id)!, phrases.get(id)!);
+const hasEnglish = (id: string) => !IS_ENGLISH
+  && isStillEnglish(english.get(id)!, phrases.get(id)!) && sharedRight[id] !== phrases.get(id);
 const isRight = (id: string) => right[id] === phrases.get(id);
 const statusOf = (id: string): Status | undefined =>
   hasEnglish(id) && !isRight(id) ? 'same-as-english' : undefined;
@@ -381,10 +391,10 @@ function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateR
   // A kind of English starts from the English, since most of it is the same
   const text = drafts[path] ?? found?.text ?? (IS_ENGLISH ? english : '');
   const problems = checkControlText(english, text);
-  const isSame = !IS_ENGLISH && text === english;
   const places = placesWithSameText(path);
+  const isSame = !IS_ENGLISH && text === english && !places.some((place) => sharedRight[place] === text);
   const status: Status | undefined = text.trim() === '' ? 'missing'
-    : found?.from === 'earlier' ? 'earlier'
+    : found?.from === 'earlier' ? (shared[path] === found.text ? 'shared-language' : 'earlier')
     : isSame && !places.some((place) => right[place] === text) ? 'same-as-english'
     : found?.from === 'shared' ? 'shared'
     : undefined;
@@ -399,7 +409,7 @@ function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateR
       @input=${(event: Event) => editControl(path, (event.target as HTMLTextAreaElement).value)}
       @change=${() => leaveControl(path)}
     ></textarea>
-    ${isSame && status !== 'earlier' ? rightTemplate(places, key, places.some((place) => right[place] === text), text) : nothing}
+    ${isSame && found?.from !== 'earlier' ? rightTemplate(places, key, places.some((place) => right[place] === text), text) : nothing}
     <p id="problems-${key}">${problems.length > 0 ? `Not used yet. ${problems.join(' ')}` : nothing}</p>`;
 }
 
@@ -423,6 +433,7 @@ const STATUSES = {
   'missing': { icon: '?', text: 'Missing' },
   'same-as-english': { icon: '=', text: 'Same as English' },
   'earlier': { icon: '✎', text: 'From earlier work: please check it' },
+  'shared-language': { icon: '↑', text: SHARED_LANGUAGE ? `From ${nameOf(SHARED_LANGUAGE)}` : '' },
   'shared': { icon: '↔', text: 'From another place with the same English' },
 } as const;
 type Status = keyof typeof STATUSES;

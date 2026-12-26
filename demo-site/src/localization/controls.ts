@@ -67,6 +67,10 @@ function ownText(path: string, drafts: Drafts): string | undefined {
   return english !== undefined && checkControlText(english, text).length === 0 ? text : undefined;
 }
 
+/** Those that are for controls and messages, and can be used */
+export const usableControls = (drafts: Drafts): Drafts =>
+  Object.fromEntries(Object.entries(drafts).filter(([path]) => ownText(path, drafts) !== undefined));
+
 /** The translation of another place with the same English, if there is one */
 export function sharedText(path: string, drafts: Drafts): string | undefined {
   for (const other of placesWithSameText(path)) {

@@ -7,7 +7,7 @@
 import { type LangTag } from '@fizz/chartsignal-internal';
 import { addDescriptionLanguage, primaryLanguage } from '../../../lib/l10n/languages';
 import { addControlsStrings } from '../../../lib/l10n/l10n';
-import { controlTextInUse } from './controls';
+import { controlTextInUse, usableControls } from './controls';
 import { loadDrafts } from './drafts';
 import { earlierTexts } from './earlier';
 
@@ -36,7 +36,19 @@ export const LANGUAGES: Readonly<Record<string, MenuLanguage>> = {
   zh: { name: 'Mandarin', subtags: { Hans: 'Simplified characters' } },
   pl: { name: 'Polish' },
   pt: { name: 'Portuguese', subtags: { BR: 'Brazil', PT: 'Portugal' } },
-  es: { name: 'Spanish', subtags: { MX: 'Mexico', ES: 'Spain' } },
+  es: {
+    name: 'Spanish',
+    subtags: {
+      // Everywhere but Spain starts from this one (sharedBy()). JavaScript
+      // puts a number first, wherever it's written.
+      419: 'Latin America',
+      ES: 'Spain',
+      AR: 'Argentina', BO: 'Bolivia', CL: 'Chile', CO: 'Colombia', CR: 'Costa Rica', CU: 'Cuba',
+      DO: 'Dominican Republic', EC: 'Ecuador', SV: 'El Salvador', GT: 'Guatemala', HN: 'Honduras',
+      MX: 'Mexico', NI: 'Nicaragua', PA: 'Panama', PY: 'Paraguay', PE: 'Peru', PR: 'Puerto Rico',
+      US: 'US', UY: 'Uruguay', VE: 'Venezuela',
+    },
+  },
 };
 
 /** The menus' choices as one code: 'es' and 'MX' are 'es-MX' */
@@ -63,13 +75,20 @@ export function nameOf(tag: string): string {
 }
 
 /**
- * The language ChartSignal describes charts in for this one: both kinds of
- * Spanish use its "es", and every English its "en". Undefined if it has none, which is most of them.
+ * The language ChartSignal describes charts in for this one: every kind of
+ * Spanish uses its "es", and every English its "en". Undefined if it has none, which is most of them.
  */
 export function describedIn(language: string): LangTag | undefined {
   // ChartSignal's list is only a type (LangTag), so it's repeated here
   return (['en', 'es', 'de'] as const).find((tag) => tag === primaryLanguage(language));
 }
+
+/**
+ * The language this one starts from, and has only its differences from:
+ * Latin American Spanish, for everywhere but Spain. Undefined if it's on its own.
+ */
+export const sharedBy = (language: string): string | undefined =>
+  /^es-(?!419$|ES$)/.test(language) ? 'es-419' : undefined;
 
 /** The settings that put a chart in this language, whatever the browser's is */
 export const chartConfig = (language: string) =>
@@ -83,8 +102,15 @@ export const DESCRIBED_IN = describedIn(LANGUAGE);
 
 /** What the translator has changed. The Control Panel's text is read from here as it's shown. */
 export const drafts = loadDrafts(LANGUAGE);
-/** What was translated before this tool, for the translator to check */
-export const earlier = earlierTexts(LANGUAGE);
+/**
+ * What's changed in the language this one starts from, in this browser, and
+ * what's right in it as it is. Checked before it's used, like anything saved.
+ */
+export const SHARED_LANGUAGE = sharedBy(LANGUAGE);
+export const shared = SHARED_LANGUAGE ? loadDrafts(SHARED_LANGUAGE) : {};
+export const sharedRight = SHARED_LANGUAGE ? loadDrafts(SHARED_LANGUAGE, 'right') : {};
+/** The controls' text under the translator's own: from before this tool, and over that, the shared language's */
+export const earlier = { ...earlierTexts(LANGUAGE), ...usableControls(shared) };
 
 if (DESCRIBED_IN) addDescriptionLanguage(DESCRIBED_IN);
 addControlsStrings(LANGUAGE, (path) => controlTextInUse(path, drafts, earlier));

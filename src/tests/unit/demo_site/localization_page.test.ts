@@ -110,6 +110,34 @@ describe('the localization page', () => {
     expect(texts().join(' ')).toContain('21 records');
   });
 
+  it('starts a country\'s Spanish from Latin America\'s, and keeps only what\'s different', async () => {
+    const save = (key: string, texts: object) =>
+      localStorage.setItem(`localization-tool:${key}`, JSON.stringify(texts));
+    const [COLORS, DATA_TAB] = ['cpanel.tabs.colors.title', 'cpanel.tabs.data.title'];
+    save('es-419', { 'RECORD#other': 'datos', [COLORS]: 'los colores', [DATA_TAB]: '<b>datos</b>' });
+    save('es-GT', { 'RECORD': 'dato' });
+    await load('es-GT');
+    expect(isShown('#shared-language')).toBe(true);
+    expect(find('#shared-language').textContent).toContain('Spanish (Latin America)');
+    expect(find('#texts').textContent).toContain('21 datos');
+
+    const [colors] = await fieldsIn('colors');
+    expect(colors.value).toBe('los colores');
+    expect(colors.closest('li')!.querySelector('.status')!.textContent).toContain('From Spanish (Latin America)');
+    // One that can't be used isn't shared
+    expect((await fieldsIn('data'))[0].value).toBe('datos');
+
+    colors.value = 'colorcitos';
+    colors.dispatchEvent(new Event('input'));
+    expect(JSON.parse(localStorage.getItem('localization-tool:es-GT')!)).toEqual({ RECORD: 'dato', [COLORS]: 'colorcitos' });
+    expect(localStorage.getItem('localization-tool:es-419')).toContain('los colores');
+
+    // Spain doesn't start from it
+    await load('es-ES');
+    expect(isShown('#shared-language')).toBe(false);
+    expect((await fieldsIn('colors'))[0].value).toBe('colores');
+  });
+
   it('starts from ParaCharts\' own Japanese', async () => {
     await load('ja');
     const [colors] = await fieldsIn('colors');

@@ -19,7 +19,7 @@ import { translationFile } from '../../../../demo-site/src/localization/download
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
 import { earlierTexts } from '../../../../demo-site/src/localization/earlier';
 import { checkTerm, termPlural, termsOf, withTerms } from '../../../../demo-site/src/localization/terms';
-import { chartConfig, describedIn, LANGUAGE, languageFrom, nameOf, TAGS } from '../../../../demo-site/src/localization/language';
+import { chartConfig, describedIn, LANGUAGE, languageFrom, nameOf, sharedBy, TAGS } from '../../../../demo-site/src/localization/language';
 import { ParaState } from '../../../../lib/state/parastate';
 import { clearSavedSettings } from '../../../../demo-site/src/reset_settings';
 
@@ -200,7 +200,7 @@ describe('the language being translated', () => {
   it('is the one in the page\'s address, if it\'s in the menu', () => {
     expect(languageFrom('?language=es-MX')).toBe('es-MX');
     // Links without a region still work
-    expect(languageFrom('?language=es')).toBe('es-MX');
+    expect(languageFrom('?language=es')).toBe('es-419');
     expect(languageFrom('?language=fr')).toBe('fr-FR');
     for (const search of ['', '?language=xx', '?language=constructor', '?language=%3Cb%3E']) {
       expect(languageFrom(search), search).toBe('de');
@@ -214,9 +214,20 @@ describe('the language being translated', () => {
   });
 
   it('is described by ChartSignal in every kind of Spanish and English, and not yet in most languages', () => {
-    expect(TAGS.filter((tag) => describedIn(tag) && !tag.startsWith('en'))).toEqual(['de', 'es-MX', 'es-ES']);
+    expect(TAGS.filter((tag) => !describedIn(tag)))
+      .toEqual(['nl', 'fr-FR', 'fr-CA', 'it', 'ja', 'zh-Hans', 'pl', 'pt-BR', 'pt-PT']);
+    expect(describedIn('es-419')).toBe('es');
     expect(describedIn('en-GB')).toBe('en');
     expect(describedIn('es-ES')).toBe('es');
+  });
+
+  it('starts from Latin American Spanish, everywhere but Spain', () => {
+    const own = TAGS.filter((tag) => !sharedBy(tag));
+    expect(own.filter((tag) => tag.startsWith('es'))).toEqual(['es-419', 'es-ES']);
+    expect(TAGS.filter(sharedBy)).toHaveLength(20);
+    for (const tag of ['es-MX', 'es-GT', 'es-AR', 'es-PR', 'es-US']) expect(sharedBy(tag)).toBe('es-419');
+    // The US has a kind of English, too
+    expect([nameOf('es-US'), nameOf('en-US'), sharedBy('en-US')]).toEqual(['Spanish (US)', 'English (US)', undefined]);
   });
 
   it('is the chart\'s too, whatever the browser\'s is', () => {
@@ -258,7 +269,7 @@ describe('Spanish descriptions', () => {
 describe('translations from before this tool', () => {
   it('are there for Spanish and Japanese, and every one can be used', () => {
     expect(Object.keys(earlierTexts('es-MX')).length).toBeGreaterThan(100);
-    expect(earlierTexts('es-ES')).toEqual(earlierTexts('es-MX'));
+    for (const tag of ['es-ES', 'es-GT']) expect(earlierTexts(tag)).toEqual(earlierTexts('es-MX'));
     expect(Object.keys(earlierTexts('ja')).length).toBeGreaterThan(150);
     expect(earlierTexts('fr')).toEqual({});
     for (const language of ['es-MX', 'ja']) {

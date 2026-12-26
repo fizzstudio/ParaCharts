@@ -1,6 +1,6 @@
 // WHAT THE DESCRIPTIONS SHOULD SAY, by description (descriptions.ts), written
 // as whole sentences by our translators (the fizzstudio/translation repo).
-// By ChartSignal's language, so both kinds of Spanish have the same ones,
+// By ChartSignal's language, so every kind of Spanish has the same ones,
 // though they're written as in Mexico ("24.5"). The phrases should come as
 // close to these as they can.
 export const GOALS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
