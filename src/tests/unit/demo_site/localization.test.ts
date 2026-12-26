@@ -446,15 +446,15 @@ describe('loading a downloaded file', () => {
     const file = translationFile('de', { changed: all, right: { RISES: 'steigt' } },
       { english: () => 'x', original: () => undefined, check: () => [] });
     const loaded = withFile(readTranslationFile(JSON.stringify(file))!, { changed: {}, right: {} }, {});
-    expect(loaded).toMatchObject({ right: { RISES: 'steigt' }, replaced: 0 });
-    expect(withSharedTexts(loaded.changed)).toEqual(all);
-    expect(Object.keys(loaded.changed)).toHaveLength(2);
+    expect(loaded).toMatchObject({ work: { right: { RISES: 'steigt' } }, replaced: {} });
+    expect(withSharedTexts(loaded.work.changed)).toEqual(all);
+    expect(Object.keys(loaded.work.changed)).toHaveLength(2);
   });
 
   it('adds to what\'s saved, counts what it replaces, and keeps what can\'t be used yet', () => {
     const file = { language: 'de', phrases: { A: { translation: 'neu' }, B: { translation: 'gleich' }, [PATH]: { translation: '<b>' } } };
     expect(withFile(file, { changed: { A: 'alt', B: 'gleich', C: 'mein' }, right: { C: 'mein' } }, {})).toEqual({
-      changed: { A: 'neu', B: 'gleich', C: 'mein', [PATH]: '<b>' }, right: { C: 'mein' }, replaced: 1,
+      work: { changed: { A: 'neu', B: 'gleich', C: 'mein', [PATH]: '<b>' }, right: { C: 'mein' } }, replaced: { A: 'alt' },
     });
   });
 

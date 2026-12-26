@@ -50,6 +50,8 @@ const loadButton = document.querySelector<HTMLButtonElement>('#load')!;
 const fileInput = document.querySelector<HTMLInputElement>('#file')!;
 const languageMenu = document.querySelector<HTMLSelectElement>('#language')!;
 const subtagMenu = document.querySelector<HTMLSelectElement>('#subtag')!;
+const phrasesLeftElement = document.querySelector<HTMLElement>('#phrases-left')!;
+const controlsLeftElement = document.querySelector<HTMLElement>('#controls-left')!;
 const typeMenu = document.querySelector<HTMLSelectElement>('#chart-type')!;
 const dataMenu = document.querySelector<HTMLSelectElement>('#chart-data')!;
 const restoreButton = document.querySelector<HTMLButtonElement>('#restore')!;
@@ -267,7 +269,7 @@ function renderPhrasesLeft(): void {
   renderTypes();
   renderDatasets(dataMenu.value);
   // A kind of English has only its differences, so nothing's left in it
-  document.querySelector('#phrases-left')!.textContent = IS_ENGLISH ? ''
+  phrasesLeftElement.textContent = IS_ENGLISH ? ''
     : `${phrasesLeft([CHART])} left in this chart, ${phrasesLeft(CHARTS)} in all`;
 }
 
@@ -500,7 +502,7 @@ function renderControls(): void {
       ${openGroup !== node.key ? nothing : html`
         <ul class="phrases">${node.path ? controlTemplate(node) : node.children.map(controlTemplate)}</ul>`}
     </details>`), controlsElement);
-  document.querySelector('#controls-left')!.textContent = controlsLeft(PANEL_OUTLINE);
+  controlsLeftElement.textContent = controlsLeft(PANEL_OUTLINE);
 }
 
 function toggleGroup({ key, tab }: PanelNode, { open }: HTMLDetailsElement): void {
@@ -563,7 +565,7 @@ function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateR
       @input=${(event: Event) => editControl(path, (event.target as HTMLTextAreaElement).value)}
       @change=${() => leaveControl(path)}
     ></textarea>
-    ${beforeTemplate(`text-${key}`, key, translationFor(path, {}, earlier)?.text, text, english, () => {
+    ${beforeTemplate(`text-${key}`, key, textWithoutChange(path), text, english, () => {
       delete drafts[path];
       save('');
       renderControls();
@@ -571,6 +573,17 @@ function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateR
     })}
     ${needsRight ? rightTemplate(samePlaces(), key, isRight, text) : nothing}
     <p id="problems-${key}">${problems.length > 0 ? `Not used yet. ${problems.join(' ')}` : nothing}</p>`;
+}
+
+/**
+ * What a place would say without its own change, which is what Restore goes
+ * back to: its earlier translation, or one it shares. Undefined if the change
+ * isn't its own: then it's restored in the place it was made.
+ */
+function textWithoutChange(path: string): string | undefined {
+  if (drafts[path] === undefined) return undefined;
+  const { [path]: _, ...others } = drafts;
+  return translationFor(path, others, earlier)?.text;
 }
 
 function editControl(path: string, text: string): void {
@@ -742,9 +755,18 @@ function loadFile(contents: string): void {
     status.textContent = 'There\'s nothing in that file.';
     return;
   }
-  const { replaced, ...work } =
-    withFile(file, loadWork(language), language === LANGUAGE ? earlier : earlierTexts(language));
-  if (replaced > 0 && !confirm(`This replaces ${replaced} saved ${replaced === 1 ? 'change' : 'changes'} to ${name}. Load the file?`)) return;
+  const merge = () => withFile(file, loadWork(language), language === LANGUAGE ? earlier : earlierTexts(language));
+  // Another tab can save while the question is open. So what's saved is read
+  // again after it, and it's asked again if the answer was about other changes.
+  let { work, replaced } = merge();
+  let agreed = '{}';
+  while (JSON.stringify(replaced) !== agreed) {
+    agreed = JSON.stringify(replaced);
+    const replacedCount = Object.keys(replaced).length;
+    if (replacedCount > 0 && !confirm(
+      `This replaces ${replacedCount} saved ${replacedCount === 1 ? 'change' : 'changes'} to ${name}. Load the file?`)) return;
+    ({ work, replaced } = merge());
+  }
   if (!saveWork(language, work)) {
     status.textContent = 'This browser isn\'t saving changes, so the file can\'t be loaded.';
     return;

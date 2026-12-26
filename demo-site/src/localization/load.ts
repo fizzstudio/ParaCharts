@@ -4,7 +4,7 @@
 // each translation as it does anything saved (checkPhrase(), checkControlText()).
 import { withoutRepeats } from './controls';
 import { type TranslationFile } from './download';
-import { type Drafts } from './drafts';
+import { type Drafts, type Work } from './drafts';
 
 /** What's in a file. Undefined if it isn't one of ours. A translation that isn't text is left out. */
 export function readTranslationFile(contents: string): TranslationFile | undefined {
@@ -26,18 +26,23 @@ export function readTranslationFile(contents: string): TranslationFile | undefin
   };
 }
 
-/** What to save once a file is loaded, and how many saved changes it replaces with different ones */
+/** What to save once a file is loaded, and the saved changes it replaces with different ones */
 export function withFile(
-  { phrases }: TranslationFile, saved: { changed: Drafts; right: Drafts }, earlier: Drafts,
-): { changed: Drafts; right: Drafts; replaced: number } {
+  { phrases }: TranslationFile, saved: Work, earlier: Drafts,
+): { work: Work; replaced: Drafts } {
   const entries = Object.entries(phrases);
   const loaded = Object.fromEntries(entries.map(([id, { translation }]) => [id, translation]));
   return {
-    changed: withoutRepeats({ ...saved.changed, ...loaded }, Object.keys(loaded), earlier),
-    right: {
-      ...saved.right,
-      ...Object.fromEntries(entries.flatMap(([id, { translation, isRight }]) => isRight ? [[id, translation]] : [])),
+    work: {
+      changed: withoutRepeats({ ...saved.changed, ...loaded }, Object.keys(loaded), earlier),
+      right: {
+        ...saved.right,
+        ...Object.fromEntries(entries.flatMap(([id, { translation, isRight }]) => isRight ? [[id, translation]] : [])),
+      },
     },
-    replaced: Object.keys(loaded).filter((id) => saved.changed[id] !== undefined && saved.changed[id] !== loaded[id]).length,
+    // Sorted, so that the same ones always compare as the same
+    replaced: Object.fromEntries(Object.keys(loaded).sort()
+      .filter((id) => saved.changed[id] !== undefined && saved.changed[id] !== loaded[id])
+      .map((id) => [id, saved.changed[id]])),
   };
 }

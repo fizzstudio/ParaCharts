@@ -11,8 +11,57 @@ const PAGE = readFileSync('demo-site/tools/localization/index.html', 'utf8');
 const dataOf = (name: string) => readFileSync(`demo-site/public/tools/localization/${name}`, 'utf8');
 const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 
-/** Load the page for a language, and wait until it can be used */
-async function load(language: string, chart = '&type=line&data=median-age'): Promise<void> {
+// WHAT AN OPEN PAGE LEAVES RUNNING. A browser stops it all when it leaves a
+// page. Here, a page that's been replaced could still change ChartSignal's
+// phrases, which every page in this file shares, so each is closed first.
+const PAUSE_MS = 400; // as in main.ts
+const timers = new Set<ReturnType<typeof setTimeout>>();
+const listeners: [string, EventListener][] = [];
+let updates = { started: 0, finished: 0 };
+let isOpen = false;
+
+function trackPage(): void {
+  isOpen = true;
+  const [setTimer, addListener] = [globalThis.setTimeout, window.addEventListener.bind(window)];
+  vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, delay?: number) => {
+    if (delay !== PAUSE_MS) return setTimer(run, delay);
+    // An update that was asked for by a page that's closed
+    if (!isOpen) return undefined;
+    const timer = setTimer(() => {
+      timers.delete(timer);
+      updates.started++;
+      run();
+    }, delay);
+    timers.add(timer);
+    return timer;
+  }) as never);
+  vi.spyOn(window, 'addEventListener').mockImplementation(((type: string, listener: EventListener) => {
+    listeners.push([type, listener]);
+    addListener(type, listener);
+  }) as never);
+}
+
+async function closePages(): Promise<void> {
+  if (!isOpen) return;
+  isOpen = false;
+  for (const timer of timers) clearTimeout(timer);
+  timers.clear();
+  for (const [type, listener] of listeners.splice(0)) window.removeEventListener(type, listener);
+  // One that had started
+  await vi.waitFor(() => expect(updates.finished).toBeGreaterThanOrEqual(updates.started), 5000);
+  updates = { started: 0, finished: 0 };
+  vi.mocked(globalThis.setTimeout).mockRestore();
+  vi.mocked(window.addEventListener).mockRestore();
+}
+
+/** Load the page for a language, and wait until it can be used. `isSecondTab` leaves the one before it open. */
+async function load(
+  language: string, chart = '&type=line&data=median-age', { isSecondTab = false } = {},
+): Promise<void> {
+  if (!isSecondTab) {
+    await closePages();
+    trackPage();
+  }
   // The page's modules keep the language they start with
   vi.resetModules();
   (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM
@@ -26,11 +75,13 @@ async function load(language: string, chart = '&type=line&data=median-age'): Pro
     ready: Promise.resolve(),
     waitForManifest: async () => {},
     paraState: { model: modelFromInlineManifest(manifest) },
-    api: { chartInfo: { refreshDescriptions: async () => {} } },
+    api: { chartInfo: { refreshDescriptions: async () => { updates.finished++; } } },
     controlPanel: Object.assign(document.createElement('div'), { showTab: async () => {} }),
   });
   await import('../../../../demo-site/src/localization/main');
   await vi.waitFor(() => expect(find<HTMLButtonElement>('#download').disabled).toBe(false), 10_000);
+  // The first descriptions weren't from a timer
+  updates.finished = updates.started;
 }
 
 /** Choose a file for "Load a file", and wait for what the page says, or for it to start again */
@@ -64,9 +115,14 @@ async function fieldsIn(tab: string): Promise<HTMLTextAreaElement[]> {
   return [...details.querySelectorAll('textarea')];
 }
 
-describe('the localization page', () => {
+// Each test opens up to three whole pages, which is slow on a busy computer
+describe('the localization page', { timeout: 20_000 }, () => {
   beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(async () => {
+    await closePages();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
   it('has descriptions, with goals, and the finished text to check, in Spanish', async () => {
     await load('es-MX');
@@ -194,7 +250,6 @@ describe('the localization page', () => {
       'This replaces 1 saved change to Spanish (Latin America). Load the file?'));
     expect(reload).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(keyOf('es-419'))).toContain('los colores');
-    vi.unstubAllGlobals();
   });
 
   it('has menus of charts, and links to go through them in order', async () => {
@@ -296,7 +351,10 @@ describe('the localization page', () => {
     expect(left()).toEqual([inChart - 2, inAll - 2]);
     expect(rises().querySelector(':scope > .right')).toBeNull();
     expect(rises().querySelector('dl .status')!.textContent).toContain('From Spanish (Latin America)');
+    // A change just before leaving the page doesn't reach the next one
+    type(find<HTMLTextAreaElement>('#phrases textarea'), 'x');
     await load('es-ES');
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS + 100));
     expect(left()).toEqual([inChart, inAll]);
   });
 
@@ -340,7 +398,7 @@ describe('the localization page', () => {
     // Both are open, though only the second is in the document
     await load('fr-CA');
     const [dataInA] = await fieldsIn('data');
-    await load('fr-CA', '&type=pie&data=universe');
+    await load('fr-CA', '&type=pie&data=universe', { isSecondTab: true });
     const [colorsInB] = await fieldsIn('colors');
 
     type(dataInA, 'données');
@@ -361,6 +419,68 @@ describe('the localization page', () => {
     type(dataInB, 'B');
     expect(workIn('fr-CA').changed[DATA_TAB]).toBe('B');
     expect(find('#tool-status').textContent).toBe('This was changed in another tab too, to “A”. Yours is saved instead.');
+  });
+
+  it('keeps what another tab saves while it asks about a file, and asks again if that matters', async () => {
+    const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
+    const [DATA_TAB, COLORS] = ['cpanel.tabs.data.title', 'cpanel.tabs.colors.title'];
+    const saveElsewhere = (changed: object, right: object) =>
+      localStorage.setItem(keyOf('fr-CA'), JSON.stringify({ changed, right }));
+    const contents = JSON.stringify({ language: 'fr-CA', phrases: { [DATA_TAB]: { translation: 'les données' } } });
+    saveElsewhere({ [DATA_TAB]: 'données' }, {});
+    await load('fr-CA');
+
+    // Another text: it's kept, and there's nothing more to ask
+    const confirm = vi.fn(() => {
+      saveElsewhere({ [DATA_TAB]: 'données', [COLORS]: 'couleurs' }, { A: 'a' });
+      return true;
+    });
+    vi.stubGlobal('confirm', confirm);
+    await choose(contents, reload);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(workIn('fr-CA')).toEqual({ changed: { [DATA_TAB]: 'les données', [COLORS]: 'couleurs' }, right: { A: 'a' } });
+
+    // The same text: the first answer was about another one
+    saveElsewhere({ [DATA_TAB]: 'données' }, {});
+    const answers = [true, false];
+    const askTwice = vi.fn(() => {
+      saveElsewhere({ [DATA_TAB]: 'mes données' }, {});
+      return answers.shift()!;
+    });
+    vi.stubGlobal('confirm', askTwice);
+    find('#tool-status').textContent = '';
+    const input = find<HTMLInputElement>('#file');
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File([contents], 'fr.json')] });
+    input.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(askTwice).toHaveBeenCalledTimes(2));
+    expect(workIn('fr-CA').changed).toEqual({ [DATA_TAB]: 'mes données' });
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers Restore where a shared text was changed, and gives back what it shows', async () => {
+    await load('es-MX');
+    // Two places with the same English, and one earlier translation
+    const places = async () => (await fieldsIn('data')).filter((field) =>
+      field.closest('li')!.querySelector('label')!.textContent!.toLowerCase() === 'source links');
+    const [first, second] = await places();
+    const beforeIn = (field: Element) => field.closest('li')!.querySelector(':scope > .before');
+    const original = first.value;
+    type(first, 'Fuentes');
+    expect(second.value).toBe('Fuentes');
+    expect(beforeIn(first)!.querySelector('span')!.textContent).toBe(original);
+    expect(beforeIn(second)).toBeNull();
+
+    // The second changed too: without its own, it shares the first's
+    type(second, 'Orígenes');
+    expect(beforeIn(second)!.querySelector('span')!.textContent).toBe('Fuentes');
+    beforeIn(second)!.querySelector('button')!.click();
+    expect([first.value, second.value]).toEqual(['Fuentes', 'Fuentes']);
+    await load('es-MX');
+    const [firstAgain, secondAgain] = await places();
+    expect([firstAgain.value, secondAgain.value]).toEqual(['Fuentes', 'Fuentes']);
+    beforeIn(firstAgain)!.querySelector('button')!.click();
+    expect([firstAgain.value, secondAgain.value]).toEqual([original, original]);
+    expect(workIn('es-MX').changed).toEqual({});
   });
 
   it('loads all of a file, or none of it', async () => {
@@ -387,7 +507,6 @@ describe('the localization page', () => {
     await choose(contents, reload);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(workIn('fr-CA')).toEqual({ changed: { [DATA_TAB]: 'importé', B: 'b' }, right: { A: 'a', [DATA_TAB]: 'importé' } });
-    vi.unstubAllGlobals();
   });
 
   it('counts a text with a problem as left, whatever was there before', async () => {
