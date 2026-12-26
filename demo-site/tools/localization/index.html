@@ -28,12 +28,25 @@
       <button>Change language</button>
     </form>
     <p>Change a translation, and the chart changes. Your changes are saved only in this browser, for each language.</p>
-    <aside aria-label="About this page">This is a prototype, with one chart, and part of its Control Panel. In the finished tool, nobody will have to edit code like <kbd>${subject:string}</kbd>.</aside>
+    <aside aria-label="About this page">This is a prototype. In the finished tool, nobody will have to edit code like <kbd>${subject:string}</kbd>.</aside>
     <div>
       <section aria-labelledby="chart-heading">
         <h2 id="chart-heading">The chart</h2>
-        <!-- Its language is set by language.ts -->
-        <div class="chart"><para-chart manifest="data/median-age.json"></para-chart></div>
+        <!-- Loads the page again too -->
+        <form id="chart-form">
+          <label for="chart-type">Chart type</label>
+          <select id="chart-type"></select>
+          <label for="chart-data">Dataset</label>
+          <select id="chart-data"></select>
+          <button>Show chart</button>
+        </form>
+        <nav aria-label="Charts">
+          <a id="previous-chart" rel="prev">Previous</a>
+          <span id="chart-number"></span>
+          <a id="next-chart" rel="next">Next</a>
+        </nav>
+        <!-- Its language is set by language.ts, and its data and type by charts.ts -->
+        <div class="chart"><para-chart></para-chart></div>
         <section id="descriptions-now" data-needs-descriptions aria-labelledby="descriptions-heading">
           <h2 id="descriptions-heading">What it says</h2>
           <p>The words from the phrase you're changing are marked.</p>

@@ -1,0 +1,85 @@
+{
+ "jim": {
+  "datasets": [
+   {
+    "representation": {
+     "type": "chart",
+     "subtype": "venn"
+    },
+    "title": "Animals by habitat",
+    "facets": {
+     "item": {
+      "label": "item",
+      "variableType": "independent",
+      "measure": "nominal",
+      "datatype": "string",
+      "displayType": {
+       "type": "text"
+      }
+     },
+     "membership": {
+      "label": "membership",
+      "variableType": "dependent",
+      "measure": "nominal",
+      "datatype": "string",
+      "displayType": {
+       "type": "area"
+      }
+     }
+    },
+    "series": [
+     {
+      "key": "Flying Animals",
+      "records": [
+       {
+        "item": "Eagle",
+        "membership": "included"
+       },
+       {
+        "item": "Butterfly",
+        "membership": "included"
+       },
+       {
+        "item": "Dolphin",
+        "membership": "excluded"
+       },
+       {
+        "item": "Shark",
+        "membership": "excluded"
+       },
+       {
+        "item": "Flying Fish",
+        "membership": "included"
+       }
+      ]
+     },
+     {
+      "key": "Aquatic Animals",
+      "records": [
+       {
+        "item": "Eagle",
+        "membership": "excluded"
+       },
+       {
+        "item": "Butterfly",
+        "membership": "excluded"
+       },
+       {
+        "item": "Dolphin",
+        "membership": "included"
+       },
+       {
+        "item": "Shark",
+        "membership": "included"
+       },
+       {
+        "item": "Flying Fish",
+        "membership": "included"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

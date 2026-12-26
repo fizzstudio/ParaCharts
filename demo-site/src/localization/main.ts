@@ -1,5 +1,5 @@
-// THE LOCALIZATION TOOL, A PROTOTYPE: one line chart in the language being
-// translated, with the phrases its descriptions are made of, its Control
+// THE LOCALIZATION TOOL, A PROTOTYPE: a chart in the language being translated,
+// with the phrases its descriptions are made of, its Control
 // Panel, and its messages. Changing a text changes the chart. ChartSignal
 // can't describe charts in most languages yet; those have only the controls
 // and messages.
@@ -8,11 +8,12 @@ import { // first: see there
   DESCRIBED_IN, drafts, earlier, IS_ENGLISH, LANGUAGE, LANGUAGE_NAME, LANGUAGES, nameOf, shared,
   SHARED_LANGUAGE, sharedRight, tagFor, TAGS,
 } from './language';
+import { addressOf, CHART, CHARTS, DATA_URL, DATASETS, TYPE_NAMES, type MenuType } from './charts'; // before ParaCharts too
 import '../../../lib/index';
 import { modelFromInlineManifest, type LangTag, type Manifest } from '@fizz/chartsignal-internal';
 import { html, nothing, render, type TemplateResult } from 'lit';
 import {
-  descriptionsOf, englishPlural, phraseTable, pluralsMade, usePlurals, type Description,
+  descriptionsOf, englishPlural, phraseTable, pluralsMade, traceUseful, usePlurals, type Description,
 } from './descriptions';
 import {
   checkControlText, englishAt, placesWithSameText, refreshControls, translationFor, withSharedTexts,
@@ -20,7 +21,7 @@ import {
 import { download, translationFile } from './download';
 import { loadDrafts, saveDrafts } from './drafts';
 import { earlierTexts } from './earlier';
-import { GOALS } from './goals';
+import { goalsFor } from './goals';
 import { readTranslationFile, withFile } from './load';
 import { PANEL_OUTLINE, type PanelNode } from './panel_outline';
 import {
@@ -47,13 +48,15 @@ const loadButton = document.querySelector<HTMLButtonElement>('#load')!;
 const fileInput = document.querySelector<HTMLInputElement>('#file')!;
 const languageMenu = document.querySelector<HTMLSelectElement>('#language')!;
 const subtagMenu = document.querySelector<HTMLSelectElement>('#subtag')!;
+const typeMenu = document.querySelector<HTMLSelectElement>('#chart-type')!;
+const dataMenu = document.querySelector<HTMLSelectElement>('#chart-data')!;
 const restoreButton = document.querySelector<HTMLButtonElement>('#restore')!;
 
 let descriptions: Description[] = [];
 let english = new Map<string, string>();
 /** Only if ChartSignal has the language: nothing that shows phrases is on the page without it */
 let phrases: LivePhrases;
-const englishTexts = new Map<string, TracedText>();
+let englishTexts = new Map<string, TracedText>();
 const texts = new Map<string, TracedText>();
 /** The phrases to list. One that's no longer used stays, so none disappears while it's being changed. */
 const outline: Outline = new Map();
@@ -71,6 +74,7 @@ async function start(): Promise<void> {
   // Before the chart is ready, since opening their section opens a tab
   renderControls();
   renderLanguage();
+  renderCharts();
   await chart.ready;
   if (DESCRIBED_IN) await startDescriptions(DESCRIBED_IN);
   downloadButton.disabled = false;
@@ -95,8 +99,37 @@ function renderSubtags(chosen?: string): void {
 languageMenu.addEventListener('change', () => renderSubtags());
 document.querySelector('#language-form')!.addEventListener('submit', (event) => {
   event.preventDefault();
-  location.search = `?language=${tagFor(languageMenu.value, subtagMenu.value)}`;
+  location.search = addressOf(tagFor(languageMenu.value, subtagMenu.value), CHART);
 });
+
+/** The datasets there are for the chosen type. The one that's chosen stays, if the type has it. */
+function renderDatasets(chosen: string): void {
+  const datasets = CHARTS.filter(({ type }) => type === typeMenu.value).map(({ data }) => data);
+  render(datasets.map((data) => html`<option value=${data}>${DATASETS[data].name}</option>`), dataMenu);
+  dataMenu.value = datasets.includes(chosen) ? chosen : datasets[0];
+  dataMenu.disabled = datasets.length === 1;
+}
+
+typeMenu.addEventListener('change', () => renderDatasets(dataMenu.value));
+document.querySelector('#chart-form')!.addEventListener('submit', (event) => {
+  event.preventDefault();
+  location.search = addressOf(LANGUAGE, { type: typeMenu.value as MenuType, data: dataMenu.value });
+});
+
+/** The menus of charts, and the links to the ones before and after */
+function renderCharts(): void {
+  render(Object.entries(TYPE_NAMES).map(([type, name]) => html`<option value=${type}>${name}</option>`), typeMenu);
+  typeMenu.value = CHART.type;
+  renderDatasets(CHART.data);
+
+  const index = CHARTS.findIndex(({ type, data }) => type === CHART.type && data === CHART.data);
+  document.querySelector('#chart-number')!.textContent = `Chart ${index + 1} of ${CHARTS.length}`;
+  for (const [id, other] of [['previous-chart', CHARTS[index - 1]], ['next-chart', CHARTS[index + 1]]] as const) {
+    const link = document.querySelector<HTMLAnchorElement>(`#${id}`)!;
+    // At either end, it's text that isn't a link
+    if (other) link.href = addressOf(LANGUAGE, other);
+  }
+}
 
 /** The menus of languages, and what can be translated */
 function renderLanguage(): void {
@@ -119,18 +152,19 @@ function renderLanguage(): void {
 async function startDescriptions(language: LangTag): Promise<void> {
   await chart.waitForManifest();
   const model = chart.paraState.model!;
-  manifest = await (await fetch(chart.manifest)).json();
+  manifest = await (await fetch(DATA_URL)).json();
+  // As the chart does with its data (forcecharttype)
+  manifest.jim.datasets[0].representation.subtype = CHART.type;
   terms = termsOf(manifest, (word) => englishPlural(model, word));
-  descriptions = descriptionsOf(model);
+  const everything = await descriptionsOf(model);
   const englishTable = phraseTable(model, 'en');
   english = phrasesIn(englishTable);
   for (const [id, plural] of Object.entries(pluralsMade(model, 'en'))) {
     english.set(pluralIdOf(id), plural);
   }
   const englishPhrases = new LivePhrases(englishTable);
-  for (const { id, make } of descriptions) {
-    englishTexts.set(id, await englishPhrases.trace(() => make('en')));
-  }
+  englishTexts = await traceUseful(everything, englishPhrases);
+  descriptions = everything.filter(({ id }) => englishTexts.has(id));
   // After the English descriptions are made: translating a kind of English
   // changes the same phrases, and the originals are shown beside them
   phrases = new LivePhrases(phraseTable(model, language), pluralsMade(model, language));
@@ -197,7 +231,7 @@ function renderAll(): void {
 }
 
 function textTemplate({ id, title }: Description): TemplateResult {
-  const goal = GOALS[DESCRIBED_IN!]?.[id];
+  const goal = goalsFor(DESCRIBED_IN!, CHART)[id];
   return html`
     <section aria-labelledby="text-${id}">
       <h3 id="text-${id}">${title}</h3>
@@ -347,8 +381,12 @@ function editTerm(id: string, text: string): void {
 
 /** The page's descriptions change while a term is typed */
 function useTerms(): void {
-  descriptions = descriptionsOf(modelFromInlineManifest(withTerms(manifest, termsInUse())));
-  updateSoon();
+  // In turn with the updates, which read these
+  updating = updating.then(async () => {
+    const everything = await descriptionsOf(modelFromInlineManifest(withTerms(manifest, termsInUse())));
+    descriptions = everything.filter(({ id }) => englishTexts.has(id));
+    updateSoon();
+  }).catch(showError);
 }
 
 /** The chart changes when the field is left, since it has to load its data again. It keeps its settings. */

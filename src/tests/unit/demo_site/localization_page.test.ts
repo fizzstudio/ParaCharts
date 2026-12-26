@@ -8,22 +8,24 @@ import { modelFromInlineManifest } from '@fizz/chartsignal-internal';
 vi.mock('../../../../lib/index', () => ({}));
 
 const PAGE = readFileSync('demo-site/tools/localization/index.html', 'utf8');
-const DATA = readFileSync('demo-site/public/tools/localization/data/median-age.json', 'utf8');
+const dataOf = (name: string) => readFileSync(`demo-site/public/tools/localization/${name}`, 'utf8');
 const find = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
 
 /** Load the page for a language, and wait until it can be used */
-async function load(language: string): Promise<void> {
+async function load(language: string, chart = '&type=line&data=median-age'): Promise<void> {
   // The page's modules keep the language they start with
   vi.resetModules();
   (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM
-    .setURL(`http://localhost/tools/localization/?language=${language}`);
+    .setURL(`http://localhost/tools/localization/?language=${language}${chart}`);
   document.body.innerHTML = PAGE.slice(PAGE.indexOf('<body>') + 6, PAGE.indexOf('</body>'));
-  vi.stubGlobal('fetch', async () => new Response(DATA));
+  vi.stubGlobal('fetch', async (url: string) => new Response(dataOf(url)));
+  const { CHART, DATA_URL } = await import('../../../../demo-site/src/localization/charts');
+  const manifest = JSON.parse(dataOf(DATA_URL));
+  manifest.jim.datasets[0].representation.subtype = CHART.type;
   Object.assign(find('para-chart'), {
     ready: Promise.resolve(),
     waitForManifest: async () => {},
-    manifest: 'data/median-age.json',
-    paraState: { model: modelFromInlineManifest(JSON.parse(DATA)) },
+    paraState: { model: modelFromInlineManifest(manifest) },
     api: { chartInfo: { refreshDescriptions: async () => {} } },
     controlPanel: Object.assign(document.createElement('div'), { showTab: async () => {} }),
   });
@@ -100,7 +102,7 @@ describe('the localization page', () => {
     expect(kinds()).toEqual(['France', 'Canada']);
     subtag.value = 'CA';
     find('#language-form').dispatchEvent(new Event('submit', { cancelable: true }));
-    expect(location.search).toBe('?language=fr-CA');
+    expect(location.search).toBe('?language=fr-CA&type=line&data=median-age');
   });
 
   it('starts a kind of English from the English, and keeps the original beside it', async () => {
@@ -185,6 +187,40 @@ describe('the localization page', () => {
     expect(reload).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('localization-tool:es-419')).toContain('los colores');
     vi.unstubAllGlobals();
+  });
+
+  it('has menus of charts, and links to go through them in order', async () => {
+    await load('es-MX', '');
+    const [type, data] = [find<HTMLSelectElement>('#chart-type'), find<HTMLSelectElement>('#chart-data')];
+    const chart = find('para-chart');
+    expect([type.value, data.value]).toEqual(['line', 'median-age']);
+    expect(chart.getAttribute('manifest')).toBe('data/median-age.json');
+    expect(chart.getAttribute('forcecharttype')).toBe('line');
+    expect(find('#previous-chart').hasAttribute('href')).toBe(false);
+    expect(find('#next-chart').getAttribute('href')).toBe('?language=es-MX&type=line&data=china-gdp');
+
+    // The same data as another type, if there is one
+    type.value = 'column';
+    type.dispatchEvent(new Event('change'));
+    expect(data.value).toBe('median-age');
+    type.value = 'pie';
+    type.dispatchEvent(new Event('change'));
+    expect(data.value).toBe('combo-sales');
+    find('#chart-form').dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(location.search).toBe('?language=es-MX&type=pie&data=combo-sales');
+  });
+
+  it('shows another chart\'s own descriptions, goal, and dataset terms', async () => {
+    await load('de', '&type=donut&data=universe');
+    expect(find('#texts').textContent).toContain('This donut chart shows');
+    expect(find('#texts').textContent).toContain('Dieses Ringdiagramm zeigt');
+    expect(find('#terms').textContent).toContain('Dark Energy');
+    const slice = [...document.querySelectorAll<HTMLElement>('#terms li')]
+      .find((term) => term.querySelector('label')!.textContent === 'Dark Energy')!.querySelector('textarea')!;
+    slice.value = 'Dunkle Energie';
+    slice.dispatchEvent(new Event('input'));
+    const now = () => [...find('#texts').querySelectorAll('dd')].at(2)!.textContent;
+    await vi.waitFor(() => expect(now()).toContain('Dunkle Energie'), 3000);
   });
 
   it('starts from ParaCharts\' own Japanese', async () => {

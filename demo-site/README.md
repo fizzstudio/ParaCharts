@@ -4,7 +4,7 @@ Pages for the GitHub Pages site, beside the docs and Storybook:
 
 - `demo/`: the showcase, for customers and collaborators, at `/ParaCharts/demo/`
 - `team/`: the team page, at `/ParaCharts/team/`
-- `tools/localization/`: a first test of a tool for translators, at `/ParaCharts/tools/localization/`. Its code is in `src/localization/`. Add `?language=es-MX` to its address for a link to one language. To add a language, or a region of one, add it to `LANGUAGES` in `language.ts` there. Changes are saved in the translator's browser; "Download my changes" and "Load a file" move them to another computer or translator.
+- `tools/localization/`: a first test of a tool for translators, at `/ParaCharts/tools/localization/`. Its code is in `src/localization/`. Add `?language=es-MX` to its address for a link to one language. To add a chart, put its data in `public/tools/localization/data/`, and its name and chart types in `DATASETS` in `charts.ts`; `localization_charts.test.ts` checks that the charts use every phrase they can. The museums, heating, plants, sleep, and shoes data is made up, and the rest is copied from `@fizz/chart-data`. To add a language, or a region of one, add it to `LANGUAGES` in `language.ts` there. Changes are saved in the translator's browser; "Download my changes" and "Load a file" move them to another computer or translator.
 
 Everything here is public. Don't put customer names, plans, or testers' details in it.
 

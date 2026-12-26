@@ -1,17 +1,20 @@
 // THE DESCRIPTIONS A CHART MAKES, each on its own, so that a translator can
 // see where every phrase ends up
 import {
-  extendedSummarizerFromModelAndLang, type ExtendedSummarizer, type LangTag, type Model,
+  extendedSummarizerFromModelAndLang, type ExtendedSummarizer, type LangTag, type Model, type PlaneModel,
 } from '@fizz/chartsignal-internal';
-import { COUNTED, phrasesIn, type PhraseTable } from './phrases';
+import { COUNTED, phrasesIn, type LivePhrases, type PhraseTable, type TracedText } from './phrases';
 
-// What a line chart says about its axes when the reader reaches it: the same
-// as ORIENTATION_SENTENCES in lib/chart_types/base_chart.ts
-const ORIENTATION = [
-  '$.datasets[0].axes.dependent',
-  '$.datasets[0].axes.independent',
-  '$.datasets[0].recordCount',
-];
+// What a chart says about its axes and size when the reader reaches it: the
+// same as ORIENTATION_SENTENCES, and the others there, in lib/chart_types/base_chart.ts
+const RECORD_COUNT = ['$.datasets[0].recordCount'];
+const ORIENTATION = ['$.datasets[0].axes.dependent', '$.datasets[0].axes.independent', ...RECORD_COUNT];
+const WITHOUT_AXES: readonly string[] = ['pie', 'donut', 'scatter'];
+
+/** How many series, and points in each, to look for phrases in. The others say the same things. */
+const MOST_SERIES = 4;
+const MOST_POINTS = 40;
+const MOST_CLUSTERS = 4;
 
 export interface Description {
   id: string;
@@ -20,17 +23,74 @@ export interface Description {
   make: (lang: LangTag) => Promise<string>;
 }
 
-export function descriptionsOf(model: Model): Description[] {
+/**
+ * Everything this chart can say, as ParaCharts asks for it. Some types can't
+ * make some of these: then `make` fails.
+ */
+export async function descriptionsOf(model: Model): Promise<Description[]> {
   const text = (summary: (summarizer: ExtendedSummarizer) => Promise<{ text: string }>) =>
     async (lang: LangTag) => (await summary(extendedSummarizerFromModelAndLang(model, lang))).text;
+  const keys = model.seriesKeys.slice(0, MOST_SERIES);
+  const nameOf = (key: string) => model.atKey(key)!.getLabel();
+
+  const sequences = await Promise.all(keys.map(async (key) => {
+    // Only charts with axes have them
+    const analysis = await ('getSeriesAnalysis' in model ? (model as PlaneModel).getSeriesAnalysis(key) : undefined);
+    return (analysis?.sequences ?? []).map(({ start, end }) => ({
+      id: `sequence-${key}-${start}`, title: `On reaching part of ${nameOf(key)}`,
+      make: text((s) => s.getSequenceSummary({ seriesKey: key, start, end })),
+    }));
+  }));
+
   return [
     { id: 'full', title: 'Full description', make: text((s) => s.getChartSummaryHighlighted()) },
-    { id: 'orientation', title: 'Axes and size', make: text((s) => s.getRequestedSummaries(ORIENTATION)) },
+    { id: 'orientation', title: WITHOUT_AXES.includes(model.type) ? 'Size' : 'Axes and size',
+      make: text((s) => s.getRequestedSummaries(WITHOUT_AXES.includes(model.type) ? RECORD_COUNT : ORIENTATION)) },
     { id: 'short', title: 'Short description', make: text((s) => s.getConciseSummaryHighlighted()) },
-    ...model.seriesKeys.map((key, index) => ({
-      id: `series-${index}`, title: 'On reaching the line', make: text((s) => s.getSeriesSummary(key)),
+    { id: 'line', title: 'In one line', make: text((s) => s.getRequestedSummaries(['$.datasets[0]._short'])) },
+    ...keys.map((key) => ({
+      id: `series-${key}`, title: `On reaching ${nameOf(key)}`, make: text((s) => s.getSeriesSummary(key)),
     })),
+    ...sequences.flat(),
+    // How many there are isn't in the model. Asking for one that isn't there fails.
+    ...Array.from({ length: model.type === 'scatter' ? MOST_CLUSTERS : 0 }, (_, index) => ({
+      id: `cluster-${index}`, title: `On reaching cluster ${index + 1}`, make: text((s) => s.getClusterSummary(index)),
+    })),
+    ...keys.flatMap((key) => model.atKey(key)!.datapoints.slice(0, MOST_POINTS).map((point, index) => ({
+      id: `point-${key}-${index}`, title: `On reaching a point in ${nameOf(key)}`,
+      make: async (lang: LangTag) =>
+        extendedSummarizerFromModelAndLang(model, lang).getDatapointSummary(point, 'statusBar'),
+    }))),
   ];
+}
+
+/** The descriptions that every chart shows, whatever they're made of */
+const ALWAYS: readonly string[] = ['full', 'orientation'];
+
+/**
+ * The descriptions worth showing, by id, each with its English: those with a
+ * phrase that isn't in the ones before. So nothing is read twice, though a
+ * chart can have hundreds. Ones this type can't make are left out.
+ */
+export async function traceUseful(
+  descriptions: readonly Description[], phrases: LivePhrases,
+): Promise<Map<string, TracedText>> {
+  const useful = new Map<string, TracedText>();
+  const seen = new Set<string>();
+  for (const { id, make } of descriptions) {
+    let traced: TracedText;
+    try {
+      traced = await phrases.trace(() => make('en'));
+    } catch {
+      continue;
+    }
+    if (traced.text.trim() === '') continue;
+    const used = traced.ranges.map((range) => range.id);
+    if (!ALWAYS.includes(id) && used.every((phrase) => seen.has(phrase))) continue;
+    for (const phrase of used) seen.add(phrase);
+    useful.set(id, traced);
+  }
+  return useful;
 }
 
 /** The phrases ChartSignal has in memory for a language, which every chart on the page uses */

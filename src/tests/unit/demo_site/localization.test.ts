@@ -1,7 +1,7 @@
 // THE LOCALIZATION TOOL (demo-site/src/localization/): that a changed phrase
 // reaches ChartSignal's descriptions, that the tool knows which phrases a
 // description uses, and that no unsafe phrase gets through
-import { describe, it, expect, beforeEach } from 'vitest';
+import { beforeAll, describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { modelFromInlineManifest } from '@fizz/chartsignal-internal';
@@ -14,7 +14,7 @@ import {
   translationFor, withSharedTexts,
 } from '../../../../demo-site/src/localization/controls';
 import { PANEL_OUTLINE, type PanelNode } from '../../../../demo-site/src/localization/panel_outline';
-import { descriptionsOf, englishPlural, phraseTable, pluralsMade, usePlurals } from '../../../../demo-site/src/localization/descriptions';
+import { type Description, descriptionsOf, englishPlural, phraseTable, pluralsMade, usePlurals } from '../../../../demo-site/src/localization/descriptions';
 import { translationFile } from '../../../../demo-site/src/localization/download';
 import { readTranslationFile, withFile } from '../../../../demo-site/src/localization/load';
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
@@ -105,8 +105,13 @@ describe('placing phrases in the real text', () => {
 describe('changing ChartSignal\'s phrases', () => {
   const phrases = new LivePhrases(phraseTable(model, 'de'), pluralsMade(model, 'de'));
   usePlurals(model, 'de', (word) => phrases.pluralOf(word));
-  const descriptions = descriptionsOf(model);
-  const full = descriptions[0];
+  let descriptions: Description[];
+  let full: Description;
+  beforeAll(async () => {
+    // Most points have only their numbers, and no phrases
+    descriptions = (await descriptionsOf(model)).filter(({ id }) => !id.startsWith('point-') || id.endsWith('-0'));
+    full = descriptions[0];
+  });
   const restore = () => phrases.set('TREND.RISES', phrases.original('TREND.RISES')!);
 
   it('changes the description, but not the English one, and can be undone', async () => {
@@ -247,7 +252,7 @@ describe('Spanish descriptions', () => {
   it('use the translator\'s plural, and leave English plurals alone', async () => {
     const phrases = new LivePhrases(phraseTable(model, 'es'), pluralsMade(model, 'es'));
     usePlurals(model, 'es', (word) => phrases.pluralOf(word));
-    const orientation = descriptionsOf(model).find(({ id }) => id === 'orientation')!;
+    const orientation = (await descriptionsOf(model)).find(({ id }) => id === 'orientation')!;
     expect(await orientation.make('es')).toContain('21 registros');
     phrases.set('RECORD#other', 'puntos de datos');
     expect(await orientation.make('es')).toContain('21 puntos de datos');
@@ -312,10 +317,10 @@ describe('dataset terms', () => {
 
   it('take the place of the English in every description, with no English plurals', async () => {
     usePlurals(model, 'de', (word) => termPlural(word, texts));
-    const german = descriptionsOf(modelFromInlineManifest(withTerms(manifest, texts)));
+    const german = await descriptionsOf(modelFromInlineManifest(withTerms(manifest, texts)));
     const made = [];
     for (const { make } of german) made.push(await make('de'));
-    const [full, orientation, , series] = made;
+    const [full, orientation, , , series] = made;
     expect(made.join(' ')).not.toMatch(/median age|\byears\b|Medianalters|Jahrens/i);
     expect(full).toContain('in Vietnam (VN)');
     // The values' units are the browser's
