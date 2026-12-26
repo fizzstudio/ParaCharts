@@ -5,7 +5,9 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { modelFromInlineManifest } from '@fizz/chartsignal-internal';
-import { checkPhrase, examplesOf, LivePhrases, phrasesIn, placeRanges, readMarks } from '../../../../demo-site/src/localization/phrases';
+import {
+  checkPhrase, examplesOf, isStillEnglish, LivePhrases, phrasesIn, placeRanges, readMarks,
+} from '../../../../demo-site/src/localization/phrases';
 import { descriptionsOf, phraseTable } from '../../../../demo-site/src/localization/descriptions';
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
 import { clearSavedSettings } from '../../../../demo-site/src/reset_settings';
@@ -47,6 +49,14 @@ describe('checking a phrase', () => {
     const phrases = phrasesIn(phraseTable(model, 'en'));
     expect(phrases.size).toBeGreaterThan(200);
     for (const [id, text] of phrases) expect(checkPhrase(text, text), id).toEqual([]);
+  });
+});
+
+describe('finding what isn\'t translated', () => {
+  it('is what has the English\'s words, not what\'s only code', () => {
+    expect(isStillEnglish('the time in ${timeUnits:CountNoun}', 'the time in ${timeUnits:CountNoun}')).toBe(true);
+    expect(isStillEnglish('the time in ${timeUnits:CountNoun}', 'die Zeit in ${timeUnits:CountNoun}')).toBe(false);
+    expect(isStillEnglish('${baseQuantity:string}${quals:List#sp<}', '${baseQuantity:string}${quals:List#sp<}')).toBe(false);
   });
 });
 

@@ -7,7 +7,9 @@ import { html, nothing, render, type TemplateResult } from 'lit';
 import { descriptionsOf, phraseTable, type Description } from './descriptions';
 import { loadDrafts, saveDrafts } from './drafts';
 import { GOALS } from './goals';
-import { checkPhrase, examplesOf, LivePhrases, phrasesIn, type TracedText } from './phrases';
+import {
+  checkPhrase, examplesOf, isStillEnglish, LivePhrases, phrasesIn, type TracedText,
+} from './phrases';
 
 /** How long after the last keystroke the descriptions change */
 const PAUSE_MS = 400;
@@ -142,8 +144,9 @@ function phraseTemplate(id: string): TemplateResult {
         @input=${(event: Event) => edit(id, (event.target as HTMLTextAreaElement).value)}
       ></textarea>
       <dl id="examples-${id}">
-        ${examplesTemplate('In English', 'en', examplesOf(id, englishTexts.values()))}
-        ${examplesTemplate('In German now', LANGUAGE, examplesOf(id, texts.values()))}
+        ${examplesTemplate('English', 'en', examplesOf(id, englishTexts.values()))}
+        ${examplesTemplate('German', LANGUAGE, examplesOf(id, texts.values()),
+          isStillEnglish(english.get(id)!, phrases.get(id)!))}
       </dl>
       <p id="problems-${id}">${problems.length > 0
         ? `Not used yet. ${problems.join(' ')}`
@@ -151,10 +154,15 @@ function phraseTemplate(id: string): TemplateResult {
     </li>`;
 }
 
-/** What a phrase says in the chart, for people who don't read code */
-function examplesTemplate(title: string, lang: string, examples: string[]) {
+/** What a phrase says in the chart, on one line, for people who don't read code */
+function examplesTemplate(title: string, lang: string, examples: string[], isUntranslated = false) {
   if (examples.length === 0) return nothing;
-  return html`<dt>${title}</dt>${examples.map((example) => html`<dd lang=${lang}>${example}</dd>`)}`;
+  // Said in words too, for people who can't see the red
+  return html`
+    <div class=${isUntranslated ? 'untranslated' : nothing}>
+      <dt>${title}${isUntranslated ? ' (same as English)' : nothing}:</dt>
+      <dd lang=${lang}>${examples.join(' / ')}</dd>
+    </div>`;
 }
 
 function edit(id: string, text: string): void {

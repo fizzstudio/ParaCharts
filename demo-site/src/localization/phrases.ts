@@ -62,6 +62,14 @@ export function checkPhrase(english: string, translation: string): string[] {
   return problems;
 }
 
+/**
+ * Whether a phrase still has the English's words. One that's only code has
+ * none to translate. Some are right as they are, such as "in" in German.
+ */
+export function isStillEnglish(english: string, translation: string): boolean {
+  return translation === english && /\p{L}/u.test(codeIn(english).text);
+}
+
 const count = (list: string[], item: string) => list.filter((other) => other === item).length;
 
 function codeIn(phrase: string) {

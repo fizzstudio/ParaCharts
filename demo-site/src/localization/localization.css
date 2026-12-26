@@ -1,5 +1,8 @@
 /* The localization tool, on top of site.css: the chart and its text beside the
    phrases, so a change can be seen while it's typed */
+:root { --untranslated: #b3001b; }
+:root[data-theme="dark"] { --untranslated: #ff9c9c; }
+
 body { max-width: 90rem; }
 
 @media (min-width: 75rem) {
@@ -39,6 +42,28 @@ body { max-width: 90rem; }
   color: var(--quiet-text);
   font: 0.9rem/1.5 ui-monospace, monospace;
 }
+
+/* What the phrase says, on a line for each language. A long one wraps, and
+   its next lines are indented further. */
+#phrases dl {
+  margin-block: 0.25rem;
+  padding-inline-start: 1.5rem;
+}
+#phrases dl > div {
+  padding-inline-start: 1.5rem;
+  text-indent: -1.5rem;
+}
+#phrases dt {
+  display: inline;
+  color: var(--quiet-text);
+  font-weight: normal;
+}
+#phrases dd {
+  display: inline;
+  margin: 0;
+  font-style: italic;
+}
+#phrases .untranslated dd { color: var(--untranslated); }
 
 textarea {
   box-sizing: border-box;
