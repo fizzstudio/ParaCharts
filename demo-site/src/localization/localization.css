@@ -26,10 +26,17 @@ body { max-width: 90rem; }
   padding: 0;
   list-style: none;
 }
-#phrases > li {
-  padding-block: 1rem;
-  border-block-end: 1px solid var(--line);
+.phrase {
+  padding-block: 1rem 0;
+  border-block-start: 1px solid var(--line);
 }
+/* The phrases it's made of */
+.phrase > ul {
+  margin-block-start: 1rem;
+  padding-inline-start: 2.5rem;
+  list-style: none;
+}
+#phrases > .phrase { margin-block-end: 1rem; }
 #phrases label {
   font-weight: bold;
   overflow-wrap: anywhere;
@@ -66,18 +73,35 @@ body { max-width: 90rem; }
 }
 #phrases dd.same-as-english { color: var(--untranslated); }
 
-/* The icon after a phrase that says something about it */
-#phrases dd [role="img"] {
+/* The icon after a phrase that says something about it, and what it means,
+   which shows as soon as the pointer is on the icon */
+.status {
+  position: relative;
+  margin-inline-start: 0.75em;
+  font-style: normal;
+}
+.status > [aria-hidden] {
   display: inline-grid;
   place-content: center;
   inline-size: 1.25em;
   block-size: 1.25em;
-  margin-inline-start: 0.25em;
   border: 1px solid;
   border-radius: 50%;
   font: bold 0.8em/1 system-ui, sans-serif;
-  cursor: help;
 }
+.status > :not([aria-hidden]) {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-end: 0; /* toward the text, so it can't go off the page */
+  z-index: 1;
+  padding: 0.25rem 0.5rem;
+  color: var(--background);
+  background: var(--text);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+/* Hidden from sight only */
+.status:not(:hover) > :not([aria-hidden]) { clip-path: inset(50%); }
 
 textarea {
   box-sizing: border-box;

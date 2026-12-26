@@ -103,6 +103,8 @@ function codeIn(phrase: string) {
 /** Where a phrase's text is, in a description */
 export interface PhraseRange {
   id: string;
+  /** The phrase it's directly inside, if any */
+  parent?: string;
   start: number;
   end: number;
 }
@@ -116,6 +118,25 @@ export interface TracedText {
   isPlaced: boolean;
   /** Phrases ChartSignal looked up that aren't in the text */
   unused: string[];
+}
+
+/** Phrases, each with the one it's listed under: undefined if that's none */
+export type Outline = Map<string, string | undefined>;
+
+/**
+ * Add a description's phrases to an outline of how they're made of each other.
+ * Each is there once, under the first phrase it was found in, even if others
+ * use it too. Those already there stay where they are.
+ */
+export function addToOutline(outline: Outline, ranges: PhraseRange[]): void {
+  for (const { id, parent } of ranges) {
+    if (!outline.has(id)) outline.set(id, parent);
+  }
+}
+
+/** The phrases listed directly under this one, or under none */
+export function childrenIn(outline: Outline, parent?: string): string[] {
+  return [...outline].filter(([, other]) => other === parent).map(([id]) => id);
 }
 
 /**
@@ -234,7 +255,9 @@ export function readMarks(marked: string, ids: string[]): { text: string; ranges
       const range = open.pop();
       if (range) range.end = text.length;
     } else if (code >= FIRST_MARK && code < FIRST_MARK + ids.length) {
-      const range = { id: ids[code - FIRST_MARK], start: text.length, end: text.length };
+      const range: PhraseRange = {
+        id: ids[code - FIRST_MARK], parent: open.at(-1)?.id, start: text.length, end: text.length,
+      };
       ranges.push(range);
       open.push(range);
     } else {
@@ -268,8 +291,8 @@ export function placeRanges(ranges: PhraseRange[], from: string, to: string): Ph
     const placed = toWords[index][edge] + position - fromWords[index][edge];
     return Math.min(Math.max(placed, 0), to.length);
   };
-  return ranges.map(({ id, start, end }) => {
+  return ranges.map(({ start, end, ...phrase }) => {
     const placedStart = place(start, 'start');
-    return { id, start: placedStart, end: Math.max(placedStart, place(end, 'end')) };
+    return { ...phrase, start: placedStart, end: Math.max(placedStart, place(end, 'end')) };
   });
 }

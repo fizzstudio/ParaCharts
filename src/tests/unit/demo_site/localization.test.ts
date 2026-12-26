@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { modelFromInlineManifest } from '@fizz/chartsignal-internal';
 import {
-  checkPhrase, examplesOf, isStillEnglish, LivePhrases, phrasesIn, placeRanges, readMarks,
+  addToOutline, checkPhrase, childrenIn, examplesOf, isStillEnglish, LivePhrases, phrasesIn, placeRanges,
+  readMarks,
 } from '../../../../demo-site/src/localization/phrases';
 import { descriptionsOf, phraseTable } from '../../../../demo-site/src/localization/descriptions';
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
@@ -64,7 +65,7 @@ describe('reading marks', () => {
   it('says where each phrase is, one inside another too', () => {
     expect(readMarks('\uE000the \uE001line\uF8FF rises\uF8FF.', ['A', 'B'])).toEqual({
       text: 'the line rises.',
-      ranges: [{ id: 'A', start: 0, end: 14 }, { id: 'B', start: 4, end: 8 }],
+      ranges: [{ id: 'A', start: 0, end: 14 }, { id: 'B', parent: 'A', start: 4, end: 8 }],
     });
   });
 });
@@ -117,6 +118,26 @@ describe('changing ChartSignal\'s phrases', () => {
     const { text, ranges } = await phrases.trace(() => full.make('de'));
     const { start, end } = ranges.find(({ id }) => id === 'TREND.RISES')!;
     expect(text.slice(start, end)).toBe(phrases.get('TREND.RISES'));
+  });
+
+  it('outlines which phrases are made of which, with each one once', async () => {
+    const outline = new Map<string, string | undefined>();
+    for (const { make } of descriptions) {
+      addToOutline(outline, (await phrases.trace(() => make('de'))).ranges);
+    }
+    expect(childrenIn(outline, 'TREND.INITIAL_SEQUENCE')).toEqual(['TREND.SLOPE_VERB_PHRASE']);
+    expect(childrenIn(outline, 'TREND.SLOPE_VERB_PHRASE')).toEqual(['TREND.FALLS', 'TREND.RISES']);
+
+    // Every phrase can be reached from the top
+    const listed: string[] = [];
+    const list = (parent?: string) => {
+      for (const id of childrenIn(outline, parent)) {
+        listed.push(id);
+        list(id);
+      }
+    };
+    list();
+    expect(listed.sort()).toEqual([...outline.keys()].sort());
   });
 
   it('shows phrases in real words, each wording once', async () => {

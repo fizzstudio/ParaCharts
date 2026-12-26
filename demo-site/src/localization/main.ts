@@ -8,7 +8,8 @@ import { descriptionsOf, phraseTable, type Description } from './descriptions';
 import { loadDrafts, saveDrafts } from './drafts';
 import { GOALS } from './goals';
 import {
-  checkPhrase, examplesOf, isStillEnglish, LivePhrases, phrasesIn, type TracedText,
+  addToOutline, checkPhrase, childrenIn, examplesOf, isStillEnglish, LivePhrases, phrasesIn,
+  type Outline, type TracedText,
 } from './phrases';
 
 /** How long after the last keystroke the descriptions change */
@@ -26,7 +27,7 @@ let phrases: LivePhrases;
 const englishTexts = new Map<string, TracedText>();
 const texts = new Map<string, TracedText>();
 /** The phrases to list. One that's no longer used stays, so none disappears while it's being changed. */
-const listed: string[] = [];
+const outline: Outline = new Map();
 /** What's in the text boxes that isn't in use, because of a problem */
 const rejected = new Map<string, string>();
 const drafts = loadDrafts(LANGUAGE);
@@ -68,9 +69,7 @@ async function update(): Promise<void> {
   for (const { id, make } of descriptions) {
     const traced = await phrases.trace(() => make(LANGUAGE));
     texts.set(id, traced);
-    for (const range of traced.ranges) {
-      if (!listed.includes(range.id)) listed.push(range.id);
-    }
+    addToOutline(outline, traced.ranges);
   }
   await chart.api.chartInfo.refreshDescriptions();
   renderAll();
@@ -97,7 +96,7 @@ function showError(error: unknown): void {
 
 function renderAll(): void {
   render(descriptions.map(textTemplate), textsElement);
-  render(listed.map(phraseTemplate), phrasesElement);
+  render(childrenIn(outline).map(phraseTemplate), phrasesElement);
 }
 
 function textTemplate({ id, title }: Description): TemplateResult {
@@ -131,9 +130,10 @@ function withMark({ text, ranges, isPlaced }: TracedText) {
 function phraseTemplate(id: string): TemplateResult {
   const text = rejected.get(id) ?? phrases.get(id)!;
   const problems = rejected.has(id) ? checkPhrase(english.get(id)!, text) : [];
+  const parts = childrenIn(outline, id);
   const isInUse = [...texts.values()].some(({ ranges }) => ranges.some((range) => range.id === id));
   return html`
-    <li>
+    <li class="phrase">
       <label for="phrase-${id}">${id}</label>
       <p id="english-${id}">${english.get(id)}</p>
       <textarea id="phrase-${id}" lang=${LANGUAGE} rows="2" spellcheck="true"
@@ -151,10 +151,11 @@ function phraseTemplate(id: string): TemplateResult {
       <p id="problems-${id}">${problems.length > 0
         ? `Not used yet. ${problems.join(' ')}`
         : isInUse ? nothing : 'Not in these descriptions now.'}</p>
+      ${parts.length > 0 ? html`<ul>${parts.map(phraseTemplate)}</ul>` : nothing}
     </li>`;
 }
 
-/** What a translator may need to know about a phrase: an icon after it, and the icon's text */
+/** What a translator may need to know about a phrase: an icon after it, and what the icon means */
 const STATUSES = {
   'same-as-english': { icon: '=', text: 'Same as English' },
 } as const;
@@ -173,7 +174,8 @@ function examplesTemplate(title: string, lang: string, examples: string[], statu
 
 function iconTemplate(status: Status): TemplateResult {
   const { icon, text } = STATUSES[status];
-  return html` <span role="img" lang="en" aria-label=${text} title=${text}>${icon}</span>`;
+  // The text is always there for screen readers; hovering shows it (localization.css)
+  return html` <span class="status" lang="en"><span aria-hidden="true">${icon}</span><span>${text}</span></span>`;
 }
 
 function edit(id: string, text: string): void {
