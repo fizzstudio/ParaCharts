@@ -9,11 +9,12 @@ import {
   descriptionsOf, phraseTable, pluralsMade, usePlurals, type Description,
 } from './descriptions';
 import {
-  checkControlText, CONTROL_GROUPS, englishAt, refreshControls, type ControlText,
+  checkControlText, englishAt, placesWithSameText, refreshControls, sharedText, withSharedTexts,
 } from './controls';
 import { download, translationFile } from './download';
 import { loadDrafts, saveDrafts } from './drafts';
 import { GOALS } from './goals';
+import { PANEL_OUTLINE, type PanelNode } from './panel_outline';
 import {
   addToOutline, checkPhrase, childrenIn, COUNTED, examplesOf, isStillEnglish, LivePhrases,
   phrasesIn, pluralIdOf,
@@ -159,8 +160,7 @@ const fieldsOf = (id: string): Field[] => COUNTED.includes(id)
 const problemsWith = (id: string) =>
   rejected.has(id) ? checkPhrase(english.get(id)!, rejected.get(id)!) : [];
 const hasEnglish = (id: string) => isStillEnglish(english.get(id)!, phrases.get(id)!);
-const textNow = (id: string) => phrases.get(id) ?? drafts[id];
-const isRight = (id: string) => right[id] === textNow(id);
+const isRight = (id: string) => right[id] === phrases.get(id);
 const statusOf = (id: string): Status | undefined =>
   hasEnglish(id) && !isRight(id) ? 'same-as-english' : undefined;
 
@@ -196,7 +196,7 @@ function phraseTemplate(id: string): TemplateResult {
           ${examplesTemplate('German', LANGUAGE, examplesOf(id, texts.values()).map((text) =>
             ({ text, status: statusOf(id) })))}`}
       </dl>
-      ${sameAsEnglish.length > 0 && problems.length === 0 ? rightTemplate(sameAsEnglish, id) : nothing}
+      ${sameAsEnglish.length > 0 && problems.length === 0 ? rightTemplate(sameAsEnglish, id, sameAsEnglish.every(isRight)) : nothing}
       <p id="problems-${id}">${problems.length > 0
         ? problems.join(' ')
         : isInUse ? nothing : 'Not in these descriptions now.'}</p>
@@ -205,11 +205,13 @@ function phraseTemplate(id: string): TemplateResult {
 }
 
 /** The checkbox that says texts are right, though they're the same as the English */
-function rightTemplate(ids: string[], mainId: string): TemplateResult {
+function rightTemplate(
+  ids: readonly string[], nameId: string, areRight: boolean, text?: string,
+): TemplateResult {
   return html`
     <label class="right">
-      <input type="checkbox" aria-describedby="name-${mainId}" .checked=${ids.every(isRight)}
-        @change=${(event: Event) => markRight(ids, (event.target as HTMLInputElement).checked)}>
+      <input type="checkbox" aria-describedby="name-${nameId}" .checked=${areRight}
+        @change=${(event: Event) => markRight(ids, (event.target as HTMLInputElement).checked, text)}>
       This is right
     </label>`;
 }
@@ -230,53 +232,87 @@ function fieldTemplate(id: string, mainId: string): TemplateResult {
 // The Control Panel's text, and system messages
 // ---------------------------------------------------------------------------
 
+/** The tab, or other group, that's open. Only its fields are on the page, since there are hundreds. */
+let openGroup: string | undefined;
+
 function renderControls(): void {
-  render(CONTROL_GROUPS.map(({ title, texts }) => html`
-    <h3>${title}</h3>
-    <ul class="phrases">${texts.map(controlTemplate)}</ul>`), controlsElement);
+  render(PANEL_OUTLINE.map((node) => html`
+    <!-- The same name: opening one closes the others -->
+    <details name="tab" @toggle=${(event: Event) => toggleGroup(node, event.target as HTMLDetailsElement)}>
+      <summary>${node.title ?? englishAt(node.path!)}</summary>
+      ${openGroup !== node.key ? nothing : html`
+        <ul class="phrases">${node.path ? controlTemplate(node) : node.children.map(controlTemplate)}</ul>`}
+    </details>`), controlsElement);
 }
 
-function controlTemplate({ path, when }: ControlText): TemplateResult {
-  const english = englishAt(path)!;
-  const text = drafts[path] ?? '';
-  const problems = checkControlText(english, text);
-  const isSame = text === english;
-  const status: Status | undefined = text.trim() === '' ? 'missing'
-    : isSame && right[path] !== text ? 'same-as-english'
-    : undefined;
+function toggleGroup({ key, tab }: PanelNode, { open }: HTMLDetailsElement): void {
+  if (open) openGroup = key;
+  else if (openGroup === key) openGroup = undefined;
+  renderControls();
+  // Show the tab that's being translated
+  if (open && tab) void chart.ready.then(() => chart.controlPanel.showTab(tab));
+}
+
+controlsPart.addEventListener('toggle', () => {
+  if (controlsPart.open && openGroup === undefined) controlsElement.querySelector('details')!.open = true;
+});
+
+function controlTemplate(node: PanelNode): TemplateResult {
+  const { path, title, children } = node;
   return html`
     <li class="phrase">
-      <label id="name-${path}" for="text-${path}">${english}</label>
-      <span id="status-${path}" class=${status ?? nothing}>${status ? iconTemplate(status) : nothing}</span>
-      ${when ? html`<p id="when-${path}">${when}</p>` : nothing}
-      <textarea id="text-${path}" lang=${LANGUAGE} rows="1" spellcheck="true"
-        aria-describedby="status-${path} when-${path} problems-${path}"
-        aria-invalid=${problems.length > 0}
-        .value=${text}
-        @input=${(event: Event) => editControl(path, (event.target as HTMLTextAreaElement).value)}
-      ></textarea>
-      ${isSame ? rightTemplate([path], path) : nothing}
-      <p id="problems-${path}">${problems.length > 0 ? `Not used yet. ${problems.join(' ')}` : nothing}</p>
+      ${path ? controlFieldTemplate(node, path) : html`<strong>${title}</strong>`}
+      ${children.length > 0 ? html`<ul>${children.map(controlTemplate)}</ul>` : nothing}
     </li>`;
 }
 
+function controlFieldTemplate({ key, when }: PanelNode, path: string): TemplateResult {
+  const english = englishAt(path)!;
+  // An empty field stays empty while it's being typed in (leaveControl())
+  const shared = drafts[path] === undefined ? sharedText(path, drafts) : undefined;
+  const text = drafts[path] ?? shared ?? '';
+  const problems = checkControlText(english, text);
+  const isSame = text === english;
+  const places = placesWithSameText(path);
+  const status: Status | undefined = text.trim() === '' ? 'missing'
+    : isSame && !places.some((place) => right[place] === text) ? 'same-as-english'
+    : shared !== undefined ? 'shared'
+    : undefined;
+  return html`
+    <label id="name-${key}" for="text-${key}">${english}</label>
+    <span id="status-${key}" class=${status ?? nothing}>${status ? iconTemplate(status) : nothing}</span>
+    ${when ? html`<p id="when-${key}">${when}</p>` : nothing}
+    <textarea id="text-${key}" lang=${LANGUAGE} rows="1" spellcheck="true"
+      aria-describedby="status-${key} when-${key} problems-${key}"
+      aria-invalid=${problems.length > 0}
+      .value=${text}
+      @input=${(event: Event) => editControl(path, (event.target as HTMLTextAreaElement).value)}
+      @change=${() => leaveControl(path)}
+    ></textarea>
+    ${isSame ? rightTemplate(places, key, places.some((place) => right[place] === text), text) : nothing}
+    <p id="problems-${key}">${problems.length > 0 ? `Not used yet. ${problems.join(' ')}` : nothing}</p>`;
+}
+
 function editControl(path: string, text: string): void {
-  if (text === '') delete drafts[path];
-  else drafts[path] = text;
+  drafts[path] = text;
   save('');
   renderControls();
   refreshControls(chart.controlPanel);
 }
 
-// Show the tab that's being translated
-controlsPart.addEventListener('toggle', () => {
-  if (controlsPart.open) void chart.ready.then(() => chart.controlPanel.showControlsTab());
-});
+/** A place left empty goes back to the translation it shares, if there's one */
+function leaveControl(path: string): void {
+  if (drafts[path] !== '') return;
+  delete drafts[path];
+  save('');
+  renderControls();
+}
 
 /** What a translator may need to know about a phrase: an icon after it, and what the icon means */
 const STATUSES = {
   'missing': { icon: '?', text: 'Missing' },
   'same-as-english': { icon: '=', text: 'Same as English' },
+  'shared': { icon: '↔', text: 'From another place with the same English' },
 } as const;
 type Status = keyof typeof STATUSES;
 
@@ -306,9 +342,10 @@ function edit(id: string, text: string): void {
   updateSoon();
 }
 
-function markRight(ids: string[], areRight: boolean): void {
+/** `text` is what's right, for a control; a phrase's own text is what's in use */
+function markRight(ids: readonly string[], areRight: boolean, text?: string): void {
   for (const id of ids) {
-    if (areRight) right[id] = textNow(id)!;
+    if (areRight) right[id] = text ?? phrases.get(id)!;
     else delete right[id];
   }
   save('');
@@ -323,7 +360,7 @@ function save(message: string): void {
 }
 
 downloadButton.addEventListener('click', () => {
-  const file = translationFile(LANGUAGE, { changed: drafts, right }, {
+  const file = translationFile(LANGUAGE, { changed: withSharedTexts(drafts), right }, {
     english: (id) => english.get(id) ?? englishAt(id),
     original: (id) => phrases.original(id),
     check: (id, english, text) => phrases.original(id) === undefined

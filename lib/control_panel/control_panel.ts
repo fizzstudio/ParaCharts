@@ -506,9 +506,9 @@ export class ParaControlPanel extends ParaComponent {
     await this._showTab('captions');
   }
 
-  /** Open the panel if it's closed and switch to the Controls tab */
-  async showControlsTab() {
-    await this._showTab('controls');
+  /** Open the panel if it's closed and switch to the tab named `tab` */
+  async showTab(tab: ControlPanelTab) {
+    await this._showTab(tab);
   }
 
   // Open the panel if it's closed and switch to the Notes tab. Does nothing

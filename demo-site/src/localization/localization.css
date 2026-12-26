@@ -29,6 +29,12 @@ summary {
   cursor: pointer;
 }
 
+details details { margin-inline-start: 1rem; }
+details details summary {
+  font-size: 1.125rem;
+}
+details details summary::first-letter { text-transform: capitalize; }
+
 /* The descriptions are only in the way while the controls are translated */
 main:has(#controls-part[open]) #descriptions-now { display: none; }
 

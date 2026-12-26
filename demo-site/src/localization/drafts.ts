@@ -19,7 +19,8 @@ export function loadDrafts(language: string, kind: DraftKind = 'changed'): Draft
     const saved: unknown = JSON.parse(localStorage.getItem(keyFor(language, kind)) ?? '{}');
     if (typeof saved !== 'object' || saved === null) return {};
     return Object.fromEntries(
-      Object.entries(saved).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+      Object.entries(saved).filter((entry): entry is [string, string] =>
+        typeof entry[1] === 'string' && entry[1] !== ''));
   } catch {
     // Storage may be blocked, or hold something else
     return {};

@@ -41,6 +41,15 @@ function lookup(table: any, path: string): any {
   return cursor;
 }
 
+/**
+ * Where a choice's text is: one of a setting's options ('box with arrow'), a
+ * radio button's label, or its tooltip. The config files have these in
+ * English, so they're found by their English, not by a path.
+ */
+export function choicePath(text: string): string {
+  return `cpanel.choices.${text.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')}`;
+}
+
 export class Localization {
   /**
    * @param _language - Returns the current controls language. It's read on
@@ -50,6 +59,14 @@ export class Localization {
 
   get language(): ControlsLanguage {
     return this._language();
+  }
+
+  /** A choice in the controls language; as it is if there's no translation, or it's a name */
+  localizeChoice(text: string): string {
+    if (this._language() === 'en') return text;
+    const local: unknown = this.localize(choicePath(text));
+    // English from the table could differ in capitals from the English given
+    return typeof local === 'string' && local.toLowerCase() !== text.toLowerCase() ? local : text;
   }
 
   localize(path: string): string {

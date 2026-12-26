@@ -10,8 +10,10 @@ import {
   readMarks,
 } from '../../../../demo-site/src/localization/phrases';
 import {
-  checkControlText, CONTROL_GROUPS, controlTextInUse, englishAt, refreshControls,
+  checkControlText, controlTextInUse, englishAt, placesWithSameText, refreshControls, stringsUnder,
+  withSharedTexts,
 } from '../../../../demo-site/src/localization/controls';
+import { PANEL_OUTLINE, type PanelNode } from '../../../../demo-site/src/localization/panel_outline';
 import { descriptionsOf, phraseTable, pluralsMade, usePlurals } from '../../../../demo-site/src/localization/descriptions';
 import { translationFile } from '../../../../demo-site/src/localization/download';
 import { loadDrafts, saveDrafts } from '../../../../demo-site/src/localization/drafts';
@@ -191,13 +193,58 @@ describe('changing ChartSignal\'s phrases', () => {
 });
 
 describe('controls and messages', () => {
-  const paths = CONTROL_GROUPS.flatMap(({ texts }) => texts.map(({ path }) => path));
+  const all = (nodes: readonly PanelNode[]): PanelNode[] =>
+    nodes.flatMap((node) => [node, ...all(node.children)]);
+  const nodes = all(PANEL_OUTLINE);
+  /** The English of what's directly under the first place with this path */
+  const under = (path: string) => nodes.find((node) => node.path === path)!
+    .children.map((node) => node.path && englishAt(node.path));
 
-  it('are all in the language file, and every message is here', () => {
-    for (const path of paths) expect(englishAt(path), path).toBeTruthy();
-    const file = JSON.parse(readFileSync(resolve(__dirname, '../../../../lib/assets/locales/en.json'), 'utf8'));
-    const messages = Object.keys(file.en.messages).map((name) => `messages.${name}`);
-    expect(paths.filter((path) => path.startsWith('messages.')).sort()).toEqual(messages.sort());
+  it('are all in the language file, and each place has its own key', () => {
+    for (const { path, title } of nodes) expect(path ? englishAt(path) : title, path).toBeTruthy();
+    expect(new Set(nodes.map(({ key }) => key)).size).toBe(nodes.length);
+  });
+
+  it('are nested as they are on screen, with a setting\'s choices after it', () => {
+    expect(under('cpanel.tabs.chart.popups')).toContain('Popup Options');
+    const options = under('cpanel.tabs.chart.popup_dialog.title');
+    const shape = options.indexOf('shape');
+    expect(options.slice(shape, shape + 4)).toEqual(['shape', 'box', 'box with arrow', 'text only']);
+    expect(options).toContain('hover');
+  });
+
+  it('has every text, except those that no tab or dialog shows', () => {
+    // Settings with no control in the panel, tooltips of choices that are
+    // only in the Minimal style's settings, and names no longer used
+    const NOT_SHOWN = [
+      /^cpanel\.choices\.(the_text_alone_|a_box|the_chart_s_|a_light_tint_|the_series_color|a_short_|the_full_)/,
+      /^cpanel\.tabs\.chart\.(pastry_\w+|minimal_mode|show_legend|(popup|font|tactile|sparkbraille)_settings)$/,
+      /^cpanel\.tabs\.colors\.(dark_mode|background_color_(light|dark))$/,
+      /^cpanel\.tabs\.audio\.(sonification_controls|pause_tour_guide|voices)$/,
+      /^cpanel\.tabs\.controls\.(animation_settings|live_update_delay|focus_\w+|nav_run_timeout)$/,
+    ];
+    const listed = new Set(nodes.map(({ path }) => path));
+    const missing = ['cpanel', 'messages', 'keys'].flatMap(stringsUnder)
+      .filter((path) => !placesWithSameText(path).some((place) => listed.has(place)))
+      .filter((path) => !NOT_SHOWN.some((pattern) => pattern.test(path)));
+    expect(missing).toEqual([]);
+  });
+
+  it('use the translation of another place with the same English, unless they have their own', () => {
+    const [first, second] = ['cpanel.tabs.chart.crosshair', 'cpanel.tabs.controls.dyslexia_dialog.title'];
+    const places = placesWithSameText('cpanel.tabs.chart.text_dialog.chart');
+    expect(places).toContain('cpanel.tabs.chart.title');
+    const drafts = { 'cpanel.tabs.chart.title': 'Diagramm' };
+    expect(controlTextInUse('cpanel.tabs.chart.text_dialog.chart', drafts)).toBe('Diagramm');
+    expect(controlTextInUse('cpanel.tabs.chart.text_dialog.chart',
+      { ...drafts, 'cpanel.tabs.chart.text_dialog.chart': 'Grafik' })).toBe('Grafik');
+    expect(controlTextInUse(first, drafts)).toBeUndefined();
+    expect(controlTextInUse(second, drafts)).toBeUndefined();
+    // One that can't be used isn't shared either
+    expect(controlTextInUse('cpanel.tabs.chart.text_dialog.chart',
+      { 'cpanel.tabs.chart.title': '<b>' })).toBeUndefined();
+    // The file has every place
+    expect(Object.keys(withSharedTexts(drafts)).sort()).toEqual([...places].sort());
   });
 
   it('must have the English\'s placeholders, and no HTML', () => {

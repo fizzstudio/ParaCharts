@@ -57,7 +57,7 @@ export class AnimationDialog extends ParaComponent {
       <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Animation Options"
+        heading=${this._globalState.l10n.localize('cpanel.tabs.controls.anim_dialog.title')}
         .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.animation')}

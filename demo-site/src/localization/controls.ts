@@ -1,57 +1,9 @@
-// THE CONTROL PANEL'S TEXT AND THE SYSTEM MESSAGES: which ones the tool has,
-// checking their translations, and showing them in the chart. They're in
-// ParaCharts' language files (lib/assets/locales), by path.
-//
-// Only one tab for now. In the finished tool, the list should come from what
-// each tab and dialog shows, since every string goes through localize().
-import { Localization } from '../../../lib/l10n/l10n';
+// THE CONTROL PANEL'S TEXT AND THE SYSTEM MESSAGES: checking their
+// translations, using one for every place with the same English, and showing
+// them in the chart. They're in ParaCharts' language files
+// (lib/assets/locales), by path. panel_outline.ts has where each one is.
+import { en, Localization } from '../../../lib/l10n/l10n';
 import { type Drafts } from './drafts';
-
-export interface ControlText {
-  path: string;
-  /** When it's said, if the text doesn't make that clear */
-  when?: string;
-}
-
-export interface ControlGroup {
-  title: string;
-  texts: ControlText[];
-}
-
-const at = (group: string, names: string[]): ControlText[] =>
-  names.map((name) => ({ path: `${group}.${name}` }));
-
-export const CONTROL_GROUPS: readonly ControlGroup[] = [
-  {
-    title: 'Tabs',
-    texts: at('cpanel.tabs', [
-      'description.title', 'annotations.title', 'data.title', 'colors.title', 'audio.title',
-      'chart.title', 'controls.title',
-    ]),
-  },
-  {
-    title: 'Controls tab',
-    texts: [
-      ...at('cpanel.tabs.controls', [
-        'fullscreen', 'animation', 'control_panel', 'preferences', 'keyboard_controls', 'help',
-      ]),
-      { path: 'cpanel.gear.animation', when: 'The name of the gear button beside "animation"' },
-    ],
-  },
-  {
-    title: 'System messages',
-    texts: [
-      { path: 'messages.no_further', when: 'When a reader keeps pressing an arrow key at the end of the line' },
-      { path: 'messages.no_selection', when: 'When a reader clears the data points they selected' },
-      ...at('messages', [
-        'self_voicing_on', 'self_voicing_off', 'tour_guide_on', 'tour_guide_off',
-        'sonification_on', 'sonification_off', 'trend_navigation_on', 'trend_navigation_off',
-        'announcements_on', 'announcements_off', 'low_vision_on', 'low_vision_off',
-        'dyslexia_on', 'dyslexia_off', 'theme_auto', 'theme_light', 'theme_dark',
-      ]),
-    ],
-  },
-];
 
 const englishStrings = new Localization();
 
@@ -60,6 +12,26 @@ export function englishAt(path: string): string | undefined {
   const text: unknown = englishStrings.localize(path);
   return typeof text === 'string' ? text : undefined;
 }
+
+/** The paths of every string in a part of the language file, in its order */
+export function stringsUnder(path: string): string[] {
+  const pathsIn = (value: unknown, at: string): string[] => typeof value === 'string'
+    ? [at]
+    : Object.entries(value as object).flatMap(([name, inner]) => pathsIn(inner, `${at}.${name}`));
+  return pathsIn(englishStrings.localize(path), path);
+}
+
+// Every path, by its English. Capitals don't count: the panel capitalizes
+// most text itself, so "popups" and "Popups" look the same there.
+const pathsByEnglish = new Map<string, string[]>();
+for (const path of Object.keys(en.en).flatMap(stringsUnder)) {
+  const english = englishAt(path)!.toLowerCase();
+  pathsByEnglish.set(english, [...pathsByEnglish.get(english) ?? [], path]);
+}
+
+/** Every path with the same English as this one, which is one of them */
+export const placesWithSameText = (path: string): readonly string[] =>
+  pathsByEnglish.get(englishAt(path)?.toLowerCase() ?? '') ?? [path];
 
 /**
  * What's wrong with a translation, in words for its translator; empty if
@@ -82,12 +54,39 @@ export function checkControlText(english: string, translation: string): string[]
   return problems;
 }
 
-/** The translation to show in the chart, or undefined for the English */
-export function controlTextInUse(path: string, drafts: Drafts): string | undefined {
+/** The translation given for this place itself, if it can be used */
+function ownText(path: string, drafts: Drafts): string | undefined {
   const text = drafts[path];
   if (!text?.trim()) return undefined;
   const english = englishAt(path);
   return english !== undefined && checkControlText(english, text).length === 0 ? text : undefined;
+}
+
+/** The translation of another place with the same English, if there is one */
+export function sharedText(path: string, drafts: Drafts): string | undefined {
+  for (const other of placesWithSameText(path)) {
+    const text = other === path ? undefined : ownText(other, drafts);
+    if (text !== undefined) return text;
+  }
+  return undefined;
+}
+
+/** The translation to show in the chart, or undefined for the English */
+export function controlTextInUse(path: string, drafts: Drafts): string | undefined {
+  return ownText(path, drafts) ?? sharedText(path, drafts);
+}
+
+/** The changes, with each shared translation in every place that uses it */
+export function withSharedTexts(drafts: Drafts): Drafts {
+  const all: Drafts = Object.fromEntries(Object.entries(drafts).filter(([, text]) => text !== ''));
+  for (const path of Object.keys(all)) {
+    if (englishAt(path) === undefined) continue;
+    for (const place of placesWithSameText(path)) {
+      const text = all[place] === undefined ? sharedText(place, drafts) : undefined;
+      if (text !== undefined) all[place] = text;
+    }
+  }
+  return all;
 }
 
 /** Have the Control Panel, and everything in it, show its text again */

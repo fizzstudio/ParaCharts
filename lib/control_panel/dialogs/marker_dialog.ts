@@ -233,7 +233,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
             <fizz-dialog
                 ${ref(this._dialogRef)}
-                heading="Marker Options"
+                heading=${this._globalState.l10n.localize('cpanel.tabs.chart.marker_dialog.title')}
                 .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
             >
                 <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
@@ -285,7 +285,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
             <fizz-dialog
                 ${ref(this._dialogRef)}
-                heading="Marker Options"
+                heading=${this._globalState.l10n.localize('cpanel.tabs.chart.marker_dialog.title')}
                 .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
             >
                 <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
