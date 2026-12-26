@@ -73,12 +73,14 @@ export function problemsToFix(english: string, original: string, translation: st
   return checkPhrase(english, translation).filter((problem) => !known.includes(problem));
 }
 
+/** Whether a phrase has words to translate, and isn't only code */
+export const hasWords = (phrase: string): boolean => /\p{L}/u.test(codeIn(phrase).text);
+
 /**
- * Whether a phrase still has the English's words. One that's only code has
- * none to translate. Some are right as they are, such as "in" in German.
+ * Whether a phrase still has the English's words. Some are right as they are, such as "in" in German.
  */
 export function isStillEnglish(english: string, translation: string): boolean {
-  return translation === english && /\p{L}/u.test(codeIn(english).text);
+  return translation === english && hasWords(english);
 }
 
 const count = (list: string[], item: string) => list.filter((other) => other === item).length;

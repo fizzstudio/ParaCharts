@@ -27,7 +27,7 @@ import { goalsFor } from './goals';
 import { readTranslationFile, withFile } from './load';
 import { PANEL_OUTLINE, type PanelNode } from './panel_outline';
 import {
-  addToOutline, childrenIn, COUNTED, examplesOf, isStillEnglish, LivePhrases,
+  addToOutline, childrenIn, COUNTED, examplesOf, hasWords, isStillEnglish, LivePhrases,
   phrasesIn, pluralIdOf, problemsToFix,
   type Outline, type TracedText,
 } from './phrases';
@@ -244,10 +244,13 @@ function renderAll(): void {
 // the English, or from earlier work
 // ---------------------------------------------------------------------------
 
+const isLeft = (status?: Status) =>
+  status === 'missing' || status === 'same-as-english' || status === 'earlier';
+
 /** The phrases left in these charts, each once. A counted phrase is one, whichever of its forms is left. */
 const phrasesLeft = (charts: readonly ChartChoice[]): number =>
   [...new Set(charts.flatMap(phrasesOf))]
-    .filter((id) => fieldsOf(id).some((field) => statusOf(field.id) !== undefined)).length;
+    .filter((id) => fieldsOf(id).some((field) => isLeft(statusOf(field.id)))).length;
 
 /** For a menu: " (12 left)". Nothing if none are, or until the phrases are ready. */
 function leftInCharts(charts: readonly ChartChoice[]): string {
@@ -267,7 +270,7 @@ const pathsUnder = ({ path, children }: PanelNode): string[] =>
   [...(path ? [path] : []), ...children.flatMap(pathsUnder)];
 /** The controls and messages left in part of the outline */
 const controlsLeft = (nodes: readonly PanelNode[]): string => IS_ENGLISH ? ''
-  : `${nodes.flatMap(pathsUnder).filter((path) => ['missing', 'same-as-english', 'earlier'].includes(controlStatus(path).status!)).length} left`;
+  : `${nodes.flatMap(pathsUnder).filter((path) => isLeft(controlStatus(path).status)).length} left`;
 
 function textTemplate({ id, title }: Description): TemplateResult {
   const goal = goalsFor(DESCRIBED_IN!, CHART)[id];
@@ -310,11 +313,23 @@ const fieldsOf = (id: string): Field[] => COUNTED.includes(id)
 
 const problemsWith = (id: string) =>
   rejected.has(id) ? problemsWithText(id, rejected.get(id)!) : [];
-const hasEnglish = (id: string) => !IS_ENGLISH
-  && isStillEnglish(english.get(id)!, phrases.get(id)!) && sharedRight[id] !== phrases.get(id);
+/** Whether it's from the language this one starts from: changed there, or marked right */
+const isFromShared = (id: string) => [shared[id], sharedRight[id]].includes(phrases.get(id)!);
+/**
+ * Whether its translator has to say it's right: it's the same as the English,
+ * or ChartSignal's own translation, which nobody has checked here
+ */
+const needsRight = (id: string) => !IS_ENGLISH && hasWords(english.get(id)!)
+  && sharedRight[id] !== phrases.get(id)
+  && (isStillEnglish(english.get(id)!, phrases.get(id)!)
+    || (phrases.get(id) === phrases.original(id) && !isFromShared(id)));
 const isRight = (id: string) => right[id] === phrases.get(id);
 const statusOf = (id: string): Status | undefined =>
-  hasEnglish(id) && !isRight(id) ? 'same-as-english' : undefined;
+  IS_ENGLISH || !hasWords(english.get(id)!) ? undefined
+    : needsRight(id) && !isRight(id)
+      ? (isStillEnglish(english.get(id)!, phrases.get(id)!) ? 'same-as-english' : 'earlier')
+    : isFromShared(id) ? 'shared-language'
+    : undefined;
 
 function phraseTemplate(id: string): TemplateResult {
   const fields = fieldsOf(id);
@@ -323,7 +338,7 @@ function phraseTemplate(id: string): TemplateResult {
     const found = problemsWith(id);
     return found.length > 0 ? [`${count ? `${count} …: ` : ''}Not used yet. ${found.join(' ')}`] : [];
   });
-  const sameAsEnglish = fields.map((field) => field.id).filter(hasEnglish);
+  const toCheck = fields.map((field) => field.id).filter(needsRight);
   const parts = childrenIn(outline, id);
   const isInUse = [...texts.values()].some(({ ranges }) =>
     ranges.some((range) => fields.some((field) => field.id === range.id)));
@@ -348,7 +363,7 @@ function phraseTemplate(id: string): TemplateResult {
           ${examplesTemplate(LANGUAGE_NAME, LANGUAGE, examplesOf(id, texts.values()).map((text) =>
             ({ text, status: statusOf(id) })))}`}
       </dl>
-      ${sameAsEnglish.length > 0 && problems.length === 0 ? rightTemplate(sameAsEnglish, id, sameAsEnglish.every(isRight)) : nothing}
+      ${toCheck.length > 0 && problems.length === 0 ? rightTemplate(toCheck, id, toCheck.every(isRight)) : nothing}
       <p id="problems-${id}">${problems.length > 0
         ? problems.join(' ')
         : isInUse ? nothing : 'Not in these descriptions now.'}</p>

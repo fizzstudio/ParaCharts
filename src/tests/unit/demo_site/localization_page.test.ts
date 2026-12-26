@@ -267,6 +267,31 @@ describe('the localization page', () => {
     expect((await colorsItem()).querySelector<HTMLInputElement>(':scope > .right input')!.checked).toBe(false);
   });
 
+  it('has ChartSignal\'s Spanish descriptions checked too, once for every country', async () => {
+    const left = () => find('#phrases-left').textContent!.match(/\d+/g)!.map(Number);
+    const rises = () => find('[id="phrase-TREND.RISES"]').closest('li')!;
+    await load('es-419');
+    const [inChart, inAll] = left();
+    expect(inAll).toBeGreaterThan(100);
+    expect(rises().querySelector('dl .status')!.textContent).toContain('please check it');
+    rises().querySelector<HTMLInputElement>(':scope > .right input')!.click();
+    expect(left()).toEqual([inChart - 1, inAll - 1]);
+    expect(rises().querySelector(':scope > dl .status')).toBeNull();
+
+    // Changing one checks it too
+    const falls = find<HTMLTextAreaElement>('[id="phrase-TREND.FALLS"]');
+    falls.value = 'desciende';
+    falls.dispatchEvent(new Event('input'));
+    expect(left()).toEqual([inChart - 2, inAll - 2]);
+
+    await load('es-CL');
+    expect(left()).toEqual([inChart - 2, inAll - 2]);
+    expect(rises().querySelector(':scope > .right')).toBeNull();
+    expect(rises().querySelector('dl .status')!.textContent).toContain('From Spanish (Latin America)');
+    await load('es-ES');
+    expect(left()).toEqual([inChart, inAll]);
+  });
+
   it('shows another chart\'s own descriptions, goal, and dataset terms', async () => {
     await load('de', '&type=donut&data=universe');
     expect(find('#texts').textContent).toContain('This donut chart shows');
