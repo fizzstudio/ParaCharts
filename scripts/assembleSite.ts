@@ -27,7 +27,7 @@ const PARTS: SitePart[] = [
 /** Pages that must be there, or the site isn't worth publishing */
 const PAGES = [
   'index.html', 'demo/index.html', 'team/index.html', 'tools/localization/index.html',
-  'storybook/index.html',
+  'tools/palettes/index.html', 'storybook/index.html',
 ];
 
 const filesIn = (folder: string) =>

@@ -6,8 +6,10 @@
 // - The edit button (pen) on one of the user's own cards: that palette. OK
 //   saves the changes and chooses it; Delete removes it, after asking.
 // A palette has a name (its first 12 characters are shown on its card) and
-// eight colors, each with a name (used where a series' color is named). The
-// close button (×) drops any changes.
+// 14 colors, each with a name (used where a series' color is named). Colors
+// that are hard to see against the chart's background are highlighted, and
+// listed below them.
+// The close button (×) drops any changes.
 
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles } from '../../ui';
@@ -15,16 +17,19 @@ import { type Palette } from '../../common/colors';
 
 import * as ui from '../../ui';
 
-import { html, css } from 'lit';
+import { html, css, nothing } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 // Which setting choosing the new palette changes (dark mode's own palette)
 import { palettePathForTheme } from '../../common/palette_choice';
+// The box of colors that are hard to see, as in Color Preference Options
+import { contrastWarningStyles, renderContrastWarnings } from '../contrast_warnings';
+import { cssColorToHex, type ContrastWarning } from '../../common/contrast';
 
 const KEY = 'cpanel.tabs.colors.custom_palette_dialog';
 
 /** How many colors a palette made here has */
-export const CUSTOM_PALETTE_SIZE = 8;
+export const CUSTOM_PALETTE_SIZE = 14;
 
 /** What the dialog did, as its show() promise resolves */
 export type CustomPaletteResult = 'saved' | 'deleted' | 'closed';
@@ -36,10 +41,13 @@ function toHex(color: string): string {
   ctx.fillStyle = '#000000';
   ctx.fillStyle = color;
   // fillStyle normalizes opaque colors to #rrggbb, translucent ones to rgba()
-  return ctx.fillStyle.startsWith('#') ? ctx.fillStyle : '#000000';
+  // (and oklch() stays as it is, in some browsers)
+  return ctx.fillStyle.startsWith('#') ? ctx.fillStyle : cssColorToHex(color) ?? '#000000';
 }
 
-// One color as the dialog edits it; saved as given (see _save())
+// One color as the dialog edits it; saved as given (see _save()). Its value is
+// #rrggbb from the start, so that the picker, the contrast check, and what's
+// saved can't differ.
 interface DraftColor {
   name: string;
   value: string;
@@ -72,7 +80,7 @@ export class CustomPaletteDialog extends SettingControlContainer {
   // Not @state: it never affects rendering.
   protected _result: CustomPaletteResult = 'closed';
 
-  static styles = [dialogLayoutStyles, css`
+  static styles = [dialogLayoutStyles, contrastWarningStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
@@ -84,12 +92,13 @@ export class CustomPaletteDialog extends SettingControlContainer {
     .name input {
       width: 16em;
     }
-    /* Two columns of four, in palette order down each column */
+    /* Two columns of seven, in palette order down each column */
     .colors {
       display: grid;
-      grid-template-rows: repeat(4, auto);
+      grid-template-rows: repeat(7, auto);
       grid-auto-flow: column;
-      gap: 0.6rem 2rem;
+      /* Room between rows for the highlight, which reaches past an entry */
+      gap: 0.8rem 2rem;
     }
     .color {
       display: flex;
@@ -123,6 +132,9 @@ export class CustomPaletteDialog extends SettingControlContainer {
     const buttons = this._editing
       ? [{ tag: 'delete', text: text('delete'), warning: true, closeHook: async () => this._delete() }, ok]
       : [ok];
+    const warnings = this._contrastWarnings();
+    const failing = new Set(warnings.map(w => w.fg));
+    const hardToSee = this._globalState.l10n.localize('cpanel.tabs.colors.highlight_dialog.contrast_low');
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
@@ -136,14 +148,17 @@ export class CustomPaletteDialog extends SettingControlContainer {
             @input=${(e: Event) => this._name = (e.target as HTMLInputElement).value}>
         </label>
         <!-- Each color: a picker and a name, labeled by number ("color 3"),
-             since a visible label for each would crowd the grid -->
+             since a visible label for each would crowd the grid. One that's
+             hard to see is described as that, which also highlights it
+             (dialogLayoutStyles). -->
         <div class="colors">
           ${this._colors.map((color, i) => {
             const colorLabel = text('color').replace('{n}', String(i + 1));
             return html`
-              <div class="color">
+              <div class="color" role="group" aria-label=${colorLabel}
+                aria-description=${failing.has(color.value) ? hardToSee : nothing}>
                 <input type="color" aria-label=${colorLabel}
-                  .value=${toHex(color.value)}
+                  .value=${color.value}
                   @input=${(e: Event) => this._setColor(i, { value: (e.target as HTMLInputElement).value })}>
                 <input type="text" aria-label=${text('color_name').replace('{n}', String(i + 1))}
                   .value=${color.name}
@@ -152,6 +167,7 @@ export class CustomPaletteDialog extends SettingControlContainer {
             `;
           })}
         </div>
+        ${renderContrastWarnings(warnings, this._globalState.l10n)}
       </fizz-dialog>
       <!-- Asks before a palette is deleted -->
       <fizz-conf-dialog
@@ -160,6 +176,19 @@ export class CustomPaletteDialog extends SettingControlContainer {
         .closeLabel=${this._closeText}
       ></fizz-conf-dialog>
     `;
+  }
+
+  // The colors that are hard to see against the chart's background now, by
+  // the names they'd be saved with. Checked on each render, so it follows
+  // the colors as they're chosen.
+  protected _contrastWarnings(): ContrastWarning[] {
+    const uses = this._colors.map((c, i) => ({ color: c.value, label: this._colorName(i) }));
+    return this._paraState.preferences?.checkDataColors(uses) ?? [];
+  }
+
+  // A color's name; an unnamed color is named by number ("color 3")
+  protected _colorName(index: number): string {
+    return this._colors[index].name.trim() || this._text('color').replace('{n}', String(index + 1));
   }
 
   // Change one color's name or value. A new array, so Lit sees the change
@@ -176,11 +205,9 @@ export class CustomPaletteDialog extends SettingControlContainer {
     if (!prefs) return true;
     const palette = {
       name: this._name.trim() || this._defaultName(),
-      // An unnamed color is named by number ("color 3"); values are stored
-      // as #rrggbb, whatever CSS color the palette started from
       colors: this._colors.map((c, i) => ({
-        name: c.name.trim() || this._text('color').replace('{n}', String(i + 1)),
-        value: toHex(c.value),
+        name: this._colorName(i),
+        value: c.value,
       })),
     };
     let key = this._editing;
@@ -240,7 +267,7 @@ export class CustomPaletteDialog extends SettingControlContainer {
 
   /**
    * Show the dialog for a new palette, filled from a palette (the one in
-   * use): its first eight colors and their names, with the first palette's
+   * use): its first 14 colors and their names, with the first palette's
    * colors after them if it has fewer. Or, given one of the user's own
    * palettes' keys, for editing that palette (`from` is then that palette).
    * Resolves when the dialog closes, with what it did.
@@ -256,7 +283,7 @@ export class CustomPaletteDialog extends SettingControlContainer {
       // Built-in names are hyphenated ('light-blue'); shown as words
       // in the controls language, except in a palette the user already named
       const name = editKey && own[i] ? color.name : this._globalState.l10n.localizeColorName(color.name);
-      return { name: name.replace(/-/g, ' '), value: color.value };
+      return { name: name.replace(/-/g, ' '), value: toHex(color.value) };
     });
     this._editing = editKey;
     // A new palette starts unnamed, so it gets a numbered name unless the

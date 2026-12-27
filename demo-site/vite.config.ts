@@ -42,7 +42,7 @@ export default defineConfig({
     assetsDir: 'demo-assets',
     emptyOutDir: true,
     rollupOptions: {
-      input: ['demo', 'team', 'tools/localization']
+      input: ['demo', 'team', 'tools/localization', 'tools/palettes']
         .map((page) => resolve(here, page, 'index.html')),
     },
   },

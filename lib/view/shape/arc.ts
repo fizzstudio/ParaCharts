@@ -57,7 +57,7 @@ export class ArcShape extends Shape {
     let index = this.parent?.index;
 
     if (this.paraview.paraState.colors.palette.isPattern && index !== undefined) {
-      this._styleInfo.fill = `url(#Pattern${index})`;
+      this._styleInfo.fill = this.paraview.paraState.colors.patternFill(index);
       return svg`
       <path
         ${this._ref ? ref(this._ref) : undefined}

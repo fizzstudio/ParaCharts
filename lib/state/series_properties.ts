@@ -36,9 +36,11 @@ export class SeriesPropertyManager {
     this._seriesList = model!.series.map((series, i) =>
       new SeriesProperties(
         series.key,
-        this._paraState.colors.wrapColorIndex(this._isCombo
+        // Its place among all the series, not wrapped to the palette's length:
+        // what draws it does that, so it's right after the palette changes, too
+        this._isCombo
           ? i + this._paraState.seriesProperties.seriesList.length
-          : i),
+          : i,
         this._paraState.symbols.symbolAt(i)));
   }
 

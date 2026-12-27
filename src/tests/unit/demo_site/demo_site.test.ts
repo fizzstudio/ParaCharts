@@ -87,7 +87,7 @@ describe('the Dark mode switch', () => {
   });
 
   it('starts light on every page, even if the system is dark', () => {
-    for (const name of ['demo', 'team', 'tools/localization']) {
+    for (const name of ['demo', 'team', 'tools/localization', 'tools/palettes']) {
       open(name, { systemDark: true });
       expect(theme()).toBe('light');
       expect(button().hidden).toBe(false);

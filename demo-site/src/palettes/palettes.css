@@ -1,0 +1,36 @@
+/* The palettes page, on top of site.css: the steps beside the chart, so they
+   can be followed without scrolling */
+/* Imported here, and not linked in the page: the build can put a page's links in
+   another order, and then site.css would replace what's changed here */
+@import '../site.css';
+
+body { max-width: 75rem; }
+
+/* The title, and the Dark mode switch at the other end of its line */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  text-align: start;
+}
+h1 { margin: 0; }
+
+main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 3rem;
+}
+main > section { flex: 1 1 24rem; }
+/* Room for a chart, which is 600 pixels wide */
+main > section:has(.chart) { flex: 1 0 38rem; }
+
+h2 { margin-block-start: 2rem; }
+li { margin-block-end: 0.25rem; }
+
+label { font-weight: bold; }
+select {
+  margin-inline-start: 0.5rem;
+  padding: 0.5rem;
+  font: inherit;
+}

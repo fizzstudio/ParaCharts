@@ -40,7 +40,7 @@ export class RectShape extends Shape {
   render() {
     const index = this.parent?.parent?.index ?? undefined;
     if (this.paraview.paraState.colors.palette.isPattern && index !== undefined) {
-      this._styleInfo.fill = `url(#Pattern${index})`
+      this._styleInfo.fill = this.paraview.paraState.colors.patternFill(index)
       return svg`
       <rect
         x=${fixed`${this._x}`}

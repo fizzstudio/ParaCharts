@@ -1,0 +1,221 @@
+{
+  "jim": {
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column",
+          "structure": [
+            {
+              "role": "stack",
+              "facetKeys": [
+                "y"
+              ]
+            }
+          ]
+        },
+        "title": "Global construction machinery market size by region: outlook 2019",
+        "facets": {
+          "x": {
+            "label": "Year",
+            "variableType": "independent",
+            "measure": "interval",
+            "datatype": "date",
+            "units": "year",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "y": {
+            "label": "Market size in millions of dollars",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "multiplier": 1000000,
+            "units": "USD",
+            "displayType": {
+              "type": "axis"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Europe",
+            "topic": {
+              "baseQuantity": "construction machinery market size",
+              "baseKind": "dimensioned",
+              "locale": "Europe"
+            },
+            "records": [
+              {
+                "x": "2014",
+                "y": "124.78"
+              },
+              {
+                "x": "2015",
+                "y": "125.71"
+              },
+              {
+                "x": "2016",
+                "y": "130.5"
+              },
+              {
+                "x": "2017",
+                "y": "132.67"
+              },
+              {
+                "x": "2018",
+                "y": "131.25"
+              },
+              {
+                "x": "2019",
+                "y": "133.35"
+              }
+            ]
+          },
+          {
+            "key": "North America",
+            "topic": {
+              "baseQuantity": "construction machinery market size",
+              "baseKind": "dimensioned",
+              "locale": "North America"
+            },
+            "records": [
+              {
+                "x": "2014",
+                "y": "171.31"
+              },
+              {
+                "x": "2015",
+                "y": "177.94"
+              },
+              {
+                "x": "2016",
+                "y": "186.03"
+              },
+              {
+                "x": "2017",
+                "y": "175.69"
+              },
+              {
+                "x": "2018",
+                "y": "160.61"
+              },
+              {
+                "x": "2019",
+                "y": "167.9"
+              }
+            ]
+          },
+          {
+            "key": "Japan",
+            "topic": {
+              "baseQuantity": "construction machinery market size",
+              "baseKind": "dimensioned",
+              "locale": "Japan"
+            },
+            "records": [
+              {
+                "x": "2014",
+                "y": "84.23"
+              },
+              {
+                "x": "2015",
+                "y": "80.0"
+              },
+              {
+                "x": "2016",
+                "y": "73.83"
+              },
+              {
+                "x": "2017",
+                "y": "71.62"
+              },
+              {
+                "x": "2018",
+                "y": "71.65"
+              },
+              {
+                "x": "2019",
+                "y": "74.31"
+              }
+            ]
+          },
+          {
+            "key": "China",
+            "topic": {
+              "baseQuantity": "construction machinery market size",
+              "baseKind": "dimensioned",
+              "locale": "China"
+            },
+            "records": [
+              {
+                "x": "2014",
+                "y": "209.76"
+              },
+              {
+                "x": "2015",
+                "y": "131.35"
+              },
+              {
+                "x": "2016",
+                "y": "137.82"
+              },
+              {
+                "x": "2017",
+                "y": "147.43"
+              },
+              {
+                "x": "2018",
+                "y": "156.99"
+              },
+              {
+                "x": "2019",
+                "y": "169.38"
+              }
+            ]
+          },
+          {
+            "key": "India",
+            "topic": {
+              "baseQuantity": "construction machinery market size",
+              "baseKind": "dimensioned",
+              "locale": "India"
+            },
+            "records": [
+              {
+                "x": "2014",
+                "y": "36.81"
+              },
+              {
+                "x": "2015",
+                "y": "38.55"
+              },
+              {
+                "x": "2016",
+                "y": "46.41"
+              },
+              {
+                "x": "2017",
+                "y": "54.18"
+              },
+              {
+                "x": "2018",
+                "y": "59.28"
+              },
+              {
+                "x": "2019",
+                "y": "63.06"
+              }
+            ]
+          }
+        ],
+        "topic": {
+          "baseQuantity": "construction machinery market size",
+          "baseKind": "dimensioned",
+          "locale": "region"
+        }
+      }
+    ]
+  }
+}

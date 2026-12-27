@@ -27,8 +27,9 @@ export const dialogLayoutStyles = css`
      to their aria-description ("set by the chart style",
      ParaState.styleSetDescription()), which a setting control passes on to
      its focusable element and a hand-built group has itself, so what a
-     screen reader is told and what's highlighted are one attribute. Nothing
-     else in these dialogs' own shadow roots has an aria-description (the
+     screen reader is told and what's highlighted are one attribute. The
+     Custom Palette dialog's colors that are hard to see are highlighted by it
+     too. Nothing else in these dialogs' own shadow roots has one (the
      Keyboard Controls table's keys have, inside its own shadow root, which
      this doesn't reach). The Control Panel's selection highlight, the light
      theme color behind them, as for changed rows in Keyboard Controls. A
