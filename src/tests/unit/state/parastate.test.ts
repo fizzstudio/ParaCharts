@@ -1298,6 +1298,7 @@ describe('the chart style', () => {
     const strings: Record<string, string> = {
       'cpanel.tabs.chart.style_standard': 'Standard',
       'cpanel.tabs.chart.style_minimal': 'Minimal',
+      'cpanel.tabs.chart.style_sketch': 'Sketch',
       'cpanel.tabs.chart.style_author': 'author',
       'cpanel.tabs.chart.style_as_authored': 'as authored',
     };
@@ -1305,8 +1306,8 @@ describe('the chart style', () => {
     const named = new StyledState(new GlobalState({}), {});
     named.load({}, calm);
     expect(named.styleChoices(localize)).toEqual({
-      options: ['Calm (Minimal)', 'Standard', 'Minimal', 'As authored'],
-      values: ['author', 'standard', 'minimal', 'asAuthored'],
+      options: ['Calm (Minimal)', 'Standard', 'Minimal', 'Sketch', 'As authored'],
+      values: ['author', 'standard', 'minimal', 'sketch', 'asAuthored'],
     });
     // No name: "Author", capitalized like Standard and Minimal; on
     // Standard, so no basis shown
@@ -1321,9 +1322,11 @@ describe('the chart style', () => {
     const plain = new StyledState(new GlobalState({}), {});
     plain.load();
     expect(plain.hasAuthorStyle).toBe(false);
-    expect(plain.styleChoices(localize)).toEqual({ options: ['Standard', 'Minimal'], values: ['author', 'minimal'] });
+    expect(plain.styleChoices(localize)).toEqual({
+      options: ['Standard', 'Minimal', 'Sketch'], values: ['author', 'minimal', 'sketch'],
+    });
     choose(plain, 'standard');
-    expect(plain.styleChoices(localize).values).toEqual(['standard', 'minimal']);
+    expect(plain.styleChoices(localize).values).toEqual(['standard', 'minimal', 'sketch']);
   });
 
   it('lists the reader\'s own styles after Minimal, marking one named like the author\'s', () => {
@@ -1340,14 +1343,15 @@ describe('the chart style', () => {
     const strings: Record<string, string> = {
       'cpanel.tabs.chart.style_standard': 'Standard',
       'cpanel.tabs.chart.style_minimal': 'Minimal',
+      'cpanel.tabs.chart.style_sketch': 'Sketch',
       'cpanel.tabs.chart.style_mine': 'mine',
     };
     const localize = (key: string) => strings[key] ?? key;
     // The basis shown where it's Minimal, for the reader's styles too
     state.preferences!.customStyles['user-style-2'].basis = 'minimal';
     expect(state.styleChoices(localize)).toEqual({
-      options: ['Calm (Minimal)', 'Standard', 'Minimal', 'calm (mine)', 'Bright (Minimal)', 'Cpanel.tabs.chart.style_as_authored'],
-      values: ['author', 'standard', 'minimal', 'user-style-1', 'user-style-2', 'asAuthored'],
+      options: ['Calm (Minimal)', 'Standard', 'Minimal', 'Sketch', 'calm (mine)', 'Bright (Minimal)', 'Cpanel.tabs.chart.style_as_authored'],
+      values: ['author', 'standard', 'minimal', 'sketch', 'user-style-1', 'user-style-2', 'asAuthored'],
     });
   });
 

@@ -362,12 +362,6 @@ export class ChartPanel extends ControlPanelTabPanel {
               ?.render(this._paraState.styleChoices(key => l10n.localize(key))),
             l10n.localize('cpanel.gear.style'),
             () => this.controlPanel.showStyleDialog())}
-          <!-- Sketch, under the chart style, with a gear for Sketch Options:
-               the chart looks drawn by hand -->
-          ${settingWithGear(
-            this._paraState.settingControls.info('sketch.isSketched')?.render(),
-            l10n.localize('cpanel.gear.sketch'),
-            () => this._sketchDialogRef.value?.show())}
           <!-- Text Options: the chart's and the caption's text. It replaces
                the Custom font checkbox, a placeholder with no effect that
                was only there to carry the gear. -->
@@ -416,7 +410,7 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="tactile-settings-dialog"
         .globalState=${this._globalState}
       ></para-tactile-settings-dialog>
-      <!-- Sketch Options, opened by Sketch's gear -->
+      <!-- Sketch Options, opened from the Chart Style dialog -->
       <para-sketch-dialog
         ${ref(this._sketchDialogRef)}
         id="sketch-dialog"

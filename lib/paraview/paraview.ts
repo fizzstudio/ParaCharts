@@ -830,16 +830,17 @@ export class ParaView extends ParaComponent implements ViewContext {
         // once the settings observers have run (its _restyleIfNeeded(),
         // low_vision_mode.ts), announcing what changes, so each change is
         // handled as usual: fullscreen, the palette, the theme. While the
-        // mode is on, a Minimal-based chart style is built as Standard.
+        // mode is on, a chart style based on Minimal or Sketch is built as
+        // Standard.
         this._handleLowVisionMode(newValue);
         break;
       case 'chart.style':
-        // Chosen by the reader: a Minimal-based style turns low vision mode
-        // off, since the two are opposites (not a style applied by a reset,
+        // Chosen by the reader: a style based on Minimal or Sketch turns low
+        // vision mode off, since they're opposites (not a style applied by a reset,
         // an import, or the saved preferences at load, which low vision
         // mode, if on, just builds as Standard)
         if (!this._preferenceManager?.isProgrammaticUpdate
-          && this._paraState.isMinimalChoice(newValue as string)
+          && this._paraState.basisOf(newValue as string) !== 'standard'
           && this._paraState.config.ui.isLowVisionModeEnabled) {
           this._paraState.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
         }

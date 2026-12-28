@@ -162,8 +162,7 @@
                 "dyslexia": "dyslexia options",
                 "low_vision": "low vision options",
                 "sparkbraille": "SparkBraille options",
-                "style": "style options",
-                "sketch": "sketch options"
+                "style": "style options"
             },
             "tabs": {
                 "description": {
@@ -517,7 +516,7 @@
                         "palettes": "your own palettes",
                         "keys": "your key changes",
                         "voices": "your voice choices",
-                        "style_edits": "your changes to authors' styles",
+                        "style_edits": "your changes to chart styles",
                         "styles": "your styles"
                     },
                     "keys_dialog": {
@@ -1053,6 +1052,7 @@
                     },
                     "style_standard": "Standard",
                     "style_minimal": "Minimal",
+                    "style_sketch": "Sketch",
                     "min_too_high": "Min y-value ({value}) must be less than {limit}",
                     "max_too_low": "Max y-value ({value}) must be greater than {limit}"
                 },

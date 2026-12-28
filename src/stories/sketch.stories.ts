@@ -1,6 +1,6 @@
-// SKETCH: charts drawn as if by hand (the sketch.* settings, on here as the
-// page's config; Sketch Options, on the Chart tab, changes them). If you
-// turned Sketch off in a chart yourself, your saved choice wins.
+// SKETCH: charts drawn as if by hand, in the Sketch style, chosen here by the
+// page's config, as an author would. If you've chosen a style yourself, your
+// saved choice wins.
 //
 // The data in sketch/ comes from:
 // - shuttle-missions: https://en.wikipedia.org/wiki/Space_Shuttle_orbiter
@@ -20,7 +20,7 @@ const local = (name: string) => new URL(`./sketch/${name}.json`, import.meta.url
 const meta = {
   title: 'Sketch',
   render: (args) => Chart(args),
-  args: { config: { 'sketch.isSketched': true } },
+  args: { config: { 'chart.styleBasis': 'sketch' } },
 } satisfies Meta<ChartProps>;
 
 export default meta;

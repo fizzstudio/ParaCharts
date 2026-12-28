@@ -8,6 +8,7 @@ import { buildConfig } from '../../../../lib/state/config_cascade';
 import type { SettingsInput } from '../../../../lib/config/config_types';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import { chartTypeDefaults } from '../../../../lib/state/settings_defaults';
+import { resetAll } from '../../../../lib/control_panel/dialogs/dialog_reset';
 import { hostedVoices } from '../../../../lib/speech/hosted_voice';
 
 // ---------------------------------------------------------------------------
@@ -1158,8 +1159,8 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     expect(list.get('chart.fontFamily')).toMatchObject({ value: 'Georgia', from: 'style' });
     // A saved preference beats the author's, and isn't the style's to reset
     expect(list.get('chart.fontSize')).toMatchObject({ value: 20, from: 'preference' });
-    expect(state.resettableStyle).toBe('author');
-    state.resetAuthorStyleEdits();
+    expect(state.resettableStyle).toBe('edits');
+    state.resetStyleEdits();
     expect(state.config.color.colorPalette).toBe('warm');
     expect(state.config.chart.fontSize).toBe(20);
     expect(manager.load().styleEdits).toBeUndefined();
@@ -1312,6 +1313,151 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     expect(result).toMatchObject({ ok: true, applied: 1, skipped: 2 });
     expect(manager.customStyles).toEqual({
       'user-style-1': { name: 'Mine', basis: 'minimal', settings: { 'chart.fontSize': 20 } },
+    });
+  });
+
+  // THE SKETCH STYLE: a built-in style from the table (built_in_styles.ts),
+  // whose changes are saved with it, beside those to authors' styles
+  describe('the Sketch style', () => {
+    const SKETCH = 'built-in:sketch';
+    const choose = (state: ParaState, style: string) =>
+      state.updateConfig(draft => { draft.chart.style = style; });
+
+    it('sketches the chart with thinner lines, and Standard gets its own back', () => {
+      const state = load();
+      choose(state, 'sketch');
+      expect(state.config.sketch.isSketched).toBe(true);
+      expect(state.config.type.line.lineWidth).toBe(2);
+      expect(state.config.chart.symbolStrokeWidth).toBe(1);
+      expect(state.styleBasis).toBe('sketch');
+      expect(load().config.sketch.isSketched).toBe(true);
+      choose(state, 'author');
+      expect(state.config.sketch.isSketched).toBe(false);
+      expect(state.config.type.line.lineWidth).toBe(defaultConfig.type.line.lineWidth);
+    });
+
+    it('keeps changes made under it, and the reader\'s Standard values apart', () => {
+      let state = load();
+      state.updateConfig(draft => { draft.type.line.lineWidth = 8; });
+      choose(state, 'sketch');
+      expect(state.config.type.line.lineWidth).toBe(2);
+      state.updateConfig(draft => { draft.type.line.lineWidth = 3; });
+      state.updateConfig(draft => { draft.sketch.wobble = 2; });
+      expect(manager.load().styleEdits).toEqual({ [SKETCH]: { 'type.line.lineWidth': 3, 'sketch.wobble': 2 } });
+      choose(state, 'author');
+      expect(state.config.type.line.lineWidth).toBe(8);
+      expect(state.config.sketch.wobble).toBe(1);
+      choose(state, 'sketch');
+      state = load();
+      expect(state.config.type.line.lineWidth).toBe(3);
+      expect(state.config.sketch.wobble).toBe(2);
+      // Back at the style's own value, forgotten
+      state.updateConfig(draft => { draft.sketch.wobble = 1; });
+      expect(manager.load().styleEdits).toEqual({ [SKETCH]: { 'type.line.lineWidth': 3 } });
+    });
+
+    it('lists all of its settings, marking the reader\'s changes, and Reset forgets them', () => {
+      const state = load();
+      expect(state.styleSettings()).toEqual([]);
+      choose(state, 'sketch');
+      state.updateConfig(draft => { draft.sketch.wobble = 2; });
+      const list = new Map(state.styleSettings().map(s => [s.path, s]));
+      expect(list.get('sketch.wobble')).toMatchObject({ value: 2, from: 'change' });
+      // At its default, but listed
+      expect(list.get('sketch.hatchGap')).toMatchObject({ value: 6, from: 'style' });
+      expect(state.resettableStyle).toBe('edits');
+      state.resetStyleEdits();
+      expect(state.config.sketch.wobble).toBe(1);
+      expect(state.config.sketch.isSketched).toBe(true);
+      expect(manager.load().styleEdits).toBeUndefined();
+    });
+
+    it('goes with Reset all, unless it\'s the author\'s', () => {
+      let state = load();
+      choose(state, 'sketch');
+      state.updateConfig(draft => { draft.sketch.wobble = 2; });
+      resetAll(state, []);
+      expect(state.config.chart.style).toBe('author');
+      expect(state.config.sketch.isSketched).toBe(false);
+      expect(state.config.sketch.wobble).toBe(1);
+      expect(state.config.type.line.lineWidth).toBe(defaultConfig.type.line.lineWidth);
+      expect(manager.load().styleEdits).toBeUndefined();
+
+      state = load({ 'chart.styleBasis': 'sketch' });
+      expect(state.config.sketch.isSketched).toBe(true);
+      choose(state, 'standard');
+      expect(state.config.sketch.isSketched).toBe(false);
+      resetAll(state, []);
+      expect(state.config.sketch.isSketched).toBe(true);
+      expect(state.config.type.line.lineWidth).toBe(2);
+    });
+
+    it('lets an author\'s own settings win over it', () => {
+      const state = load({ 'chart.styleBasis': 'sketch', 'type.line.lineWidth': 4, 'sketch.fillStyle': 'zigzag' });
+      expect(state.config.type.line.lineWidth).toBe(4);
+      expect(state.config.sketch.fillStyle).toBe('zigzag');
+      expect(state.config.chart.symbolStrokeWidth).toBe(1);
+      state.updateConfig(draft => { draft.sketch.wobble = 3; });
+      expect(manager.load().styleEdits).toEqual({ '': { 'sketch.wobble': 3 } });
+    });
+
+    it('is built as Standard in low vision and tactile modes, and comes back after', () => {
+      const state = load();
+      choose(state, 'sketch');
+      for (const turn of [
+        (on: boolean) => state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = on; }),
+        (on: boolean) => state.updateConfig(draft => { draft.chart.isTactileEnabled = on; }),
+      ]) {
+        turn(true);
+        expect(state.config.sketch.isSketched).toBe(false);
+        expect(state.config.type.line.lineWidth).not.toBe(2);
+        expect(state.config.chart.style).toBe('sketch');
+        turn(false);
+        expect(state.config.sketch.isSketched).toBe(true);
+        expect(state.config.type.line.lineWidth).toBe(2);
+      }
+    });
+
+    it('can be copied and exported, with a width back at Standard\'s kept', () => {
+      const state = load();
+      choose(state, 'sketch');
+      expect(state.styleDefinition()).toEqual({ name: 'Sketch', basis: 'sketch', settings: {} });
+      const standard = defaultConfig.type.line.lineWidth;
+      state.updateConfig(draft => { draft.type.line.lineWidth = standard; });
+      const key = state.newCustomStyle('Mine')!;
+      expect(manager.customStyles[key]).toEqual(
+        { name: 'Mine', basis: 'sketch', settings: { 'type.line.lineWidth': standard } });
+      expect(load().config.type.line.lineWidth).toBe(standard);
+    });
+
+    it('can be turned on in a copy of Minimal, from the Chart Style dialog, but never saved by itself', () => {
+      let state = load();
+      choose(state, 'minimal');
+      const key = state.newCustomStyle('Mine')!;
+      state.isEditingStyle = true;
+      state.updateConfig(draft => { draft.sketch.isSketched = true; });
+      state.isEditingStyle = false;
+      expect(manager.customStyles[key].settings).toEqual({ 'sketch.isSketched': true });
+      expect(load().config.sketch.isSketched).toBe(true);
+      // Anywhere else: this page view only
+      state = load();
+      choose(state, 'author');
+      state.updateConfig(draft => { draft.sketch.isSketched = true; });
+      expect(manager.load().settings).toBeUndefined();
+      expect(load().config.sketch.isSketched).toBe(false);
+    });
+
+    it('ignores a sketch checkbox saved before it was a style', () => {
+      localStorage.setItem('paracharts:preferences:v1',
+        JSON.stringify({ settings: { 'sketch.isSketched': true } }));
+      expect(load().config.sketch.isSketched).toBe(false);
+    });
+
+    it('names itself in an import of the reader\'s changes to it', () => {
+      load();
+      const { changes } = manager.previewImport({ display: { styleEdits: { [SKETCH]: { 'sketch.wobble': 2 } } } });
+      expect(changes).toHaveLength(1);
+      expect(changes[0].label).not.toContain(SKETCH);
     });
   });
 

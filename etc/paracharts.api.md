@@ -232,7 +232,7 @@ export interface ChartConfig extends ConfigGroup {
     strokeHighlightScale: number;
     strokeWidth: number;
     style: string;
-    styleBasis: 'standard' | 'minimal';
+    styleBasis: 'standard' | 'minimal' | 'sketch';
     subtitle: ChartSubtitleConfig;
     symbolFill: 'series' | 'solid' | 'outline' | 'empty';
     symbolHighlightScale: number;
@@ -1064,10 +1064,13 @@ export type SettingsInput = {
 
 // @public
 export interface SketchConfig extends ConfigGroup {
+    axisBend: number;
+    axisWobble: number;
     bend: number;
     fillStyle: 'hatching' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
     hatchGap: number;
     hatchWidth: number;
+    isAxisDoubleStroke: boolean;
     isDoubleStroke: boolean;
     isSketched: boolean;
     wobble: number;

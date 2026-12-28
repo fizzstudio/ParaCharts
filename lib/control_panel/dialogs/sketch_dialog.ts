@@ -1,8 +1,13 @@
-// SKETCH OPTIONS: the dialog opened by the gear beside "Sketch" on the Chart
-// tab: whether the chart looks drawn by hand, and how much (sketch.*, in
+// SKETCH OPTIONS: how a sketched chart is drawn (sketch.*, in
 // lib/config/sketch.json): how far its lines wobble and bend, the hatching
-// that fills its bars, and how far its axes and gridlines wobble and bend. Saved as the reader's preferences. ParaView
-// redraws the chart when they change.
+// that fills its bars, and how far its axes and gridlines wobble and bend.
+// Opened only from the Chart Style dialog, for a style that's sketched or
+// one of the reader's own; a change is saved as the reader's change to that
+// style. ParaView redraws the chart when they change.
+//
+// Whether the chart is sketched at all is the style's: its checkbox shows
+// only for one of the reader's own styles, so that a copy of Minimal, say,
+// can be sketched.
 
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles, DIALOG_SLIDER_OPTIONS, resetButton } from '../../ui';
@@ -61,7 +66,8 @@ export class SketchDialog extends SettingControlContainer {
           { tag: 'ok', text: this._okText },
         ]}
       >
-        ${this._paraState.settingControls.getContent(SKETCH_VIEW, [], { slider: DIALOG_SLIDER_OPTIONS })}
+        ${this._paraState.settingControls.getContent(SKETCH_VIEW,
+          this._paraState.customStyleInEffect ? [] : ['sketch.isSketched'], { slider: DIALOG_SLIDER_OPTIONS })}
       </fizz-dialog>
     `;
   }

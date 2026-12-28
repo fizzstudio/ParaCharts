@@ -70,6 +70,13 @@ describe('styleCss', () => {
     ].join('\n'));
   });
 
+  it('names a Sketch basis, in CSS and in a snippet', () => {
+    const drawn: StyleDefinition = { name: 'Drawn', basis: 'sketch', settings: { 'sketch.wobble': 2 } };
+    expect(styleCss(drawn)).toContain('/* ParaCharts chart style: Drawn, based on Sketch */');
+    expect(styleCss(drawn)).toContain('  --para-chart-style-basis: sketch;');
+    expect(readStyleSnippet(styleSnippet(drawn), isPerChartSetting)).toEqual(drawn);
+  });
+
   it('is read back by the chart as the same settings', () => {
     const props = new Map([...styleCss(calm).matchAll(/^\s+(--[\w-]+): (.*);$/gm)].map(m => [m[1], m[2]]));
     const { settings, problems } = readCssSettings(property => props.get(property) ?? '');

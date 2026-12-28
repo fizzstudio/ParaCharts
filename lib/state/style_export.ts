@@ -10,6 +10,7 @@
 // Pure functions, so they can be unit-tested.
 
 import { readAuthorSettings, type BaseStyle } from './config_cascade';
+import { BASE_STYLE_NAMES } from './built_in_styles';
 import { cssPropertyName, CSS_FORBIDDEN } from './css_settings';
 import type { ConfigSetting } from '../config/config_types';
 
@@ -84,17 +85,17 @@ function cssValue(value: ConfigSetting): string {
 /**
  * A style as CSS: a rule for the chart element (para-chart) setting each
  * of its settings as its custom property, its basis first
- * (--para-chart-style-basis) where it's Minimal, under a comment naming
- * it. Settings CSS can't set (CSS_FORBIDDEN) are left out.
+ * (--para-chart-style-basis) where it isn't Standard, under a comment
+ * naming it. Settings CSS can't set (CSS_FORBIDDEN) are left out.
  */
 export function styleCss(style: StyleDefinition): string {
   const lines = Object.entries(style.settings)
     .filter(([path]) => !CSS_FORBIDDEN.includes(path))
     .map(([path, value]) => `  ${cssPropertyName(path)}: ${cssValue(value)};`);
-  if (style.basis === 'minimal') lines.unshift(`  ${cssPropertyName('chart.styleBasis')}: minimal;`);
+  if (style.basis !== 'standard') lines.unshift(`  ${cssPropertyName('chart.styleBasis')}: ${style.basis};`);
   const name = style.name ? `${style.name}, ` : '';
   // The name in a comment: a "*/" in it would end the comment early
-  const comment = `/* ParaCharts chart style: ${name}based on ${style.basis === 'minimal' ? 'Minimal' : 'Standard'} */`
+  const comment = `/* ParaCharts chart style: ${name}based on ${BASE_STYLE_NAMES[style.basis]} */`
     .replace(/\*\/(?!$)/g, '* /');
   return `${comment}\npara-chart {\n${lines.join('\n')}\n}\n`;
 }

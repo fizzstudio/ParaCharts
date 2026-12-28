@@ -4,6 +4,7 @@ import {
   ConfigSetting, type ColorPrefSource, type ConfigGroup, type SettingsInput,
 } from '../config/config_types';
 import { defaultConfig } from '../config/config_defaults';
+import { isBaseStyle, styleOfEditsKey, type BaseStyle } from './built_in_styles';
 import { SettingsManager } from './settings_manager';
 // A setting's default for this chart type, for the reset before re-applying
 import { chartTypeDefault } from './settings_defaults';
@@ -416,7 +417,7 @@ function sanitizePalettes(input: unknown) {
   return { palettes, applied, skipped };
 }
 
-// The reader's changes to authors' styles (styleEdits) in an imported or
+// The reader's changes to authors' and built-in styles (styleEdits) in an imported or
 // stored set that can be used: each style's settings that exist, with a
 // value of the setting's kind, and not the style choice itself. Each
 // style's changes count as one preference, kept if any of its settings are.
@@ -451,7 +452,7 @@ export interface StoredStyle {
   /** Its name, shown in the Style dropdown */
   name: string;
   /** The built-in style it's based on, under its settings */
-  basis: 'standard' | 'minimal';
+  basis: BaseStyle;
   /** Its settings, by setting path: where it differs from its basis */
   settings: Record<string, ConfigSetting>;
 }
@@ -477,7 +478,7 @@ function sanitizeStyleSettings(input: unknown): Record<string, ConfigSetting> {
 
 // The reader's own styles in an imported or stored set that can be used:
 // keys with the user prefix (so an import can't replace a built-in style),
-// a name, and a basis of Standard or Minimal. Each style counts as one
+// a name, and a built-in style as its basis. Each style counts as one
 // preference.
 function sanitizeStyles(input: unknown) {
   const styles: Record<string, StoredStyle> = {};
@@ -485,7 +486,7 @@ function sanitizeStyles(input: unknown) {
   if (!isPlainObject(input)) return { styles, applied, skipped: input === undefined ? 0 : 1 };
   for (const [key, value] of Object.entries(input)) {
     if (key.startsWith(USER_STYLE_PREFIX) && isPlainObject(value) && typeof value.name === 'string'
-      && (value.basis === 'standard' || value.basis === 'minimal')) {
+      && isBaseStyle(value.basis)) {
       styles[key] = { name: value.name, basis: value.basis, settings: sanitizeStyleSettings(value.settings) };
       applied++;
     } else {
@@ -730,6 +731,8 @@ const NOT_SAVED: RegExp[] = [
   /^ui\.(isFullscreenEnabled|isTourGuideEnabled|isTourGuidePaused)$/,
   /^ui\.isLowVisionModeEnabled$/,
   /^chart\.isTactileEnabled$/,
+  // Part of a chart style (Sketch), not a preference by itself
+  /^sketch\.isSketched$/,
   // Saved as the stored theme, contrast and contrastLevel fields instead;
   // isDarkModeEnabled is resolved from the theme, never chosen
   /^color\.(themeMode|contrastMode|contrastLevel|isDarkModeEnabled)$/,
@@ -816,6 +819,12 @@ export const SAVED_SETTING_PATHS: readonly string[] = (() => {
     && (CHART_TYPE_PREFS.includes(path) || !NOT_SAVED.some(re => re.test(path))));
 })();
 
+// Settings with a control that are saved only as part of a chart style (the
+// reader's own, or their changes to one), never as a preference by
+// themselves: left out of SAVED_SETTING_PATHS by NOT_SAVED. Whether the chart
+// is sketched: if it were saved, Standard could be sketched.
+const STYLE_ONLY_PATHS: readonly string[] = ['sketch.isSketched'];
+
 // RESET ALL: the keys of its entries that aren't settings (previewReset(),
 // resetSelected())
 /** The user's own palettes */
@@ -824,7 +833,7 @@ export const RESET_PALETTES = 'store:palettes';
 export const RESET_KEYS = 'store:keymap';
 /** The user's voice choices (the voice preferences store) */
 export const RESET_VOICES = 'store:voices';
-/** The reader's changes to authors' styles (styleEdits) */
+/** The reader's changes to authors' and built-in styles (styleEdits) */
 export const RESET_STYLE_EDITS = 'store:styleEdits';
 /** The reader's own styles */
 export const RESET_STYLES = 'store:styles';
@@ -1455,8 +1464,10 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       // A style's changes: labeled with its name, shown as the settings
       // they change
       const name = rest.join('.');
+      const builtIn = styleOfEditsKey(name);
       label = this._localize('cpanel.tabs.chart.style_dialog.import_label')
-        .replace('{name}', name || this._localize('cpanel.tabs.chart.style_author'));
+        .replace('{name}', builtIn ? this._localize(`cpanel.tabs.chart.style_${builtIn}`)
+          : name || this._localize('cpanel.tabs.chart.style_author'));
       const describe = (edits: unknown) => edits === undefined ? undefined
         : Object.keys(edits as object).map(p => this._settingLabel(p)).join(', ');
       return { key, label, from: describe(from), to: describe(to) };
@@ -2094,7 +2105,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
     // Every other Control Panel setting, saved in prefs.settings when the
     // user changes it, forgotten at its default
-    for (const path of SAVED_SETTING_PATHS) {
+    for (const path of [...SAVED_SETTING_PATHS, ...STYLE_ONLY_PATHS]) {
       const fn = (_old: ConfigSetting, newVal: ConfigSetting) => {
         if (this._programmaticUpdate) return;
         // While Minimal is the chart style or Dyslexia mode is on, a change
@@ -2102,6 +2113,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
         // written back to its own setting (ui.minimal.*, ui.dyslexia.*),
         // which is saved, instead of saved here
         if (this._paraState.writeBackToOverlay(path, newVal)) return;
+        if (STYLE_ONLY_PATHS.includes(path)) return;
         // save() merges only top-level fields, so the whole settings map is
         // rebuilt from what's stored and written back with this one change
         const settings = { ...(this.load().settings ?? {}) };

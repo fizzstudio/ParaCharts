@@ -33,7 +33,7 @@ const EXPECTED: Record<keyof typeof charts, [string, number, number]> = {
 describe('the sketch stories', () => {
   it('are all listed here, with sketching on', () => {
     expect(Object.keys(charts)).toEqual(Object.keys(EXPECTED));
-    expect(meta.args.config['sketch.isSketched']).toBe(true);
+    expect(meta.args.config['chart.styleBasis']).toBe('sketch');
   });
 
   it.each(Object.entries(EXPECTED))('%s has data of the right type', (key, [type, series, points]) => {

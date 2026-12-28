@@ -1,10 +1,10 @@
 {
-    "description": "Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines, tick marks, and gridlines of every chart with axes, which have a wobble and bend of their own. Low vision mode and tactile mode turn it off while they're on.",
+    "description": "Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines, tick marks, and gridlines of every chart with axes, which have a wobble and bend of their own. The Sketch chart style turns it on (chart.style, chart.styleBasis). Low vision mode and tactile mode turn it off while they're on.",
     "family": "sketch",
     "settings": {
         "isSketched": {
             "label": "cpanel.tabs.chart.sketch",
-            "description": "Draw the chart as if by hand",
+            "description": "Draw the chart as if by hand. On in the Sketch chart style; saved only as part of a style, never as a preference by itself",
             "type": "boolean",
             "default": false,
             "control": "checkbox",
