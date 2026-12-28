@@ -5,6 +5,7 @@
 
 import type { Config } from '../../config/config_types';
 import type { SketchSide, SketchStyle } from './sketch';
+import type { Kept } from './sketch_paths';
 
 /** A shape's `sketch` option: how to sketch it, and its key (sketch.ts) */
 export interface ShapeSketch {
@@ -12,6 +13,12 @@ export interface ShapeSketch {
   key: string;
   /** The side that shows the value, on a bar */
   steady?: SketchSide;
+}
+
+/** A data symbol's `sketch` option */
+export interface SymbolSketch extends ShapeSketch {
+  /** Where its outline is kept. Its point's, since symbols are made again on every frame of an animation. */
+  kept: Kept<string>;
 }
 
 /**

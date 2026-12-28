@@ -4,6 +4,8 @@ import { View, Container } from './base_view';
 import { SimpleGridLayout, type Layout } from './layout';
 import { type DataSymbolType, DataSymbol, DataSymbolOptions } from './symbol';
 import { symbolTypeWithFill } from './symbol_style';
+import { Kept } from './sketch/sketch_paths';
+import { sketchStyle } from './sketch/sketch_style';
 import { Label } from './label';
 import { SettingsManager } from '../state';
 import { RectShape } from './shape/rect';
@@ -98,7 +100,9 @@ export class Legend extends Container(View) {
     const symbols: View[] = [];
     const labels: View[] = [];
     const hasLegendBox = this.config.boxStyle.outline !== 'none' || this.config.boxStyle.fill !== 'none';
-    this._items.forEach(item => {
+    // Sketched like the chart's symbols
+    const style = sketchStyle(this.paraview.paraState.config);
+    this._items.forEach((item, i) => {
       symbols.push(DataSymbol.fromType(
         this.paraview,
         // An item's own symbol takes chart.symbolFill's fill, like the
@@ -114,6 +118,7 @@ export class Legend extends Container(View) {
               ? TACTILE_SYMBOL_SCALE
               : DEFAULT_SYMBOL_SCALE),
           dashed: item.symbolOptions?.dashed ?? false,
+          sketch: style ? { style, key: `${this.id}/${i}`, kept: new Kept<string>() } : undefined,
           pointerEnter: (e) => {
             this.pointerEnterActions(item);
           },

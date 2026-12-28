@@ -233,7 +233,8 @@ export class ScatterPointView extends PointDatapointView {
       pointerLeave: (e) => {
         this.paraview.paraState.removePopup(this.id);
       },
-      datapoint: this.datapoint
+      datapoint: this.datapoint,
+      sketch: this._symbolSketch
     });
     this._symbol.role = 'datapoint'
     this._symbol.id = `${this._id}-sym`;

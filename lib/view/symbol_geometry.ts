@@ -22,6 +22,24 @@ export interface ShapeInfo {
   baseHeight: number;
 }
 
+/**
+ * The corners of a symbol whose path has only straight sides (all but the
+ * circle's), from its path, which is drawn in relative steps.
+ */
+export function cornersOfPath(path: string): { x: number, y: number }[] {
+  let [x, y] = [0, 0];
+  return [...path.matchAll(/([mlhv])([^mlhvz]*)/g)].map(([, step, by]) => {
+    const [first, second] = by.split(',').map(Number);
+    if (step === 'v') {
+      y += first;
+    } else {
+      x += first;
+      y += second ?? 0;
+    }
+    return { x, y };
+  });
+}
+
 export interface CircleMetrics {
   r: number;
   d: number;

@@ -7,6 +7,7 @@ import { Vec2 } from '../../../../lib/common/vector';
 import { PathShape } from '../../../../lib/view/shape/path';
 import { RectShape } from '../../../../lib/view/shape/rect';
 import { SectorShape } from '../../../../lib/view/shape/sector';
+import { DataSymbol, type DataSymbolType } from '../../../../lib/view/symbol';
 import { Kept } from '../../../../lib/view/sketch/sketch_paths';
 import { sketchStyle } from '../../../../lib/view/sketch/sketch_style';
 import type { SketchFill, SketchStyle } from '../../../../lib/view/sketch/sketch';
@@ -91,6 +92,50 @@ describe('a sketched slice', () => {
     const [plain, ...rest] = draw(copy.render()).querySelectorAll('path');
     expect(rest).toEqual([]);
     expect(plain.hasAttribute('opacity')).toBe(false);
+  });
+});
+
+const symbol = (type: DataSymbolType, isSketched = true, kept = new Kept<string>()) => DataSymbol.fromType(paraview, type, {
+  colorIndex: 1, sketch: isSketched ? { style: STYLE, key: 'a', kept } : undefined,
+});
+
+describe('a sketched symbol', () => {
+  it('keeps the plain one\'s fill, under an outline in its color', () => {
+    for (const type of ['circle.solid', 'star.outline'] as const) {
+      const drawing = draw(symbol(type).render());
+      const plain = drawing.querySelector('use')!;
+      expect(plain.getAttribute('stroke-opacity')).toBe('0');
+      expect(plain.classList.contains(type.split('.')[1])).toBe(true);
+      const outline = drawing.querySelector('path')!;
+      expect([...outline.classList].sort()).toEqual(['empty', 'series-1', 'sketch-outline', 'symbol']);
+      expect(outline.getAttribute('pointer-events')).toBe('none');
+      expect(outline.style.strokeWidth).toBe(plain.style.strokeWidth);
+    }
+  });
+
+  it('has a plain copy, for the visited halo and other marks', () => {
+    const copy = draw(symbol('circle.solid').clone().render());
+    expect(copy.querySelector('path')).toBeNull();
+    expect(copy.querySelector('use')!.hasAttribute('stroke-opacity')).toBe(false);
+  });
+
+  it('keeps its sketch when it moves, grows, changes color, or is made again', () => {
+    const kept = new Kept<string>();
+    const d = (shape: DataSymbol) => draw(shape.render()).querySelector('path')!.getAttribute('d');
+    const make = vi.spyOn(kept, 'get');
+    const first = symbol('square.solid', true, kept);
+    const before = d(first);
+    const from = (kept as any)._from;
+    Object.assign(first, { x: 50, y: 20, scale: 2, colorIndex: -1 });
+    expect(d(first)).toBe(before);
+    expect(d(symbol('square.solid', true, kept))).toBe(before);
+    expect(make).toHaveBeenCalledTimes(3);
+    expect((kept as any)._from).toBe(from);
+    expect(d(symbol('circle.solid', true, kept))).not.toBe(before);
+  });
+
+  it('is plain if it isn\'t asked to be sketched', () => {
+    expect(draw(symbol('circle.solid', false).render()).querySelector('path')).toBeNull();
   });
 });
 

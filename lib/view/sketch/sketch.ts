@@ -226,12 +226,12 @@ const SIDE_STRAY = 2;
 const onCircle = (center: SketchPoint, r: number, angle: number): SketchPoint =>
   ({ x: center.x + r * Math.cos(angle), y: center.y + r * Math.sin(angle) });
 
-/** An arc whose radius wanders a little. Its wobbles are set from its start, so they stay put as it grows. */
-function arcStroke(center: SketchPoint, r: number, start: number, sweep: number, style: SketchStyle, random: () => number): string {
+/** An arc whose radius wanders a little, every `step`. Its wobbles are set from its start, so they stay put as it grows. */
+function arcStroke(center: SketchPoint, r: number, start: number, sweep: number, style: SketchStyle, random: () => number, step = ARC_STEP): string {
   const reach = Math.min(style.roughness * 1.5, r / 10);
-  const count = Math.max(1, Math.ceil(sweep / ARC_STEP - 1e-9));
+  const count = Math.max(1, Math.ceil(sweep / step - 1e-9));
   const joints = Array.from({ length: count + 1 }, (_, i) => {
-    const angle = start + Math.min(i * ARC_STEP, sweep);
+    const angle = start + Math.min(i * step, sweep);
     const stray = (random() * 2 - 1) * reach;
     // Its ends meet the slice's sides
     const radius = r + (i === 0 || i === count ? clamp(stray, STEADY) : stray);
@@ -247,6 +247,31 @@ function arcStroke(center: SketchPoint, r: number, start: number, sweep: number,
     const c2x = to.x + Math.sin(to.angle) * to.radius * handle;
     const c2y = to.y - Math.cos(to.angle) * to.radius * handle;
     return fixed`C${c1x},${c1y} ${c2x},${c2y} ${to.x},${to.y}`;
+  }).join('');
+}
+
+// How far apart a symbol's wobbles are: it's small, so more would look ragged
+const SYMBOL_ARC_STEP = Math.PI / 3;
+// The most a symbol's sides may stray, in pixels, and as a part of their
+// length, so that its shape can still be told from the others
+const SYMBOL_STRAY = 2;
+const SYMBOL_STRAY_PART = 1 / 8;
+
+/** A round symbol's outline, around (0, 0) */
+export function sketchCircle(r: number, style: SketchStyle, key: string): string {
+  if (!(r > 0)) return '';
+  const random = randomFor(key);
+  // Each stroke starts somewhere else, so their ends don't show as a corner
+  const once = () => arcStroke({ x: 0, y: 0 }, r, random() * FULL_TURN, FULL_TURN, style, random, SYMBOL_ARC_STEP);
+  return style.isDoubleStroke ? once() + once() : once();
+}
+
+/** The outline of a symbol with corners */
+export function sketchPolygon(corners: readonly SketchPoint[], style: SketchStyle, key: string): string {
+  return corners.map((a, i) => {
+    const b = corners[(i + 1) % corners.length];
+    const stray = Math.min(SYMBOL_STRAY, Math.hypot(b.x - a.x, b.y - a.y) * SYMBOL_STRAY_PART);
+    return line(a, b, style, `${key}/${i}`, { ends: Math.min(STEADY, stray), middle: stray });
   }).join('');
 }
 

@@ -1,8 +1,11 @@
 // SKETCHED LINES AND HATCHING (lib/view/sketch/sketch.ts)
 import { describe, it, expect } from 'vitest';
 import {
-  randomFor, sketchHatch, sketchLine, sketchRect, sketchSector, sketchSectorHatch, type SketchSector, type SketchStyle,
+  randomFor, sketchCircle, sketchHatch, sketchPolygon, sketchLine, sketchRect, sketchSector, sketchSectorHatch, type SketchSector, type SketchStyle,
 } from '../../../../lib/view/sketch/sketch';
+import {
+  cornersOfPath, diamondInfo, plusInfo, squareInfo, starInfo, triangleDownInfo, triangleUpInfo, xInfo,
+} from '../../../../lib/view/symbol_geometry';
 
 const STYLE: SketchStyle = {
   roughness: 1, bowing: 1, isDoubleStroke: true, fillStyle: 'hachure', hatchGap: 6, hatchWidth: 1,
@@ -177,6 +180,44 @@ describe('slices', () => {
       const d = sketchSector({ ...DONUT, sweep }, WILD, 'a') + sketchSectorHatch({ ...DONUT, sweep }, WILD, 'a');
       expect(d).not.toBe('');
       expect(isDrawable(d)).toBe(true);
+    }
+  });
+});
+
+describe('sketched symbols', () => {
+  const SHAPES = { square: squareInfo, diamond: diamondInfo, up: triangleUpInfo, down: triangleDownInfo, plus: plusInfo, x: xInfo, star: starInfo };
+
+  it('have the corners of the plain ones', () => {
+    const counts = Object.entries(SHAPES).map(([name, info]) => [name, cornersOfPath(info().path).length]);
+    expect(Object.fromEntries(counts)).toEqual({ square: 4, diamond: 4, up: 3, down: 3, plus: 12, x: 12, star: 10 });
+    expect(cornersOfPath(squareInfo().path)).toEqual([{ x: -5, y: -5 }, { x: 5, y: -5 }, { x: 5, y: 5 }, { x: -5, y: 5 }]);
+    // Their paths are as wide as they say they are, so none was misread
+    for (const info of [squareInfo, diamondInfo, triangleUpInfo, triangleDownInfo, plusInfo]) {
+      const { path, baseWidth } = info();
+      const xs = cornersOfPath(path).map(({ x }) => x);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(baseWidth, 1);
+    }
+  });
+
+  it('are the plain shape with no roughness', () => {
+    const plain = { ...STYLE, roughness: 0, isDoubleStroke: false };
+    const corners = cornersOfPath(squareInfo().path);
+    expect(strokes(sketchPolygon(corners, plain, 'a')).map(s => s[0])).toEqual([[-5, -5], [5, -5], [5, 5], [-5, 5]]);
+    const [circle] = strokes(sketchCircle(5, plain, 'a'));
+    for (const [x, y] of circle.filter((_, i) => i % 3 === 0)) expect(Math.hypot(x, y)).toBeCloseTo(5, 1);
+  });
+
+  it('keep their shape, however rough', () => {
+    for (const key of KEYS) {
+      for (const info of Object.values(SHAPES)) {
+        const corners = cornersOfPath(info().path);
+        const drawn = strokes(sketchPolygon(corners, { ...WILD, isDoubleStroke: false }, key));
+        drawn.forEach(([start], i) =>
+          expect(Math.hypot(start[0] - corners[i].x, start[1] - corners[i].y)).toBeLessThanOrEqual(1.43));
+      }
+      for (const [x, y] of strokes(sketchCircle(5, WILD, key)).flatMap(s => s.filter((_, i) => i % 3 === 0))) {
+        expect(Math.abs(Math.hypot(x, y) - 5)).toBeLessThanOrEqual(0.52);
+      }
     }
   });
 });

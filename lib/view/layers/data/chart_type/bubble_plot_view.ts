@@ -176,7 +176,8 @@ export class BubblePointView extends PointDatapointView {
                 this.paraview.paraState.removePopup(this.id);
             },
             baseSize: scale,
-            opacity: .75
+            opacity: .75,
+            sketch: this._symbolSketch
         });
         //this._baseSymbolScale = scale;
         this._symbol.role = 'datapoint'

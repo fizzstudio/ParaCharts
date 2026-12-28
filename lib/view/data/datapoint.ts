@@ -8,6 +8,8 @@ import { symbolTypeWithFill, symbolScaleForRadius } from '../symbol_style';
 import { usesVisitedHalo, showsVisitedHalo, HALO_SCALE } from '../visited_style';
 import { makeDatapointId } from '../../state';
 import { type MessageValues } from '../../l10n/l10n';
+import { Kept } from '../sketch/sketch_paths';
+import { sketchStyle, type SymbolSketch } from '../sketch/sketch_style';
 import { Shape } from '../shape/shape';
 import { RectShape } from '../shape/rect';
 import { Label } from '../label';
@@ -83,6 +85,7 @@ export class DatapointView extends DataView {
   // point's group, so the children (and the id a lone child gets in
   // completeLayout()) stay as they were.
   protected _halo: DataSymbol | null = null;
+  protected _symbolOutline = new Kept<string>();
   protected _labels: Label[] = [];
   protected _baseSymbolScale: number = 1;
   protected _animStartState: AnimState = {};
@@ -346,6 +349,12 @@ export class DatapointView extends DataView {
     })
   }
 
+  /** How to sketch this point's symbol, if the chart is sketched */
+  protected get _symbolSketch(): SymbolSketch | undefined {
+    const style = sketchStyle(this.paraview.paraState.config);
+    return style ? { style, key: `${this._id}/symbol`, kept: this._symbolOutline } : undefined;
+  }
+
   protected _createSymbol() {
     const series = this.seriesProps;
     const chart = this.paraview.paraState.config.chart;
@@ -360,7 +369,8 @@ export class DatapointView extends DataView {
     this._halo = null;
     this._symbol = DataSymbol.fromType(this.paraview, symbolType,
       { blackBorder: this.paraview.paraState.config.ui.isLowVisionModeEnabled, borderStrokeWidth: 3,
-        datapoint: this.datapoint, baseSize: symbolScaleForRadius(chart.symbolRadius) });
+        datapoint: this.datapoint, baseSize: symbolScaleForRadius(chart.symbolRadius),
+        sketch: this._symbolSketch });
     this.append(this._symbol);
   }
 

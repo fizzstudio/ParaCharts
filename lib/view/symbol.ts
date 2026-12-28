@@ -27,6 +27,7 @@ import {
   plusInfo,
   xInfo,
   starInfo,
+  cornersOfPath,
   AREA,
   type ShapeInfo,
 } from './symbol_geometry';
@@ -37,6 +38,8 @@ import { classMap } from 'lit/directives/class-map.js';
 import { Datapoint } from '@fizz/chartsignal-internal';
 import { SettingsManager } from '../state';
 import { MarkerConfig } from '../config/config_types';
+import { sketchCircle, sketchPolygon } from './sketch/sketch';
+import type { SymbolSketch } from './sketch/sketch_style';
 
 export type DataSymbolShape =
   'circle' | 'square' | 'triangle_up' | 'diamond' | 'plus' | 'star' | 'triangle_down' | 'x';
@@ -106,6 +109,8 @@ export interface DataSymbolOptions {
   blackBorder?: boolean;
   borderStrokeWidth: number;
   datapoint?: Datapoint;
+  /** Draw its outline as if by hand (not in the pattern palette). A copy (clone()) is plain. */
+  sketch?: SymbolSketch;
   pointerEnter?: (e: PointerEvent) => void;
   pointerLeave?: (e: PointerEvent) => void;
   click?: (e: MouseEvent) => void;
@@ -162,6 +167,7 @@ export class DataSymbol extends View {
       blackBorder: options?.blackBorder ?? false,
       borderStrokeWidth: options?.borderStrokeWidth ?? 1,
       datapoint: options?.datapoint ?? undefined,
+      sketch: options?.sketch,
       pointerEnter: options?.pointerEnter,
       pointerLeave: options?.pointerLeave,
       click: options?.click
@@ -306,8 +312,10 @@ export class DataSymbol extends View {
     this._role = role;
   }
 
+  // Copies mark a point (the visited halo, highlights, and annotations), so
+  // they aren't sketched: marks stay exact
   clone(): DataSymbol {
-    const sym = DataSymbol.fromType(this.paraview, this._type, this._options);
+    const sym = DataSymbol.fromType(this.paraview, this._type, { ...this._options, sketch: undefined });
     sym.x = this._x;
     sym.y = this._y;
     return sym;
@@ -344,6 +352,29 @@ export class DataSymbol extends View {
       fill: 'none',
       pointerEvents: 'none'
     };
+  }
+
+  // The sketched outline, over the plain symbol, which keeps its fill (solid
+  // or hollow tells series apart) and, unseen, its own outline for the pointer
+  protected _renderSketch({ style, key, kept }: SymbolSketch) {
+    // Drawn around (0, 0) and moved into place, so a point that moves or
+    // grows keeps its sketch
+    const d = kept.get([this.shape, this._options.baseSize, key, ...Object.values(style)], () => {
+      const { path, baseWidth } = this._getShapeInfo(this.shape);
+      return this.shape === 'circle'
+        ? sketchCircle(baseWidth / 2, style, key)
+        : sketchPolygon(cornersOfPath(path), style, key);
+    });
+    const { fill, ...styleInfo } = this._styleInfo;
+    return svg`
+      <path
+        class=${classMap({ ...this._classInfo, [this.fill]: false, lighten: false, empty: true, 'sketch-outline': true })}
+        style=${styleMap(styleInfo)}
+        d=${d}
+        transform=${fixed`translate(${this._x},${this._y}) scale(${this._options.scale})`}
+        stroke-linecap="round"
+        pointer-events="none"
+      ></path>`;
   }
 
   content() {
@@ -399,6 +430,7 @@ export class DataSymbol extends View {
           @click=${this._options.click ?? nothing} />
       `;
     }
+    const sketch = this._options.sketch;
     return svg`
       ${this._options.blackBorder ? svg`
         <use
@@ -423,7 +455,9 @@ export class DataSymbol extends View {
         @pointerleave=${this._options.pointerLeave ?? nothing}
         @click=${this._options.click ?? nothing}
         clip-path=${/*this._options.isClip ? 'url(#clip-path)' :*/ nothing}
+        stroke-opacity=${sketch ? 0 : nothing}
       />
+      ${sketch ? this._renderSketch(sketch) : ''}
     `;
   }
 
