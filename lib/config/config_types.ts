@@ -142,7 +142,7 @@ export interface Config extends ConfigGroup {
   popup: PopupConfig;
   /** Narrative scrolling features. */
   scrollytelling: ScrollytellingConfig;
-  /** Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on. */
+  /** Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on. */
   sketch: SketchConfig;
   /** Audio feedback and sonification settings. */
   sonification: SonificationConfig;
@@ -820,7 +820,7 @@ export interface ScrollytellingConfig extends ConfigGroup {
   isScrollySoniEnabled: boolean;
 }
 /**
- * Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on.
+ * Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on.
  * @public
  */
 export interface SketchConfig extends ConfigGroup {

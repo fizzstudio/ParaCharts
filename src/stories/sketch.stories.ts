@@ -63,3 +63,15 @@ export const Donut: Story = {
   name: '7. Donut: ocean areas',
   args: { filename: local('ocean-areas'), manifestType: 'url' },
 };
+
+/** Three series, so three symbols */
+export const Scatter: Story = {
+  name: '8. Scatter, multi-series: iris petals',
+  args: { filename: 'manifests/scatter-manifest-iris-petal.json', forcecharttype: 'scatter' },
+};
+
+/** The same chart as Bubble Charts, Chart 46 */
+export const Bubble: Story = {
+  name: '9. Bubbles, multi-series: World Happiness Report',
+  args: { filename: 'manifests/DataPanelWHR2019-multi-facet-manifest.json', forcecharttype: 'bubble' },
+};

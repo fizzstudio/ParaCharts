@@ -26,6 +26,8 @@ const EXPECTED: Record<keyof typeof charts, [string, number, number]> = {
   MultiLine: ['line', 2, 0],
   Pie: ['pie', 1, 7],
   Donut: ['donut', 1, 5],
+  Scatter: ['scatter', 3, 50],
+  Bubble: ['bubble', 6, 26],
 };
 
 describe('the sketch stories', () => {
@@ -42,6 +44,8 @@ describe('the sketch stories', () => {
     expect(model.series).toHaveLength(series);
     // 0: from the shared chart data, which has its own tests
     if (points) expect(model.series[0].datapoints).toHaveLength(points);
+    // Bubbles' facets have names of their own, not x and y
+    if (type === 'bubble') return;
     for (const point of model.series[0].datapoints) {
       expect(point.facetValueAsNumber('y')).toBeGreaterThan(0);
     }
