@@ -1,0 +1,78 @@
+// SKETCH OPTIONS: the dialog opened by the gear beside "Sketch" on the Chart
+// tab: whether the chart looks drawn by hand, and how much (sketch.*, in
+// lib/config/sketch.json): how far its lines wobble and bend, and the
+// hatching that fills its bars. Saved as the reader's preferences. ParaView
+// redraws the chart when they change.
+
+import { SettingControlContainer } from '../setting_control_container';
+import { dialogLayoutStyles, DIALOG_SLIDER_OPTIONS, resetButton } from '../../ui';
+import { resetViews } from './dialog_reset';
+
+import * as ui from '../../ui';
+
+import { html, css } from 'lit';
+import { customElement } from 'lit/decorators.js';
+import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
+
+/** The view the sketch settings are shown in (lib/config/sketch.json) */
+export const SKETCH_VIEW = 'controlPanel.tabs.chart.sketch.dialog';
+
+/**
+ * The Sketch Options dialog: generated controls, with Reset to defaults.
+ * @public
+ */
+@customElement('para-sketch-dialog')
+export class SketchDialog extends SettingControlContainer {
+
+  protected _dialogRef = createRef<ui.Dialog>();
+
+  static styles = [dialogLayoutStyles, css`
+    fizz-dialog {
+      --item-gap: 1rem;
+    }
+  `];
+
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
+    // In the order they're shown
+    paraState.settingControls.insert('sketch.isSketched');
+    paraState.settingControls.insert('sketch.roughness');
+    paraState.settingControls.insert('sketch.bowing');
+    paraState.settingControls.insert('sketch.isDoubleStroke');
+    paraState.settingControls.insert('sketch.fillStyle');
+    paraState.settingControls.insert('sketch.hatchGap');
+    paraState.settingControls.insert('sketch.hatchWidth');
+  }
+
+  render() {
+    const l10n = this._globalState.l10n;
+    return html`
+      <fizz-dialog
+        ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
+        heading=${l10n.localize('cpanel.tabs.chart.sketch_dialog.title')}
+        .buttons=${[
+          resetButton(l10n.localize('cpanel.dialogs.reset'), () => resetViews(this._paraState, [SKETCH_VIEW])),
+          { tag: 'ok', text: this._okText },
+        ]}
+      >
+        ${this._paraState.settingControls.getContent(SKETCH_VIEW, [], { slider: DIALOG_SLIDER_OPTIONS })}
+      </fizz-dialog>
+    `;
+  }
+
+  /**
+   * Show the dialog
+   */
+  async show() {
+    await this._dialogRef.value!.show();
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'para-sketch-dialog': SketchDialog;
+  }
+}

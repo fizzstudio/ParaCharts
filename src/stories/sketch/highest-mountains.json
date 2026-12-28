@@ -1,0 +1,79 @@
+{
+  "jim": {
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "bar"
+        },
+        "title": "Highest mountain on each continent",
+        "facets": {
+          "x": {
+            "label": "Mountain",
+            "variableType": "independent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "y": {
+            "label": "Height above sea level",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "units": "meter",
+            "displayType": {
+              "type": "axis"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Height above sea level",
+            "topic": {
+              "baseQuantity": "height",
+              "baseKind": "dimensioned",
+              "locale": "continent"
+            },
+            "records": [
+              {
+                "x": "Everest (Asia)",
+                "y": "8849"
+              },
+              {
+                "x": "Aconcagua (South America)",
+                "y": "6961"
+              },
+              {
+                "x": "Denali (North America)",
+                "y": "6190"
+              },
+              {
+                "x": "Kilimanjaro (Africa)",
+                "y": "5895"
+              },
+              {
+                "x": "Elbrus (Europe)",
+                "y": "5642"
+              },
+              {
+                "x": "Vinson (Antarctica)",
+                "y": "4892"
+              },
+              {
+                "x": "Kosciuszko (Australia)",
+                "y": "2228"
+              }
+            ]
+          }
+        ],
+        "topic": {
+          "baseQuantity": "height",
+          "baseKind": "dimensioned",
+          "locale": "continent"
+        }
+      }
+    ]
+  }
+}

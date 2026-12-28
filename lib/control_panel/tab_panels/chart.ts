@@ -20,6 +20,7 @@ import { CrosshairSettingsDialog } from '../dialogs/crosshair_dialog';
 import { AxesDialog } from '../dialogs/axes_dialog';
 // Spacing Options: padding and titles' spacing
 import { SpacingDialog } from '../dialogs/spacing_dialog';
+import { SketchDialog } from '../dialogs/sketch_dialog';
 import { PlaneChartInfo } from '../../chart_types/plane_chart';
 // This chart type's own options, in their own dialog (Chart Type Options)
 import { ChartTypeSettingsDialog, CHART_TYPE_VIEW, chartTypeOptionsText } from '../dialogs/chart_type_dialog';
@@ -51,6 +52,7 @@ export class ChartPanel extends ControlPanelTabPanel {
   protected _axesDialogRef = createRef<AxesDialog>();
   protected _spacingDialogRef = createRef<SpacingDialog>();
   protected _chartTypeDialogRef = createRef<ChartTypeSettingsDialog>();
+  protected _sketchDialogRef = createRef<SketchDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -147,7 +149,7 @@ export class ChartPanel extends ControlPanelTabPanel {
     // here). The Legend dialog inserts its own, per legend, once the chart
     // is drawn.
     for (const dialog of [SpacingDialog, AxesDialog, ChartTypeSettingsDialog,
-        CrosshairSettingsDialog, PopupSettingsDialog, DyslexiaDialog, TactileSettingsDialog]) {
+        CrosshairSettingsDialog, PopupSettingsDialog, DyslexiaDialog, TactileSettingsDialog, SketchDialog]) {
       dialog.registerControls(this._paraState);
     }
   }
@@ -232,6 +234,7 @@ export class ChartPanel extends ControlPanelTabPanel {
         return !!this._chartTypeDialogRef.value?.hasSymbols;
       case 'axes':
         return this._paraState.chartInfo instanceof PlaneChartInfo;
+      case 'sketch':
       case 'spacing':
       case 'popup':
         return true;
@@ -248,6 +251,7 @@ export class ChartPanel extends ControlPanelTabPanel {
       case 'axes': return this._axesDialogRef.value?.show();
       case 'spacing': return this._spacingDialogRef.value?.show();
       case 'popup': return this._popupDialogRef.value?.show();
+      case 'sketch': return this._sketchDialogRef.value?.show();
       default: return undefined;
     }
   }
@@ -358,6 +362,12 @@ export class ChartPanel extends ControlPanelTabPanel {
               ?.render(this._paraState.styleChoices(key => l10n.localize(key))),
             l10n.localize('cpanel.gear.style'),
             () => this.controlPanel.showStyleDialog())}
+          <!-- Sketch, under the chart style, with a gear for Sketch Options:
+               the chart looks drawn by hand -->
+          ${settingWithGear(
+            this._paraState.settingControls.info('sketch.isSketched')?.render(),
+            l10n.localize('cpanel.gear.sketch'),
+            () => this._sketchDialogRef.value?.show())}
           <!-- Text Options: the chart's and the caption's text. It replaces
                the Custom font checkbox, a placeholder with no effect that
                was only there to carry the gear. -->
@@ -406,6 +416,12 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="tactile-settings-dialog"
         .globalState=${this._globalState}
       ></para-tactile-settings-dialog>
+      <!-- Sketch Options, opened by Sketch's gear -->
+      <para-sketch-dialog
+        ${ref(this._sketchDialogRef)}
+        id="sketch-dialog"
+        .globalState=${this._globalState}
+      ></para-sketch-dialog>
       <para-legend-settings-dialog
         ${ref(this._legendDialogRef)}
         id="legend-settings-dialog"

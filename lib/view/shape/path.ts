@@ -3,6 +3,8 @@ import { fixed } from '../../common/utils';
 import { type ViewContext } from '../view_context';
 import { Shape, type ShapeOptions } from './shape';
 import { Vec2 } from '../../common/vector';
+import { sketchLine } from '../sketch/sketch';
+import type { ShapeSketch } from '../sketch/sketch_style';
 
 import { svg, nothing } from 'lit';
 import { StyleInfo, styleMap } from 'lit/directives/style-map.js';
@@ -12,6 +14,8 @@ import { ref } from 'lit/directives/ref.js';
 export interface PathOptions extends ShapeOptions {
   points: Vec2[];
   pattern?: string;
+  /** Draw it as if by hand: it wobbles between its points, but passes through them */
+  sketch?: ShapeSketch;
 }
 
 export class PathShape extends Shape {
@@ -27,6 +31,7 @@ export class PathShape extends Shape {
     let options = super._options as PathOptions;
     options.points = this._points.map(p => p.clone());
     options.pattern = this.options.pattern;
+    options.sketch = this.options.sketch;
     return options;
   }
 
@@ -93,6 +98,11 @@ export class PathShape extends Shape {
   protected get _pathD() {
     if (!this.pathStored) {
       const relPoints = this._points.map(p => p.add(this._loc));
+      const sketch = this.options.sketch;
+      if (sketch && relPoints.length > 1) {
+        this.pathStored = sketchLine(relPoints, sketch.style, sketch.key);
+        return this.pathStored;
+      }
       let d = fixed`M${relPoints[0].x},${relPoints[0].y}`;
       relPoints.slice(1).forEach(p => {
         d += fixed`L${p.x},${p.y}`;

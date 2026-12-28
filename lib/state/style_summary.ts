@@ -36,6 +36,8 @@ export const STYLE_DIALOGS: readonly StyleDialog[] = [
     views: [], paths: /^type\.\w+\.(lineWidth|leaderLineWidth)$/ },
   { dialog: 'symbols', name: `${GROUP}group_symbols`, title: 'cpanel.tabs.chart.symbols_dialog.title',
     views: [`${VIEW}chart.symbols.dialog`] },
+  { dialog: 'sketch', name: `${GROUP}group_sketch`, title: 'cpanel.tabs.chart.sketch_dialog.title',
+    views: [`${VIEW}chart.sketch.dialog`] },
   { dialog: 'highlight', name: `${GROUP}group_highlight`, title: 'cpanel.tabs.colors.highlight_dialog.title',
     views: [`${VIEW}color.highlight.dialog`] },
   { dialog: 'colorPrefs', name: `${GROUP}group_color_prefs`, title: `${GROUP}color_prefs_title`,

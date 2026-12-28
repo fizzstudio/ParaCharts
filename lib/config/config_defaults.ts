@@ -298,6 +298,15 @@ export const defaultConfig: Config = {
       isScrollyAnnouncementsEnabled: true,
       isScrollySoniEnabled: true,
     },
+    sketch: {
+      isSketched: false,
+      roughness: 1,
+      bowing: 1,
+      isDoubleStroke: true,
+      fillStyle: "hachure",
+      hatchGap: 6,
+      hatchWidth: 1.5,
+    },
     sonification: {
       isSonificationEnabled: false,
       isRiffEnabled: true,

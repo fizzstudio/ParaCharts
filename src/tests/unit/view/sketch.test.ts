@@ -1,0 +1,120 @@
+// SKETCHED LINES AND HATCHING (lib/view/sketch/sketch.ts)
+import { describe, it, expect } from 'vitest';
+import {
+  randomFor, sketchHatch, sketchLine, sketchRect, type SketchStyle,
+} from '../../../../lib/view/sketch/sketch';
+
+const STYLE: SketchStyle = {
+  roughness: 1, bowing: 1, isDoubleStroke: true, fillStyle: 'hachure', hatchGap: 6, hatchWidth: 1,
+};
+const WILD: SketchStyle = { ...STYLE, roughness: 3, bowing: 6 };
+const BAR = { x: 40, y: 30, width: 50, height: 200 };
+const KEYS = Array.from({ length: 50 }, (_, i) => `point-${i}`);
+
+/** Each stroke of a path: its start, two control points, and end */
+const strokes = (d: string) => d.split('M').slice(1).map(part =>
+  part.split(/[C ]/).map(pair => pair.split(',').map(Number)));
+
+/** Whether every number in a path is a real one */
+const isDrawable = (d: string) => !/NaN|Infinity|undefined/.test(d);
+
+describe('random numbers', () => {
+  it('are the same for the same key, from 0 to 1, and spread out', () => {
+    const random = randomFor('a');
+    const numbers = Array.from({ length: 1000 }, random);
+    const again = randomFor('a');
+    expect(numbers).toEqual(Array.from({ length: 1000 }, again));
+    expect(Math.min(...numbers)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...numbers)).toBeLessThan(1);
+    expect(numbers.reduce((a, b) => a + b) / 1000).toBeCloseTo(0.5, 1);
+    expect(new Set(KEYS.map(key => randomFor(key)())).size).toBe(KEYS.length);
+  });
+});
+
+describe('sketchLine', () => {
+  const points = [{ x: 0, y: 100 }, { x: 80, y: 20 }, { x: 160, y: 60 }];
+
+  it('is the same every time for one key, and differs between keys', () => {
+    expect(sketchLine(points, STYLE, 'a')).toBe(sketchLine(points, STYLE, 'a'));
+    expect(sketchLine(points, STYLE, 'a')).not.toBe(sketchLine(points, STYLE, 'b'));
+  });
+
+  it('passes exactly through its points, however rough', () => {
+    for (const key of KEYS) {
+      const drawn = strokes(sketchLine(points, WILD, key));
+      expect(drawn.map(s => [s[0], s[3]])).toEqual([
+        [[0, 100], [80, 20]], [[0, 100], [80, 20]], [[80, 20], [160, 60]], [[80, 20], [160, 60]],
+      ]);
+    }
+  });
+
+  it('is straight with no roughness, and wanders more with more', () => {
+    const flat = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
+    const strayOf = (roughness: number) => Math.max(...KEYS.flatMap(key =>
+      strokes(sketchLine(flat, { ...STYLE, roughness }, key)).flat().map(([, y]) => Math.abs(y))));
+    expect(strayOf(0)).toBe(0);
+    expect(strayOf(1)).toBeGreaterThan(0.5);
+    expect(strayOf(3)).toBeGreaterThan(strayOf(1));
+  });
+
+  it('is drawn once or twice', () => {
+    expect(strokes(sketchLine(points, { ...STYLE, isDoubleStroke: false }, 'a'))).toHaveLength(2);
+    expect(strokes(sketchLine(points, STYLE, 'a'))).toHaveLength(4);
+  });
+
+  it('copes with one point, and with two in the same place', () => {
+    expect(sketchLine([{ x: 1, y: 1 }], STYLE, 'a')).toBe('');
+    expect(isDrawable(sketchLine([{ x: 1, y: 1 }, { x: 1, y: 1 }], STYLE, 'a'))).toBe(true);
+  });
+});
+
+describe('sketchRect', () => {
+  it('keeps a bar\'s value edge within a pixel, however rough', () => {
+    for (const key of KEYS) {
+      const [first, second] = strokes(sketchRect(BAR, WILD, key, 'top'));
+      for (const [, y] of [...first, ...second]) {
+        expect(Math.abs(y - BAR.y)).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('draws nothing for a bar with no length yet', () => {
+    expect(sketchRect({ ...BAR, height: 0 }, STYLE, 'a')).toBe('');
+    expect(sketchHatch({ ...BAR, height: 0 }, STYLE, 'a')).toBe('');
+  });
+});
+
+describe('sketchHatch', () => {
+  it('starts and ends its lines on the bar\'s edges, within a pixel', () => {
+    for (const fillStyle of ['hachure', 'crossHatch', 'zigzag'] as const) {
+      const d = sketchHatch(BAR, { ...WILD, fillStyle }, 'a');
+      expect(isDrawable(d)).toBe(true);
+      const ends = strokes(d).flatMap(s => [s[0], s[3]]);
+      expect(ends.length).toBeGreaterThan(20);
+      for (const [x, y] of ends) {
+        expect(x).toBeGreaterThanOrEqual(BAR.x - 1.01);
+        expect(x).toBeLessThanOrEqual(BAR.x + BAR.width + 1.01);
+        expect(y).toBeGreaterThanOrEqual(BAR.y - 1.01);
+        expect(y).toBeLessThanOrEqual(BAR.y + BAR.height + 1.01);
+      }
+    }
+  });
+
+  it('has more lines with a smaller gap, and twice as many crossed', () => {
+    const count = (style: Partial<SketchStyle>) => strokes(sketchHatch(BAR, { ...STYLE, ...style }, 'a')).length;
+    expect(count({ hatchGap: 4 })).toBeGreaterThan(count({ hatchGap: 8 }));
+    expect(count({ fillStyle: 'crossHatch' })).toBeGreaterThan(count({}) * 1.5);
+    expect(count({ fillStyle: 'solid' })).toBe(0);
+    expect(count({ fillStyle: 'none' })).toBe(0);
+    // Not forever
+    expect(count({ hatchGap: 0 })).toBeLessThan(200);
+  });
+
+  it('keeps the lines it has as a bar grows', () => {
+    // A bar grows up from its base, so its top moves
+    const at = (height: number) => sketchHatch({ x: 40, y: 230 - height, width: 50, height }, STYLE, 'a').split('M').slice(1);
+    const [shorter, taller] = [at(150), at(151)];
+    // All but the few at the edge that moved
+    expect(shorter.filter(d => taller.includes(d)).length).toBeGreaterThan(shorter.length - 10);
+  });
+});

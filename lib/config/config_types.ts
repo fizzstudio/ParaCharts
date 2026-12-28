@@ -142,6 +142,8 @@ export interface Config extends ConfigGroup {
   popup: PopupConfig;
   /** Narrative scrolling features. */
   scrollytelling: ScrollytellingConfig;
+  /** Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, and column charts, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on. */
+  sketch: SketchConfig;
   /** Audio feedback and sonification settings. */
   sonification: SonificationConfig;
   /** Chart type-specific settings. */
@@ -816,6 +818,26 @@ export interface ScrollytellingConfig extends ConfigGroup {
   isScrollyAnnouncementsEnabled: boolean;
   /** Enable sonification during scrolling */
   isScrollySoniEnabled: boolean;
+}
+/**
+ * Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, and column charts, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on.
+ * @public
+ */
+export interface SketchConfig extends ConfigGroup {
+  /** Draw the chart as if by hand */
+  isSketched: boolean;
+  /** How far sketched lines wander: 0 is straight, 1 is a careful hand */
+  roughness: number;
+  /** How much sketched lines bend along their length, multiplied by the wobble: 0 is no bend */
+  bowing: number;
+  /** Draw each sketched line twice, slightly apart, as people do when they sketch */
+  isDoubleStroke: boolean;
+  /** How sketched bars are filled: 'hachure', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'solid', the plain color; or 'none', only the outline */
+  fillStyle: 'hachure' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
+  /** Pixels between hatch lines */
+  hatchGap: number;
+  /** Width of hatch lines, in pixels */
+  hatchWidth: number;
 }
 /**
  * Audio feedback and sonification settings.

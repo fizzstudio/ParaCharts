@@ -14,6 +14,8 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
+import type { SketchSide } from '../../../sketch/sketch';
+import { sketchStyle } from '../../../sketch/sketch_style';
 import { formatBox } from '@fizz/chartsignal-internal';
 import { getLogger } from '@fizz/logger';
 import { type DataLayerContext } from '../../../view_context';
@@ -508,6 +510,14 @@ export class Bar extends PlaneDatapointView {
   protected _createSymbol() {
   }
 
+  // The side of the bar at its value, which a sketched bar keeps steady
+  protected get _valueSide(): SketchSide {
+    const isNegative = this.datapoint.facetValueAsNumber('y')! < 0;
+    return this.chart.isHorizontal
+      ? isNegative ? 'left' : 'right'
+      : isNegative ? 'bottom' : 'top';
+  }
+
   // protected get _d() {
   //   return fixed`
   //     M${this._x},${this._y + this.chart.settings.barGap}
@@ -519,6 +529,7 @@ export class Bar extends PlaneDatapointView {
 
   protected _createShapes() {
     const isPattern = this.paraview.paraState.colors.palette.isPattern;
+    const style = sketchStyle(this.paraview.paraState.config);
     this._shapes.forEach(shape => {
       shape.remove();
     });
@@ -529,6 +540,7 @@ export class Bar extends PlaneDatapointView {
       width: this._width,
       height: this._height,
       isPattern: isPattern ? true : false,
+      sketch: style ? { style, key: this._id, steady: this._valueSide } : undefined,
       pointerEnter: (e) => {
         this.shouldAddHoverPopup() ? this.addDatapointPopup() : undefined;
       },

@@ -27,6 +27,7 @@ import { classMap } from 'lit/directives/class-map.js';
 import { ref } from 'lit/directives/ref.js';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../../../popup_activation';
+import { sketchStyle } from '../../../sketch/sketch_style';
 
 /**
  * Class for drawing line charts.
@@ -311,6 +312,9 @@ export class LineSection extends PointDatapointView {
     });
     this._shapes = [];
     const points = this._points;
+    // Sketched, each half wobbles on its own, but they all meet exactly
+    const style = sketchStyle(this.paraview.paraState.config);
+    const sketch = (leg: string) => style ? { style, key: `${this._id}/${leg}` } : undefined;
     if (points.length === 3) {
       const slices = [points.slice(0, -1), points.slice(1)];
       // XXX We can't do this until the series analysis completes!
@@ -326,12 +330,14 @@ export class LineSection extends PointDatapointView {
           x: this._x,
           y: this._y,
           points: slices[0],
+          sketch: sketch('left'),
           isClip: true
         }),
         new LinePath(this.paraview, {
           x: this._x,
           y: this._y,
           points: slices[1],
+          sketch: sketch('right'),
           isClip: true
         })
       );
@@ -343,6 +349,7 @@ export class LineSection extends PointDatapointView {
           x: this._x,
           y: this._y,
           points: points,
+          sketch: sketch('only'),
           isClip: true
         })
       );

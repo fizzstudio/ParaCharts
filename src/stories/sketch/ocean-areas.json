@@ -1,0 +1,74 @@
+{
+  "jim": {
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "donut"
+        },
+        "title": "How the world's ocean area is divided",
+        "facets": {
+          "x": {
+            "label": "Ocean",
+            "variableType": "independent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "marking"
+            }
+          },
+          "y": {
+            "label": "Share of ocean area",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "multiplier": 0.01,
+            "units": "percent",
+            "displayType": {
+              "type": "angle"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Share of ocean area",
+            "topic": {
+              "baseQuantity": "ocean area",
+              "baseKind": "proportion",
+              "entity": "the world",
+              "aggregate": "total"
+            },
+            "records": [
+              {
+                "x": "Pacific",
+                "y": "45.0"
+              },
+              {
+                "x": "Atlantic",
+                "y": "22.2"
+              },
+              {
+                "x": "Indian",
+                "y": "20.0"
+              },
+              {
+                "x": "Southern",
+                "y": "9.5"
+              },
+              {
+                "x": "Arctic",
+                "y": "3.3"
+              }
+            ]
+          }
+        ],
+        "topic": {
+          "baseQuantity": "ocean area",
+          "baseKind": "proportion",
+          "entity": "the world",
+          "aggregate": "total"
+        }
+      }
+    ]
+  }
+}

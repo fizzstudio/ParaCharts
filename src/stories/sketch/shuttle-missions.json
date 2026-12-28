@@ -1,0 +1,71 @@
+{
+  "jim": {
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column"
+        },
+        "title": "Missions flown by each Space Shuttle, 1981 to 2011",
+        "facets": {
+          "x": {
+            "label": "Space Shuttle",
+            "variableType": "independent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "y": {
+            "label": "Missions flown",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "units": "unit",
+            "displayType": {
+              "type": "axis"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Missions flown",
+            "topic": {
+              "baseQuantity": "missions flown",
+              "baseKind": "number",
+              "locale": "Space Shuttle"
+            },
+            "records": [
+              {
+                "x": "Columbia",
+                "y": "28"
+              },
+              {
+                "x": "Challenger",
+                "y": "10"
+              },
+              {
+                "x": "Discovery",
+                "y": "39"
+              },
+              {
+                "x": "Atlantis",
+                "y": "33"
+              },
+              {
+                "x": "Endeavour",
+                "y": "25"
+              }
+            ]
+          }
+        ],
+        "topic": {
+          "baseQuantity": "missions flown",
+          "baseKind": "number",
+          "locale": "Space Shuttle"
+        }
+      }
+    ]
+  }
+}

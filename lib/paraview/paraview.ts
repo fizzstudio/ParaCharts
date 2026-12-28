@@ -905,6 +905,8 @@ export class ParaView extends ParaComponent implements ViewContext {
           // axis titles' gaps are axis.*)
           || ['chart.padding', 'chart.title.margin'].includes(path)
           || path.startsWith('axis.')
+          // Sketch Options
+          || path.startsWith('sketch.')
           || (path.startsWith('grid.') && path !== 'grid.color' && path !== 'grid.opacity'))) {
           this._redrawSoon();
         }

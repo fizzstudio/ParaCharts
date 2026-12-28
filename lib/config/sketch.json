@@ -1,0 +1,84 @@
+{
+    "description": "Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, and column charts, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on.",
+    "family": "sketch",
+    "settings": {
+        "isSketched": {
+            "label": "cpanel.tabs.chart.sketch",
+            "description": "Draw the chart as if by hand",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "keywords": ["sketch", "hand", "drawn", "rough"]
+        },
+        "roughness": {
+            "label": "cpanel.tabs.chart.sketch_dialog.wobble",
+            "description": "How far sketched lines wander: 0 is straight, 1 is a careful hand",
+            "type": "number",
+            "default": 1,
+            "control": "slider",
+            "controlOptions": {"min": 0, "max": 4, "step": 0.25, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "keywords": ["sketch", "wobble", "rough"]
+        },
+        "bowing": {
+            "label": "cpanel.tabs.chart.sketch_dialog.bend",
+            "description": "How much sketched lines bend along their length, multiplied by the wobble: 0 is no bend",
+            "type": "number",
+            "default": 1,
+            "control": "slider",
+            "controlOptions": {"min": 0, "max": 5, "step": 0.25, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "keywords": ["sketch", "bend", "curve"]
+        },
+        "isDoubleStroke": {
+            "label": "cpanel.tabs.chart.sketch_dialog.double_stroke",
+            "description": "Draw each sketched line twice, slightly apart, as people do when they sketch",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "keywords": ["sketch", "double", "line"]
+        },
+        "fillStyle": {
+            "label": "cpanel.tabs.chart.sketch_dialog.fill",
+            "description": "How sketched bars are filled: 'hachure', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'solid', the plain color; or 'none', only the outline",
+            "type": "'hachure' | 'crossHatch' | 'zigzag' | 'solid' | 'none'",
+            "default": "hachure",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": ["hatching", "crosshatching", "zigzag", "solid", "none"],
+                "values": ["hachure", "crossHatch", "zigzag", "solid", "none"]
+            },
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "keywords": ["sketch", "fill", "hatching"]
+        },
+        "hatchGap": {
+            "label": "cpanel.tabs.chart.sketch_dialog.hatch_gap",
+            "description": "Pixels between hatch lines",
+            "type": "number",
+            "default": 6,
+            "control": "slider",
+            "controlOptions": {"min": 3, "max": 20, "step": 1, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "keywords": ["sketch", "hatching", "gap"]
+        },
+        "hatchWidth": {
+            "label": "cpanel.tabs.chart.sketch_dialog.hatch_width",
+            "description": "Width of hatch lines, in pixels",
+            "type": "number",
+            "default": 1.5,
+            "control": "slider",
+            "controlOptions": {"min": 0.5, "max": 5, "step": 0.5, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "keywords": ["sketch", "hatching", "width"]
+        }
+    }
+}

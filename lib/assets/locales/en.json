@@ -31,6 +31,9 @@
                 "latin": "Latin",
                 "both": "Both",
                 "none": "None",
+                "hatching": "hatching",
+                "crosshatching": "crosshatching",
+                "zigzag": "zigzag",
                 "as_each_series": "As each series",
                 "keep_each_series_own_symbol_fill": "Keep each series' own symbol fill",
                 "filled": "Filled",
@@ -159,7 +162,8 @@
                 "dyslexia": "dyslexia options",
                 "low_vision": "low vision options",
                 "sparkbraille": "SparkBraille options",
-                "style": "style options"
+                "style": "style options",
+                "sketch": "sketch options"
             },
             "tabs": {
                 "description": {
@@ -754,6 +758,7 @@
                         "collapse_all": "Collapse all",
                         "group_chart_type": "Chart Type",
                         "group_symbols": "Symbols",
+                        "group_sketch": "Sketch",
                         "group_highlight": "Highlight",
                         "group_color_prefs": "Color Preferences",
                         "group_axes": "Axes and Grid",
@@ -792,6 +797,16 @@
                         "set_by_style": "set by the chart style"
                     },
                     "tactile_mode": "tactile mode",
+                    "sketch": "sketch",
+                    "sketch_dialog": {
+                        "title": "Sketch Options",
+                        "wobble": "wobble",
+                        "bend": "bend",
+                        "double_stroke": "draw lines twice",
+                        "fill": "fill",
+                        "hatch_gap": "space between hatch lines",
+                        "hatch_width": "hatch line width"
+                    },
                     "text": "text",
                     "show_legend": "show legend",
                     "popups": "popups",

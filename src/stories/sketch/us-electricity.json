@@ -1,0 +1,82 @@
+{
+  "jim": {
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "pie"
+        },
+        "title": "Where U.S. electricity came from in 2023",
+        "facets": {
+          "x": {
+            "label": "Source",
+            "variableType": "independent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "marking"
+            }
+          },
+          "y": {
+            "label": "Share of electricity generated",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "multiplier": 0.01,
+            "units": "percent",
+            "displayType": {
+              "type": "angle"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Share of electricity generated",
+            "topic": {
+              "baseQuantity": "electricity",
+              "baseKind": "proportion",
+              "entity": "the United States",
+              "aggregate": "total"
+            },
+            "records": [
+              {
+                "x": "Natural gas",
+                "y": "43.1"
+              },
+              {
+                "x": "Nuclear",
+                "y": "18.6"
+              },
+              {
+                "x": "Coal",
+                "y": "16.2"
+              },
+              {
+                "x": "Wind",
+                "y": "10.2"
+              },
+              {
+                "x": "Hydropower",
+                "y": "5.7"
+              },
+              {
+                "x": "Solar",
+                "y": "3.9"
+              },
+              {
+                "x": "Other",
+                "y": "2.3"
+              }
+            ]
+          }
+        ],
+        "topic": {
+          "baseQuantity": "electricity",
+          "baseKind": "proportion",
+          "entity": "the United States",
+          "aggregate": "total"
+        }
+      }
+    ]
+  }
+}
