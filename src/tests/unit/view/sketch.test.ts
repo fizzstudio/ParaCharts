@@ -1,7 +1,7 @@
 // SKETCHED LINES AND HATCHING (lib/view/sketch/sketch.ts)
 import { describe, it, expect } from 'vitest';
 import {
-  randomFor, sketchHatch, sketchLine, sketchRect, type SketchStyle,
+  randomFor, sketchHatch, sketchLine, sketchRect, sketchSector, sketchSectorHatch, type SketchSector, type SketchStyle,
 } from '../../../../lib/view/sketch/sketch';
 
 const STYLE: SketchStyle = {
@@ -116,5 +116,67 @@ describe('sketchHatch', () => {
     const [shorter, taller] = [at(150), at(151)];
     // All but the few at the edge that moved
     expect(shorter.filter(d => taller.includes(d)).length).toBeGreaterThan(shorter.length - 10);
+  });
+});
+
+describe('slices', () => {
+  const PIE: SketchSector = { x: 100, y: 100, r: 80, innerR: 0, start: -Math.PI / 2, sweep: 1.2 };
+  const DONUT: SketchSector = { ...PIE, innerR: 40, sweep: 4.5 };
+  const FILLS = ['hachure', 'crossHatch', 'zigzag'] as const;
+
+  /** How far a point is outside a slice, in pixels: 0 if it's inside */
+  const outsideBy = (slice: SketchSector, [x, y]: number[]) => {
+    const [dx, dy] = [x - slice.x, y - slice.y];
+    const distance = Math.hypot(dx, dy);
+    const turn = 2 * Math.PI;
+    const angle = (((Math.atan2(dy, dx) - slice.start) % turn) + turn) % turn;
+    const past = Math.min(angle - slice.sweep, turn - angle);
+    return Math.max(0, distance - slice.r, slice.innerR - distance,
+      past > 0 ? distance * Math.sin(Math.min(past, Math.PI / 2)) : 0);
+  };
+
+  it('are true circles with no roughness', () => {
+    const d = sketchSector({ ...DONUT, sweep: 2 * Math.PI }, { ...STYLE, roughness: 0, isDoubleStroke: false }, 'a');
+    const [outer, hole, ...rest] = d.split('M').slice(1).map(part => part.split(/[C ]/).map(pair => pair.split(',').map(Number)));
+    // A whole circle has no sides
+    expect(rest).toEqual([]);
+    const radii = (points: number[][]) => points.filter((_, i) => i % 3 === 0).map(([x, y]) => Math.hypot(x - 100, y - 100));
+    for (const r of radii(outer)) expect(r).toBeCloseTo(80, 1);
+    for (const r of radii(hole)) expect(r).toBeCloseTo(40, 1);
+  });
+
+  it('have sides within a few pixels of the true angle, however rough', () => {
+    for (const key of KEYS) {
+      const sides = strokes(sketchSector(PIE, { ...WILD, isDoubleStroke: false }, key)).slice(1);
+      expect(sides).toHaveLength(2);
+      // The first side goes straight up from the center
+      for (const [x] of sides[0]) expect(Math.abs(x - 100)).toBeLessThanOrEqual(2.01);
+    }
+  });
+
+  it('keep their hatching inside, and out of a donut\'s hole', () => {
+    for (const slice of [PIE, DONUT, { ...PIE, sweep: 4.5 }]) {
+      for (const fillStyle of FILLS) {
+        const drawn = strokes(sketchSectorHatch(slice, { ...STYLE, roughness: 0, fillStyle }, 'a'));
+        expect(drawn.length).toBeGreaterThan(10);
+        for (const [start, , , end] of drawn) {
+          for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+            const point = [0, 1].map(i => start[i] + (end[i] - start[i]) * t);
+            // Zigzags cut the corner a little where a slice's edge turns
+            expect(outsideBy(slice, point), `${fillStyle} ${point}`).toBeLessThan(fillStyle === 'zigzag' ? 3 : 0.2);
+          }
+        }
+      }
+    }
+  });
+
+  it('draw nothing before they open, and something at every size', () => {
+    expect(sketchSector({ ...PIE, sweep: 0 }, STYLE, 'a')).toBe('');
+    expect(sketchSectorHatch({ ...PIE, sweep: 0 }, STYLE, 'a')).toBe('');
+    for (const sweep of [0.001, 1, Math.PI, 5, 2 * Math.PI]) {
+      const d = sketchSector({ ...DONUT, sweep }, WILD, 'a') + sketchSectorHatch({ ...DONUT, sweep }, WILD, 'a');
+      expect(d).not.toBe('');
+      expect(isDrawable(d)).toBe(true);
+    }
   });
 });

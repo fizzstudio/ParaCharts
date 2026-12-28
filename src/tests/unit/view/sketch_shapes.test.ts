@@ -1,11 +1,13 @@
 // SKETCHED SHAPES: what a shape draws with its `sketch` option, and when a
 // chart is sketched (lib/view/sketch/sketch_style.ts)
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, svg } from 'lit';
 import { GlobalState, ParaState } from '../../../../lib/state';
 import { Vec2 } from '../../../../lib/common/vector';
 import { PathShape } from '../../../../lib/view/shape/path';
 import { RectShape } from '../../../../lib/view/shape/rect';
+import { SectorShape } from '../../../../lib/view/shape/sector';
+import { Kept } from '../../../../lib/view/sketch/sketch_paths';
 import { sketchStyle } from '../../../../lib/view/sketch/sketch_style';
 import type { SketchFill, SketchStyle } from '../../../../lib/view/sketch/sketch';
 
@@ -54,6 +56,70 @@ describe('a sketched rectangle', () => {
   it('is drawn the same by a copy', () => {
     const shape = bar('crossHatch');
     expect(draw(shape.clone().render()).innerHTML).toBe(draw(shape.render()).innerHTML);
+  });
+});
+
+const slice = (annularThickness = 1) => new SectorShape(paraview, {
+  x: 100, y: 100, r: 80, centralAngle: 90, orientationAngle: 0, annularThickness,
+  sketch: { style: { ...STYLE, roughness: 0, isDoubleStroke: false }, key: 'a' }, sketchColor: 'teal',
+});
+
+describe('a sketched slice', () => {
+  it('keeps the plain one, unseen, under its hatching and outline, in its own color', () => {
+    const drawing = draw(slice().render());
+    const [plain, hatch, outline, ...rest] = drawing.querySelectorAll('path');
+    expect(rest).toEqual([]);
+    expect(plain.getAttribute('opacity')).toBe('0');
+    expect(hatch.getAttribute('class')).toBe('sketch-hatch');
+    expect(outline.getAttribute('class')).toBe('sketch-outline');
+    expect(outline.getAttribute('stroke')).toBe('teal');
+  });
+
+  it('has the plain one\'s corners', () => {
+    // From the top of the circle, clockwise a quarter turn
+    const outline = (shape: SectorShape) => draw(shape.render()).querySelector('.sketch-outline')!.getAttribute('d')!;
+    expect(outline(slice())).toMatch(/^M100,20C.* 180(\.00)?,100(\.00)?M100/);
+    expect(outline(slice(0.5))).toContain('M100,60');
+    const plain = slice();
+    expect([plain.startX, plain.startY, plain.endX, plain.endY].map(Math.round)).toEqual([100, 20, 180, 100]);
+  });
+
+  it('can have the sketch taken off a copy, for the focus ring', () => {
+    const copy = slice().clone();
+    expect(draw(copy.render()).querySelectorAll('path')).toHaveLength(3);
+    copy.sketch = null;
+    const [plain, ...rest] = draw(copy.render()).querySelectorAll('path');
+    expect(rest).toEqual([]);
+    expect(plain.hasAttribute('opacity')).toBe(false);
+  });
+});
+
+describe('redrawing', () => {
+  it('makes a value again only when what it\'s made from changes', () => {
+    const kept = new Kept<string>();
+    const make = vi.fn(() => 'path');
+    for (const from of [[1, 'a'], [1, 'a'], [2, 'a'], [2, 'a'], [2], [2]]) kept.get(from, make);
+    expect(make).toHaveBeenCalledTimes(3);
+  });
+
+  it('reuses a shape\'s sketch, but not once it changes size or place', () => {
+    for (const [shape, resize] of [
+      [bar('hachure'), (s: RectShape) => { s.height = 50; }],
+      [slice(), (s: SectorShape) => { s.centralAngle = 120; }],
+    ] as [RectShape | SectorShape, (s: any) => void][]) {
+      const paths = () => ((shape as any)._sketchPaths._value);
+      shape.render();
+      const first = paths();
+      shape.render();
+      expect(paths()).toBe(first);
+      resize(shape);
+      shape.render();
+      const resized = paths();
+      expect(resized.outline).not.toBe(first.outline);
+      shape.x += 5;
+      shape.render();
+      expect(paths().outline).not.toBe(resized.outline);
+    }
   });
 });
 

@@ -475,6 +475,8 @@ export abstract class RadialSlice extends DatapointView {
 
   protected _createShapes(): void {
     const shape = this._shapes[0].clone();
+    // The focus ring stays exact
+    shape.sketch = null;
     const gap = this.paraview.paraState.config.ui.focusRingGap;
     const oldCentralAngle = shape.centralAngle;
     shape.centralAngle += 2 * gap * 360 / (2 * Math.PI * shape.r);

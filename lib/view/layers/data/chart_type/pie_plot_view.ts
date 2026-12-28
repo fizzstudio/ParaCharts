@@ -2,6 +2,7 @@ import { getLogger } from '@fizz/logger';
 import { PastryPlotView, RadialSlice, type RadialDatapointParams } from './pastry_plot_view';
 import { type SeriesView } from '../../../data/series';
 import { SectorShape } from '../../../shape/sector';
+import { sketchStyle } from '../../../sketch/sketch_style';
 
 export class PiePlotView extends PastryPlotView {
 
@@ -56,6 +57,8 @@ export class PieSlice extends RadialSlice {
       shape.remove();
     });
     this._shapes = [];
+    const style = sketchStyle(this.paraview.paraState.config);
+    const colorIndex = this.colorIndex % this.paraview.paraState.colors.numSeriesColors;
     const slice = new SectorShape(this.paraview, {
       x: this._x,
       y: this._y,
@@ -65,6 +68,9 @@ export class PieSlice extends RadialSlice {
       orientationAngleOffset: this.chart.config.orientationAngleOffset,
       annularThickness: this.chart.config.annularThickness,
       isPattern: isPattern ? true : false,
+      sketch: style ? { style, key: this._id } : undefined,
+      // As .series-N has it (paraview.ts)
+      sketchColor: `var(--color-palette-series-${colorIndex})`,
       pointerEnter: (e) => {
         this.shouldAddHoverPopup() ? this.addDatapointPopup() : undefined;
       },

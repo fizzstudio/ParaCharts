@@ -142,7 +142,7 @@ export interface Config extends ConfigGroup {
   popup: PopupConfig;
   /** Narrative scrolling features. */
   scrollytelling: ScrollytellingConfig;
-  /** Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, and column charts, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on. */
+  /** Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on. */
   sketch: SketchConfig;
   /** Audio feedback and sonification settings. */
   sonification: SonificationConfig;
@@ -820,7 +820,7 @@ export interface ScrollytellingConfig extends ConfigGroup {
   isScrollySoniEnabled: boolean;
 }
 /**
- * Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, and column charts, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on.
+ * Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on.
  * @public
  */
 export interface SketchConfig extends ConfigGroup {
@@ -832,7 +832,7 @@ export interface SketchConfig extends ConfigGroup {
   bowing: number;
   /** Draw each sketched line twice, slightly apart, as people do when they sketch */
   isDoubleStroke: boolean;
-  /** How sketched bars are filled: 'hachure', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'solid', the plain color; or 'none', only the outline */
+  /** How sketched bars and slices are filled: 'hachure', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'solid', the plain color; or 'none', only the outline */
   fillStyle: 'hachure' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
   /** Pixels between hatch lines */
   hatchGap: number;

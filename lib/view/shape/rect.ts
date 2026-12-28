@@ -3,6 +3,7 @@ import { Shape, type ShapeOptions } from './shape';
 import { type ViewContext } from '../view_context';
 import { fixed } from '../../common/utils';
 import { sketchHatch, sketchRect } from '../sketch/sketch';
+import { Kept, renderSketch, type SketchPaths } from '../sketch/sketch_paths';
 import type { ShapeSketch } from '../sketch/sketch_style';
 //import { DatapointView } from '../data/datapoint';
 
@@ -17,9 +18,6 @@ export interface RectOptions extends ShapeOptions {
   /** Draw it as if by hand (not in the pattern palette, which has fills of its own) */
   sketch?: ShapeSketch;
 }
-
-// A sketched rectangle's outline, in pixels
-const SKETCH_OUTLINE_WIDTH = 1.5;
 
 export class RectShape extends Shape {
 
@@ -45,27 +43,17 @@ export class RectShape extends Shape {
     return new RectShape(this.paraview, this._options);
   }
 
-  // SKETCHED: the hatching and outline, drawn over the plain rectangle, which
-  // stays, unseen, for the pointer (and shows with a solid fill). They take
-  // their color from the data point's group, as it does, so a visited bar's
-  // hatching changes color too.
+  protected _sketchPaths = new Kept<SketchPaths>();
+
+  // The bar's color is its group's stroke, so a visited bar's hatching
+  // changes color too
   protected _renderSketch({ style, key, steady }: ShapeSketch) {
     const rect = { x: this._x, y: this._y, width: this.width, height: this.height };
-    const draw = (part: string, d: string, width: number) => d ? svg`
-      <path
-        class=${part}
-        d=${d}
-        fill="none"
-        stroke=${this.fill ?? nothing}
-        stroke-width=${width}
-        stroke-linecap="round"
-        pointer-events="none"
-        clip-path=${this._isClip ? 'url(#clip-path)' : nothing}
-      ></path>` : '';
-    return svg`
-      ${draw('sketch-hatch', sketchHatch(rect, style, key), style.hatchWidth)}
-      ${draw('sketch-outline', sketchRect(rect, style, key, steady), SKETCH_OUTLINE_WIDTH)}
-    `;
+    const paths = this._sketchPaths.get([...Object.values(rect), key, steady, ...Object.values(style)], () => ({
+      hatch: sketchHatch(rect, style, key),
+      outline: sketchRect(rect, style, key, steady),
+    }));
+    return renderSketch(paths, style, this._isClip, this.fill);
   }
 
   render() {

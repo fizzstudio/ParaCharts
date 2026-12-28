@@ -6,6 +6,9 @@ import { fixed } from '../../common/utils';
 import { type ViewContext } from '../view_context';
 import { type ShapeOptions, Shape } from './shape';
 import { Vec2 } from '../../common/vector';
+import { sketchSector, sketchSectorHatch } from '../sketch/sketch';
+import { Kept, renderSketch, type SketchPaths } from '../sketch/sketch_paths';
+import type { ShapeSketch } from '../sketch/sketch_style';
 
 export interface SectorOptions extends ShapeOptions {
   r: number;
@@ -21,6 +24,10 @@ export interface SectorOptions extends ShapeOptions {
   arcCenterIsOrientationAnchor?: boolean;
   /** Default is 90 (midnight) */
   orientationAngleOffset?: number;
+  /** Draw it as if by hand (not in the pattern palette, which has fills of its own) */
+  sketch?: ShapeSketch;
+  /** The sketch's color. A slice's group has a white stroke, so it can't come from there. */
+  sketchColor?: string;
 }
 
 function radians(deg: number) {
@@ -54,6 +61,8 @@ export class SectorShape extends Shape {
   protected _endY!: number;
   protected _arcLarge!: number;
   protected _arcSweep = 1;
+  protected _sketch?: ShapeSketch;
+  protected _sketchPaths = new Kept<SketchPaths>();
 
   constructor(paraview: ViewContext, private options: SectorOptions) {
     super(paraview, options);
@@ -69,6 +78,7 @@ export class SectorShape extends Shape {
     if (options.isPattern){
       this._isPattern = options.isPattern;
     }
+    this._sketch = options.sketch;
     this.computeLayout();
   }
 
@@ -86,6 +96,8 @@ export class SectorShape extends Shape {
     if (this._isPattern){
       options.isPattern = this._isPattern
     }
+    options.sketch = this._sketch;
+    options.sketchColor = this.options.sketchColor;
     return options;
   }
 
@@ -246,6 +258,11 @@ export class SectorShape extends Shape {
     this.computeLayout();
   }
 
+  /** Null for a plain slice */
+  set sketch(sketch: ShapeSketch | null) {
+    this._sketch = sketch ?? undefined;
+  }
+
   get orientationVector() {
     return this.arcCenter.subtract(this._loc).normalize();
   }
@@ -302,7 +319,25 @@ export class SectorShape extends Shape {
       Z`;
   }
 
+  protected _renderSketch({ style, key }: ShapeSketch) {
+    const sector = {
+      x: this._x,
+      y: this._y,
+      r: this._r,
+      innerR: this._r * (1 - (this._annularThickness ?? 1)),
+      // Clockwise, as the page's angles go
+      start: -radians(this.arcLeftAngle),
+      sweep: radians(this._centralAngle),
+    };
+    const paths = this._sketchPaths.get([...Object.values(sector), key, ...Object.values(style)], () => ({
+      hatch: sketchSectorHatch(sector, style, key),
+      outline: sketchSector(sector, style, key),
+    }));
+    return renderSketch(paths, style, this._isClip, this.fill ?? this.options.sketchColor);
+  }
+
   render() {
+    const sketch = this._sketch;
     const index = this.parent?.index;
     if (this.paraview.paraState.colors.palette.isPattern && index !== undefined) {
       this._styleInfo.fill = this.paraview.paraState.colors.patternFill(index)
@@ -356,7 +391,9 @@ export class SectorShape extends Shape {
         @pointerenter=${this.options.pointerEnter ?? nothing}
         @pointerleave=${this.options.pointerLeave ?? nothing}
         @pointermove=${this.options.pointerMove ?? nothing}
+        opacity=${sketch && sketch.style.fillStyle !== 'solid' ? 0 : nothing}
       ></path>
+      ${sketch ? this._renderSketch(sketch) : ''}
     `;
     }
   }

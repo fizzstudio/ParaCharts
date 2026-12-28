@@ -394,6 +394,10 @@ export class ParaView extends ParaComponent implements ViewContext {
       /* Pastry/leader overrides — same specificity as .series-N, later position wins */
       .pastry-outside-label-leader { fill: none; }
       .pastry-slice { stroke: white; }
+      /* A visited slice's sketch takes the visited color, below, from its
+         group, in place of its own */
+      .datapoint.visited:not(.highlighted):not(.visited-halo) .sketch-hatch,
+      .datapoint.visited:not(.highlighted):not(.visited-halo) .sketch-outline { stroke: inherit; }
       .label-leader path { fill: none; }
       use.visited-mark {
        pointer-events: none;

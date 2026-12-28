@@ -134,57 +134,151 @@ export function sketchRect(rect: SketchRect, style: SketchStyle, key: string, st
     { ends: STEADY, middle: side === steady ? STEADY : Infinity })).join('');
 }
 
-/** The part of a line, through `p` toward (dx, dy), that's in the rectangle */
-function within(rect: SketchRect, p: SketchPoint, dx: number, dy: number): [SketchPoint, SketchPoint] | null {
-  let [from, to] = [-Infinity, Infinity];
-  for (const [start, toward, low, size] of [[p.x, dx, rect.x, rect.width], [p.y, dy, rect.y, rect.height]]) {
-    const [t1, t2] = [(low - start) / toward, (low + size - start) / toward];
-    from = Math.max(from, Math.min(t1, t2));
-    to = Math.min(to, Math.max(t1, t2));
-  }
-  return from < to
-    ? [{ x: p.x + dx * from, y: p.y + dy * from }, { x: p.x + dx * to, y: p.y + dy * to }]
-    : null;
+const cornersOf = ({ x, y, width, height }: SketchRect): SketchPoint[] =>
+  [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }];
+
+/** The parts of a line, through `p` toward (dx, dy), that are inside a polygon, in order along it */
+function within(corners: readonly SketchPoint[], p: SketchPoint, dx: number, dy: number): [SketchPoint, SketchPoint][] {
+  // Which side of the line a corner is on, and how far
+  const side = (c: SketchPoint) => (c.y - p.y) * dx - (c.x - p.x) * dy;
+  const crossings: number[] = [];
+  corners.forEach((a, i) => {
+    const b = corners[(i + 1) % corners.length];
+    const [sideA, sideB] = [side(a), side(b)];
+    if ((sideA < 0) === (sideB < 0)) return;
+    const t = sideA / (sideA - sideB);
+    crossings.push((a.x + (b.x - a.x) * t - p.x) * dx + (a.y + (b.y - a.y) * t - p.y) * dy);
+  });
+  crossings.sort((a, b) => a - b);
+  const at = (t: number) => ({ x: p.x + dx * t, y: p.y + dy * t });
+  // It goes in at one crossing and out at the next
+  return Array.from({ length: Math.floor(crossings.length / 2) }, (_, i) =>
+    [at(crossings[2 * i]), at(crossings[2 * i + 1])]);
 }
 
-/** A hatch line, and its number, which its random numbers come from */
+/** A hatch line, and its name, which its random numbers come from */
 interface HatchLine {
   id: string;
+  /** Whether it's in one piece, not broken by a gap in the shape, such as a donut's hole */
+  isWhole: boolean;
   ends: [SketchPoint, SketchPoint];
 }
 
-function hatchLines(rect: SketchRect, style: SketchStyle, key: string, degrees: number): HatchLine[] {
+function hatchLines(corners: readonly SketchPoint[], style: SketchStyle, key: string, degrees: number): HatchLine[] {
   const angle = degrees * Math.PI / 180;
   const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
   const gap = Math.max(MIN_HATCH_GAP, style.hatchGap);
-  // Lines are numbered from the chart's corner, not the rectangle's, and each
+  // Lines are numbered from the chart's corner, not the shape's, and each
   // has its own random numbers. So a bar that grows uncovers more lines, and
   // the ones already there stay put.
-  const distances = [rect.x, rect.x + rect.width].flatMap(x =>
-    [rect.y, rect.y + rect.height].map(y => y * dx - x * dy));
+  const distances = corners.map(({ x, y }) => y * dx - x * dy);
   const lines: HatchLine[] = [];
   const last = Math.floor(Math.max(...distances) / gap);
   for (let i = Math.ceil(Math.min(...distances) / gap); i <= last; i++) {
     const uneven = (randomFor(`${key}/${degrees}/${i}`)() - 0.5) * Math.min(style.roughness, 2) * 0.3;
     const distance = (i + uneven) * gap;
-    const ends = within(rect, { x: -dy * distance, y: dx * distance }, dx, dy);
-    if (ends) lines.push({ id: `${i}`, ends });
+    const parts = within(corners, { x: -dy * distance, y: dx * distance }, dx, dy);
+    parts.forEach((ends, part) =>
+      lines.push({ id: part ? `${i}.${part}` : `${i}`, isWhole: parts.length === 1, ends }));
   }
   return lines;
 }
 
-/** Hatching that fills a rectangle, or nothing for the fills that aren't hatching */
-export function sketchHatch(rect: SketchRect, style: SketchStyle, key: string): string {
-  if (!(rect.width > 0 && rect.height > 0) || style.fillStyle === 'solid' || style.fillStyle === 'none') return '';
+function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string): string {
+  if (style.fillStyle === 'solid' || style.fillStyle === 'none') return '';
   const single = { ...style, isDoubleStroke: false };
   const limits = { ends: STEADY, middle: Math.max(MIN_HATCH_GAP, style.hatchGap) / 3 };
   const draw = (degrees: number) => {
-    const lines = hatchLines(rect, style, key, degrees);
-    // Zigzag: from the end of each line to the start of the next
+    const lines = hatchLines(corners, style, key, degrees);
+    // Zigzag: from the end of each line to the start of the next, but not
+    // across a gap in the shape
     const joins = style.fillStyle !== 'zigzag' ? []
-      : lines.slice(1).map(({ id, ends }, i): HatchLine => ({ id: `${id}/join`, ends: [lines[i].ends[1], ends[0]] }));
+      : lines.slice(1).flatMap(({ id, isWhole, ends }, i): HatchLine[] => isWhole && lines[i].isWhole
+        ? [{ id: `${id}/join`, isWhole, ends: [lines[i].ends[1], ends[0]] }] : []);
     return [...lines, ...joins].map(({ id, ends: [a, b] }) =>
       line(a, b, single, `${key}/${degrees}/${id}/line`, limits)).join('');
   };
   return draw(HATCH_ANGLE) + (style.fillStyle === 'crossHatch' ? draw(HATCH_ANGLE + 90) : '');
+}
+
+/** Hatching that fills a rectangle, or nothing for the fills that aren't hatching */
+export function sketchHatch(rect: SketchRect, style: SketchStyle, key: string): string {
+  return rect.width > 0 && rect.height > 0 ? hatch(cornersOf(rect), style, key) : '';
+}
+
+/** A slice of a pie, or of a donut. Angles are in radians, clockwise from the right. */
+export interface SketchSector extends SketchPoint {
+  r: number;
+  /** The hole's radius: 0 for a pie */
+  innerR: number;
+  start: number;
+  sweep: number;
+}
+
+const FULL_TURN = 2 * Math.PI;
+// How far apart an arc's wobbles are
+const ARC_STEP = Math.PI / 9;
+// How closely hatching follows an arc
+const ARC_CORNER = Math.PI / 60;
+// The most a slice's straight sides may stray: its angle is its value
+const SIDE_STRAY = 2;
+
+const onCircle = (center: SketchPoint, r: number, angle: number): SketchPoint =>
+  ({ x: center.x + r * Math.cos(angle), y: center.y + r * Math.sin(angle) });
+
+/** An arc whose radius wanders a little. Its wobbles are set from its start, so they stay put as it grows. */
+function arcStroke(center: SketchPoint, r: number, start: number, sweep: number, style: SketchStyle, random: () => number): string {
+  const reach = Math.min(style.roughness * 1.5, r / 10);
+  const count = Math.max(1, Math.ceil(sweep / ARC_STEP - 1e-9));
+  const joints = Array.from({ length: count + 1 }, (_, i) => {
+    const angle = start + Math.min(i * ARC_STEP, sweep);
+    const stray = (random() * 2 - 1) * reach;
+    // Its ends meet the slice's sides
+    const radius = r + (i === 0 || i === count ? clamp(stray, STEADY) : stray);
+    return { angle, radius, ...onCircle(center, radius, angle) };
+  });
+  // Curves that leave each joint at right angles to the radius, so they join
+  // smoothly, and with no wobble make a circle
+  return fixed`M${joints[0].x},${joints[0].y}` + joints.slice(1).map((to, i) => {
+    const from = joints[i];
+    const handle = 4 / 3 * Math.tan((to.angle - from.angle) / 4);
+    const c1x = from.x - Math.sin(from.angle) * from.radius * handle;
+    const c1y = from.y + Math.cos(from.angle) * from.radius * handle;
+    const c2x = to.x + Math.sin(to.angle) * to.radius * handle;
+    const c2y = to.y - Math.cos(to.angle) * to.radius * handle;
+    return fixed`C${c1x},${c1y} ${c2x},${c2y} ${to.x},${to.y}`;
+  }).join('');
+}
+
+const isDrawn = ({ r, sweep }: SketchSector) => r > 0 && sweep > 0;
+
+/** A slice's outline: its arc, its sides, and the edge of the hole */
+export function sketchSector(sector: SketchSector, style: SketchStyle, key: string): string {
+  if (!isDrawn(sector)) return '';
+  const { r, innerR, start } = sector;
+  const sweep = Math.min(sector.sweep, FULL_TURN);
+  const arc = (radius: number, name: string) => {
+    const random = randomFor(`${key}/${name}`);
+    const first = arcStroke(sector, radius, start, sweep, style, random);
+    return style.isDoubleStroke ? first + arcStroke(sector, radius, start, sweep, style, random) : first;
+  };
+  const side = (angle: number, name: string) =>
+    line(onCircle(sector, innerR, angle), onCircle(sector, r, angle), style, `${key}/${name}`,
+      { ends: STEADY, middle: SIDE_STRAY });
+  return arc(r, 'arc')
+    + (innerR > 0 ? arc(innerR, 'hole') : '')
+    // A whole circle has no sides
+    + (sweep < FULL_TURN - 1e-6 ? side(start, 'start') + side(start + sweep, 'end') : '');
+}
+
+/** Hatching that fills a slice, or nothing for the fills that aren't hatching */
+export function sketchSectorHatch(sector: SketchSector, style: SketchStyle, key: string): string {
+  if (!isDrawn(sector)) return '';
+  const { r, innerR, start } = sector;
+  const sweep = Math.min(sector.sweep, FULL_TURN);
+  const count = Math.ceil(sweep / ARC_CORNER);
+  const arc = (radius: number) => Array.from({ length: count + 1 }, (_, i) =>
+    onCircle(sector, radius, start + sweep * i / count));
+  // Out along the arc, and back along the hole (or to the center)
+  return hatch([...arc(r), ...(innerR > 0 ? arc(innerR).reverse() : [{ x: sector.x, y: sector.y }])], style, key);
 }
