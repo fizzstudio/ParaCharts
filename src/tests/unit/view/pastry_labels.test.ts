@@ -1,7 +1,7 @@
 // PIE AND DONUT LABELS (lib/view/layers/data/chart_type/pastry_labels.ts)
 import { describe, it, expect } from 'vitest';
 import {
-  hasCenterTitle, movedContents, sliceLabelText,
+  fitsInHole, hasCenterTitle, movedContents, percentageText, sliceLabelText,
 } from '../../../../lib/view/layers/data/chart_type/pastry_labels';
 import { configMetadata } from '../../../../lib/config/config_metadata';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
@@ -65,5 +65,46 @@ describe('the title', () => {
     expect(hasCenterTitle(donut, true)).toBe(false);
     expect(hasCenterTitle({ ...donut, annularThickness: 1 }, false)).toBe(false);
     expect(hasCenterTitle({ ...donut, centerLabel: 'none' }, false)).toBe(false);
+  });
+});
+
+describe('a percentage', () => {
+  it.each([
+    [0, '0%'], [0.034, '3%'], [0.45, '45%'], [0.985, '99%'], [0.99, '99%'], [1, '100%'],
+  ])('of %d is a whole number: %s', (share, text) => {
+    expect(percentageText(share)).toBe(text);
+  });
+
+  it.each([
+    [0.004, '0.4%'], [0.0064, '0.6%'], [0.0003, '0.03%'], [0.00096, '0.1%'], [0.0096, '1%'],
+  ])('of %d, under 1%%, is never 0%%: %s', (share, text) => {
+    expect(percentageText(share)).toBe(text);
+  });
+
+  it.each([
+    [0.996, '99.6%'], [0.999, '99.9%'], [0.9997, '99.97%'], [0.9904, '99%'],
+  ])('of %d, over 99%%, is never 100%%: %s', (share, text) => {
+    expect(percentageText(share)).toBe(text);
+  });
+
+  it('is 100% when only the adding up is off', () => {
+    expect(percentageText(1 - Number.EPSILON)).toBe('100%');
+  });
+
+  it('is right for each slice of the Universe chart', () => {
+    expect([73, 23, 3.6, 0.4].map(value => percentageText(value / 100))).toEqual(['73%', '23%', '4%', '0.4%']);
+  });
+});
+
+describe('a title in the hole', () => {
+  it('fits if its corners are clear of the ring', () => {
+    expect(fitsInHole(60, 20, 60)).toBe(true);
+    // Narrower than the hole, but its corners aren't clear
+    expect(fitsInHole(100, 100, 60)).toBe(false);
+  });
+
+  it('doesn\'t fit if it\'s too tall, or has a word too wide (the review\'s Universe chart)', () => {
+    expect(fitsInHole(20, 113, 16.2)).toBe(false);
+    expect(fitsInHole(62, 15, 16.2)).toBe(false);
   });
 });

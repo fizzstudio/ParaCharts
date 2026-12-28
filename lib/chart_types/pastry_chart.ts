@@ -90,10 +90,20 @@ export class PastryChartInfo extends BaseChartInfo {
       formatBox(dp.facetBox('x')!, this._paraState.getFormatType('pieSliceLabel'))));
   }
 
+  /** Whether the title is set to go in the center, if it fits there */
+  get wantsCenterTitle(): boolean {
+    const { chart, type } = this._paraState.config;
+    return hasCenterTitle(type[this._type as 'pie' | 'donut'], chart.isTactileEnabled);
+  }
+
+  /** Whether the title goes in the center */
+  get hasCenterTitle(): boolean {
+    return this.wantsCenterTitle && !this.isCenterTitleTooBig;
+  }
+
   shouldDrawTitle(): boolean {
     // Not above the chart if it's in the center
-    const { chart, type } = this._paraState.config;
-    return !hasCenterTitle(type[this._type as 'pie' | 'donut'], chart.isTactileEnabled) && super.shouldDrawTitle();
+    return !this.hasCenterTitle && super.shouldDrawTitle();
   }
 
   playDatapoints(datapoints: PlaneDatapoint[]): Promise<void> {

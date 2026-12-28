@@ -354,6 +354,12 @@ export abstract class BaseChartInfo {
     };
   }
 
+  /**
+   * Whether the title was to go in the chart's center, and doesn't fit there
+   * (pies and donuts only). Set by DocumentView each time it lays out the chart.
+   */
+  isCenterTitleTooBig = false;
+
   shouldDrawTitle(): boolean {
     return this._paraState.config.chart.title.isDrawTitle && !!this._paraState.title;
   }

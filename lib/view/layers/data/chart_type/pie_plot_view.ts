@@ -84,7 +84,7 @@ export class PieSlice extends RadialSlice {
     });
     this._shapes.push(slice);
     if (explodedSlices(this.chart.config.explode).includes(this.index)) {
-      slice.loc = slice.loc.add(slice.orientationVector.multiplyScalar(this.chart.config.explodeDistance));
+      slice.loc = slice.loc.add(slice.orientationVector.multiplyScalar(this.chart.explodeDistance));
     }
     super._createShapes();
   }

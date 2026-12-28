@@ -154,6 +154,14 @@ export abstract class DataLayer extends PlotLayer {
     return this._animateRevealComplete;
   }
 
+  /**
+   * Whether the chart's title was to go inside the plot, and doesn't fit
+   * there. Asked before init(). Only pies and donuts have one there.
+   */
+  isCenterTitleTooBig(): boolean {
+    return false;
+  }
+
   init() {
     this._layoutDatapoints();
     if (this.paraview.paraState.config.animation.isAnimationEnabled) {

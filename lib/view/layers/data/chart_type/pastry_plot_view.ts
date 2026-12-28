@@ -1,6 +1,7 @@
 import { ClassInfo } from 'lit/directives/class-map.js';
 import { enumerate, formatBox } from '@fizz/chartsignal-internal';
 import { type BaseChartInfo } from '../../../../chart_types';
+import { type PastryChartInfo } from '../../../../chart_types/pastry_chart';
 import { ConfigSetting, DeepReadonly } from '../../../../config/config_types';
 import { Label, type LabelTextAnchor } from '../../../label';
 import { type DataLayerContext } from '../../../view_context';
@@ -13,7 +14,8 @@ import { DataLayer } from '../data_layer';
 import { SeriesView } from '../../../data/series';
 import { DatapointView } from '../../../data/datapoint';
 import { sketchStyle } from '../../../sketch/sketch_style';
-import { hasCenterTitle, movedContents, sliceLabelText } from './pastry_labels';
+import { explodedScale, explodedSlices } from './exploded_slices';
+import { fitsInHole, movedContents, percentageText, sliceLabelText } from './pastry_labels';
 
 export type ArcType = 'circle' | 'semicircle';
 
@@ -135,6 +137,18 @@ export abstract class PastryPlotView extends DataLayer {
     return this._radius;
   }
 
+  /**
+   * How far the exploded slices move out: explodeDistance on a pie that fills
+   * the plot, and less on a smaller one, in proportion
+   */
+  get explodeDistance() {
+    return this._fullRadius ? this.config.explodeDistance * this._radius / this._fullRadius : 0;
+  }
+
+  get chartInfo() {
+    return super.chartInfo as PastryChartInfo;
+  }
+
   get datapointViews() {
     return super.datapointViews as RadialSlice[];
   }
@@ -155,21 +169,36 @@ export abstract class PastryPlotView extends DataLayer {
     this._createCenterLabel();
   }
 
-  // The title in the center, if that's where it goes, as wide as the hole
+  protected get _holeRadius() {
+    return this.radius * (1 - this.config.annularThickness);
+  }
+
+  // The title in the center, wrapped to the hole; null if it doesn't fit
+  protected _fittedCenterLabel(): Label | null {
+    const label = new Label(this.paraview, {
+      text: this.paraview.paraState.title,
+      centerX: this._cx,
+      centerY: this._cy,
+      wrapWidth: 2 * this._holeRadius - this.config.centerLabelPadding * 2,
+      id: 'center-label'
+    });
+    return fitsInHole(label.width, label.height, this._holeRadius) ? label : null;
+  }
+
+  // Laid out here, before init(), since the size of the hole depends on the
+  // slices' labels
+  isCenterTitleTooBig(): boolean {
+    if (!this.chartInfo.hasCenterTitle) return false;
+    this._layoutDatapoints();
+    this._resizeToFitLabels();
+    return !this._fittedCenterLabel();
+  }
+
+  // The title in the center, if that's where it goes
   protected _createCenterLabel() {
     this._centerLabel?.remove();
-    this._centerLabel = null;
-    if (hasCenterTitle(this.config, this.paraview.paraState.config.chart.isTactileEnabled)) {
-      this._centerLabel = new Label(this.paraview, {
-        text: this.paraview.paraState.title,
-        centerX: this._cx,
-        centerY: this._cy,
-        wrapWidth: 2 * (this.radius - this.config.annularThickness * this.radius)
-          - this.config.centerLabelPadding * 2,
-        id: 'center-label'
-      });
-      this.append(this._centerLabel);
-    }
+    this._centerLabel = this.chartInfo.hasCenterTitle ? this._fittedCenterLabel() : null;
+    if (this._centerLabel) this.append(this._centerLabel);
     // const labels = this.datapointViews.map(dp => (dp as RadialSlice).categoryLabel!);
     // const minX = Math.min(...labels.map(label => label.left));
     // const maxX = Math.max(...labels.map(label => label.right));
@@ -201,16 +230,41 @@ export abstract class PastryPlotView extends DataLayer {
       this._resizeToFitLabels();
       // The hole may be another size
       this._createCenterLabel();
+      // The title no longer fits there, or it didn't and now might: the
+      // chart is built again, to put it in the right place
+      if (this.chartInfo.wantsCenterTitle && !this._centerLabel) this.paraview.createDocumentView();
       this.paraview.requestUpdate();
     }
 
     super.settingDidChange(path, oldValue, newValue);
   }
 
+  // The radius of a pie that fills the plot
+  protected get _fullRadius() {
+    return Math.min(this._height, this._width) / 2;
+  }
+
+  // As big as the plot allows, with room for the exploded slices. Labels may
+  // make it smaller (_resizeToFitLabels()).
   protected _resetRadius() {
-    this._radius = Math.min(this._height, this._width) / 2;
+    this._radius = this._fullRadius * this._explodedScale();
     this._cx = this._width / 2;
     this._cy = this._height / 2;
+  }
+
+  // From the data, not the slices as drawn, which start at nothing if the
+  // chart is animated
+  protected _explodedScale(): number {
+    const { explode, explodeDistance, orientationAngleOffset } = this.config;
+    const values = this.paraview.paraState.model!.series[0].datapoints.map(dp => dp.facetValueNumericized('y')!);
+    const total = values.reduce((a, b) => a + b, 0);
+    if (!(total > 0)) return 1;
+    const turn = 2 * Math.PI;
+    const slices = explodedSlices(explode).filter(i => i < values.length).map(i => ({
+      start: turn * (values.slice(0, i).reduce((a, b) => a + b, 0) / total - orientationAngleOffset / 360),
+      sweep: turn * values[i] / total,
+    }));
+    return explodedScale(slices, this._fullRadius, explodeDistance, this._width, this._height);
   }
 
   protected _resizeToFitLabels() {
@@ -513,7 +567,7 @@ export abstract class RadialSlice extends DatapointView {
     return sliceLabelText(contentsSetting, {
       series: this.seriesKey,
       category: this._params.category,
-      percentage: `${Math.round(this._params.percentage * 100)}%`,
+      percentage: percentageText(this._params.percentage),
       value: `${this._params.value}`,
     });
   }

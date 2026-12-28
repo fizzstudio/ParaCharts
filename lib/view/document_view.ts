@@ -144,9 +144,16 @@ export class DocumentView extends Container(View) {
     }
   }
 
-  protected _populate() {
+  // isCenterTitleTooBig: whether this is the second try, for a title that
+  // turned out not to fit in the center of a pie or donut
+  protected _populate(isCenterTitleTooBig = false) {
+    this._paraState.chartInfo.isCenterTitleTooBig = isCenterTitleTooBig;
     if (this._paraState.chartInfo.shouldDrawTitle()) {
       this.createTitle();
+    } else {
+      // One from before takes no room now
+      this.removeTitle();
+      this._titleLabel = undefined;
     }
     if (this._paraState.config.chart.subtitle.isDrawSubtitle
       && this._paraState.chartInfo.conciseSummary
@@ -278,6 +285,12 @@ export class DocumentView extends Container(View) {
     this._chartLayers = new PlotLayerManager(this.paraview, plotWidth, plotHeight);
     this.append(this._chartLayers);
     this._chartLayers.createLayers();
+    // Before init(), which may start the chart's animation
+    if (!isCenterTitleTooBig && this._chartLayers.dataLayer.isCenterTitleTooBig()) {
+      this.clearChildren();
+      this._populate(true);
+      return;
+    }
     this._chartLayers.dataLayer.init();
     // This chart's annotations, thresholds, and arrows: set up here, once
     // per build, for this chart only (setUpModelAnnotations() explains why
