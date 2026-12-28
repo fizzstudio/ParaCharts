@@ -166,6 +166,7 @@ export class BubblePointView extends PointDatapointView {
         const isNegative = this.chart.allZ[jimIndex] > 0 ? false : true;
         let symbolType = types[(this.parent.index + (isNegative ? 0 : 8)) % 16];
         const scale = ((((Math.abs(this.chart.allZ[jimIndex]) - this.chart.minZ) * this.chart.sizeRange / this.chart.zRange) + this.chart.minSize) ** 2);
+        const sketch = this._symbolSketch;
         this._symbol = DataSymbol.fromType(this.paraview, symbolType, {
             strokeWidth: this.paraview.paraState.config.chart.symbolStrokeWidth,
             lighten: true,
@@ -177,7 +178,7 @@ export class BubblePointView extends PointDatapointView {
             },
             baseSize: scale,
             opacity: .75,
-            sketch: this._symbolSketch
+            sketch: sketch && { ...sketch, isHatched: true }
         });
         //this._baseSymbolScale = scale;
         this._symbol.role = 'datapoint'

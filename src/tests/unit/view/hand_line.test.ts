@@ -4,7 +4,7 @@ import { stroke } from '../../../../lib/view/sketch/hand_line';
 import { randomFor, type SketchStyle } from '../../../../lib/view/sketch/sketch';
 
 const STYLE: SketchStyle = {
-  roughness: 1, bowing: 1, isDoubleStroke: true, fillStyle: 'hachure', hatchGap: 6, hatchWidth: 1,
+  wobble: 1, bend: 1, isDoubleStroke: true, fillStyle: 'hatching', hatchGap: 6, hatchWidth: 1,
 };
 const KEYS = Array.from({ length: 100 }, (_, i) => `line-${i}`);
 const FREE = { ends: 0, middle: Infinity };
@@ -16,17 +16,17 @@ function level(length: number, style: Partial<SketchStyle>, key: string, limits 
 }
 
 describe('a hand-drawn line', () => {
-  it('is straight with no roughness, and starts and ends on its points with no slack', () => {
-    expect(level(200, { roughness: 0 }, 'a').every(([, y]) => y === 0)).toBe(true);
+  it('is straight with no wobble, and starts and ends on its points with no slack', () => {
+    expect(level(200, { wobble: 0 }, 'a').every(([, y]) => y === 0)).toBe(true);
     for (const key of KEYS) {
-      const points = level(200, { roughness: 4, bowing: 5 }, key);
+      const points = level(200, { wobble: 4, bend: 5 }, key);
       expect([points[0], points.at(-1)]).toEqual([[0, 0], [200, 0]]);
     }
   });
 
   it('never goes past its limits, control points and all', () => {
     for (const key of KEYS) {
-      const points = level(300, { roughness: 4, bowing: 5 }, key, { ends: 1, middle: 1 });
+      const points = level(300, { wobble: 4, bend: 5 }, key, { ends: 1, middle: 1 });
       for (const [, y] of points) expect(Math.abs(y)).toBeLessThanOrEqual(1.01);
       expect(Math.hypot(...points[0])).toBeLessThanOrEqual(1.01);
     }
@@ -35,7 +35,7 @@ describe('a hand-drawn line', () => {
   it('always goes forward, so it has no loops', () => {
     for (const length of [2, 10, 50, 600]) {
       for (const key of KEYS) {
-        const xs = level(length, { roughness: 4, bowing: 5 }, key).map(([x]) => x);
+        const xs = level(length, { wobble: 4, bend: 5 }, key).map(([x]) => x);
         expect(xs).toEqual([...xs].sort((a, b) => a - b));
       }
     }

@@ -827,13 +827,13 @@ export interface SketchConfig extends ConfigGroup {
   /** Draw the chart as if by hand */
   isSketched: boolean;
   /** How far sketched lines wander: 0 is straight, 1 is a careful hand */
-  roughness: number;
+  wobble: number;
   /** How much sketched lines bend along their length, multiplied by the wobble: 0 is no bend */
-  bowing: number;
+  bend: number;
   /** Draw each sketched line twice, slightly apart, as people do when they sketch */
   isDoubleStroke: boolean;
-  /** How sketched bars and slices are filled: 'hachure', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'solid', the plain color; or 'none', only the outline */
-  fillStyle: 'hachure' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
+  /** How sketched bars and slices are filled: 'hatching', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'solid', the plain color; or 'none', only the outline */
+  fillStyle: 'hatching' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
   /** Pixels between hatch lines */
   hatchGap: number;
   /** Width of hatch lines, in pixels */

@@ -118,7 +118,7 @@ export class Legend extends Container(View) {
               ? TACTILE_SYMBOL_SCALE
               : DEFAULT_SYMBOL_SCALE),
           dashed: item.symbolOptions?.dashed ?? false,
-          sketch: style ? { style, key: `${this.id}/${i}`, kept: new Kept<string>() } : undefined,
+          sketch: style ? { style, key: `${this.id}/${i}`, kept: new Kept() } : undefined,
           pointerEnter: (e) => {
             this.pointerEnterActions(item);
           },

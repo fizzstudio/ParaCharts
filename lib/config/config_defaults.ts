@@ -300,10 +300,10 @@ export const defaultConfig: Config = {
     },
     sketch: {
       isSketched: false,
-      roughness: 1,
-      bowing: 1,
+      wobble: 1,
+      bend: 1,
       isDoubleStroke: true,
-      fillStyle: "hachure",
+      fillStyle: "hatching",
       hatchGap: 6,
       hatchWidth: 1.5,
     },

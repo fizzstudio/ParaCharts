@@ -38,8 +38,8 @@ export class SketchDialog extends SettingControlContainer {
   static registerControls(paraState: ParaState) {
     // In the order they're shown
     paraState.settingControls.insert('sketch.isSketched');
-    paraState.settingControls.insert('sketch.roughness');
-    paraState.settingControls.insert('sketch.bowing');
+    paraState.settingControls.insert('sketch.wobble');
+    paraState.settingControls.insert('sketch.bend');
     paraState.settingControls.insert('sketch.isDoubleStroke');
     paraState.settingControls.insert('sketch.fillStyle');
     paraState.settingControls.insert('sketch.hatchGap');

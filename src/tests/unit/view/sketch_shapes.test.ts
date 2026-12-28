@@ -8,12 +8,12 @@ import { PathShape } from '../../../../lib/view/shape/path';
 import { RectShape } from '../../../../lib/view/shape/rect';
 import { SectorShape } from '../../../../lib/view/shape/sector';
 import { DataSymbol, type DataSymbolType } from '../../../../lib/view/symbol';
-import { Kept } from '../../../../lib/view/sketch/sketch_paths';
+import { Kept, type SketchPaths } from '../../../../lib/view/sketch/sketch_paths';
 import { sketchStyle } from '../../../../lib/view/sketch/sketch_style';
 import type { SketchFill, SketchStyle } from '../../../../lib/view/sketch/sketch';
 
 const STYLE: SketchStyle = {
-  roughness: 1, bowing: 1, isDoubleStroke: true, fillStyle: 'hachure', hatchGap: 6, hatchWidth: 2,
+  wobble: 1, bend: 1, isDoubleStroke: true, fillStyle: 'hatching', hatchGap: 6, hatchWidth: 2,
 };
 const state = new ParaState(new GlobalState({}));
 const paraview = { paraState: state, defs: {}, addDef() {} } as any;
@@ -35,7 +35,7 @@ const line = (isSketched: boolean) => new PathShape(paraview, {
 
 describe('a sketched rectangle', () => {
   it('keeps the plain one, unseen, for the pointer, under its hatching and outline', () => {
-    const drawing = draw(bar('hachure').render());
+    const drawing = draw(bar('hatching').render());
     const rect = drawing.querySelector('rect')!;
     expect(rect.getAttribute('opacity')).toBe('0');
     expect(rect.getAttribute('height')).toBe('90');
@@ -62,7 +62,7 @@ describe('a sketched rectangle', () => {
 
 const slice = (annularThickness = 1) => new SectorShape(paraview, {
   x: 100, y: 100, r: 80, centralAngle: 90, orientationAngle: 0, annularThickness,
-  sketch: { style: { ...STYLE, roughness: 0, isDoubleStroke: false }, key: 'a' }, sketchColor: 'teal',
+  sketch: { style: { ...STYLE, wobble: 0, isDoubleStroke: false }, key: 'a' }, sketchColor: 'teal',
 });
 
 describe('a sketched slice', () => {
@@ -95,7 +95,7 @@ describe('a sketched slice', () => {
   });
 });
 
-const symbol = (type: DataSymbolType, isSketched = true, kept = new Kept<string>()) => DataSymbol.fromType(paraview, type, {
+const symbol = (type: DataSymbolType, isSketched = true, kept = new Kept<SketchPaths>()) => DataSymbol.fromType(paraview, type, {
   colorIndex: 1, sketch: isSketched ? { style: STYLE, key: 'a', kept } : undefined,
 });
 
@@ -120,7 +120,7 @@ describe('a sketched symbol', () => {
   });
 
   it('keeps its sketch when it moves, grows, changes color, or is made again', () => {
-    const kept = new Kept<string>();
+    const kept = new Kept<SketchPaths>();
     const d = (shape: DataSymbol) => draw(shape.render()).querySelector('path')!.getAttribute('d');
     const make = vi.spyOn(kept, 'get');
     const first = symbol('square.solid', true, kept);
@@ -132,6 +132,24 @@ describe('a sketched symbol', () => {
     expect(make).toHaveBeenCalledTimes(3);
     expect((kept as any)._from).toBe(from);
     expect(d(symbol('circle.solid', true, kept))).not.toBe(before);
+  });
+
+  it('is hatched in place of its fill, as a bubble, if it\'s solid', () => {
+    const bubble = (type: DataSymbolType, fillStyle: SketchFill = 'hatching') => draw(DataSymbol.fromType(paraview, type, {
+      colorIndex: 1, baseSize: 8, opacity: 0.75,
+      sketch: { style: { ...STYLE, fillStyle }, key: 'a', color: 1, isHatched: true, kept: new Kept() },
+    }).render());
+    const solid = bubble('circle.solid');
+    expect(solid.querySelector('use')!.getAttribute('fill-opacity')).toBe('0');
+    const hatch = solid.querySelector<SVGPathElement>('.sketch-hatch')!;
+    expect(hatch.style.strokeWidth).toBe('2');
+    expect(hatch.style.opacity).toBe('0.75');
+    expect(hatch.classList.contains('series-1')).toBe(true);
+    // Hollow means below zero, and the other fills aren't hatching
+    for (const plain of [bubble('circle.outline'), bubble('circle.solid', 'solid'), bubble('circle.solid', 'none')]) {
+      expect(plain.querySelector('.sketch-hatch')).toBeNull();
+      expect(plain.querySelector('use')!.hasAttribute('fill-opacity')).toBe(false);
+    }
   });
 
   it('is plain if it isn\'t asked to be sketched', () => {
@@ -160,7 +178,7 @@ describe('redrawing', () => {
 
   it('reuses a shape\'s sketch, but not once it changes size or place', () => {
     for (const [shape, resize] of [
-      [bar('hachure'), (s: RectShape) => { s.height = 50; }],
+      [bar('hatching'), (s: RectShape) => { s.height = 50; }],
       [slice(), (s: SectorShape) => { s.centralAngle = 120; }],
     ] as [RectShape | SectorShape, (s: any) => void][]) {
       const paths = () => ((shape as any)._sketchPaths._value);

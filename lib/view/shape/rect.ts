@@ -47,10 +47,10 @@ export class RectShape extends Shape {
 
   // The bar's color is its group's stroke, so a visited bar's hatching
   // changes color too
-  protected _renderSketch({ style, key, steady }: ShapeSketch) {
+  protected _renderSketch({ style, key, steady, color }: ShapeSketch) {
     const rect = { x: this._x, y: this._y, width: this.width, height: this.height };
-    const paths = this._sketchPaths.get([...Object.values(rect), key, steady, ...Object.values(style)], () => ({
-      hatch: sketchHatch(rect, style, key),
+    const paths = this._sketchPaths.get([...Object.values(rect), key, steady, color, ...Object.values(style)], () => ({
+      hatch: sketchHatch(rect, style, key, color),
       outline: sketchRect(rect, style, key, steady),
     }));
     return renderSketch(paths, style, this._isClip, this.fill);

@@ -29,6 +29,9 @@ export interface SketchPaths {
   outline: string;
 }
 
+/** Whether a style's fill is hatching, of one kind or another */
+export const isHatching = ({ fillStyle }: SketchStyle) => fillStyle !== 'solid' && fillStyle !== 'none';
+
 /** A sketched shape's elements, together in a group */
 export function sketchGroup(plain: unknown, sketch: unknown) {
   return svg`<g class="sketch">${plain}${sketch}</g>`;

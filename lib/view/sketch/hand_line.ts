@@ -6,7 +6,7 @@ import type { SketchPoint, SketchStyle, StrayLimits } from './sketch';
 
 // About how far a hand goes between corrections, in pixels
 const REACH = 45;
-// How far it strays by then, at a roughness of 1
+// How far it strays by then, at a wobble of 1
 const STRAY = 0.9;
 // How much of its last stray is left
 const LEFTOVER = 0.5;
@@ -22,8 +22,8 @@ export function stroke(a: SketchPoint, b: SketchPoint, style: SketchStyle, rando
   const [dx, dy] = length ? [(b.x - a.x) / length, (b.y - a.y) / length] : [1, 0];
   const either = () => random() * 2 - 1;
 
-  const stray = Math.min(style.roughness * STRAY, length / 12);
-  const drift = clamp(either() * style.roughness * style.bowing * DRIFT * Math.sqrt(length), length / 10);
+  const stray = Math.min(style.wobble * STRAY, length / 12);
+  const drift = clamp(either() * style.wobble * style.bend * DRIFT * Math.sqrt(length), length / 10);
 
   // Where the hand is at each correction: how far along the line, and how
   // far off it

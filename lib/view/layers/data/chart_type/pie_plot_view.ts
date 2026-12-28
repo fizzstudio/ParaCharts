@@ -68,7 +68,7 @@ export class PieSlice extends RadialSlice {
       orientationAngleOffset: this.chart.config.orientationAngleOffset,
       annularThickness: this.chart.config.annularThickness,
       isPattern: isPattern ? true : false,
-      sketch: style ? { style, key: this._id } : undefined,
+      sketch: style ? { style, key: this._id, color: colorIndex } : undefined,
       // As .series-N has it (paraview.ts)
       sketchColor: `var(--color-palette-series-${colorIndex})`,
       pointerEnter: (e) => {

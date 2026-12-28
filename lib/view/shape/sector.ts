@@ -319,7 +319,7 @@ export class SectorShape extends Shape {
       Z`;
   }
 
-  protected _renderSketch({ style, key }: ShapeSketch) {
+  protected _renderSketch({ style, key, color }: ShapeSketch) {
     const sector = {
       x: this._x,
       y: this._y,
@@ -329,8 +329,8 @@ export class SectorShape extends Shape {
       start: -radians(this.arcLeftAngle),
       sweep: radians(this._centralAngle),
     };
-    const paths = this._sketchPaths.get([...Object.values(sector), key, ...Object.values(style)], () => ({
-      hatch: sketchSectorHatch(sector, style, key),
+    const paths = this._sketchPaths.get([...Object.values(sector), key, color, ...Object.values(style)], () => ({
+      hatch: sketchSectorHatch(sector, style, key, color),
       outline: sketchSector(sector, style, key),
     }));
     return renderSketch(paths, style, this._isClip, this.fill ?? this.options.sketchColor);

@@ -540,7 +540,7 @@ export class Bar extends PlaneDatapointView {
       width: this._width,
       height: this._height,
       isPattern: isPattern ? true : false,
-      sketch: style ? { style, key: this._id, steady: this._valueSide } : undefined,
+      sketch: style ? { style, key: this._id, color: this._paletteIndex, steady: this._valueSide } : undefined,
       pointerEnter: (e) => {
         this.shouldAddHoverPopup() ? this.addDatapointPopup() : undefined;
       },

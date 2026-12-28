@@ -8,7 +8,7 @@ import { symbolTypeWithFill, symbolScaleForRadius } from '../symbol_style';
 import { usesVisitedHalo, showsVisitedHalo, HALO_SCALE } from '../visited_style';
 import { makeDatapointId } from '../../state';
 import { type MessageValues } from '../../l10n/l10n';
-import { Kept } from '../sketch/sketch_paths';
+import { Kept, type SketchPaths } from '../sketch/sketch_paths';
 import { sketchStyle, type SymbolSketch } from '../sketch/sketch_style';
 import { Shape } from '../shape/shape';
 import { RectShape } from '../shape/rect';
@@ -85,7 +85,7 @@ export class DatapointView extends DataView {
   // point's group, so the children (and the id a lone child gets in
   // completeLayout()) stay as they were.
   protected _halo: DataSymbol | null = null;
-  protected _symbolOutline = new Kept<string>();
+  protected _symbolPaths = new Kept<SketchPaths>();
   protected _labels: Label[] = [];
   protected _baseSymbolScale: number = 1;
   protected _animStartState: AnimState = {};
@@ -349,10 +349,15 @@ export class DatapointView extends DataView {
     })
   }
 
+  /** Which of the palette's colors this point is in, visited or not */
+  protected get _paletteIndex(): number {
+    return this.colorIndex % this.paraview.paraState.colors.numSeriesColors;
+  }
+
   /** How to sketch this point's symbol, if the chart is sketched */
   protected get _symbolSketch(): SymbolSketch | undefined {
     const style = sketchStyle(this.paraview.paraState.config);
-    return style ? { style, key: `${this._id}/symbol`, kept: this._symbolOutline } : undefined;
+    return style ? { style, key: `${this._id}/symbol`, color: this._paletteIndex, kept: this._symbolPaths } : undefined;
   }
 
   protected _createSymbol() {

@@ -15,14 +15,14 @@
 import { fixed } from '../../common/utils';
 import { stroke } from './hand_line';
 
-export type SketchFill = 'hachure' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
+export type SketchFill = 'hatching' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
 
 /** How things are sketched: the sketch.* settings */
 export interface SketchStyle {
   /** How far lines wander: 0 is straight, 1 is a careful hand */
-  roughness: number;
+  wobble: number;
   /** How much lines bend along their length */
-  bowing: number;
+  bend: number;
   /** Whether each line is drawn twice, slightly apart */
   isDoubleStroke: boolean;
   fillStyle: SketchFill;
@@ -55,7 +55,18 @@ export interface StrayLimits {
 // The most a bar's value edge, and any of its corners, may stray, so that
 // the bar can still be read against the axis
 const STEADY = 1;
-const HATCH_ANGLE = -50;
+// Each color's hatching has its own direction, in this order, and then from
+// the start again. In degrees, clockwise from level, as the page's angles go.
+const HATCH_ANGLES = [
+  -45, // NE-SW
+  0, // E-W
+  45, // SE-NW
+  90, // N-S
+  -67.5, // NNE-SSW
+  -22.5, // ENE-WSW
+  22.5, // ESE-WNW
+  67.5, // SSE-NNW
+];
 // Closer lines than this are a solid fill, and slow to draw
 const MIN_HATCH_GAP = 2;
 
@@ -150,7 +161,7 @@ function hatchLines(corners: readonly SketchPoint[], style: SketchStyle, key: st
   const lines: HatchLine[] = [];
   const last = Math.floor(Math.max(...distances) / gap);
   for (let i = Math.ceil(Math.min(...distances) / gap); i <= last; i++) {
-    const uneven = (randomFor(`${key}/${degrees}/${i}`)() - 0.5) * Math.min(style.roughness, 2) * 0.3;
+    const uneven = (randomFor(`${key}/${degrees}/${i}`)() - 0.5) * Math.min(style.wobble, 2) * 0.3;
     const distance = (i + uneven) * gap;
     const parts = within(corners, { x: -dy * distance, y: dx * distance }, dx, dy);
     parts.forEach((ends, part) =>
@@ -159,7 +170,7 @@ function hatchLines(corners: readonly SketchPoint[], style: SketchStyle, key: st
   return lines;
 }
 
-function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string): string {
+function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string, color: number): string {
   if (style.fillStyle === 'solid' || style.fillStyle === 'none') return '';
   const single = { ...style, isDoubleStroke: false };
   const limits = { ends: STEADY, middle: Math.max(MIN_HATCH_GAP, style.hatchGap) / 3 };
@@ -173,12 +184,16 @@ function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string)
     return [...lines, ...joins].map(({ id, ends: [a, b] }) =>
       line(a, b, single, `${key}/${degrees}/${id}/line`, limits)).join('');
   };
-  return draw(HATCH_ANGLE) + (style.fillStyle === 'crossHatch' ? draw(HATCH_ANGLE + 90) : '');
+  const angle = HATCH_ANGLES[color % HATCH_ANGLES.length];
+  return draw(angle) + (style.fillStyle === 'crossHatch' ? draw(angle + 90) : '');
 }
 
-/** Hatching that fills a rectangle, or nothing for the fills that aren't hatching */
-export function sketchHatch(rect: SketchRect, style: SketchStyle, key: string): string {
-  return rect.width > 0 && rect.height > 0 ? hatch(cornersOf(rect), style, key) : '';
+/**
+ * Hatching that fills a rectangle, or nothing for the fills that aren't hatching.
+ * @param color - Which color it's in (0 is the first), for its direction
+ */
+export function sketchHatch(rect: SketchRect, style: SketchStyle, key: string, color = 0): string {
+  return rect.width > 0 && rect.height > 0 ? hatch(cornersOf(rect), style, key, color) : '';
 }
 
 /** A slice of a pie, or of a donut. Angles are in radians, clockwise from the right. */
@@ -203,7 +218,7 @@ const onCircle = (center: SketchPoint, r: number, angle: number): SketchPoint =>
 
 /** An arc whose radius wanders a little, every `step`. Its wobbles are set from its start, so they stay put as it grows. */
 function arcStroke(center: SketchPoint, r: number, start: number, sweep: number, style: SketchStyle, random: () => number, step = ARC_STEP): string {
-  const reach = Math.min(style.roughness * 1.5, r / 10);
+  const reach = Math.min(style.wobble * 1.5, r / 10);
   const count = Math.max(1, Math.ceil(sweep / step - 1e-9));
   const joints = Array.from({ length: count + 1 }, (_, i) => {
     const angle = start + Math.min(i * step, sweep);
@@ -250,6 +265,24 @@ export function sketchPolygon(corners: readonly SketchPoint[], style: SketchStyl
   }).join('');
 }
 
+// Small symbols get closer lines, so that each has about this many or more
+const SYMBOL_HATCHES = 3;
+
+/** Hatching that fills a symbol with corners, or nothing for the fills that aren't hatching */
+export function sketchPolygonHatch(corners: readonly SketchPoint[], style: SketchStyle, key: string, color = 0): string {
+  const xs = corners.map(({ x }) => x);
+  const width = Math.max(...xs) - Math.min(...xs);
+  if (!(width > 0)) return '';
+  return hatch(corners, { ...style, hatchGap: Math.min(style.hatchGap, width / SYMBOL_HATCHES) }, key, color);
+}
+
+/** Hatching that fills a round symbol, around (0, 0) */
+export function sketchCircleHatch(r: number, style: SketchStyle, key: string, color = 0): string {
+  const count = Math.round(FULL_TURN / ARC_CORNER);
+  const corners = Array.from({ length: count }, (_, i) => onCircle({ x: 0, y: 0 }, r, i * ARC_CORNER));
+  return sketchPolygonHatch(corners, style, key, color);
+}
+
 const isDrawn = ({ r, sweep }: SketchSector) => r > 0 && sweep > 0;
 
 /** A slice's outline: its arc, its sides, and the edge of the hole */
@@ -272,7 +305,7 @@ export function sketchSector(sector: SketchSector, style: SketchStyle, key: stri
 }
 
 /** Hatching that fills a slice, or nothing for the fills that aren't hatching */
-export function sketchSectorHatch(sector: SketchSector, style: SketchStyle, key: string): string {
+export function sketchSectorHatch(sector: SketchSector, style: SketchStyle, key: string, color = 0): string {
   if (!isDrawn(sector)) return '';
   const { r, innerR, start } = sector;
   const sweep = Math.min(sector.sweep, FULL_TURN);
@@ -280,5 +313,5 @@ export function sketchSectorHatch(sector: SketchSector, style: SketchStyle, key:
   const arc = (radius: number) => Array.from({ length: count + 1 }, (_, i) =>
     onCircle(sector, radius, start + sweep * i / count));
   // Out along the arc, and back along the hole (or to the center)
-  return hatch([...arc(r), ...(innerR > 0 ? arc(innerR).reverse() : [{ x: sector.x, y: sector.y }])], style, key);
+  return hatch([...arc(r), ...(innerR > 0 ? arc(innerR).reverse() : [{ x: sector.x, y: sector.y }])], style, key, color);
 }

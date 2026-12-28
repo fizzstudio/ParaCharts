@@ -1064,13 +1064,13 @@ export type SettingsInput = {
 
 // @public
 export interface SketchConfig extends ConfigGroup {
-    bowing: number;
-    fillStyle: 'hachure' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
+    bend: number;
+    fillStyle: 'hatching' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
     hatchGap: number;
     hatchWidth: number;
     isDoubleStroke: boolean;
     isSketched: boolean;
-    roughness: number;
+    wobble: number;
 }
 
 // @public (undocumented)

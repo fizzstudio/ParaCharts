@@ -1,16 +1,16 @@
 // SKETCHED LINES AND HATCHING (lib/view/sketch/sketch.ts)
 import { describe, it, expect } from 'vitest';
 import {
-  randomFor, sketchCircle, sketchHatch, sketchPolygon, sketchLine, sketchRect, sketchSector, sketchSectorHatch, type SketchSector, type SketchStyle,
+  randomFor, sketchCircle, sketchCircleHatch, sketchHatch, sketchPolygon, sketchPolygonHatch, sketchLine, sketchRect, sketchSector, sketchSectorHatch, type SketchSector, type SketchStyle,
 } from '../../../../lib/view/sketch/sketch';
 import {
   cornersOfPath, diamondInfo, plusInfo, squareInfo, starInfo, triangleDownInfo, triangleUpInfo, xInfo,
 } from '../../../../lib/view/symbol_geometry';
 
 const STYLE: SketchStyle = {
-  roughness: 1, bowing: 1, isDoubleStroke: true, fillStyle: 'hachure', hatchGap: 6, hatchWidth: 1,
+  wobble: 1, bend: 1, isDoubleStroke: true, fillStyle: 'hatching', hatchGap: 6, hatchWidth: 1,
 };
-const WILD: SketchStyle = { ...STYLE, roughness: 3, bowing: 6 };
+const WILD: SketchStyle = { ...STYLE, wobble: 3, bend: 6 };
 const BAR = { x: 40, y: 30, width: 50, height: 200 };
 const KEYS = Array.from({ length: 50 }, (_, i) => `point-${i}`);
 
@@ -51,10 +51,10 @@ describe('sketchLine', () => {
     }
   });
 
-  it('is straight with no roughness, and wanders more with more', () => {
+  it('is straight with no wobble, and wanders more with more', () => {
     const flat = [{ x: 0, y: 0 }, { x: 100, y: 0 }];
-    const strayOf = (roughness: number) => Math.max(...KEYS.flatMap(key =>
-      strokes(sketchLine(flat, { ...STYLE, roughness }, key)).flat().map(([, y]) => Math.abs(y))));
+    const strayOf = (wobble: number) => Math.max(...KEYS.flatMap(key =>
+      strokes(sketchLine(flat, { ...STYLE, wobble }, key)).flat().map(([, y]) => Math.abs(y))));
     expect(strayOf(0)).toBe(0);
     expect(strayOf(1)).toBeGreaterThan(0.5);
     expect(strayOf(3)).toBeGreaterThan(strayOf(1));
@@ -89,7 +89,7 @@ describe('sketchRect', () => {
 
 describe('sketchHatch', () => {
   it('starts and ends its lines on the bar\'s edges, within a pixel', () => {
-    for (const fillStyle of ['hachure', 'crossHatch', 'zigzag'] as const) {
+    for (const fillStyle of ['hatching', 'crossHatch', 'zigzag'] as const) {
       const d = sketchHatch(BAR, { ...WILD, fillStyle }, 'a');
       expect(isDrawable(d)).toBe(true);
       const ends = strokes(d).flatMap(s => [s[0], s.at(-1)]);
@@ -113,6 +113,23 @@ describe('sketchHatch', () => {
     expect(count({ hatchGap: 0 })).toBeLessThan(200);
   });
 
+  it('runs in its own direction for each color, in order', () => {
+    const plain = { ...STYLE, wobble: 0 };
+    // From level, counterclockwise, as compass directions read on a page
+    const directionOf = (color: number, draw = (c: number) => sketchHatch(BAR, plain, 'a', c)) => {
+      const angles = strokes(draw(color)).filter(s => Math.hypot(s.at(-1)![0] - s[0][0], s.at(-1)![1] - s[0][1]) > 15)
+        .map(s => (Math.atan2(s[0][1] - s.at(-1)![1], s.at(-1)![0] - s[0][0]) * 180 / Math.PI + 360) % 180);
+      expect(angles.length).toBeGreaterThan(0);
+      for (const angle of angles) expect(Math.abs(angle - angles[0])).toBeLessThan(0.5);
+      return Math.round(angles[0] * 2) / 2;
+    };
+    const NE = 45, E = 0, SE = 135, N = 90, NNE = 67.5, ENE = 22.5, ESE = 157.5, SSE = 112.5;
+    expect(Array.from({ length: 9 }, (_, color) => directionOf(color))).toEqual([NE, E, SE, N, NNE, ENE, ESE, SSE, NE]);
+    const pie = { x: 100, y: 100, r: 80, innerR: 0, start: 0, sweep: 1.2 };
+    expect(directionOf(2, c => sketchSectorHatch(pie, plain, 'a', c))).toBe(SE);
+    expect(directionOf(2, c => sketchCircleHatch(30, plain, 'a', c))).toBe(SE);
+  });
+
   it('keeps the lines it has as a bar grows', () => {
     // A bar grows up from its base, so its top moves
     const at = (height: number) => sketchHatch({ x: 40, y: 230 - height, width: 50, height }, STYLE, 'a').split('M').slice(1);
@@ -125,7 +142,7 @@ describe('sketchHatch', () => {
 describe('slices', () => {
   const PIE: SketchSector = { x: 100, y: 100, r: 80, innerR: 0, start: -Math.PI / 2, sweep: 1.2 };
   const DONUT: SketchSector = { ...PIE, innerR: 40, sweep: 4.5 };
-  const FILLS = ['hachure', 'crossHatch', 'zigzag'] as const;
+  const FILLS = ['hatching', 'crossHatch', 'zigzag'] as const;
 
   /** How far a point is outside a slice, in pixels: 0 if it's inside */
   const outsideBy = (slice: SketchSector, [x, y]: number[]) => {
@@ -138,8 +155,8 @@ describe('slices', () => {
       past > 0 ? distance * Math.sin(Math.min(past, Math.PI / 2)) : 0);
   };
 
-  it('are true circles with no roughness', () => {
-    const d = sketchSector({ ...DONUT, sweep: 2 * Math.PI }, { ...STYLE, roughness: 0, isDoubleStroke: false }, 'a');
+  it('are true circles with no wobble', () => {
+    const d = sketchSector({ ...DONUT, sweep: 2 * Math.PI }, { ...STYLE, wobble: 0, isDoubleStroke: false }, 'a');
     const [outer, hole, ...rest] = d.split('M').slice(1).map(part => part.split(/[C ]/).map(pair => pair.split(',').map(Number)));
     // A whole circle has no sides
     expect(rest).toEqual([]);
@@ -160,7 +177,7 @@ describe('slices', () => {
   it('keep their hatching inside, and out of a donut\'s hole', () => {
     for (const slice of [PIE, DONUT, { ...PIE, sweep: 4.5 }]) {
       for (const fillStyle of FILLS) {
-        const drawn = strokes(sketchSectorHatch(slice, { ...STYLE, roughness: 0, fillStyle }, 'a'));
+        const drawn = strokes(sketchSectorHatch(slice, { ...STYLE, wobble: 0, fillStyle }, 'a'));
         expect(drawn.length).toBeGreaterThan(10);
         for (const line of drawn) {
           const [start, end] = [line[0], line.at(-1)!];
@@ -200,12 +217,25 @@ describe('sketched symbols', () => {
     }
   });
 
-  it('are the plain shape with no roughness', () => {
-    const plain = { ...STYLE, roughness: 0, isDoubleStroke: false };
+  it('are the plain shape with no wobble', () => {
+    const plain = { ...STYLE, wobble: 0, isDoubleStroke: false };
     const corners = cornersOfPath(squareInfo().path);
     expect(strokes(sketchPolygon(corners, plain, 'a')).map(s => s[0])).toEqual([[-5, -5], [5, -5], [5, 5], [-5, 5]]);
     const [circle] = strokes(sketchCircle(5, plain, 'a'));
     for (const [x, y] of circle.filter((_, i) => i % 3 === 0)) expect(Math.hypot(x, y)).toBeCloseTo(5, 1);
+  });
+
+  it('can be hatched, inside their edges, with at least a couple of lines when small', () => {
+    const plain = { ...STYLE, wobble: 0 };
+    for (const r of [4, 10, 60]) {
+      for (let color = 0; color < 8; color++) {
+        const drawn = strokes(sketchCircleHatch(r, plain, 'a', color));
+        expect(drawn.length).toBeGreaterThanOrEqual(2);
+        for (const [x, y] of drawn.flat()) expect(Math.hypot(x, y)).toBeLessThanOrEqual(r + 0.02);
+      }
+    }
+    expect(strokes(sketchPolygonHatch(cornersOfPath(starInfo(2000).path), plain, 'a')).length).toBeGreaterThan(3);
+    expect(sketchCircleHatch(10, { ...STYLE, fillStyle: 'solid' }, 'a')).toBe('');
   });
 
   it('keep their shape, however rough', () => {

@@ -5,20 +5,24 @@
 
 import type { Config } from '../../config/config_types';
 import type { SketchSide, SketchStyle } from './sketch';
-import type { Kept } from './sketch_paths';
+import type { Kept, SketchPaths } from './sketch_paths';
 
 /** A shape's `sketch` option: how to sketch it, and its key (sketch.ts) */
 export interface ShapeSketch {
   style: SketchStyle;
   key: string;
+  /** Which of the palette's colors it's in, for its hatching's direction (0, the first, if left out) */
+  color?: number;
   /** The side that shows the value, on a bar */
   steady?: SketchSide;
 }
 
 /** A data symbol's `sketch` option */
 export interface SymbolSketch extends ShapeSketch {
-  /** Where its outline is kept. Its point's, since symbols are made again on every frame of an animation. */
-  kept: Kept<string>;
+  /** Whether to hatch it, if it's solid. For bubbles: most symbols are too small. */
+  isHatched?: boolean;
+  /** Where its paths are kept. Its point's, since symbols are made again on every frame of an animation. */
+  kept: Kept<SketchPaths>;
 }
 
 /**

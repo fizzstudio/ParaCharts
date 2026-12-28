@@ -38,8 +38,8 @@ import { classMap } from 'lit/directives/class-map.js';
 import { Datapoint } from '@fizz/chartsignal-internal';
 import { SettingsManager } from '../state';
 import { MarkerConfig } from '../config/config_types';
-import { sketchCircle, sketchPolygon } from './sketch/sketch';
-import { sketchGroup } from './sketch/sketch_paths';
+import { sketchCircle, sketchCircleHatch, sketchPolygon, sketchPolygonHatch } from './sketch/sketch';
+import { isHatching, sketchGroup } from './sketch/sketch_paths';
 import type { SymbolSketch } from './sketch/sketch_style';
 
 export type DataSymbolShape =
@@ -355,27 +355,42 @@ export class DataSymbol extends View {
     };
   }
 
-  // The sketched outline, over the plain symbol, which keeps its fill (solid
-  // or hollow tells series apart) and, unseen, its own outline for the pointer
-  protected _renderSketch({ style, key, kept }: SymbolSketch) {
+  // Whether hatching takes the place of the fill: only a solid symbol's, since
+  // solid or hollow has a meaning (in a bubble chart, above or below zero)
+  protected get _isHatched(): boolean {
+    const sketch = this._options.sketch;
+    return !!sketch?.isHatched && this.fill === 'solid' && isHatching(sketch.style);
+  }
+
+  // The sketched outline, and any hatching, over the plain symbol, which
+  // keeps its fill if it isn't hatched, and stays, unseen, for the pointer
+  protected _renderSketch({ style, key, color, kept }: SymbolSketch) {
+    const isHatched = this._isHatched;
     // Drawn around (0, 0) and moved into place, so a point that moves or
     // grows keeps its sketch
-    const d = kept.get([this.shape, this._options.baseSize, key, ...Object.values(style)], () => {
+    const { hatch, outline } = kept.get([this.shape, this._options.baseSize, key, color, isHatched, ...Object.values(style)], () => {
       const { path, baseWidth } = this._getShapeInfo(this.shape);
-      return this.shape === 'circle'
-        ? sketchCircle(baseWidth / 2, style, key)
-        : sketchPolygon(cornersOfPath(path), style, key);
+      if (this.shape === 'circle') {
+        const r = baseWidth / 2;
+        return { hatch: isHatched ? sketchCircleHatch(r, style, key, color) : '', outline: sketchCircle(r, style, key) };
+      }
+      const corners = cornersOfPath(path);
+      return {
+        hatch: isHatched ? sketchPolygonHatch(corners, style, key, color) : '',
+        outline: sketchPolygon(corners, style, key),
+      };
     });
     const { fill, ...styleInfo } = this._styleInfo;
-    return svg`
+    const draw = (part: string, d: string, strokeWidth = styleInfo.strokeWidth) => d ? svg`
       <path
-        class=${classMap({ ...this._classInfo, [this.fill]: false, lighten: false, empty: true, 'sketch-outline': true })}
-        style=${styleMap(styleInfo)}
+        class=${classMap({ ...this._classInfo, [this.fill]: false, lighten: false, empty: true, [part]: true })}
+        style=${styleMap({ ...styleInfo, strokeWidth })}
         d=${d}
         transform=${fixed`translate(${this._x},${this._y}) scale(${this._options.scale})`}
         stroke-linecap="round"
         pointer-events="none"
-      ></path>`;
+      ></path>` : '';
+    return svg`${draw('sketch-hatch', hatch, style.hatchWidth)}${draw('sketch-outline', outline)}`;
   }
 
   content() {
@@ -457,6 +472,7 @@ export class DataSymbol extends View {
         @click=${this._options.click ?? nothing}
         clip-path=${/*this._options.isClip ? 'url(#clip-path)' :*/ nothing}
         stroke-opacity=${sketch ? 0 : nothing}
+        fill-opacity=${this._isHatched ? 0 : nothing}
       />
     `;
     return sketch ? sketchGroup(plain, this._renderSketch(sketch)) : plain;
