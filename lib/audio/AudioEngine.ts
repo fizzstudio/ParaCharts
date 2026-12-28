@@ -1,5 +1,5 @@
 /* eslint-disable no-unused-vars */
-/*
+/*! @license
 Derived from Chart2Music
 
 Code URL: https://github.com/julianna-langston/chart2music

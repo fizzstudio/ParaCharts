@@ -1,4 +1,4 @@
-/*
+/*! @license
 Code URL: https://github.com/spmealin/screen-reader-bridge
 
 MIT License

@@ -322,6 +322,7 @@ export interface Config extends ConfigGroup {
     marker: MarkerConfig;
     popup: PopupConfig;
     scrollytelling: ScrollytellingConfig;
+    sketch: SketchConfig;
     sonification: SonificationConfig;
     type: TypeConfig;
     ui: UiConfig;
@@ -1060,6 +1061,17 @@ export const SETTING_ALIASES: Readonly<Record<string, string>>;
 export type SettingsInput = {
     [path: string]: ConfigSetting;
 };
+
+// @public
+export interface SketchConfig extends ConfigGroup {
+    bowing: number;
+    fillStyle: 'hachure' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
+    hatchGap: number;
+    hatchWidth: number;
+    isDoubleStroke: boolean;
+    isSketched: boolean;
+    roughness: number;
+}
 
 // @public (undocumented)
 export type SnapLocation = 'start' | 'end' | 'center';
