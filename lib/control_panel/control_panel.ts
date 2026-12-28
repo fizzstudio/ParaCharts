@@ -87,7 +87,9 @@ export class ParaControlPanel extends ParaComponent {
   static styles = [
     css`
       * {
-        font-family: "Trebuchet MS", Helvetica, sans-serif;
+        /* Named, so that controls that don't inherit a font can use it */
+        --control-panel-font-family: "Trebuchet MS", Helvetica, sans-serif;
+        font-family: var(--control-panel-font-family);
         font-size: var(--control-panel-font-size, 1rem);
       }
       /* --closed-panel-lift: how far the closed panel's toggle sits up inside

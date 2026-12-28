@@ -532,7 +532,7 @@ export interface ColorConfig extends ConfigGroup {
   custom7: string;
   /** Custom color 8 */
   custom8: string;
-  /** Name of the author's palette (custom1 to custom8, chosen with colorPalette 'custom') on the Colors tab, such as the brand's name. Empty: 'Brand', in the user's language. The palette's card is shown only when at least one custom color is set. */
+  /** Name of the author's palette (custom1 to custom8, chosen with colorPalette 'custom') on the Style tab, such as the brand's name. Empty: 'Brand', in the user's language. The palette's card is shown only when at least one custom color is set. */
   customPaletteName: string;
   /** Color theme preference: automatic, always light, or always dark */
   themeMode: 'auto' | 'light' | 'dark';
@@ -600,7 +600,7 @@ export interface ControlpanelConfig extends ConfigGroup {
   sparkBrailleCellCount: number;
   /** Show data table tab */
   isDataTabVisible: boolean;
-  /** Show colors/appearance tab */
+  /** Show the Style tab (chart style, colors, and highlights) */
   isColorsTabVisible: boolean;
   /** Show audio settings tab */
   isAudioTabVisible: boolean;

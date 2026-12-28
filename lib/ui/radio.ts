@@ -96,6 +96,10 @@ class Radio extends BaseRadio {
     label.plain span {
       text-align: center;
     }
+    /* The browser's own margin, unless the group starts at the left */
+    label.plain:first-child input {
+      margin-inline-start: var(--radiogroup-start, revert);
+    }
     /* No browser-default start margin in a vertical list, so the buttons
        line up with the checkboxes above and below (as in
        components/settings/checkbox.ts) */
@@ -141,11 +145,13 @@ class IconRadio extends BaseRadio {
   static styles = css`
     label.icon {
       position: relative;
-      height: 4rem;
+      /* As wide as the color palettes' cards
+         (components/settings/card_selector.ts) */
       width: 4rem;
+      height: 3.25rem;
     }
     img {
-      width: 3.2rem;
+      width: 2.8rem;
       background: inherit;
     }
     /* The real radio input is invisible but covers the whole tile, so
@@ -165,13 +171,14 @@ class IconRadio extends BaseRadio {
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 0.25rem;
+      justify-content: center;
+      /* Between the icon and its label */
+      gap: 0.4rem;
       width: 100%;
       height: 100%;
       border: 2px solid var(--theme-color-light, unset);
       border-radius: 5px;
-      padding: 0.5rem;
+      padding: 0.3rem;
       transition: transform 300ms ease;
     }
     label.icon span {
@@ -257,8 +264,12 @@ export class RadioGroup extends LitElement {
       }
       .wrapper {
         display: flex;
-        justify-content: center;
-        gap: 0.5rem;
+        /* Centered, unless what holds the group starts it at the left, by
+           setting these two: --radiogroup-justify: flex-start, and
+           --radiogroup-start: 0, the space before the name and the first
+           button */
+        justify-content: var(--radiogroup-justify, center);
+        gap: var(--radiogroup-gap, 0.5rem);
       }
       /* A vertical list starts at the left, like a column of checkboxes,
          instead of being centered (Control Panel Settings, Minimal
@@ -281,7 +292,8 @@ export class RadioGroup extends LitElement {
       legend {
         border-radius: var(--legend-border-radius, 0.15rem);
         padding: 0.25rem 0.5rem;
-        margin-left: auto;
+        padding-inline-start: var(--radiogroup-start, 0.5rem);
+        margin-left: var(--radiogroup-start, auto);
         margin-right: auto;
         background: var(--legend-background, unset);
         color: var(--legend-color, unset);

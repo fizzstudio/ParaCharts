@@ -42,6 +42,12 @@ export class ColorsPanel extends ControlPanelTabPanel {
     ...ControlPanelTabPanel.styles,
     gearStyles,
     css`
+      /* The same room around the columns as on the Chart tab */
+      .tab-content {
+        padding: 0.75em;
+        gap: 0.75rem;
+      }
+
       #setting-colorcontrastlevel {
         --width: 6rem;
       }
@@ -61,6 +67,20 @@ export class ColorsPanel extends ControlPanelTabPanel {
         flex-direction: column;
         gap: 0.4rem;
         align-items: flex-start;
+        /* The color theme's radio buttons start at the left, in line with
+           the rest of the column (ui/radio.ts) */
+        --radiogroup-justify: flex-start;
+        --radiogroup-start: 0;
+        /* As tall as the palettes beside it, for .other-controls */
+        align-self: stretch;
+      }
+      /* Everything but the chart style, together at the bottom of the
+         column, so that the chart style stands out at the top */
+      .other-controls {
+        margin-top: auto;
+        /* Room for the last button's shadow, so that it looks level with the
+           bottom of the palettes */
+        margin-bottom: 0.125rem;
       }
 
       .section {
@@ -70,8 +90,29 @@ export class ColorsPanel extends ControlPanelTabPanel {
         align-items: flex-start;
       }
 
+      /* The chart style's label, dropdown, and gear stay on one line, however
+         long the style's name is */
+      para-dropdown-setting-control {
+        /* Room for "Author (Sketchbook)", in the panel's font, as on the
+           buttons below */
+        --dropdown-max-width: 9.5rem;
+        --dropdown-font-family: var(--control-panel-font-family);
+        white-space: nowrap;
+      }
+
+      /* Spread out enough that the gap under the chart style, about twice
+         this, isn't a hole in the column */
       .section + .section {
-        margin-top: 0.5rem;
+        margin-top: 1.2rem;
+      }
+      /* The chart style's row starts level with the color vision heading,
+         which has 0.25rem above it */
+      .control-column > .section:first-child {
+        margin-top: 0.25rem;
+      }
+      /* The color vision cards, spaced like the palettes' under them */
+      .cards {
+        --radiogroup-gap: 0.3rem;
       }
 
     `
@@ -209,25 +250,27 @@ export class ColorsPanel extends ControlPanelTabPanel {
               () => this.controlPanel.showStyleDialog())}
           </div>
 
-          <div class="section">
-            ${this._paraState.settingControls.getContent('controlPanel.tabs.color.colorPrefs.dialog')}
-          </div>
+          <div class="other-controls">
+            <div class="section">
+              ${this._paraState.settingControls.getContent('controlPanel.tabs.color.colorPrefs.dialog')}
+            </div>
 
-          <div class="section">
-            <button @click=${() => this._colorPrefsDialogRef.value?.show()}>
-              ${this._globalState.l10n.localize('cpanel.tabs.colors.color_preferences')}
-            </button>
-          </div>
+            <div class="section">
+              <button @click=${() => this._colorPrefsDialogRef.value?.show()}>
+                ${this._globalState.l10n.localize('cpanel.tabs.colors.color_preferences')}
+              </button>
+            </div>
 
-          <!-- How chart highlights look (Highlight Options): a button, like
-               Color preferences, since there's nothing to turn on or off -->
-          <div class="section">
-            <button @click=${() => this._highlightDialogRef.value?.show()}>
-              ${this._globalState.l10n.localize('cpanel.tabs.colors.highlights')}
-            </button>
+            <!-- How chart highlights look (Highlight Options): a button, like
+                 Color preferences, since there's nothing to turn on or off -->
+            <div class="section">
+              <button @click=${() => this._highlightDialogRef.value?.show()}>
+                ${this._globalState.l10n.localize('cpanel.tabs.colors.highlights')}
+              </button>
+            </div>
           </div>
         </div>
-        <div>
+        <div class="cards">
           ${this.controlPanel.config.isCVDControlVisible
             ? this._paraState.settingControls.getContent('controlPanel.tabs.color.colorVision')
             : nothing

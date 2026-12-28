@@ -6,7 +6,9 @@
 // property, which leaves the label text out and names the select with
 // aria-label instead (ParaCharts, 2026-12-12, for the Text Options table); a
 // `description` property, passed to the select as its aria-description
-// (ParaCharts, 2026-12-16, for the Chart Style dialog's highlights).
+// (ParaCharts, 2026-12-16, for the Chart Style dialog's highlights);
+// --dropdown-max-width and --dropdown-font-family (ParaCharts, 2026-12-28, for
+// the Style tab).
 import { LitElement, html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
@@ -56,6 +58,14 @@ export class Dropdown extends LitElement {
       }
       label::first-letter {
         text-transform: var(--first-letter-text-transform, none);
+      }
+      /* Where room is short, what holds the dropdown can limit its width;
+         a longer choice is cut off with an ellipsis, and the open list
+         still shows it whole */
+      select {
+        max-width: var(--dropdown-max-width, none);
+        font-family: var(--dropdown-font-family, revert);
+        text-overflow: ellipsis;
       }
   `;
 
