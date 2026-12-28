@@ -3,7 +3,7 @@ import { Shape, type ShapeOptions } from './shape';
 import { type ViewContext } from '../view_context';
 import { fixed } from '../../common/utils';
 import { sketchHatch, sketchRect } from '../sketch/sketch';
-import { Kept, renderSketch, type SketchPaths } from '../sketch/sketch_paths';
+import { Kept, renderSketch, sketchGroup, type SketchPaths } from '../sketch/sketch_paths';
 import type { ShapeSketch } from '../sketch/sketch_style';
 //import { DatapointView } from '../data/datapoint';
 
@@ -88,7 +88,7 @@ export class RectShape extends Shape {
     `;
     }
     else{
-      return svg`
+      const plain = svg`
       <rect
         ${this._ref ? ref(this._ref) : undefined}
         id=${this._id || nothing}
@@ -106,8 +106,8 @@ export class RectShape extends Shape {
         @pointermove=${this.options.pointerMove ?? nothing}
         @click=${this.options.click ?? nothing}
       ></rect>
-      ${sketch ? this._renderSketch(sketch) : ''}
     `;
+      return sketch ? sketchGroup(plain, this._renderSketch(sketch)) : plain;
     }
   }
 

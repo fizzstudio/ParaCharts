@@ -29,6 +29,11 @@ export interface SketchPaths {
   outline: string;
 }
 
+/** A sketched shape's elements, together in a group */
+export function sketchGroup(plain: unknown, sketch: unknown) {
+  return svg`<g class="sketch">${plain}${sketch}</g>`;
+}
+
 /**
  * A sketched shape's hatching and outline, drawn over the plain shape, which
  * stays, unseen, for the pointer (and shows with a solid fill).

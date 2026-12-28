@@ -39,6 +39,7 @@ import { Datapoint } from '@fizz/chartsignal-internal';
 import { SettingsManager } from '../state';
 import { MarkerConfig } from '../config/config_types';
 import { sketchCircle, sketchPolygon } from './sketch/sketch';
+import { sketchGroup } from './sketch/sketch_paths';
 import type { SymbolSketch } from './sketch/sketch_style';
 
 export type DataSymbolShape =
@@ -431,7 +432,7 @@ export class DataSymbol extends View {
       `;
     }
     const sketch = this._options.sketch;
-    return svg`
+    const plain = svg`
       ${this._options.blackBorder ? svg`
         <use
           href="#${this._defsKey}"
@@ -457,8 +458,8 @@ export class DataSymbol extends View {
         clip-path=${/*this._options.isClip ? 'url(#clip-path)' :*/ nothing}
         stroke-opacity=${sketch ? 0 : nothing}
       />
-      ${sketch ? this._renderSketch(sketch) : ''}
     `;
+    return sketch ? sketchGroup(plain, this._renderSketch(sketch)) : plain;
   }
 
 }

@@ -7,11 +7,13 @@
 // drawn again and again (on every frame of an animation, and on every visit
 // to a point) and mustn't shimmer.
 //
-// The method for lines is that of Rough.js (MIT license,
-// https://roughjs.com): a curve through two points, each moved a little at
-// random, drawn twice.
+// Lines are drawn by hand_line.ts.
+//
+// With thanks to Rough.js (https://roughjs.com) and roughViz
+// (https://github.com/jwilber/roughViz), whose look inspired this one.
 
 import { fixed } from '../../common/utils';
+import { stroke } from './hand_line';
 
 export type SketchFill = 'hachure' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
 
@@ -43,7 +45,7 @@ export interface SketchRect extends SketchPoint {
 }
 
 /** How far a line may stray, in pixels */
-interface StrayLimits {
+export interface StrayLimits {
   /** At its ends (0: it starts and ends exactly on its points) */
   ends: number;
   /** Between them */
@@ -53,58 +55,31 @@ interface StrayLimits {
 // The most a bar's value edge, and any of its corners, may stray, so that
 // the bar can still be read against the axis
 const STEADY = 1;
-const HATCH_ANGLE = -41;
+const HATCH_ANGLE = -50;
 // Closer lines than this are a solid fill, and slow to draw
 const MIN_HATCH_GAP = 2;
 
-/** A seed for `key`: the same for the same key, and never 0 (FNV-1a) */
+/** A seed for `key`: the same for the same key (the FNV-1a hash) */
 export function seedFor(key: string): number {
   let hash = 0x811c9dc5;
   for (let i = 0; i < key.length; i++) {
     hash = Math.imul(hash ^ key.charCodeAt(i), 0x01000193);
   }
-  return (hash & 0x7fffffff) || 1;
+  return hash >>> 0;
 }
 
-/** Random numbers from 0 to 1, the same ones for the same key */
+/** Random numbers from 0 to 1, the same ones for the same key (mulberry32, which is in the public domain) */
 export function randomFor(key: string): () => number {
-  let seed = seedFor(key);
-  const next = () => {
-    seed = Math.imul(48271, seed) & 0x7fffffff;
-    return seed / 0x80000000;
+  let state = seedFor(key);
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 0x100000000;
   };
-  // Similar keys' first numbers are similar, so skip a few
-  next();
-  next();
-  return next;
 }
 
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
-
-function stroke(a: SketchPoint, b: SketchPoint, style: SketchStyle, random: () => number, limits: StrayLimits): string {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const length = Math.hypot(dx, dy);
-  // Long lines wander less for their length, and short ones by no more than
-  // a tenth of it
-  const gain = length < 200 ? 1 : length > 500 ? 0.4 : 1.233334 - 0.0016668 * length;
-  const reach = Math.min(2 * style.roughness * gain, length / 10);
-  const jitter = (limit: number) => clamp((random() * 2 - 1) * reach, limit);
-  // The bend, to one side or the other
-  const bend = (random() * 2 - 1) * style.bowing * style.roughness * length / 100;
-  const nx = length ? -dy / length : 0;
-  const ny = length ? dx / length : 0;
-  const at = 0.2 + random() * 0.2;
-  const control = (t: number): SketchPoint => {
-    const across = clamp(bend + (random() * 2 - 1) * reach, limits.middle);
-    return { x: a.x + dx * t + nx * across, y: a.y + dy * t + ny * across };
-  };
-  const start = { x: a.x + jitter(limits.ends), y: a.y + jitter(limits.ends) };
-  const c1 = control(at);
-  const c2 = control(2 * at);
-  const end = { x: b.x + jitter(limits.ends), y: b.y + jitter(limits.ends) };
-  return fixed`M${start.x},${start.y}C${c1.x},${c1.y} ${c2.x},${c2.y} ${end.x},${end.y}`;
-}
 
 function line(a: SketchPoint, b: SketchPoint, style: SketchStyle, key: string, limits: StrayLimits): string {
   const random = randomFor(key);

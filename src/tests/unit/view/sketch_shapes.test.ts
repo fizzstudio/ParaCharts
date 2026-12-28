@@ -139,6 +139,17 @@ describe('a sketched symbol', () => {
   });
 });
 
+describe('a sketched shape\'s elements', () => {
+  it('are all together in one group, with each part in a single path', () => {
+    for (const shape of [bar('crossHatch'), slice(), symbol('star.solid')]) {
+      const drawing = draw(shape.render());
+      expect([...drawing.children].map(child => child.getAttribute('class'))).toEqual(['sketch']);
+      expect(drawing.querySelectorAll('.sketch-outline')).toHaveLength(1);
+      expect(drawing.querySelectorAll('.sketch-hatch').length).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
 describe('redrawing', () => {
   it('makes a value again only when what it\'s made from changes', () => {
     const kept = new Kept<string>();

@@ -7,7 +7,7 @@ import { type ViewContext } from '../view_context';
 import { type ShapeOptions, Shape } from './shape';
 import { Vec2 } from '../../common/vector';
 import { sketchSector, sketchSectorHatch } from '../sketch/sketch';
-import { Kept, renderSketch, type SketchPaths } from '../sketch/sketch_paths';
+import { Kept, renderSketch, sketchGroup, type SketchPaths } from '../sketch/sketch_paths';
 import type { ShapeSketch } from '../sketch/sketch_style';
 
 export interface SectorOptions extends ShapeOptions {
@@ -374,7 +374,7 @@ export class SectorShape extends Shape {
         `;
     }
     else {
-      return svg`
+      const plain = svg`
       <path
         ${this._ref ? ref(this._ref) : undefined}
         id=${this._id || nothing}
@@ -393,8 +393,8 @@ export class SectorShape extends Shape {
         @pointermove=${this.options.pointerMove ?? nothing}
         opacity=${sketch && sketch.style.fillStyle !== 'solid' ? 0 : nothing}
       ></path>
-      ${sketch ? this._renderSketch(sketch) : ''}
     `;
+      return sketch ? sketchGroup(plain, this._renderSketch(sketch)) : plain;
     }
   }
 }

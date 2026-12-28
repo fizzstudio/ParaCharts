@@ -45,7 +45,7 @@ describe('sketchLine', () => {
   it('passes exactly through its points, however rough', () => {
     for (const key of KEYS) {
       const drawn = strokes(sketchLine(points, WILD, key));
-      expect(drawn.map(s => [s[0], s[3]])).toEqual([
+      expect(drawn.map(s => [s[0], s.at(-1)])).toEqual([
         [[0, 100], [80, 20]], [[0, 100], [80, 20]], [[80, 20], [160, 60]], [[80, 20], [160, 60]],
       ]);
     }
@@ -92,7 +92,7 @@ describe('sketchHatch', () => {
     for (const fillStyle of ['hachure', 'crossHatch', 'zigzag'] as const) {
       const d = sketchHatch(BAR, { ...WILD, fillStyle }, 'a');
       expect(isDrawable(d)).toBe(true);
-      const ends = strokes(d).flatMap(s => [s[0], s[3]]);
+      const ends = strokes(d).flatMap(s => [s[0], s.at(-1)]);
       expect(ends.length).toBeGreaterThan(20);
       for (const [x, y] of ends) {
         expect(x).toBeGreaterThanOrEqual(BAR.x - 1.01);
@@ -162,7 +162,8 @@ describe('slices', () => {
       for (const fillStyle of FILLS) {
         const drawn = strokes(sketchSectorHatch(slice, { ...STYLE, roughness: 0, fillStyle }, 'a'));
         expect(drawn.length).toBeGreaterThan(10);
-        for (const [start, , , end] of drawn) {
+        for (const line of drawn) {
+          const [start, end] = [line[0], line.at(-1)!];
           for (const t of [0, 0.25, 0.5, 0.75, 1]) {
             const point = [0, 1].map(i => start[i] + (end[i] - start[i]) * t);
             // Zigzags cut the corner a little where a slice's edge turns
