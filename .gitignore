@@ -8,6 +8,8 @@ _ignore/
 # Directories
 ## This is the build process will output code.
 dist/
+## The built Storybook (npm run build:storybook-static)
+storybook-static/
 ## The original reason we're here!
 node_modules/
 ## Downloaded voice files: model and runtime (npm run fetch-models)

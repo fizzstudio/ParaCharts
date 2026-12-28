@@ -1,0 +1,192 @@
+{
+ "jim": {
+  "datasets": [
+   {
+    "representation": {
+     "type": "chart",
+     "subtype": "line"
+    },
+    "title": "Visitors to two museums, 2010 to 2025",
+    "topic": {
+     "baseQuantity": "attendance",
+     "baseKind": "dimensioned",
+     "entity": "museum"
+    },
+    "facets": {
+     "x": {
+      "label": "Year",
+      "variableType": "independent",
+      "measure": "interval",
+      "datatype": "date",
+      "units": "year",
+      "displayType": {
+       "type": "axis",
+       "orientation": "horizontal"
+      }
+     },
+     "y": {
+      "label": "Visitors",
+      "variableType": "dependent",
+      "measure": "ratio",
+      "datatype": "number",
+      "units": "visitor",
+      "displayType": {
+       "type": "axis",
+       "orientation": "vertical"
+      }
+     }
+    },
+    "series": [
+     {
+      "key": "Art Museum",
+      "topic": {
+       "baseQuantity": "attendance",
+       "baseKind": "dimensioned",
+       "entity": "Art Museum"
+      },
+      "records": [
+       {
+        "x": "2010",
+        "y": "200"
+       },
+       {
+        "x": "2011",
+        "y": "260"
+       },
+       {
+        "x": "2012",
+        "y": "320"
+       },
+       {
+        "x": "2013",
+        "y": "380"
+       },
+       {
+        "x": "2014",
+        "y": "440"
+       },
+       {
+        "x": "2015",
+        "y": "500"
+       },
+       {
+        "x": "2016",
+        "y": "520"
+       },
+       {
+        "x": "2017",
+        "y": "540"
+       },
+       {
+        "x": "2018",
+        "y": "560"
+       },
+       {
+        "x": "2019",
+        "y": "580"
+       },
+       {
+        "x": "2020",
+        "y": "600"
+       },
+       {
+        "x": "2021",
+        "y": "620"
+       },
+       {
+        "x": "2022",
+        "y": "640"
+       },
+       {
+        "x": "2023",
+        "y": "660"
+       },
+       {
+        "x": "2024",
+        "y": "680"
+       },
+       {
+        "x": "2025",
+        "y": "700"
+       }
+      ]
+     },
+     {
+      "key": "Science Museum",
+      "topic": {
+       "baseQuantity": "attendance",
+       "baseKind": "dimensioned",
+       "entity": "Science Museum"
+      },
+      "records": [
+       {
+        "x": "2010",
+        "y": "500"
+       },
+       {
+        "x": "2011",
+        "y": "490"
+       },
+       {
+        "x": "2012",
+        "y": "480"
+       },
+       {
+        "x": "2013",
+        "y": "470"
+       },
+       {
+        "x": "2014",
+        "y": "440"
+       },
+       {
+        "x": "2015",
+        "y": "480"
+       },
+       {
+        "x": "2016",
+        "y": "500"
+       },
+       {
+        "x": "2017",
+        "y": "520"
+       },
+       {
+        "x": "2018",
+        "y": "540"
+       },
+       {
+        "x": "2019",
+        "y": "560"
+       },
+       {
+        "x": "2020",
+        "y": "580"
+       },
+       {
+        "x": "2021",
+        "y": "600"
+       },
+       {
+        "x": "2022",
+        "y": "620"
+       },
+       {
+        "x": "2023",
+        "y": "640"
+       },
+       {
+        "x": "2024",
+        "y": "660"
+       },
+       {
+        "x": "2025",
+        "y": "680"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

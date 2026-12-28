@@ -445,6 +445,42 @@ describe('Voicing on a mock provider', () => {
       expect(second.disposeCount).toBe(1);
       expect(hostedVoices.status).toBe('ready');
     });
+
+    it('report download progress while loading, to its own listeners, and none once loaded', async () => {
+      let report!: (progress: { loaded: number; total: number }) => void;
+      let finish!: (provider: MockSpeechProvider) => void;
+      hostedVoices.offer({
+        load: onProgress => { report = onProgress!; return new Promise(resolve => { finish = resolve; }); },
+      });
+      let statusChanges = 0;
+      let progressChanges = 0;
+      const unsub = hostedVoices.subscribe(() => statusChanges++);
+      const unsubProgress = hostedVoices.subscribeProgress(() => progressChanges++);
+      hostedVoices.setEnabled(true);
+      const afterStart = statusChanges;
+      report({ loaded: 10, total: 100 });
+      report({ loaded: 60, total: 100 });
+      expect(hostedVoices.progress).toEqual({ loaded: 60, total: 100 });
+      expect(progressChanges).toBe(2);
+      // The voice list (a status listener) isn't told of each step
+      expect(statusChanges).toBe(afterStart);
+      finish(hosted);
+      await settle();
+      expect(hostedVoices.status).toBe('ready');
+      expect(hostedVoices.progress).toBeNull();
+      unsub();
+      unsubProgress();
+    });
+
+    it('remember whether the reader switched them on, for the ready announcement', () => {
+      hostedVoices.setEnabled(true);
+      expect(hostedVoices.isEnabledByReader).toBe(false);
+      hostedVoices.setEnabled(false);
+      hostedVoices.setEnabled(true, true);
+      expect(hostedVoices.isEnabledByReader).toBe(true);
+      hostedVoices.setEnabled(false, true);
+      expect(hostedVoices.isEnabledByReader).toBe(false);
+    });
   });
 
   it('speaks nothing, and resolves at once, when the provider is unsupported', async () => {

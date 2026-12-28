@@ -92,13 +92,13 @@ export class WaterfallChartInfo extends PlaneChartInfo {
     const middle = datapoints.slice(1, -1);
     const uses: ChartColorUse[] = [];
     if (middle.some(dp => dp.facetValueAsNumber('y')! >= 0)) {
-      uses.push({ color: pal.colors[0].value, label: 'increases', colorName: pal.colors[0].name });
+      uses.push({ color: pal.colors[0].value, label: this._colorUseText('increases'), colorName: pal.colors[0].name });
     }
     if (middle.some(dp => dp.facetValueAsNumber('y')! < 0)) {
-      uses.push({ color: pal.colors[1].value, label: 'decreases', colorName: pal.colors[1].name });
+      uses.push({ color: pal.colors[1].value, label: this._colorUseText('decreases'), colorName: pal.colors[1].name });
     }
     if (datapoints.length) {
-      uses.push({ color: pal.colors[2].value, label: 'start and total', colorName: pal.colors[2].name });
+      uses.push({ color: pal.colors[2].value, label: this._colorUseText('start_and_total'), colorName: pal.colors[2].name });
     }
     return uses;
   }

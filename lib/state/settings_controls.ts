@@ -12,6 +12,8 @@ import {
   type SliderSettingControlOptions,
   type ButtonSettingControlOptions,
 } from '../components/settings';
+import { type ButtonDescriptor } from '../ui';
+import { type Localization } from '../l10n/l10n';
 import { ParaState } from './parastate';
 
 import { type TemplateResult, nothing } from 'lit';
@@ -97,6 +99,36 @@ const inputTypeTags = {
 }
 
 /**
+ * A control's options with their choices in the controls language: a radio
+ * group's buttons, and a dropdown's options. A dropdown's only if they're the
+ * config's own (`configOptions`), since others can be names, such as a
+ * palette's. The values it sets stay the same.
+ * @internal
+ */
+export function localizeChoices<T extends object>(
+  options: T | undefined, configOptions: readonly string[] | undefined, l10n: Localization,
+): T | undefined {
+  if (!options || l10n.language === 'en') return options;
+  const { buttons, options: choices, values } = options as {
+    buttons?: Record<string, ButtonDescriptor>; options?: string[]; values?: unknown[];
+  };
+  const local = (text: string) => l10n.localizeChoice(text);
+  if (buttons) {
+    return {
+      ...options,
+      buttons: Object.fromEntries(Object.entries(buttons).map(([key, button]) => [key, {
+        ...button, label: local(button.label), ...(button.title && { title: local(button.title) }),
+      }])),
+    };
+  }
+  if (choices && choices === configOptions) {
+    // Without values, the options are the values
+    return { ...options, options: choices.map(local), values: values ?? choices };
+  }
+  return options;
+}
+
+/**
  * Manages setting control information.
  */
 export class SettingControlManager extends State {
@@ -153,9 +185,13 @@ export class SettingControlManager extends State {
         const idSuffix = instanceID ? `.${instanceID}` : '';
         // A copy of the info with the overridden options; the shared info
         // itself is left alone
-        const info = optionsOverride
+        const shown = optionsOverride
           ? { ...controlInfo, options: { ...controlInfo.options, ...optionsOverride } }
           : controlInfo;
+        const options = localizeChoices(shown.options,
+          (metadata.controlOptions as { options?: string[] } | undefined)?.options,
+          this._paraState.globalState.l10n);
+        const info = options === shown.options ? shown : { ...shown, options };
         return html`
           <${tag}
             .value=${value}

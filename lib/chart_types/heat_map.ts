@@ -129,6 +129,6 @@ export class HeatMapInfo extends PlaneChartInfo {
   // All cells are shades of the first palette color, scaled by count
   // (see HeatmapTileView.fillColor); check the base color
   colorsInUse(): ChartColorUse[] {
-    return [this._paletteColorUse(0, 'heat map cells')];
+    return [this._paletteColorUse(0, this._colorUseText('heat_map_cells'))];
   }
 }

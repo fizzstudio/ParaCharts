@@ -42,11 +42,6 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
   private log: Logger = getLogger("AdvancedControlSettingsDialog");
   protected _dialogRef = createRef<Dialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   // The hidden file picker for Import, and the message announced after an
   // export or import
   protected _importInputRef = createRef<HTMLInputElement>();
@@ -164,11 +159,12 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${this._globalState.l10n.localize('cpanel.tabs.controls.advanced_dialog.title')}
         .buttons=${[
           // OK only: the Reset button reset the Control Panel's look, now in
           // Control Panel Settings
-          {tag: 'ok', text: this.btnText}]}
+          {tag: 'ok', text: this._okText}]}
       >
         <!-- Save the user's preferences to a file, or replace them with one -->
         <fieldset id="preferences" class="panel-group">

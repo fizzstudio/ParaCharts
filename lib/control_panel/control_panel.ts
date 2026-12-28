@@ -1,7 +1,7 @@
 import { type Unsubscribe } from '@lit-app/state';
 import {
   html, css, PropertyValues,
-  unsafeCSS, nothing
+  nothing
 } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
@@ -34,8 +34,6 @@ import tabAudioIcon from '../assets/tab-audio-icon.svg';
 import tabControlsIcon from '../assets/tab-controls-icon.svg';
 import tabChartIcon from '../assets/tab-chart-icon.svg';
 import tabAnalysisIcon from '../assets/tab-analysis-icon.svg';
-import cpanelIcon from '../assets/info-icon.svg';
-import cpanelIconAlt from '../assets/info-icon-alt.svg';
 import warningIcon from '../assets/warning-icon.svg?raw';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../view/popup_activation';
@@ -54,7 +52,6 @@ export class ParaControlPanel extends ParaComponent {
     ['captions', 'notes', 'data', 'colors', 'audio', 'chart', 'controls'];
 
   private log: Logger = getLogger("ParaControlPanel");
-  @property() sparkBrailleData!: string;
 
   @state() dataState: 'initial' | 'pending' | 'complete' | 'error' = 'initial';
   @state() private _panelOpenOverride: boolean | null = null;
@@ -152,23 +149,41 @@ export class ParaControlPanel extends ParaComponent {
 
       /* The closed toggle sits on the chart, so its icon takes the chart's
          toggle color, which is light in dark mode (ParaChart sets
-         --para-toggle-color); navy would vanish on the dark background */
+         --toggle-color); the theme color could vanish on the dark background */
       fizz-tabs.collapsed {
-        --toggle-button-closed-color: var(--para-toggle-color, var(--theme-color));
+        --toggle-button-closed-color: var(--toggle-color, var(--theme-color));
       }
 
     `,
-    // Isolated from the main css block above: Vite's build transformation of Lit
-    // css`` templates silently drops rules that follow a ${unsafeCSS()} interpolation
-    // in the same block. Keep any unsafeCSS() usage quarantined here so it cannot
-    // corrupt other rules.
     css`
+      /* The toggle's icon, by edition: set by ParaChart (--toggle-icon,
+         edition_theme.ts): the Fizz logo when Fizz-branded, else the page's
+         --control-panel-icon or the circle-i. (It used to be the Fizz logo
+         here, through unsafeCSS().) */
       fizz-tabs {
-        --toggle-button-icon: var(--control-panel-icon, url(${unsafeCSS(cpanelIcon)}));
-        /*--control-panel-icon: url(${unsafeCSS(cpanelIconAlt)});*/
+        --toggle-button-icon: var(--toggle-icon);
       }
     `,
     css`
+      /* FIZZ CREDIT: the footer of the open panel, in the free edition only
+         (chart.isFizzBranded): small, quiet, in the panel's own text */
+      .fizz-credit {
+        margin: 0.5rem 0.5rem 0.2rem 0.2rem;
+        font-size: 0.8rem;
+        text-align: end;
+      }
+      .fizz-credit a {
+        color: var(--theme-color);
+      }
+      /* Read by screen readers, not shown */
+      .fizz-credit .new-tab {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
       /* Beside the closed panel's toggle, lifted with it */
       .contrast-warning-badge {
         position: absolute;
@@ -229,7 +244,14 @@ export class ParaControlPanel extends ParaComponent {
   connectedCallback() {
     super.connectedCallback();
     //this._isOpen = this.settings.isControlPanelDefaultOpen;
-    this.addButtonListeners();
+    // The dialogs hosted here (renderHostedDialogs()), registered before
+    // anything renders (SettingControlContainer explains why)
+    for (const dialog of [TextDialog, CaptionDialog, VoicesDialog, GuideOptionsDialog, ChartStyleDialog]) {
+      dialog.registerControls(this._paraState);
+    }
+    // (The toggle's hover popup listeners were added here, by a polling
+    // loop; they're bindings on <fizz-tabs> in render() now. See
+    // _toggleIn() for why.)
   }
 
   noticePosted(key: string, value: any, count: number) {
@@ -238,31 +260,67 @@ export class ParaControlPanel extends ParaComponent {
     }
   }
 
-  addButtonListeners() {
-    const loop = () => {
-      let timestamp = setTimeout(() => {
-        loop();
-      }, 100);
-      let toggleButton = this.shadowRoot?.getElementById("wrapper")?.children[0].shadowRoot?.children[0].getElementsByClassName("toggle")[0]
-      if (toggleButton) {
-        toggleButton.addEventListener("pointerenter", () => {
-          this._paraState.config.chart.isShowPopups
-            // Popups on hover? (one shared check: popup_activation.ts)
-            && popupsOn(this._paraState.config, 'onHover')
-            && !this._paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen, toggleButton) : undefined
-        })
-        toggleButton.addEventListener("pointerleave", () => {
-          this.paraChart.paraView.paraState.removePopup("controlPanelIcon");
-        })
-        toggleButton.addEventListener("click", () => {
-          this.paraChart.paraView.paraState.removePopup("controlPanelIcon");
-          this.addButtonListeners();
-        })
-        clearTimeout(timestamp);
-      }
-    };
-    loop()
+  // THE TOGGLE'S HOVER POPUP ("Open the control panel" and the like): shown
+  // when the pointer is over the open/close toggle, removed when it leaves
+  // or the toggle is clicked.
+  //
+  // How it used to work, and why it changed (found in review, 2026-12-20):
+  // addButtonListeners(), called from connectedCallback(), looked for the
+  // toggle inside <fizz-tabs>' shadow DOM every 100 ms until it found it,
+  // then added pointerenter, pointerleave, and click listeners to that
+  // button. Three problems:
+  // - The polling never stopped on its own: a panel taken off the page
+  //   before it rendered polled forever, and stayed in memory; each
+  //   connectedCallback() started another loop.
+  // - <fizz-tabs> replaces the toggle button every time it opens or closes
+  //   (it renders in a different place; lib/ui/tabs.ts). The click listener
+  //   called addButtonListeners() again, but synchronously, before the tabs
+  //   re-rendered, so it added a second set of listeners to the old button,
+  //   about to be thrown away, and the new button got none.
+  // - The panel also opens and closes the tabs by setting `tabs.open`
+  //   (showPanel() and the like), which replaces the button too, with no
+  //   click to re-add anything.
+  //
+  // So instead of listeners on whichever button exists, render() binds
+  // pointerover, pointerout, and click once on <fizz-tabs> itself. Those
+  // events bubble and are composed, so they reach <fizz-tabs> from inside its
+  // shadow DOM; _toggleIn() checks whether one started on the toggle. That
+  // works for every button the tabs ever render, with nothing to find, add,
+  // or remove. (pointerover/pointerout stand in for pointerenter/
+  // pointerleave, which don't bubble; the toggle has no child elements, so
+  // over and out fire only on entering and leaving it.)
 
+  /** The open/close toggle, if this event started on it. */
+  protected _toggleIn(event: Event): HTMLElement | undefined {
+    const tabsShadow = this._tabsRef.value?.shadowRoot;
+    return event.composedPath().find((el): el is HTMLElement =>
+      el instanceof HTMLElement
+      // Only <fizz-tabs>' own toggle, not a button with that class in a panel
+      && el.getRootNode() === tabsShadow
+      && el.localName === 'button' && el.classList.contains('toggle'));
+  }
+
+  protected _onTabsPointerOver(event: PointerEvent) {
+    const toggle = this._toggleIn(event);
+    if (!toggle) return;
+    if (this._paraState.config.chart.isShowPopups
+      // Popups on hover? (one shared check: popup_activation.ts)
+      && popupsOn(this._paraState.config, 'onHover')
+      && !this._paraState.config.ui.isTourGuideEnabled) {
+      this.addPopup(this._panelOpen, toggle);
+    }
+  }
+
+  protected _onTabsPointerOut(event: PointerEvent) {
+    if (this._toggleIn(event)) {
+      this.paraChart.paraView.paraState.removePopup(this.id);
+    }
+  }
+
+  protected _onTabsClick(event: MouseEvent) {
+    if (this._toggleIn(event)) {
+      this.paraChart.paraView.paraState.removePopup(this.id);
+    }
   }
 
   disconnectedCallback(): void {
@@ -404,7 +462,7 @@ export class ParaControlPanel extends ParaComponent {
   static isEditingKeyEvent(event: KeyboardEvent): boolean {
     const path = event.composedPath();
     // The SparkBraille strip is a contenteditable textbox, but nobody types
-    // in it (it blocks every key but the arrows); its keys drive the chart.
+    // in it (it blocks typing); its keys drive the chart.
     if (path.some(el => el instanceof HTMLElement && el.localName === 'fizz-sparkbraille')) {
       return false;
     }
@@ -448,6 +506,11 @@ export class ParaControlPanel extends ParaComponent {
     await this._showTab('captions');
   }
 
+  /** Open the panel if it's closed and switch to the tab named `tab` */
+  async showTab(tab: ControlPanelTab) {
+    await this._showTab(tab);
+  }
+
   // Open the panel if it's closed and switch to the Notes tab. Does nothing
   // if the author has hidden that tab.
   async showAnnotationsTab() {
@@ -457,20 +520,25 @@ export class ParaControlPanel extends ParaComponent {
 
   /**
    * The toggleSparkBraille key (B) and ParaAPI action. When SparkBraille is
-   * off, open the panel if it's closed, switch to the Data tab, and turn
-   * SparkBraille on, focused; when it's on, turn it off. Does nothing if the
-   * author has hidden the Data tab or the SparkBraille control.
+   * in view, turn it off. Otherwise open the panel if it's closed, switch to
+   * the Data tab, and turn SparkBraille on if it's off, focused. Does nothing
+   * if the author has hidden the Data tab or the SparkBraille control.
+   *
+   * It can be on but out of view: with the panel closed or on another tab,
+   * as after a reload with a saved "on". Turning it off then would look as if
+   * the key did nothing, and take a second press to show it.
    */
   async toggleSparkBraille() {
     if (!this.config.isDataTabVisible || !this.config.isSparkBrailleControlVisible) return;
     const dataPanel = this._dataPanelRef.value!;
-    if (dataPanel.isSparkBrailleVisible) {
+    if (dataPanel.isSparkBrailleVisible && this._panelOpen && this.isTabActive('data')) {
       dataPanel.setSparkBrailleVisible(false);
       return;
     }
     await this._showTab('data');
     await dataPanel.updateComplete;
     dataPanel.setSparkBrailleVisible(true);
+    dataPanel.focusSparkBraille();
   }
 
   // PREVIEW CAPTION: close the Control Panel, so just the chart, its caption
@@ -502,7 +570,7 @@ export class ParaControlPanel extends ParaComponent {
   // edge).
   addPopup(isOpen: boolean, anchor?: Element) {
     let paraview = this.paraChart.paraView
-    let text = isOpen ? "Close control panel" : "Customize settings"
+    let text = this._globalState.l10n.localize(`cpanel.panel.${isOpen ? 'close' : 'open'}`)
     const near = this.paraChart.paraState.config.popup.shape === 'text' && anchor
       ? this._chartPointAbove(anchor)
       : null;
@@ -567,6 +635,22 @@ export class ParaControlPanel extends ParaComponent {
     };
   }
 
+  // FIZZ CREDIT: "ParaCharts from Fizz Studio", linking to Fizz Studio, at
+  // the foot of the open panel, inside its frame (the tabs' footer slot, so
+  // it's part of the panel, not the host page), only in the free edition
+  // (chart.isFizzBranded, edition_theme.ts). Otherwise it isn't rendered at
+  // all, so no one sees or hears it. It opens in a new tab, so the reader doesn't leave the page the
+  // chart is on, and says so to screen readers.
+  protected _renderFizzCredit() {
+    if (!this._panelOpen || !this._paraState.config.chart.isFizzBranded) return nothing;
+    const l10n = this._globalState.l10n;
+    return html`
+      <p class="fizz-credit" slot="footer">
+        <a href="https://fizz.studio" target="_blank" rel="noopener">${l10n.localize('cpanel.footer.credit')}<span
+          class="new-tab"> ${l10n.localize('cpanel.footer.new_tab')}</span></a>
+      </p>`;
+  }
+
   render() {
     const description = this._globalState.l10n?.localize('cpanel.tabs.description.title') ?? '';
     const deetsState = this._panelOpen ? 'expanded' : 'collapsed';
@@ -603,8 +687,12 @@ export class ParaControlPanel extends ParaComponent {
           ?open=${this.config.isControlPanelDefaultOpen}
           class=${deetsState + (this.config.isPlainTabs ? ' plain' : '')}
           tablabelmode=${tabLabelModes[this.config.tabLabelStyle]}
-		      openbuttonarialabel="ParaCharts control panel"
+          .tabListAriaLabel=${this._globalState.l10n.localize('cpanel.panel.tabs')}
+          .openButtonAriaLabel=${this._globalState.l10n.localize('cpanel.panel.name')}
           style="--tab-text-transform: capitalize"
+          @pointerover=${(event: PointerEvent) => this._onTabsPointerOver(event)}
+          @pointerout=${(event: PointerEvent) => this._onTabsPointerOut(event)}
+          @click=${(event: MouseEvent) => this._onTabsClick(event)}
           @keydown=${(event: KeyboardEvent) => {
         // Keys typed into a text field (an annotation's textarea, a width
         // box...) or used to operate a slider or dropdown aren't chart
@@ -659,12 +747,14 @@ export class ParaControlPanel extends ParaComponent {
         >
           <!-- One tab per name, in TAB_ORDER's order (see _renderTab()) -->
           ${ParaControlPanel.TAB_ORDER.map(tab => this._renderTab(tab))}
+          <!-- In the tabs' footer slot, inside the panel's frame -->
+          ${this._renderFizzCredit()}
         </fizz-tabs>
         ${!this._panelOpen && this._paraState.colorContrastWarnings.length > 0 ? html`
           <button
             class="contrast-warning-badge"
-            title="Color contrast issues detected — click to review"
-            aria-label="Color contrast issues detected"
+            title=${this._globalState.l10n.localize('cpanel.panel.low_contrast_review')}
+            aria-label=${this._globalState.l10n.localize('cpanel.panel.low_contrast')}
             @click=${() => this.openColorPrefsViaAlert()}
           >${unsafeSVG(warningIcon)}</button>
         ` : nothing}
@@ -712,7 +802,6 @@ export class ParaControlPanel extends ParaComponent {
             <para-data-panel
               ${ref(this._dataPanelRef)}
               .controlPanel=${this}
-              .sparkBrailleData=${this.sparkBrailleData}
               .isSparkBrailleVisible=${this.config.isSparkBrailleVisible}
             ></para-data-panel>
           </fizz-tab-panel>
@@ -917,9 +1006,14 @@ export class ParaControlPanel extends ParaComponent {
       <para-dialog
         ${ref(this._dialogRef)}
         id="generic-dialog"
+        .globalState=${this._globalState}
       ></para-dialog>
+      <!-- A vendored dialog, which doesn't know the language -->
       <fizz-msg-dialog
         ${ref(this._msgDialogRef)}
+        .heading=${this._globalState.l10n.localize('cpanel.dialogs.message')}
+        .btnText=${this._okText}
+        .closeLabel=${this._closeText}
       ></fizz-msg-dialog>
     `;
   }

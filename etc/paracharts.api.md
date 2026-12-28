@@ -24,6 +24,7 @@ import { Highlight as Highlight_2 } from '@fizz/chartsignal-internal';
 import { HighlightedSummary } from '@fizz/chartsignal-internal';
 import { Interval } from '@fizz/chartsignal-internal';
 import { Jimerator } from '@fizz/chartsignal-internal';
+import { LangTag } from '@fizz/chartsignal-internal';
 import { LitElement } from 'lit';
 import { Logger } from '@fizz/logger';
 import { Manifest } from '@fizz/chartsignal-internal';
@@ -210,6 +211,8 @@ export interface ChartConfig extends ConfigGroup {
     height: number;
     isDimOtherSeriesOnVisit: boolean;
     isDrawSymbols: boolean;
+    isFizzBranded: boolean;
+    isPageStyled: boolean;
     isShowPopups: boolean;
     isShowVisitedDatapointsOnly: boolean;
     isStatic: boolean;
@@ -417,10 +420,15 @@ export interface ControlpanelConfig extends ConfigGroup {
     isMDRAnnotationsVisible: boolean;
     isPlainTabs: boolean;
     isShowAllAnnotations: boolean;
-    isSparkBrailleCompact: boolean;
     isSparkBrailleControlVisible: boolean;
+    isSparkBrailleSixDot: boolean;
     isSparkBrailleVisible: boolean;
     isStyleListView: boolean;
+    sparkBrailleCellCount: number;
+    sparkBrailleCellLayout: 'full' | 'left' | 'pair';
+    sparkBrailleFill: 'auto' | 'always' | 'never';
+    sparkBrailleLabelGap: number;
+    sparkBrailleLabelPosition: 'after' | 'before' | 'none';
     tabLabelStyle: TabLabelStyle;
     themeColor: string;
     themeColorLight: string;
@@ -647,6 +655,9 @@ export interface MarkerConfig extends ConfigGroup {
 }
 
 // @public
+export function offerDownloadedVoices(options: ParaAPIDownloadedVoicesOptions): void;
+
+// @public
 export class ParaAPI {
     constructor(_paraChart: ParaChart);
     // (undocumented)
@@ -777,6 +788,7 @@ export class ParaAPI {
 
 // @public
 export interface ParaAPIDownloadedVoicesOptions {
+    allowInsecureHttp?: boolean;
     modelsUrl: string;
     runtimeUrl: string;
     tuning?: Record<string, {
@@ -817,6 +829,8 @@ export class ParaChart extends ParaComponent {
     constructor();
     // (undocumented)
     get api(): ParaAPI;
+    // (undocumented)
+    protected _appliedDefaultOpen?: boolean;
     // Warning: (ae-forgotten-export) The symbol "ParaCaptionBox" needs to be exported by the entry point index.d.ts
     //
     // (undocumented)
@@ -847,6 +861,8 @@ export class ParaChart extends ParaComponent {
     // Warning: (ae-forgotten-export) The symbol "ScrollytellerOptions" needs to be exported by the entry point index.d.ts
     enableScrollytelling(options?: ScrollytellerOptions): void;
     // (undocumented)
+    protected _followDefaultOpen(): void;
+    // (undocumented)
     accessor forcecharttype: ChartType | undefined;
     // (undocumented)
     get hasFocus(): boolean;
@@ -876,7 +892,6 @@ export class ParaChart extends ParaComponent {
     manifestType: SourceKind;
     // (undocumented)
     protected _noticeCounts: Map<string, number>;
-    protected _offerDownloadedVoicesFromConfig(): void;
     // (undocumented)
     protected _paraAPI: ParaAPI;
     // Warning: (ae-forgotten-export) The symbol "ParaState" needs to be exported by the entry point index.d.ts
@@ -937,6 +952,9 @@ export class ParaChart extends ParaComponent {
     translateBraille(text: string, grade: BrailleGrade): string;
     // (undocumented)
     type?: ChartType;
+    voicesAllowInsecureHttp: boolean;
+    voicesModelsUrl: string;
+    voicesRuntimeUrl: string;
     // (undocumented)
     waitForManifest(): Promise<void>;
     // (undocumented)
@@ -1326,6 +1344,7 @@ export interface UiDyslexiaConfig extends ConfigGroup {
     fontFamily: string;
     fontSize: number;
     isCrosshairShown: boolean;
+    isHoverSpoken: boolean;
     isOverMinimal: boolean;
     letterSpacing: number;
     lineHeight: number;
@@ -1357,6 +1376,7 @@ export interface UiMinimalConfig extends ConfigGroup {
     lineHeight: number;
     lineWidth: number;
     padding: string;
+    popupActivation: 'onHover' | 'onFocus' | 'onSelect' | 'all';
     popupFill: 'dark' | 'light' | 'background';
     popupFontSize: string;
     popupMargin: number;
@@ -1375,9 +1395,8 @@ export interface UiMinimalConfig extends ConfigGroup {
 
 // @public
 export interface UiVoicingConfig extends ConfigGroup {
-    downloadedModelsUrl: string;
-    downloadedRuntimeUrl: string;
     isEnabled: boolean;
+    isHoverSpoken: boolean;
     pitch: number;
     rate: number;
 }

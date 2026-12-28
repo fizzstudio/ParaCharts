@@ -107,6 +107,7 @@ export class ImportPreferencesDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${key('title')}
         .buttons=${[
           { tag: 'cancel', text: cap(key('cancel')), secondary: true },

@@ -11,6 +11,7 @@ import { configMetadata } from '../config/config_metadata';
 import { hexToOklch, formatOklch } from '../common/color_space';
 import { USER_PALETTE_PREFIX } from '../common/colors';
 import { actionMap } from './action_map';
+import { hostedVoices } from '../speech/hosted_voice';
 import { type KeyBinding, type KeymapOverlay } from './keymap_manager';
 import { normalizeKeyId, formatKeyId } from './key_combo';
 import { KEYMAP_PRESETS, presetOverlay, type KeymapPreset } from './keymap_presets';
@@ -532,6 +533,8 @@ export interface StoredUserPreferences {
   dyslexiaLineHeight?: number;
   // Whether Dyslexia mode shows the crosshair
   dyslexiaCrosshair?: boolean;
+  // Whether Dyslexia mode speaks on hover (with self-voicing on)
+  dyslexiaHoverSpoken?: boolean;
   // Whether Dyslexia mode's values win over Minimal's where both set a
   // setting: whichever the reader turned on last
   dyslexiaOverMinimal?: boolean;
@@ -593,6 +596,7 @@ const DYSLEXIA_PREFS = {
   'ui.dyslexia.wordSpacing': 'dyslexiaWordSpacing',
   'ui.dyslexia.lineHeight': 'dyslexiaLineHeight',
   'ui.dyslexia.isCrosshairShown': 'dyslexiaCrosshair',
+  'ui.dyslexia.isHoverSpoken': 'dyslexiaHoverSpoken',
 } as const;
 
 // The focus ring colors: a ring the page turns on, and low-vision mode's own
@@ -669,6 +673,59 @@ const PER_CHART: RegExp[] = [
   /^marker\./,
 ];
 
+// NOT THE AUTHOR'S LOOK: settings an author may set that stay when a reader
+// chooses Standard, Minimal, or a style of their own, which otherwise drop
+// the author's whole look (ParaState._buildAuthoredConfig()). Decided by
+// Doug, 2026-12-17: GitHub issue #1520. Unlike PER_CHART, these can be
+// the reader's saved preferences too (sonification on or off, say). A
+// setting not listed here or in PER_CHART is look. When adding a setting,
+// decide which it is.
+const NOT_LOOK: RegExp[] = [
+  // CONTENT AND DESIGN: what the chart says and how its data is treated.
+  // The title's words (its size, margin, alignment and position are look)
+  /^chart\.(type|orientation)$/,
+  /^chart\.title\.(text|isDrawTitle)$/,
+  /^chart\.subtitle\.(text|isDrawSubtitle)$/,
+  // How the data is segmented for descriptions
+  /^chart\.(maxError|maxSegments|extremumWeight)$/,
+  // How series are identified, like the legend (legend.* is per-chart)
+  /^chart\.(hasDirectLabels|hasLegendWithDirectLabels)$/,
+  // Threshold highlighting, and which annotations show
+  /^marker\./,
+  /^controlPanel\.(isMDRAnnotationsVisible|isShowAllAnnotations)$/,
+  // PAGE BEHAVIOR: how the chart works on its page, and which features it
+  // offers
+  /^chart\.(isStatic|isShowVisitedDatapointsOnly|isPageStyled)$/,
+  // Tactile and printed output
+  /^chart\.(isTactileEnabled|tactileBrailleGrade|tactileLabelMode|pageSize|tactilePageSize|pageMargin\w+)$/,
+  // Which tabs and controls the Control Panel offers, and its layout
+  /^controlPanel\.is\w+(TabVisible|ControlVisible)$/,
+  /^controlPanel\.(isSparkBraille(?:Visible|SixDot)|sparkBraille\w+|isCaptionVisible|isControlPanelDefaultOpen)$/,
+  /^scrollytelling\./,
+  // The chart's language
+  /^ui\.(isCustomLanguageEnabled|language|is\w+LanguageEnabled)$/,
+  // Announcements, navigation timing, the Tour Guide, voices, and sound
+  /^ui\.(isAnnouncementEnabled|liveUpdateDelay|navRunTimeoutMs)$/,
+  /^ui\.(isTourGuideEnabled|isTourGuideWordHighlightEnabled)$/,
+  /^ui\.voicing\./,
+  /^sonification\./,
+  // Motion is an accessibility concern, not the look
+  /^animation\./,
+  // When popups appear, and whether there's a crosshair and what it snaps
+  // to (their appearance is look)
+  /^popup\.activation$/,
+  /^crosshair\.(isShown|target)$/,
+  // MODES AND THE READER'S OWN: an author starting a chart in a mode, the
+  // accessibility options, the display settings (and the values worked out
+  // from them), and the reader's view
+  /^ui\.(isLowVisionModeEnabled|isDyslexiaModeEnabled|isFocusRingEnabled)$/,
+  /^ui\.(lowVision|focusRing)\w*$/,
+  /^color\.lowVision\w*$/,
+  /^color\.(colorVisionMode|isDarkModeEnabled|contrastLevel|themeMode|contrastMode|forcedColorsMode|invertedColorsMode|themeSource|contrastSource|backgroundColor)$/,
+  /^controlPanel\.isStyleListView$/,
+  /^ui\.(isFullscreenEnabled|isTourGuidePaused)$/,
+];
+
 const NOT_SAVED: RegExp[] = [
   ...PER_CHART,
   /^ui\.(isFullscreenEnabled|isTourGuideEnabled|isTourGuidePaused)$/,
@@ -699,6 +756,16 @@ const CHART_TYPE_PREFS: readonly string[] = ['type.line.lineWidth', 'type.line.l
  */
 export function isPerChartSetting(path: string): boolean {
   return !CHART_TYPE_PREFS.includes(path) && PER_CHART.some(re => re.test(path));
+}
+
+/**
+ * Whether an author's value for the setting at `path` stays when a reader
+ * chooses Standard, Minimal, or a style of their own: a per-chart setting,
+ * or one that isn't the author's look (NOT_LOOK). The rest is the author's
+ * look, dropped with their style; nor does it go into a style.
+ */
+export function isKeptWithAnyStyle(path: string): boolean {
+  return isPerChartSetting(path) || NOT_LOOK.some(re => re.test(path));
 }
 
 /**
@@ -745,7 +812,7 @@ export const SAVED_SETTING_PATHS: readonly string[] = (() => {
     }
   }
   // Leave out the PATH_PREFS (saved under their own fields) and NOT_SAVED,
-  // but keep CHART_TYPE_PREFS, which NOT_SAVED's type.* rule would catch
+  // but keep CHART_TYPE_PREFS, which NOT_SAVED's type.* rule would catch.
   return [...paths].filter(path => !(path in PATH_PREFS)
     && (CHART_TYPE_PREFS.includes(path) || !NOT_SAVED.some(re => re.test(path))));
 })();
@@ -1295,6 +1362,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       return { ok: false, applied: 0, skipped };
     }
     this.reapplySavedPreferences();
+    this._applyHostedVoicesChoice();
     // With `only`, `applied` is the number of changes chosen
     return { ok: true, applied: options.only ? options.only.length : applied, skipped };
   }
@@ -1379,8 +1447,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       const named = (to ?? from) as StoredPalette | undefined;
       const name = named?.name ?? rest.join('.');
       const template = this._localize('cpanel.tabs.colors.custom_palette_dialog.import_label');
-      // _localize() returns the path itself when there's no string
-      label = template.startsWith('cpanel.') ? `Palette: ${name}` : template.replace('{name}', name);
+      label = template.replace('{name}', name);
       // A palette's value is shown as its color names
       const describe = (p: unknown) => p === undefined ? undefined
         : (p as StoredPalette).colors.map(c => c.name).join(', ');
@@ -1545,6 +1612,19 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     return { prefs, applied, skipped };
   }
 
+  /**
+   * HOSTED VOICES: put the saved "Use downloaded voices" choice into effect
+   * now, after an import, Reset all, or a reset of the voice preferences
+   * changed it. The page reads it only
+   * once, as it loads (voices.ts), so without this an imported choice
+   * waited for the next page load (#1491). The reader's own doing, so the
+   * end of a download it starts is announced (hostedVoices.setEnabled()).
+   */
+  private _applyHostedVoicesChoice(): void {
+    const stored = new PreferenceManager<{ useHostedVoices?: boolean }>(VOICE_PREFS_KEY).load();
+    hostedVoices.setEnabled(!!stored.useHostedVoices, true);
+  }
+
   // Keep the voice choices that are recognized and of the right kind
   // Each language's entry in a voice map counts on its own, so one bad
   // entry doesn't drop the others.
@@ -1610,6 +1690,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     });
     this.clear();
     new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+    // Downloaded voices off now, not on the next page load
+    this._applyHostedVoicesChoice();
     const all = [...new Set([...this._savedPaths(), ...paths])]
       .filter(path => !this._paraState.overlayOwns(path));
     // Without saving: the store is empty, and should stay so
@@ -1745,7 +1827,11 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       for (const key of Object.keys(this.userPalettes)) this.deleteUserPalette(key);
     }
     if (chosen.has(RESET_KEYS)) this.resetAllKeys();
-    if (chosen.has(RESET_VOICES)) new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+    if (chosen.has(RESET_VOICES)) {
+      new PreferenceManager<object>(VOICE_PREFS_KEY).clear();
+      // Downloaded voices off now, not on the next page load, as Reset all does
+      this._applyHostedVoicesChoice();
+    }
     if (chosen.has(RESET_STYLE_EDITS)) this.save({ styleEdits: undefined });
     if (chosen.has(RESET_STYLES)) {
       // One by one, so a style in use goes back to the author's
@@ -2224,8 +2310,47 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
   }
 
   // -------------------------------------------------------------------------
-  // Private — contrast checking
+  // Contrast checking
   // -------------------------------------------------------------------------
+
+  /**
+   * Check data colors against the chart's current background: the ones it's
+   * drawn with (_checkContrast()), or a palette's while it's being edited
+   * (the Custom Palette dialog). Returns one warning per failing color. Several
+   * things may share one color (e.g. when the palette wraps), so they're
+   * grouped, and each color is checked once.
+   */
+  checkDataColors(uses: readonly ChartColorUse[]): ContrastWarning[] {
+    const bg = this._contrastBackground();
+    if (!bg) return [];
+    const colors = new Map<string, { usedBy: string[]; colorName?: string }>();
+    for (const use of uses) {
+      const fg = cssColorToHex(use.color);
+      if (!fg) continue;
+      const entry = colors.get(fg);
+      if (entry) {
+        entry.usedBy.push(use.label);
+      } else {
+        colors.set(fg, { usedBy: [use.label], colorName: use.colorName });
+      }
+    }
+    const warnings: ContrastWarning[] = [];
+    for (const [fg, { usedBy, colorName }] of colors) {
+      const result = checkContrast(fg, bg, 'non-text', 'spot');
+      if (!result.wcag.AA || !result.apca.pass) {
+        warnings.push({ role: 'series', fg, bg, result, usedBy, colorName });
+      }
+    }
+    return warnings;
+  }
+
+  // The background to check colors against, as #rrggbb; null if there's
+  // nothing to check, as under forced-colors (the OS controls rendering)
+  private _contrastBackground(): string | null {
+    const { forcedColorsMode, backgroundColor } = this._paraState.config.color;
+    if (this.getSystemState().forcedColorsActive && forcedColorsMode === 'system') return null;
+    return backgroundColor ? cssColorToHex(backgroundColor) : null;
+  }
 
   /**
    * Check WCAG and APCA contrast for key foreground colors against the resolved
@@ -2235,15 +2360,8 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
    */
   private _checkContrast(): ContrastWarning[] {
     const color = this._paraState.config.color;
-
-    // Skip entirely under forced-colors (OS controls rendering).
-    const sys = this.getSystemState();
-    if (sys.forcedColorsActive && color.forcedColorsMode === 'system') return [];
-
     const bgRaw = color.backgroundColor;
-    if (!bgRaw) return [];
-
-    const bgHex = cssColorToHex(bgRaw);
+    const bgHex = this._contrastBackground();
     if (!bgHex) return [];
 
     // Compute the label/axis color using the same formula as paraview._rootStyle().
@@ -2282,9 +2400,6 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
     // Check only the data colors the chart actually draws. Before a chart is
     // loaded there are none; refreshContrastWarnings() re-runs this once it is.
-    // Several things may share one color (e.g. when the palette wraps), so group
-    // by color and check each once.
-    const colorUses = new Map<string, { fgCss: string; usedBy: string[]; colorName?: string }>();
     let chartColors: ChartColorUse[] = [];
     try {
       chartColors = this._paraState.chartInfo?.colorsInUse() ?? [];
@@ -2293,27 +2408,14 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
       // here must not abort preference resolution in _resolve()
       this._log.warn('Could not determine chart colors for contrast check', err);
     }
-    for (const use of chartColors) {
-      const fgHex = cssColorToHex(use.color);
-      if (!fgHex) continue;
-      const entry = colorUses.get(fgHex);
-      if (entry) {
-        entry.usedBy.push(use.label);
-      } else {
-        colorUses.set(fgHex, { fgCss: use.color, usedBy: [use.label], colorName: use.colorName });
-      }
-    }
-
-    for (const [fgHex, { fgCss, usedBy, colorName }] of colorUses) {
-      const result = checkContrast(fgHex, bgHex, 'non-text', 'spot');
-      if (!result.wcag.AA || !result.apca.pass) {
-        warnings.push({ role: 'series', fg: fgHex, bg: bgHex, result, usedBy, colorName });
-        this._log.warn(
-          `Contrast warning [series]: fg=${fgCss} bg=${bgRaw} used by ${usedBy.join(', ')} ` +
-          `WCAG ${result.wcag.ratio.toFixed(2)}:1 (AA ${result.wcag.AA ? 'pass' : 'FAIL'}) ` +
-          `APCA Lc${result.apca.lc.toFixed(1)} (${result.apca.pass ? 'pass' : 'FAIL'})`
-        );
-      }
+    for (const warning of this.checkDataColors(chartColors)) {
+      warnings.push(warning);
+      const { fg, usedBy, result } = warning;
+      this._log.warn(
+        `Contrast warning [series]: fg=${fg} bg=${bgRaw} used by ${usedBy!.join(', ')} ` +
+        `WCAG ${result.wcag.ratio.toFixed(2)}:1 (AA ${result.wcag.AA ? 'pass' : 'FAIL'}) ` +
+        `APCA Lc${result.apca.lc.toFixed(1)} (${result.apca.pass ? 'pass' : 'FAIL'})`
+      );
     }
 
     return warnings;

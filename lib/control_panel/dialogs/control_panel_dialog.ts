@@ -10,6 +10,7 @@ import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { type RadioSettingControlOptions } from '../../components/settings/radio';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 // The two groups of settings this dialog shows, by their views in the
 // config (lib/config/controlPanel/index.json), for display and for Reset
@@ -28,11 +29,6 @@ const THEME_VIEW = 'controlPanel.tabs.controls.dialog.theme';
 @customElement('para-control-panel-settings-dialog')
 export class ControlPanelSettingsDialog extends ParaComponent {
   protected _dialogRef = createRef<Dialog>();
-
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
 
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
@@ -66,20 +62,24 @@ export class ControlPanelSettingsDialog extends ParaComponent {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // A vertical list, beside the panel colors (the setting's own layout is
     // horizontal). Only the layout is given: insert() lays these options
     // over the setting's own, so its buttons are kept; the cast is because
     // the type asks for the buttons too.
-    this._paraState.settingControls.insert('controlPanel.tabLabelStyle',
+    paraState.settingControls.insert('controlPanel.tabLabelStyle',
       { layout: 'vert' } as RadioSettingControlOptions);
     // Plain tabs, under the tab label style
-    this._paraState.settingControls.insert('controlPanel.isPlainTabs');
+    paraState.settingControls.insert('controlPanel.isPlainTabs');
+    // Fizz Studio branding (the free edition's look; edition_theme.ts), under
+    // plain tabs. For now: until the edition is known some other way
+    paraState.settingControls.insert('chart.isFizzBranded');
     // The three theme color pickers (shown in the Theme colors group)
-    this._paraState.settingControls.insert('controlPanel.themeColor');
-    this._paraState.settingControls.insert('controlPanel.themeColorLight');
-    this._paraState.settingControls.insert('controlPanel.themeContrastColor');
+    paraState.settingControls.insert('controlPanel.themeColor');
+    paraState.settingControls.insert('controlPanel.themeColorLight');
+    paraState.settingControls.insert('controlPanel.themeContrastColor');
   }
 
   // The tab label settings beside the panel colors, with Reset and OK
@@ -88,8 +88,9 @@ export class ControlPanelSettingsDialog extends ParaComponent {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize('cpanel.tabs.controls.control_panel_dialog.title')}
-        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), {tag: 'ok', text: this.btnText}]}
+        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), {tag: 'ok', text: this._okText}]}
       >
         <div class="top-row">
           <!-- The tab label style, then Plain tabs on its own, so it can be
@@ -98,6 +99,10 @@ export class ControlPanelSettingsDialog extends ParaComponent {
             ${this._paraState.settingControls.getContent(TAB_LABELS_VIEW, ['controlPanel.isPlainTabs'])}
             <div class="plain-tabs">
               ${this._paraState.settingControls.info('controlPanel.isPlainTabs')?.render()}
+            </div>
+            <!-- Fizz Studio branding, for now (chart.isFizzBranded) -->
+            <div class="plain-tabs">
+              ${this._paraState.settingControls.info('chart.isFizzBranded')?.render()}
             </div>
           </div>
           <!-- Color pickers for the Control Panel's theme colors. At their

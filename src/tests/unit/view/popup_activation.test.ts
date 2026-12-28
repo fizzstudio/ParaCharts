@@ -118,10 +118,10 @@ describe('coveredBySelection', () => {
 describe('focusPopupCarriesAnnotations', () => {
   const settings = (activation: PopupTrigger, isShowPopups = true) =>
     ({ popup: { activation }, chart: { isShowPopups } });
-  // A visited point under the plain conditions: a single-point cursor, not
+  // A visited point under the plain conditions: visited on its own, not
   // selected (with the crosshair on, its popup is the crosshair's, which
   // carries the text too)
-  const point = { cursorType: 'datapoint', isSelected: false };
+  const point = { visitType: 'datapoint', isSelected: false };
 
   it('is true when the keyboard\'s popup for the point is built', () => {
     expect(focusPopupCarriesAnnotations(settings('onFocus'), 'keyboard', point)).toBe(true);
@@ -135,9 +135,9 @@ describe('focusPopupCarriesAnnotations', () => {
     expect(focusPopupCarriesAnnotations(settings('all'), 'pointer', point)).toBe(false);
   });
 
-  it('is false for chord, sequence, and series cursors, which have popups of their own', () => {
-    for (const cursorType of ['chord', 'sequence', 'series']) {
-      expect(focusPopupCarriesAnnotations(settings('onFocus'), 'keyboard', { ...point, cursorType })).toBe(false);
+  it('is false for points visited as a chord, sequence, or series, which have popups of their own', () => {
+    for (const visitType of ['chord', 'sequence', 'series']) {
+      expect(focusPopupCarriesAnnotations(settings('onFocus'), 'keyboard', { ...point, visitType })).toBe(false);
     }
   });
 

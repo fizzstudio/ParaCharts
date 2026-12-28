@@ -19,6 +19,7 @@ import { create } from 'storybook/theming/create';
 export default create({
   base: 'light',
   brandTitle: 'Fizz Studio',
-  brandImage: '/fizz-logo.svg',
+  // Relative, so it's also found when Storybook is published in a subfolder
+  brandImage: './fizz-logo.svg',
   brandTarget: '_self',
 });

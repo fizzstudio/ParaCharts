@@ -23,15 +23,15 @@ export const panelButtonStyles = css`
     box-shadow: 0 1px 3px color-mix(in srgb, currentColor 35%, transparent);
   }
   button:not(.gear):hover {
-    background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
-    color: var(--fizz-theme-color, navy);
+    background: var(--theme-color-light);
+    color: var(--theme-color);
   }
   button:not(.gear):active {
     translate: 0 1px;
     box-shadow: 0 1px 1px color-mix(in srgb, currentColor 35%, transparent);
   }
   button:not(.gear):focus-visible {
-    outline: 2px solid var(--fizz-theme-color, navy);
+    outline: 2px solid var(--theme-color);
     outline-offset: 2px;
   }
 `;

@@ -1,0 +1,152 @@
+{
+ "jim": {
+  "datasets": [
+   {
+    "representation": {
+     "type": "chart",
+     "subtype": "line"
+    },
+    "title": "Visitors to two museums, 2015 to 2025",
+    "topic": {
+     "baseQuantity": "attendance",
+     "baseKind": "dimensioned",
+     "entity": "museum"
+    },
+    "facets": {
+     "x": {
+      "label": "Year",
+      "variableType": "independent",
+      "measure": "interval",
+      "datatype": "date",
+      "units": "year",
+      "displayType": {
+       "type": "axis",
+       "orientation": "horizontal"
+      }
+     },
+     "y": {
+      "label": "Visitors",
+      "variableType": "dependent",
+      "measure": "ratio",
+      "datatype": "number",
+      "units": "visitor",
+      "displayType": {
+       "type": "axis",
+       "orientation": "vertical"
+      }
+     }
+    },
+    "series": [
+     {
+      "key": "Art Museum",
+      "topic": {
+       "baseQuantity": "attendance",
+       "baseKind": "dimensioned",
+       "entity": "Art Museum"
+      },
+      "records": [
+       {
+        "x": "2015",
+        "y": "300"
+       },
+       {
+        "x": "2016",
+        "y": "378"
+       },
+       {
+        "x": "2017",
+        "y": "336"
+       },
+       {
+        "x": "2018",
+        "y": "223"
+       },
+       {
+        "x": "2019",
+        "y": "241"
+       },
+       {
+        "x": "2020",
+        "y": "360"
+       },
+       {
+        "x": "2021",
+        "y": "378"
+       },
+       {
+        "x": "2022",
+        "y": "220"
+       },
+       {
+        "x": "2023",
+        "y": "250"
+       },
+       {
+        "x": "2024",
+        "y": "340"
+       },
+       {
+        "x": "2025",
+        "y": "330"
+       }
+      ]
+     },
+     {
+      "key": "Science Museum",
+      "topic": {
+       "baseQuantity": "attendance",
+       "baseKind": "dimensioned",
+       "entity": "Science Museum"
+      },
+      "records": [
+       {
+        "x": "2015",
+        "y": "300"
+       },
+       {
+        "x": "2016",
+        "y": "300"
+       },
+       {
+        "x": "2017",
+        "y": "300"
+       },
+       {
+        "x": "2018",
+        "y": "300"
+       },
+       {
+        "x": "2019",
+        "y": "300"
+       },
+       {
+        "x": "2020",
+        "y": "300"
+       },
+       {
+        "x": "2021",
+        "y": "300"
+       },
+       {
+        "x": "2022",
+        "y": "300"
+       },
+       {
+        "x": "2023",
+        "y": "300"
+       },
+       {
+        "x": "2024",
+        "y": "300"
+       },
+       {
+        "x": "2025",
+        "y": "300"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

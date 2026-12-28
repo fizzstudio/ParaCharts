@@ -26,6 +26,7 @@ import * as ui from '../../ui';
 import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 // Each axis's settings, by their view in the config (lib/config/axis/*),
 // for display and for Reset
@@ -48,11 +49,6 @@ type GridlinePath = typeof GRIDLINE_PATHS[number];
 export class AxesDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
-
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
 
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
@@ -121,18 +117,19 @@ export class AxesDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // In the order they're shown, for each axis
     for (const axis of ['horiz', 'vert']) {
-      this._paraState.settingControls.insert(`axis.${axis}.line.isDrawAxisLine`);
+      paraState.settingControls.insert(`axis.${axis}.line.isDrawAxisLine`);
       // The axis's title, beside its line
-      this._paraState.settingControls.insert(`axis.${axis}.title.isDrawTitle`);
-      this._paraState.settingControls.insert(`axis.${axis}.ticks.length`);
-      this._paraState.settingControls.insert(`axis.${axis}.ticks.offsetGap`);
-      this._paraState.settingControls.insert(`axis.${axis}.ticks.labels.offsetGap`);
+      paraState.settingControls.insert(`axis.${axis}.title.isDrawTitle`);
+      paraState.settingControls.insert(`axis.${axis}.ticks.length`);
+      paraState.settingControls.insert(`axis.${axis}.ticks.offsetGap`);
+      paraState.settingControls.insert(`axis.${axis}.ticks.labels.offsetGap`);
     }
-    this._paraState.settingControls.insert('grid.opacity');
+    paraState.settingControls.insert('grid.opacity');
   }
 
   // An axis's two checkboxes, axis line and axis title, on one
@@ -156,10 +153,11 @@ export class AxesDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${key('title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
-          { tag: 'ok', text: this.btnText },
+          { tag: 'ok', text: this._okText },
         ]}
       >
         <div class="columns">

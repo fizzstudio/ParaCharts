@@ -28,6 +28,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 // The caption's settings, by their view in the config, for Reset
 const CAPTION_VIEW = 'controlPanel.tabs.description.caption.dialog';
@@ -51,11 +52,6 @@ export class CaptionDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -70,15 +66,16 @@ export class CaptionDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // By name, not from CAPTION_KEYS: the inserted-controls test reads each
     // insert() call's key
-    this._paraState.settingControls.insert('controlPanel.isCaptionVisible');
-    this._paraState.settingControls.insert('description.captionFormat');
-    this._paraState.settingControls.insert('controlPanel.isExplorationBarVisible');
-    this._paraState.settingControls.insert('controlPanel.caption.explorationBarPosition');
-    this._paraState.settingControls.insert('controlPanel.caption.captionShare');
+    paraState.settingControls.insert('controlPanel.isCaptionVisible');
+    paraState.settingControls.insert('description.captionFormat');
+    paraState.settingControls.insert('controlPanel.isExplorationBarVisible');
+    paraState.settingControls.insert('controlPanel.caption.explorationBarPosition');
+    paraState.settingControls.insert('controlPanel.caption.captionShare');
   }
 
   render() {
@@ -90,10 +87,11 @@ export class CaptionDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize('cpanel.tabs.chart.caption_dialog.title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
-          { tag: 'ok', text: this.btnText },
+          { tag: 'ok', text: this._okText },
         ]}
       >
         <!-- The slider (the caption's share) shows its label above the

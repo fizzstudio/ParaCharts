@@ -1,6 +1,7 @@
 import Decimal from 'decimal.js';
 import { Logger, getLogger } from '@fizz/logger';
-import { type Model, formatXYDatapoint, wrappedTemplumFromLang, capitalize } from '@fizz/chartsignal-internal';
+import { type Model, type PlaneDatapoint, formatXYDatapoint } from '@fizz/chartsignal-internal';
+import { type Localization } from '../l10n/l10n';
 import { type DatapointView } from '../view/data';
 
 // TODO (@simonvarey): This is a redefined from the `ComparisonRelationship` in @fizz/dataframe. I should
@@ -15,21 +16,23 @@ interface ComparisonResult {
     percentage: number;
 }
 
-// TODO (@simonvarey): localize this text output by moving it to the summarizer. See #1427
+// What a chart says when it's asked about a datapoint. The text is in the
+// language files (lib/assets/locales), under messages.compare and
+// messages.explore.
+
 export function describeSelections(
+    l10n: Localization,
     visitedDatapoint: DatapointView,
     selectedDatapoints: DatapointView[]
 ): string[] {
   const msgArray: string[] = [];
-  const templum = wrappedTemplumFromLang('en');
 
   // if there are selected datapoints other than the focused datapoint (which may or may not be
   // selected), compare the current datapoint against each of those
   const selfSelected = selectedDatapoints.some((point) => point.equals(visitedDatapoint));
   const othersSelected = selectedDatapoints.length >= (selfSelected ? 2 : 1);
   if (othersSelected) {
-    const other = selfSelected ? queryMessages.other : undefined;
-    msgArray.push(templum.replace(queryMessages.comparisonSelectedDatapoints, { other }));
+    msgArray.push(l10n.message(`messages.compare.${selfSelected ? 'other_selected' : 'selected'}`));
     const sortedDatapoints = selectedDatapoints.toSorted((a, b) =>
       a.datapoint.facetValueNumericized('y')! > b.datapoint.facetValueNumericized('y')! ? -1 : 1);
     for (const view of sortedDatapoints) {
@@ -37,19 +40,49 @@ export function describeSelections(
         const viewValue = view.datapoint.facetValueNumericized('y')!;
         const targetValue = visitedDatapoint.datapoint.facetValueNumericized('y')!;
         const result = compare(viewValue, targetValue);
-        const comparatorMsg = comparisonMsgs[result.relationship].msg;
-        const diff = result.diff.toString();
-        msgArray.push(capitalize(templum.replace(
-          '${diff:string?} ${comparatorMsg:string} ${seriesLabel:string} ${datapointXY:string}',
-          { diff, comparatorMsg, seriesLabel: view.series.label, datapointXY: formatXYDatapoint(view.datapoint, 'raw') }
-        )));
+        // compare() is told the selected point first, so "growing" means that the
+        // visited point is higher
+        const message = { growing: 'more', shrinking: 'less', equal: 'equal' }[result.relationship];
+        msgArray.push(l10n.message(`messages.compare.${message}`, {
+          // As text, so it's exact, not shortened ("235" for 234.5678)
+          difference: result.diff.toString(),
+          series: view.series.label,
+          point: formatXYDatapoint(view.datapoint, 'raw'),
+        }));
       }
     };
   }
   return msgArray;
 }
 
-export function getDatapointMinMax(model: Model, value: number, seriesKey: string): string[] {
+/** The change in value over these points, with a "+" if it's a rise */
+function changeOver(points: readonly PlaneDatapoint[]): string {
+  const change = parseFloat(
+    (points.at(-1)!.facetValueAsNumber('y')! - points[0].facetValueAsNumber('y')!).toFixed(4));
+  return `${change > 0 ? '+' : ''}${change}`;
+}
+
+/** The name of a trend in the language files, from its slope: 1, -1, or 0 */
+export const trendName = (slope: number | string): 'rising' | 'falling' | 'stable' =>
+  Number(slope) > 0 ? 'rising' : Number(slope) < 0 ? 'falling' : 'stable';
+
+/**
+ * What a popup says about a run of points, a line for each: `heading`, the
+ * change in value, where it starts and ends, and how many records it has.
+ * `labels` are the points' x labels.
+ */
+export function describeRun(
+  l10n: Localization, heading: string, points: readonly PlaneDatapoint[], labels: readonly string[],
+): string {
+  return [
+    heading,
+    changeOver(points),
+    `${labels[0]}-${labels.at(-1)}`,
+    l10n.countMessage('messages.trend.records', points.length, { count: String(points.length) }),
+  ].join('\n');
+}
+
+export function getDatapointMinMax(l10n: Localization, model: Model, value: number, seriesKey: string): string[] {
     let log: Logger = getLogger("getDatapointMinMax");
     const msgArray: string[] = [];
 
@@ -70,39 +103,35 @@ export function getDatapointMinMax(model: Model, value: number, seriesKey: strin
     const seriesMax = Math.max(...seriesData);
     const chartMax = Math.max(...chartData);
     if (value == chartMin) {
-        msgArray.push(queryMessages.seriesChartMin);
+        msgArray.push(l10n.message('messages.explore.series_and_chart_low'));
     } else if (value == seriesMin) {
-        msgArray.push(queryMessages.seriesMin);
+        msgArray.push(l10n.message('messages.explore.series_low'));
     }
 
     if (value == chartMax) {
-        msgArray.push(queryMessages.seriesChartMax);
+        msgArray.push(l10n.message('messages.explore.series_and_chart_high'));
     } else if (value == seriesMax) {
-        msgArray.push(queryMessages.seriesMax);
+        msgArray.push(l10n.message('messages.explore.series_high'));
     }
     log.info(msgArray)
     return msgArray;
 }
 
-export /*for tests*/ function describeAdjacentDatapoints(model: Model, targetView: DatapointView): string {
-    const templum = wrappedTemplumFromLang('en');
-    const comparisons: string[] = [];
-    let comparisonPrev, comparisonNext;
-    if (comparisonPrev = describeAdjacentDatapointComparison(model, targetView, 'prev')) {
-        comparisons.push(comparisonPrev);
-    }
-    if (comparisonNext = describeAdjacentDatapointComparison(model, targetView, 'next')) {
-        comparisons.push(comparisonNext);
-    }
-    return templum.join(comparisons);
+/** How a datapoint compares to the ones before and after it; empty if it's the only one */
+export function describeAdjacentDatapoints(l10n: Localization, model: Model, targetView: DatapointView): string {
+    const previous = describeAdjacentDatapointComparison(l10n, model, targetView, 'prev');
+    const next = describeAdjacentDatapointComparison(l10n, model, targetView, 'next');
+    return previous && next
+        ? l10n.message('messages.compare.previous_and_next', { previous, next })
+        : previous ?? next ?? '';
 }
 
 export function /*for tests*/ describeAdjacentDatapointComparison(
+    l10n: Localization,
     model: Model,
     self: DatapointView,
     direction: 'prev' | 'next'
 ): string | null {
-    const templum = wrappedTemplumFromLang('en');
     let log: Logger = getLogger("describeAdjacentDatapointComparison");
     const other = self[direction];
     if (!other) {
@@ -128,100 +157,15 @@ export function /*for tests*/ describeAdjacentDatapointComparison(
     const otherValue = otherSeries[other.index].facetValueNumericized('y')!;
     const result = direction === 'prev' ? compare(otherValue, selfValue) : compare(selfValue, otherValue);
     log.info(result);
-    const comparator = comparisonMsgs[result.relationship][direction];
-    if (result.diff === 0) {
-        return templum.replace('${comparator:string} ${otherLabel:string}', { comparator, otherLabel });
-    }
-    const preposition = direction === 'prev' ? 'from' : 'in';
-    return templum.replace('${comparator:string} ${diff:number} (${percent:number#.1}%) ${preposition:string} ${otherLabel:string}',
-        { comparator, diff: result.diff!, percent: result.percentage, preposition, otherLabel });
-}
-
-export const queryMessages = {
-    'compare': {
-        'prev': {
-            'verb': {
-                'less': 'shrank from',
-                'greater': 'grew from',
-                'equal': 'remained the same',
-            },
-            'than': {
-                'less': 'less than',
-                'greater': 'more than',
-                'equal': 'equal to',
-            }
-        },
-        'next': {
-            'verb': {
-                'less': 'will grow to',
-                'greater': 'will shrink to',
-                'equal': 'will remain the same',
-            }
-        }
-    },
-    'instructions': {
-        'intro': 'Explore the chart with the arrow keys. Press "h" for help',
-        'firstNav': 'Press the right arrow to explore this line',
-        'firstNavBar': 'Press the right arrow to explore this category',
-        'firstNavMultiseries': 'Press the down arrow to change lines',
-        'firstNavMultiseriesBar': 'Press the down arrow to change categories',
-        'firstSoni': 'Press "s" to toggle sonification off or on',
-    },
-
-    'datapoint': 'Datapoint', //Not currently used
-    'firstDatapoint': 'First datapoint in ${seriesLabel:string}',
-    'lastDatapoint': 'Last datapoint in ${seriesLabel:string}',
-    'comparisonSelectedDatapoints': 'Comparison to${other:string?} selected datapoints',
-    'other': ' other',
-    'seriesMin': 'Series low',
-    'seriesChartMin': 'Series low and chart low',
-    'seriesMax': 'Series high',
-    'seriesChartMax': 'Series high and chart high',
-    'chordDataContext': '${datapointCount:number} datapoints at ${xLabel:string}',
-    'chordHigh': 'High: ${yValue:number} in ${seriesLabels:string[]}.',
-    'chordLow': 'Low: ${yValue:number} in ${seriesLabels:string[]}',
-    'chordRange': 'Range: ${yRange:number#.2}.',
-    'seriesSummary': '${seriesLabel:string} summary: ${seriesSummary:string}',
-    'seriesLabelLength': '${seriesLabel:string}. ${datapointCount:number} datapoints',
-    'datapointLabelLength': '${seriesLabel:string} ${datapointXY:string}. Datapoint ${datapointIndex:number} of ${datapointCount:number}.',
-    'greaterThan': 'more than', //Not currently used
-    'lessThan': 'less than', //Not currently used
-    'equalTo': 'equal to', //Not currently used
-    'compareGreater': 'more than',
-    'compareLess': 'less than',
-    'compareEqual': 'equal to',
-    'compareGreaterPrev': 'grew by',
-    'compareLessPrev': 'decreased by',
-    'compareEqualPrev': 'stayed the same from',
-    'compareGreaterNext': 'will decrease by',
-    'compareLessNext': 'will grow by',
-    'compareEqualNext': 'will stay the same in',
-    'percentageOfSeries': '${datapointX:string}% of total amount in series: ${seriesLabel:string}. Datapoint ${datapointIndex:number} of ${datapointCount:number}.',
-    'percentageOfChart': '${datapointX:string}% of total amount in chart. Datapoint ${datapointIndex:number} of ${datapointCount:number}.',
-} as const;
-
-export interface ComparisonMsgs {
-    msg: string,
-    prev: string,
-    next: string
-}
-
-export const comparisonMsgs: Record<ComparisonRelationship, ComparisonMsgs> = {
-    equal: {
-        msg: 'equal to',
-        prev: 'stayed the same from',
-        next: 'will stay the same in'
-    },
-    growing: {
-        msg: 'more than',
-        prev: 'grew by',
-        next: 'will grow by'
-    },
-    shrinking: {
-        msg: 'less than',
-        prev: 'decreased by',
-        next: 'will decrease by'
-    }
+    // A whole sentence for each case, such as "grew by {difference}
+    // ({percent}%) from {point}". The messages for no change have only
+    // {point}, and the other values are left out.
+    return l10n.message(`messages.compare.${direction === 'prev' ? 'previous' : 'next'}_${result.relationship}`, {
+        difference: result.diff,
+        // One significant digit, as before: 23.5% is "20%"
+        percent: { number: result.percentage, digits: 1 },
+        point: otherLabel,
+    });
 }
 
 export function compare(earlier: number, later: number): ComparisonResult {

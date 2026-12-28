@@ -8,6 +8,7 @@ import { buildConfig } from '../../../../lib/state/config_cascade';
 import type { SettingsInput } from '../../../../lib/config/config_types';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import { chartTypeDefaults } from '../../../../lib/state/settings_defaults';
+import { hostedVoices } from '../../../../lib/speech/hosted_voice';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -300,6 +301,29 @@ describe('UserPreferenceManager', () => {
     const stored = localStorage.getItem('paracharts:preferences:v1');
     expect(stored).toBeNull();
   });
+
+  // The page's settings (ParaChart's config, ParaHeadless's loadManifest()
+  // options) are the author's: applied, but never saved as the reader's, so
+  // they don't follow the reader to the next chart
+  it('applies the page\'s settings without saving them as preferences', () => {
+    expect(state.setPageSettings({ 'chart.tactileLabelMode': 'None' })).toBe(true);
+    expect(state.config.chart.tactileLabelMode).toBe('None');
+    expect(manager.savedSettings()['chart.tactileLabelMode']).toBeUndefined();
+    expect(localStorage.getItem('paracharts:preferences:v1') ?? '').not.toContain('tactileLabelMode');
+  });
+
+  it('reads nested page settings, and does nothing for the same ones again', () => {
+    expect(state.setPageSettings({ chart: { tactileLabelMode: 'Latin' } } as unknown as SettingsInput)).toBe(true);
+    expect(state.config.chart.tactileLabelMode).toBe('Latin');
+    expect(state.setPageSettings({ chart: { tactileLabelMode: 'Latin' } } as unknown as SettingsInput)).toBe(false);
+  });
+
+  it('keeps the reader\'s own choice over the page\'s settings', () => {
+    state.updateConfig(draft => { draft.chart.tactileLabelMode = 'Both'; });
+    expect(manager.savedSettings()['chart.tactileLabelMode']).toBe('Both');
+    state.setPageSettings({ 'chart.tactileLabelMode': 'None' });
+    expect(state.config.chart.tactileLabelMode).toBe('Both');
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -405,6 +429,13 @@ describe('UserPreferenceManager preferences import', () => {
     manager.destroy();
     vi.unstubAllGlobals();
     localStorage.clear();
+  });
+
+  // Letting the page's styles into the caption is the author's choice
+  // (caption.ts, the caption seal), off by default; it has no control
+  it('doesn\'t save whether the page styles the caption, which is the author\'s', () => {
+    expect(defaultConfig.chart.isPageStyled).toBe(false);
+    expect(SAVED_SETTING_PATHS).not.toContain('chart.isPageStyled');
   });
 
   it('saves every Minimal mode setting, each having a control', () => {
@@ -529,6 +560,40 @@ describe('UserPreferenceManager preferences import', () => {
     const bare = manager.importPreferences({ lowVisionFontScale: 1.25 });
     expect(bare.ok).toBe(true);
     expect(state.config.ui.lowVisionFontScale).toBe(1.25);
+  });
+
+  // VOICE LOCATIONS: where the downloaded voices come from is the site's,
+  // not a setting, so no preference, style, or style edit can carry it. The
+  // review of #1524 found a custom style in an imported file could, while
+  // the locations were settings.
+  it('can\'t set where the downloaded voices come from, through any part of an imported file', () => {
+    const elsewhere = 'https://elsewhere.example/voices/';
+    const result = manager.importPreferences({ display: {
+      settings: { 'ui.voicing.downloadedModelsUrl': elsewhere, 'chart.fontSize': 20 },
+      styles: { 'user-style-1': { name: 'Mine', basis: 'standard',
+        settings: { 'ui.voicing.downloadedModelsUrl': elsewhere, 'ui.voicing.downloadedRuntimeUrl': elsewhere,
+          'chart.fontSize': 22 } } },
+      styleEdits: { Acme: { 'ui.voicing.downloadedRuntimeUrl': elsewhere, 'chart.fontSize': 24 } },
+    } });
+    expect(result.ok).toBe(true);
+    // Only the real settings are kept
+    expect(manager.customStyles['user-style-1'].settings).toEqual({ 'chart.fontSize': 22 });
+    expect(manager.styleEdits('Acme')).toEqual({ 'chart.fontSize': 24 });
+    // Choosing the style sets nothing about voices
+    state.updateConfig(draft => { draft.chart.style = 'user-style-1'; });
+    expect(state.config.chart.fontSize).toBe(22);
+    expect(Object.keys(state.config.ui.voicing)).not.toContain('downloadedModelsUrl');
+    expect(Object.keys(state.config.ui.voicing)).not.toContain('downloadedRuntimeUrl');
+  });
+
+  it('puts an imported "Use downloaded voices" into effect at once, as the reader\'s choice', () => {
+    hostedVoices.setEnabled(false);
+    manager.importPreferences({ voices: { useHostedVoices: true } });
+    expect(hostedVoices.isEnabled).toBe(true);
+    expect(hostedVoices.isEnabledByReader).toBe(true);
+    // A file without it: off again (an import replaces)
+    manager.importPreferences({ display: { lowVisionFontScale: 1.25 } });
+    expect(hostedVoices.isEnabled).toBe(false);
   });
 
   it('previews every change, including saved preferences that would go back to their defaults', () => {
@@ -789,9 +854,12 @@ describe('UserPreferenceManager preferences import', () => {
     it('forgets everything saved, both stores, and puts saved settings back to their defaults', () => {
       manager.importPreferences({ display: { dyslexiaFontSize: 24, settings: { 'ui.voicing.rate': 2 } } });
       localStorage.setItem('paracharts:voicePreferences:v1', JSON.stringify({ useHostedVoices: true }));
+      hostedVoices.setEnabled(true);
       manager.resetAll([], defaults);
       expect(manager.load()).toEqual({});
       expect(localStorage.getItem('paracharts:voicePreferences:v1')).toBeNull();
+      // Downloaded voices off now, not on the next page load
+      expect(hostedVoices.isEnabled).toBe(false);
       expect(state.config.ui.voicing.rate).toBe(1);
       expect(state.config.ui.dyslexia.fontSize).toBe(defaultConfig.ui.dyslexia.fontSize);
     });
@@ -885,6 +953,18 @@ describe('UserPreferenceManager preferences import', () => {
       expect(state.config.ui.dyslexia.fontSize).toBe(24);
       expect(manager.load().dyslexiaFontSize).toBe(24);
       expect(keysOf(manager.previewReset([], defaults))).toEqual(['ui.dyslexia.fontSize']);
+    });
+
+    it('switches downloaded voices off at once when the voice preferences are reset, and only then', () => {
+      manager.importPreferences({ voices: { useHostedVoices: true }, display: { settings: { 'ui.voicing.rate': 2 } } });
+      expect(hostedVoices.isEnabled).toBe(true);
+      // Something else reset: the choice is left alone
+      manager.resetSelected(['ui.voicing.rate'], defaults);
+      expect(hostedVoices.isEnabled).toBe(true);
+      // The voice preferences reset: off now, not on the next page load
+      manager.resetSelected(['store:voices'], defaults);
+      expect(hostedVoices.isEnabled).toBe(false);
+      expect(localStorage.getItem('paracharts:voicePreferences:v1')).toBeNull();
     });
 
     it('saves the chart style, and keeps it unless it was chosen', () => {
@@ -993,6 +1073,8 @@ describe('UserPreferenceManager user palettes', () => {
     const file = UserPreferenceManager.exportPreferences();
     expect(file.display.palettes).toEqual({ 'user-1': palette });
     localStorage.clear();
+    // The preview's labels are from the language files
+    state.globalState.init();
     const preview = manager.previewImport(file);
     expect(preview.changes.find(c => c.key === 'palettes.user-1')?.label).toContain('Ocean colors');
     const result = manager.importPreferences({ display: { palettes: {
@@ -1170,7 +1252,8 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     // the dropdown shows the basis since it's Minimal
     expect(state.styleName(k => k)).toBe('Warm copy');
     expect(state.styleBasis).toBe('minimal');
-    expect(state.styleChoices(k => k).options).toContain('Warm copy (Minimal)');
+    expect(state.styleChoices(k => k === 'cpanel.tabs.chart.style_minimal' ? 'Minimal' : k).options)
+      .toContain('Warm copy (Minimal)');
     // On a chart without an author's style, too
     state = load();
     expect(state.config.chart.style).toBe(key);

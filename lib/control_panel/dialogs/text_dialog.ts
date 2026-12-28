@@ -37,6 +37,7 @@ import * as ui from '../../ui';
 import { html, css, nothing } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 // Each column's settings, by their view in the config, for Reset
 const CHART_VIEW = 'controlPanel.tabs.chart.text.dialog.chart';
@@ -76,11 +77,6 @@ const TEXT_ROWS: TextRow[] = [
 export class TextDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
-
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
 
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
@@ -141,28 +137,29 @@ export class TextDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // By name, not from TEXT_ROWS: the inserted-controls test reads each
     // insert() call's key
-    this._paraState.settingControls.insert('chart.fontFamily');
-    this._paraState.settingControls.insert('chart.fontSize');
-    this._paraState.settingControls.insert('chart.fontWeight');
-    this._paraState.settingControls.insert('chart.letterSpacing');
-    this._paraState.settingControls.insert('chart.wordSpacing');
-    this._paraState.settingControls.insert('chart.lineHeight');
-    this._paraState.settingControls.insert('controlPanel.caption.fontFamily');
-    this._paraState.settingControls.insert('controlPanel.caption.fontSize');
-    this._paraState.settingControls.insert('controlPanel.caption.fontWeight');
-    this._paraState.settingControls.insert('controlPanel.caption.letterSpacing');
-    this._paraState.settingControls.insert('controlPanel.caption.wordSpacing');
-    this._paraState.settingControls.insert('controlPanel.caption.lineHeight');
-    this._paraState.settingControls.insert('controlPanel.caption.isFontSameAsChart');
-    this._paraState.settingControls.insert('controlPanel.caption.isSizeSameAsChart');
-    this._paraState.settingControls.insert('controlPanel.caption.isWeightSameAsChart');
-    this._paraState.settingControls.insert('controlPanel.caption.isLetterSpacingSameAsChart');
-    this._paraState.settingControls.insert('controlPanel.caption.isWordSpacingSameAsChart');
-    this._paraState.settingControls.insert('controlPanel.caption.isLineHeightSameAsChart');
+    paraState.settingControls.insert('chart.fontFamily');
+    paraState.settingControls.insert('chart.fontSize');
+    paraState.settingControls.insert('chart.fontWeight');
+    paraState.settingControls.insert('chart.letterSpacing');
+    paraState.settingControls.insert('chart.wordSpacing');
+    paraState.settingControls.insert('chart.lineHeight');
+    paraState.settingControls.insert('controlPanel.caption.fontFamily');
+    paraState.settingControls.insert('controlPanel.caption.fontSize');
+    paraState.settingControls.insert('controlPanel.caption.fontWeight');
+    paraState.settingControls.insert('controlPanel.caption.letterSpacing');
+    paraState.settingControls.insert('controlPanel.caption.wordSpacing');
+    paraState.settingControls.insert('controlPanel.caption.lineHeight');
+    paraState.settingControls.insert('controlPanel.caption.isFontSameAsChart');
+    paraState.settingControls.insert('controlPanel.caption.isSizeSameAsChart');
+    paraState.settingControls.insert('controlPanel.caption.isWeightSameAsChart');
+    paraState.settingControls.insert('controlPanel.caption.isLetterSpacingSameAsChart');
+    paraState.settingControls.insert('controlPanel.caption.isWordSpacingSameAsChart');
+    paraState.settingControls.insert('controlPanel.caption.isLineHeightSameAsChart');
   }
 
   // A control in the grid, with no visible label (the headings show what
@@ -195,10 +192,11 @@ export class TextDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize('cpanel.tabs.chart.text_dialog.title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
-          { tag: 'ok', text: this.btnText },
+          { tag: 'ok', text: this._okText },
         ]}
       >
         <div class="text-grid">
@@ -228,10 +226,8 @@ export class TextDialog extends SettingControlContainer {
     `;
   }
 
-  // Both columns, and the links, back to their defaults. At its default,
-  // each font setting hands control back to page CSS
-  // (--paracharts-chart-font-family, --paracharts-caption-*; see
-  // parachart.ts).
+  // Both columns, and the links, back to their defaults (the author's, if
+  // they set any, in a manifest, CSS, or the page's config)
   protected _resetToDefaults() {
     resetViews(this._paraState, [CHART_VIEW, CAPTION_VIEW]);
   }

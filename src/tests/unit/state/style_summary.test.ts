@@ -66,6 +66,8 @@ describe('formatSettingValue', () => {
   it('shows a radio button\'s label, not capitalized', () => {
     const meta = { control: 'radio', controlOptions: { buttons: { halo: { label: 'Halo' } } } };
     expect(formatSettingValue(meta, 'halo', 'on', 'off')).toBe('halo');
+    // A translation keeps its capital, as a German noun has one
+    expect(formatSettingValue(meta, 'halo', 'on', 'off', () => 'Lichthof')).toBe('Lichthof');
   });
 
   it('shows a dropdown option\'s label for its value', () => {

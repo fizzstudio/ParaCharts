@@ -20,6 +20,7 @@ import { type LegendItem } from "./legend";
 import { type DatapointView } from "./data/datapoint";
 import { type WaterfallBarView } from "./layers";
 import { type PopupSource } from "../state/persistent_popups";
+import { type ParaState } from "../state";
 import { type PopupSide } from "./popup_sides";
 import { CardinalDirection } from '../config/config_types';
 import { type ClassInfo, classMap } from 'lit/directives/class-map.js';
@@ -832,11 +833,6 @@ export class PopupSettingsDialog extends ParaComponent {
     protected log: Logger = getLogger("PopupSettingsDialog");
     protected _dialogRef = createRef<Dialog>();
 
-    /**
-     * Close button text.
-     */
-    @property() btnText = 'OK';
-
     static styles = [dialogLayoutStyles, paddingCrossStyles, css`
     fizz-dialog {
         --item-gap: 1rem;
@@ -882,25 +878,31 @@ export class PopupSettingsDialog extends ParaComponent {
     }
   `];
 
-    connectedCallback() {
-        super.connectedCallback();
-        this._paraState.settingControls.insert('popup.shape');
-        this._paraState.settingControls.insert('popup.activation');
-        this._paraState.settingControls.insert('popup.opacity');
-        this._paraState.settingControls.insert('popup.maxWidth');
-        this._paraState.settingControls.insert('popup.hoverActivationCutoff');
-        this._paraState.settingControls.insert('popup.hoverActivationRadius');
-        this._paraState.settingControls.insert('popup.leftPadding');
-        this._paraState.settingControls.insert('popup.rightPadding');
-        this._paraState.settingControls.insert('popup.upPadding');
-        this._paraState.settingControls.insert('popup.downPadding');
-        this._paraState.settingControls.insert('popup.margin');
-        this._paraState.settingControls.insert('popup.borderRadius');
-        this._paraState.settingControls.insert('popup.backgroundColor');
+    // This dialog's controls (SettingControlContainer explains the pattern).
+    // The Chart tab, which renders this dialog, calls this in its own
+    // connectedCallback(), before either of them renders. The dialog used
+    // to insert these itself, in its connectedCallback(); but it connects
+    // while the Chart tab is rendering, and each insert() tells every tab
+    // and dialog to render again, so they all rendered twice (Lit's
+    // "scheduled an update after an update completed" warning).
+    static registerControls(paraState: ParaState) {
+        paraState.settingControls.insert('popup.shape');
+        paraState.settingControls.insert('popup.activation');
+        paraState.settingControls.insert('popup.opacity');
+        paraState.settingControls.insert('popup.maxWidth');
+        paraState.settingControls.insert('popup.hoverActivationCutoff');
+        paraState.settingControls.insert('popup.hoverActivationRadius');
+        paraState.settingControls.insert('popup.leftPadding');
+        paraState.settingControls.insert('popup.rightPadding');
+        paraState.settingControls.insert('popup.upPadding');
+        paraState.settingControls.insert('popup.downPadding');
+        paraState.settingControls.insert('popup.margin');
+        paraState.settingControls.insert('popup.borderRadius');
+        paraState.settingControls.insert('popup.backgroundColor');
         // The popup's text size, as a percentage of the text around it
         // (popup.fontSize, a CSS size such as '0.8em'; a dropdown, so no one
         // has to type CSS). Shown in the first column, with the max width.
-        this._paraState.settingControls.insert('popup.fontSize');
+        paraState.settingControls.insert('popup.fontSize');
         // The crosshair settings are in Crosshair Settings (crosshair_dialog.ts)
     }
 
@@ -909,8 +911,9 @@ export class PopupSettingsDialog extends ParaComponent {
       <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Popup Options"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .closeLabel=${this._closeText}
+        heading=${this._globalState.l10n.localize('cpanel.tabs.chart.popup_dialog.title')}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         <div class="columns">
           <section>

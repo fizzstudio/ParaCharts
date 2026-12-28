@@ -16,8 +16,7 @@ import type { ConfigGroup, ConfigSetting } from '../config/config_types';
  * `own`). Several settings can share one of Minimal's values (both axes'
  * lines; all four popup paddings). Only settings where Minimal differs from
  * Standard are linked: where they'd be the same (the font weight, letter
- * spacing, vertical gridlines, and when popups appear), Minimal leaves the
- * setting alone.
+ * spacing, and vertical gridlines), Minimal leaves the setting alone.
  */
 export interface MinimalLink {
   path: string;
@@ -81,9 +80,11 @@ export const MINIMAL_LINKS: readonly MinimalLink[] = [
   { path: 'axis.vert.title.gap', own: 'axisTitleGap' },
   // The Control Panel's plain tabs
   { path: 'controlPanel.isPlainTabs', own: 'isPlainTabs' },
-  // Popups: shown (on hover, as in Standard); small text close to the point, on a faint
-  // backing of the chart's background color; one padding for all four sides
+  // Popups: shown, on hover, focus, and selection (the last input winning);
+  // small text close to the point, on a faint backing of the chart's
+  // background color; one padding for all four sides
   { path: 'chart.isShowPopups', own: 'isShowPopups' },
+  { path: 'popup.activation', own: 'popupActivation' },
   { path: 'popup.shape', own: 'popupShape' },
   { path: 'popup.backgroundColor', own: 'popupFill' },
   { path: 'popup.fontSize', own: 'popupFontSize' },

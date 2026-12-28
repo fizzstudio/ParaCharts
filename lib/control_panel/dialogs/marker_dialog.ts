@@ -10,6 +10,9 @@ import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Threshold } from '../../view/layers/annotation/threshold';
 import { datapointIdToCursor } from '../../state/parastate';
+import { type ParaState } from '../../state';
+import { type MessageValues } from '../../l10n/l10n';
+import { listenForPageNotices } from '../../common/page_notices';
 
 
 
@@ -23,11 +26,6 @@ export class MarkerSettingsDialog extends SettingControlContainer {
     protected settingGroupLabels: TemplateResult[] = []
     protected numSettings = 2;
     tempMarkerIndex: number | undefined = undefined;
-    /**
-     * Close button text.
-     */
-    @property() btnText = 'OK';
-
     static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
@@ -35,11 +33,18 @@ export class MarkerSettingsDialog extends SettingControlContainer {
   `];
 
     createDialogContent() {
+        // CLEARED FIRST (found in review, 2026-12-20): this used to push the
+        // empty-state label and return before clearing, so every
+        // 'docView created' notice (one per data load, from any chart on the
+        // page) added another "No current markers" label, all shown at once;
+        // and a chart going from markers to none kept its old group labels
+        // too. Now the labels are always rebuilt from scratch: exactly one
+        // empty-state label, or one group label per marker.
+        this.settingGroupLabels = [];
         if (!this._paraState.thresholds.length) {
-            this.settingGroupLabels.push(html`No current markers on this chart.`)
+            this.settingGroupLabels.push(html`${this._globalState.l10n.localize('cpanel.tabs.chart.marker_dialog.no_markers')}`)
             return;
         }
-        this.settingGroupLabels = [];
         if (['line', 'stepline'].includes(this._paraState.type)) {
             this.numSettings = 4;
         }
@@ -48,6 +53,18 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         const getLabel = (t: Threshold) => {
             return t.text ? `${t.text}: ${t.align}` : t.align;
         }
+        // Where a group's points are among the markers. A chart with both kinds
+        // of marker has both parts ("Above 10. Left of 5"). A marker's value is
+        // a string, so that a message doesn't round it.
+        const text = (name: string, values: MessageValues) =>
+            this._globalState.l10n.message(`cpanel.tabs.chart.marker_dialog.${name}`, values);
+        const one = (name: 'above' | 'below' | 'left' | 'right', t: Threshold) =>
+            text(name, { marker: String(getLabel(t)) });
+        const between = (lower: Threshold, upper: Threshold) =>
+            text('between', { lower: String(getLabel(lower)), upper: String(getLabel(upper)) });
+        const betweenSides = (left: Threshold, right: Threshold) =>
+            text('between_sides', { left: String(getLabel(left)), right: String(getLabel(right)) });
+        const both = (height: string, side: string) => text('both', { height, side });
         const addGroupLabel = (labelText: string) => {
             this.settingGroupLabels.push(html`<div style="font-weight: bold">${labelText}</div>`);
         }
@@ -65,16 +82,16 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                 const threshold = sortedHorizThresholds[i];
                 const id = `threshold-${i}`;
                 if (i == 0) {
-                    addGroupLabel(`Above ${getLabel(threshold)}`);
+                    addGroupLabel(one('above', threshold));
                 }
                 else {
                     const prevThreshold = sortedHorizThresholds[i - 1];
-                    addGroupLabel(`Above ${getLabel(threshold)} but below ${getLabel(prevThreshold)}`);
+                    addGroupLabel(between(threshold, prevThreshold));
                 }
                 addSettingControls(id);
             }
             const nextId = `threshold-${this._paraState.thresholds.length}`;
-            addGroupLabel(`Below ${getLabel(sortedHorizThresholds.at(-1)!)}`);
+            addGroupLabel(one('below', sortedHorizThresholds.at(-1)!));
             addSettingControls(nextId);
         }
         else if (sortedHorizThresholds.length == 0 && sortedVertThresholds.length > 0) {
@@ -83,16 +100,16 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                 const threshold = sortedVertThresholds[i];
                 const id = `threshold-${i}`;
                 if (i == 0) {
-                    addGroupLabel(`Left of ${getLabel(threshold)}`);
+                    addGroupLabel(one('left', threshold));
                 }
                 else {
                     const prevThreshold = sortedVertThresholds[i - 1];
-                    addGroupLabel(`Left of ${getLabel(threshold)} but right of ${getLabel(prevThreshold)}`);
+                    addGroupLabel(betweenSides(prevThreshold, threshold));
                 }
                 addSettingControls(id);
             }
             const nextId = `threshold-${this._paraState.thresholds.length}`;
-            addGroupLabel(`Right of ${getLabel(sortedVertThresholds.at(-1)!)}`);
+            addGroupLabel(one('right', sortedVertThresholds.at(-1)!));
             addSettingControls(nextId);
         }
         else {
@@ -104,47 +121,47 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                         const horizThreshold = sortedHorizThresholds[i];
                         const vertThreshold = sortedVertThresholds[j];
                         if (i == 0 && j == 0) {
-                            addGroupLabel(`Above ${getLabel(horizThreshold)}. Left of ${getLabel(vertThreshold)}`);
+                            addGroupLabel(both(one('above', horizThreshold), one('left', vertThreshold)));
                         }
                         else if (i == 0) {
                             const prevVertThreshold = sortedVertThresholds[j - 1];
-                            addGroupLabel(`Above ${getLabel(horizThreshold)}. Left of ${getLabel(vertThreshold)} but right of ${getLabel(prevVertThreshold)}`);
+                            addGroupLabel(both(one('above', horizThreshold), betweenSides(prevVertThreshold, vertThreshold)));
                         }
                         else if (j == 0) {
                             const prevHorizThreshold = sortedHorizThresholds[i - 1];
-                            addGroupLabel(`Above ${getLabel(horizThreshold)} but below ${getLabel(prevHorizThreshold)}. Left of ${getLabel(vertThreshold)}`);
+                            addGroupLabel(both(between(horizThreshold, prevHorizThreshold), one('left', vertThreshold)));
                         }
                         else {
                             const prevVertThreshold = sortedVertThresholds[j - 1];
                             const prevHorizThreshold = sortedHorizThresholds[i - 1];
-                            addGroupLabel(`Above ${getLabel(horizThreshold)} but below ${getLabel(prevHorizThreshold)}. Left of ${getLabel(vertThreshold)} but right of ${getLabel(prevVertThreshold)}`);
+                            addGroupLabel(both(between(horizThreshold, prevHorizThreshold), betweenSides(prevVertThreshold, vertThreshold)));
                         }
                     }
                     else if (i == sortedHorizThresholds.length && j == sortedVertThresholds.length) {
                         const horizThreshold = sortedHorizThresholds[i - 1];
                         const vertThreshold = sortedVertThresholds[j - 1];
-                        addGroupLabel(`Below ${getLabel(horizThreshold)}. Right of ${getLabel(vertThreshold)}`);
+                        addGroupLabel(both(one('below', horizThreshold), one('right', vertThreshold)));
                     }
                     else if (i == sortedHorizThresholds.length) {
                         const horizThreshold = sortedHorizThresholds[i - 1];
                         const vertThreshold = sortedVertThresholds[j];
                         if (j == 0) {
-                            addGroupLabel(`Below ${getLabel(horizThreshold)}. Left of ${getLabel(vertThreshold)}`);
+                            addGroupLabel(both(one('below', horizThreshold), one('left', vertThreshold)));
                         }
                         else {
                             const prevVertThreshold = sortedVertThresholds[j - 1];
-                            addGroupLabel(`Below ${getLabel(horizThreshold)}. Left of ${getLabel(vertThreshold)} but right of ${getLabel(prevVertThreshold)}`);
+                            addGroupLabel(both(one('below', horizThreshold), betweenSides(prevVertThreshold, vertThreshold)));
                         }
                     }
                     else if (j == sortedVertThresholds.length) {
                         const horizThreshold = sortedHorizThresholds[i];
                         const vertThreshold = sortedVertThresholds[j - 1];
                         if (i == 0) {
-                            addGroupLabel(`Above ${getLabel(horizThreshold)}. Right of ${getLabel(vertThreshold)}`);
+                            addGroupLabel(both(one('above', horizThreshold), one('right', vertThreshold)));
                         }
                         else {
                             const prevHorizThreshold = sortedHorizThresholds[i - 1];
-                            addGroupLabel(`Above ${getLabel(horizThreshold)} but below ${getLabel(prevHorizThreshold)}. Right of ${getLabel(vertThreshold)}`);
+                            addGroupLabel(both(between(horizThreshold, prevHorizThreshold), one('right', vertThreshold)));
                         }
                     }
                     addSettingControls(id)
@@ -153,14 +170,43 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         }
     }
 
+    // This dialog's controls, registered by whatever renders it, before it
+    // renders (SettingControlContainer explains why). Each marker region's
+    // own controls are inserted later, as the chart is drawn
+    // (createDialogContent()).
+    static registerControls(paraState: ParaState) {
+        paraState.settingControls.insert('controlPanel.isShowAllAnnotations');
+    }
+
+    // LISTENER LEAK, FIXED: this dialog used to add a `document` listener in
+    // connectedCallback() and never remove it. A dialog taken off the page
+    // kept listening (and stayed in memory with its chart's state); one put
+    // back listened twice and built its content twice per notice. Now the
+    // listener is kept here, stopped in disconnectedCallback(), and stopped
+    // before listening again (lib/common/page_notices.ts explains).
+    //
+    // It still listens on `document`, so it still hears EVERY chart's
+    // 'docView created', not just its own chart's, and rebuilds its own
+    // chart's marker controls each time. That's kept as it was: charts on
+    // one page may be meant to react to each other (a planned, deliberate
+    // way: _ignore/ai/claude/chart-coordination-plan.md).
+    protected _stopPageNotices?: () => void;
+
     connectedCallback() {
         super.connectedCallback();
-        this._paraState.settingControls.insert('controlPanel.isShowAllAnnotations');
-        document.addEventListener('paranotice', (e: CustomEvent<any>) => {
-            if (e.detail.key === 'docView created') {
+        this._stopPageNotices?.();
+        this._stopPageNotices = listenForPageNotices(detail => {
+            if (detail.key === 'docView created') {
                 this.createDialogContent()
             }
         });
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        // Off the page: stop listening (the leak fixed above)
+        this._stopPageNotices?.();
+        this._stopPageNotices = undefined;
     }
 
     render() {
@@ -171,7 +217,15 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         const showAllAnnotationsControl = showAllAnnotationsInfo.render();
         const vertLength = this._paraState.thresholds.filter(t => t.orientation == 'horiz').length;
         const horizLength = this._paraState.thresholds.filter(t => t.orientation == 'vert').length;
-        let content = this._paraState.settingControls.getContent('controlPanel.tabs.chart.marker.dialog');
+        // NO MARKERS, NO MARKER CONTROLS (found in review, 2026-12-20): each
+        // marker's controls are inserted per marker (createDialogContent()),
+        // and the setting controls can't be removed, so after data with
+        // markers is replaced by data without, the old markers' controls are
+        // still registered in this view. With no markers, only the
+        // empty-state label is shown, not them.
+        let content = this._paraState.thresholds.length
+            ? this._paraState.settingControls.getContent('controlPanel.tabs.chart.marker.dialog')
+            : [];
         for (let i = 0; i < this.settingGroupLabels.length; i++) {
             const label = this.settingGroupLabels[i];
             const index = i * ((content.length - i) / this.settingGroupLabels.length) + i;
@@ -188,6 +242,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
             <fizz-dialog
                 ${ref(this._dialogRef)}
+                .closeLabel=${this._closeText}
                 heading="Marker Options"
                 .buttons=${this.buttons()}
             >
@@ -250,8 +305,9 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
             <fizz-dialog
                 ${ref(this._dialogRef)}
+                .closeLabel=${this._closeText}
                 heading="Marker Options"
-                .buttons=${this.buttons()}
+                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
             >
                 <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
                 <table style="width:100%; border-collapse:collapse;">
@@ -259,7 +315,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             const rowCells = cells.slice(r * cols, r * cols + cols);
             return html`<tr>
                         ${rowCells.map(cellItems =>
-                html`<td style="padding:8px;border:1px solid var(--fizz-border,#e6e6e6);vertical-align:top">
+                html`<td style="padding:8px;border:1px solid #e6e6e6;vertical-align:top">
                             ${cellItems.length ? html`<div>
                                 <div style="text-align:center;margin-bottom:6px">
                                 ${cellItems[0]}

@@ -17,7 +17,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 import { getLogger } from '@fizz/logger';
 import { type ChartType, enumerate, PlaneDatapoint, PlaneModel, formatXYDatapoint } from '@fizz/chartsignal-internal';
 import { PointChartInfo } from './point_chart';
-import { datapointIdToCursor, type ParaState, queryMessages, describeSelections, describeAdjacentDatapoints, getDatapointMinMax, SettingsManager } from '../state';
+import { datapointIdToCursor, type ParaState, describeSelections, describeAdjacentDatapoints, getDatapointMinMax, SettingsManager } from '../state';
 import { NavMap, type NavNode } from '../view/layers';
 import { DataSymbols } from '../view/symbol';
 import { ConfigSetting, LegendConfig, PlaneDirection } from '../config/config_types';
@@ -168,16 +168,20 @@ export class LineChartInfo extends PointChartInfo {
     return legendItems;
   }
 
-  // TODO (@simonvarey): localize this text output by moving it to the summarizer. See #1427
+  // What the chart says when it's asked about where the reader is. The text is
+  // in the language files (lib/assets/locales), under messages.explore and
+  // messages.compare, so it can be translated. #1427 is about moving these
+  // methods to ChartSignal's summarizer.
   // focused view: e.options!.focus
   // all visited datapoint views: e.options!.visited
   queryData(): void {
+    const l10n = this._paraState.globalState.l10n;
     const msgArray: string[] = [];
 
     const queriedNode = this._navMap!.cursor!;
 
     if (queriedNode.isNodeType('top')) {
-      msgArray.push(`Displaying Chart: ${this._paraState.title}`);
+      msgArray.push(l10n.message('messages.explore.chart', { title: this._paraState.title }));
     } else if (queriedNode.isNodeType('series')) {
       /*
       if (e.options!.isChordMode) {
@@ -190,10 +194,7 @@ export class LineChartInfo extends PointChartInfo {
       const series = this.model!.atKey(seriesKey)!;
       const datapointCount = series.length;
       const seriesLabel = series.getLabel();
-      msgArray.push(this.summarizer.templum.replace(
-        queryMessages.seriesLabelLength,
-        { seriesLabel, datapointCount }
-      ));
+      msgArray.push(l10n.countMessage('messages.explore.series', datapointCount, { series: seriesLabel }));
     } else if (queriedNode.isNodeType('datapoint')) {
       /*
       if (e.options!.isChordMode) {
@@ -214,15 +215,12 @@ export class LineChartInfo extends PointChartInfo {
       const datapoint = series.datapoints[index];
       const seriesLabel = series.getLabel();
       const datapointView = this._paraView.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
-      msgArray.push(this.summarizer.templum.replace(
-        queryMessages.datapointLabelLength,
-        {
-          seriesLabel,
-          datapointXY: formatXYDatapoint(datapoint, 'raw'),
-          datapointIndex: queriedNode.options.index + 1,
-          datapointCount: this.model!.atKey(seriesKey)!.length
-        }
-      ));
+      msgArray.push(l10n.message('messages.explore.datapoint', {
+        series: seriesLabel,
+        point: formatXYDatapoint(datapoint, 'raw'),
+        index: queriedNode.options.index + 1,
+        count: this.model!.atKey(seriesKey)!.length,
+      }));
 
       if (selectedDatapoints.size > 0) {
         // if there are selected datapoints, compare the current datapoint against each of those
@@ -232,18 +230,20 @@ export class LineChartInfo extends PointChartInfo {
           return this._paraView.documentView!.chartLayers.dataLayer.datapointView(cursor.seriesKey, cursor.index)!;
         });
         const selectionMsgArray = describeSelections(
+          l10n,
           datapointView,
           selectedDatapointViews
         );
         msgArray.push(...selectionMsgArray);
       } else {
         // If no selected datapoints, compare the current datapoint to previous and next datapoints in this series
-        const datapointMsg = describeAdjacentDatapoints(this.model!, datapointView);
+        const datapointMsg = describeAdjacentDatapoints(l10n, this.model!, datapointView);
         msgArray.push(datapointMsg);
       }
 
       // also add the high or low indicators
       const minMaxMsgArray = getDatapointMinMax(
+        l10n,
         this.model!,
         datapoint.facetValueAsNumber('y')!,
         seriesKey

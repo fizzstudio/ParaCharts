@@ -113,12 +113,26 @@ describe('Braille translation providers', () => {
     expect(output.querySelector('#chart-title')).toBeNull();
   });
 
-  test('defaults to simple Braille cells and Latin text without a provider', async () => {
+  // Tactile labels default to Braille alone (since #1488; they were Both),
+  // drawn as simple Braille cells when there's no provider
+  test('defaults to simple Braille cells without a provider', async () => {
     const headless = new ParaHeadless();
     await headless.ready();
     const result = await headless.loadManifest(JSON.stringify(manifest), 'content', {
       isTactileEnabled: true,
     });
+
+    expect(result).toEqual({ success: true });
+    await headless.jimReady;
+    expect(headless.api.getConfigSetting('chart.tactileLabelMode')).toBe('Braille');
+    const output = new DOMParser().parseFromString(headless.api.serializeChart(), 'image/svg+xml');
+    expect(joinedLabelText(output, '#chart-title')).toBe('⠏⠕⠏⠥⠇⠁⠞⠊⠕⠝⠀⠃⠽⠀⠽⠑⠁⠗');
+  });
+
+  // Both, chosen, without a provider: simple Braille cells paired with the
+  // Latin text, line for line
+  test('pairs simple Braille cells with Latin text in Both mode without a provider', async () => {
+    const { headless, result } = await render('Both');
 
     expect(result).toEqual({ success: true });
     expect(headless.api.getConfigSetting('chart.tactileLabelMode')).toBe('Both');

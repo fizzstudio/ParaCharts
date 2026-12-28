@@ -13,6 +13,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 const CROSSHAIR_VIEW = 'controlPanel.tabs.chart.dialog.crosshair';
 
@@ -28,29 +29,25 @@ export class CrosshairSettingsDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // In the order they're shown. The Chart tab inserts crosshair.isShown
     // too, for its own checkbox; insert() is keyed by setting, so that's
     // harmless.
-    this._paraState.settingControls.insert('crosshair.isShown');
-    this._paraState.settingControls.insert('crosshair.target');
+    paraState.settingControls.insert('crosshair.isShown');
+    paraState.settingControls.insert('crosshair.target');
     // Which sides the value labels go on: axis, opposite, or both
-    this._paraState.settingControls.insert('crosshair.labelSide');
-    this._paraState.settingControls.insert('crosshair.lineStyle');
-    this._paraState.settingControls.insert('crosshair.width');
-    this._paraState.settingControls.insert('crosshair.color');
+    paraState.settingControls.insert('crosshair.labelSide');
+    paraState.settingControls.insert('crosshair.lineStyle');
+    paraState.settingControls.insert('crosshair.width');
+    paraState.settingControls.insert('crosshair.color');
   }
 
   render() {
@@ -58,10 +55,11 @@ export class CrosshairSettingsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize('cpanel.tabs.chart.crosshair_dialog.title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
-          { tag: 'ok', text: this.btnText },
+          { tag: 'ok', text: this._okText },
         ]}
       >
         ${this._paraState.settingControls.getContent(CROSSHAIR_VIEW)}

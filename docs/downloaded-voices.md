@@ -35,7 +35,7 @@ ParaCharts' own Storybook uses the same files: after `npm run fetch-models`, it 
 
 The fetch script downloads the model and pronunciation data from the upstream repositories' `main` branches, not pinned revisions, and lists each file's expected size. If a size differs, upstream has changed. The runtime is pinned to 1.31.1.
 
-Use onnxruntime-web **1.31.1**, the version ParaCharts was tested with.
+Use onnxruntime-web **1.31.1**, the version ParaCharts was tested with. It has to be exactly that version's files, unchanged: before running the runtime, ParaCharts checks each of the three files against its SHA-384 hash and refuses any that doesn't match. So a wrong `runtimeUrl`, a compromised server, or a changed file can't make your page run someone else's code; the voices just don't load. Compression on the way (gzip, Brotli) is fine, since the check is on the decompressed file, but a server or CDN that rewrites JavaScript (minifying it again, injecting code) will make the check fail.
 
 ## 2. Put them on your server
 
@@ -69,36 +69,34 @@ The fetch script also saves `MODEL_CARD.md` and `tokenizer.json`. ParaCharts doe
 
 ## 3. Offer the voices
 
-Name the two folders in a chart's settings. You can do this in the chart's manifest, or from code. Either way, the voices are offered to the whole page.
+Tell ParaCharts where the two folders are, once, from the page itself: its script, or attributes on a chart. Either way, the voices are offered to every chart on the page.
 
-### In a manifest
+**Where the voices come from is the site's choice, not a chart setting.** A chart's manifest, a style file, CSS, and a reader's preferences can't name these folders: they have no setting for them. The runtime's folder is where ParaCharts loads code from, and both folders are servers every reader's browser contacts, so they must be the site's choice, never its data's. A manifest is often written elsewhere, by a CMS or a third party.
 
-```json
-{
-  "extensions": {
-    "paracharts": {
-      "settings": {
-        "ui.voicing.downloadedModelsUrl": "/voices/paradee-v1.3/",
-        "ui.voicing.downloadedRuntimeUrl": "/voices/ort/"
-      }
-    }
-  }
-}
-```
-
-The same settings work anywhere ParaCharts settings do, for example `chart.api.setConfigSetting()`.
-
-### From code
+### From the page's script
 
 ```ts
-await chart.ready;
-chart.api.ui.voices.offerDownloaded({
+import { offerDownloadedVoices } from 'paracharts';
+
+offerDownloadedVoices({
   modelsUrl: '/voices/paradee-v1.3/',
   runtimeUrl: '/voices/ort/',
 });
 ```
 
-This sets the same two settings, so the offer is saved with the chart's manifest. It can also set [tuning](#tuning), which the settings can't.
+No chart is needed: call it once, when the page loads (the offer isn't saved anywhere, so make it on every page load). It can also set [tuning](#tuning). `chart.api.ui.voices.offerDownloaded()` does the same, from a chart you already have.
+
+### Without script
+
+```html
+<para-chart manifest="chart.json"
+  voices-models-url="/voices/paradee-v1.3/"
+  voices-runtime-url="/voices/ort/"></para-chart>
+```
+
+One chart with both attributes offers the voices to the whole page.
+
+**If people you don't trust can write your pages' chart markup** (some CMSs let authors add `<para-chart>` elements with any attributes), offer the voices from script only, and don't let those attributes through. Whoever can set them chooses which servers readers' browsers contact. Code can't run from there, though: only the genuine voice runtime is ever run (see [Server requirements](#_4-server-requirements)).
 
 `chart.api.ui.voices` can also tell you:
 - `downloadedStatus`: `'off'` (not offered, or the user hasn't switched them on), `'loading'`, `'ready'` or `'failed'`;
@@ -108,18 +106,18 @@ This sets the same two settings, so the offer is saved with the chart's manifest
 
 - **Both URLs are needed.**
 - **Nothing downloads until a user switches the voices on.** The voice code (about 100 kB) and the files above load only then.
-- **The offer covers the whole page.** One chart's settings are enough to show the checkbox on every chart.
-- **Charts naming the same folders share one offer and one loaded model,** so moving between charts doesn't reload it.
-- **If charts name different folders,** the last one wins.
-- **Clearing the settings, or loading another manifest, doesn't withdraw an offer.**
-- **Relative URLs resolve against the page,** not the manifest's location.
+- **The offer covers the whole page.** One offer is enough to show the checkbox on every chart.
+- **Offers of the same folders share one loaded model,** so moving between charts doesn't reload it.
+- **If offers name different folders,** the last one wins.
+- **Removing the attributes, or loading another manifest, doesn't withdraw an offer.**
+- **Relative URLs resolve against the page.**
 
 ### Tuning
 
-By default, every voice speaks at its own pitch and at the user's **Speech rate** and **Speech pitch** settings. To adjust particular voices, pass `tuning` to `offerDownloaded()`, keyed by Paradee voice id:
+By default, every voice speaks at its own pitch and at the user's **Speech rate** and **Speech pitch** settings. To adjust particular voices, pass `tuning` to `offerDownloadedVoices()` (or `offerDownloaded()`), keyed by Paradee voice id:
 - Values multiply the user's own pitch and rate settings.
 - Tuning applies to the whole page.
-- A manifest that later names the same folders keeps the tuning.
+- Settings that later name the same folders keep the tuning.
 
 ```ts
 chart.api.ui.voices.offerDownloaded({
@@ -145,6 +143,8 @@ chart.api.ui.voices.offerDownloaded({
 
 ## 4. Server requirements
 
+**HTTPS.** The voices need a page served over HTTPS (or `localhost`, while developing). On a plain-HTTP page they aren't offered, unless the site opts in: see [Sites still on plain HTTP](#sites-still-on-plain-http) below.
+
 **MIME types.**
 - Serve `.mjs` as `text/javascript`.
 - Serve `.wasm` as `application/wasm`. Browsers need this to compile WebAssembly efficiently.
@@ -159,6 +159,8 @@ chart.api.ui.voices.offerDownloaded({
 - If you bundle ParaCharts with your own build tool, make sure that file is copied to your output, beside the chunk that loads it.
 - Browsers only run workers from the page's own origin, so ParaCharts must be served from your site, not from another domain such as a CDN.
 
+**Development servers that transform JavaScript.** Some development servers change `.mjs` files as they serve them. Vite's dev server does: it rewrites their imports and adds a source map. The runtime's files then fail the check, and the voices don't load. With Vite, put the voice folders in your `public/` folder, which Vite serves unchanged, or serve them from a plain static server. ParaCharts' own Storybook serves `voices/` unchanged for this reason (`serveVoicesAsIs()` in `vite.config.ts`).
+
 **Other origins.** `modelsUrl` and `runtimeUrl` may point to another origin, as long as it sends CORS headers (`Access-Control-Allow-Origin`). Serving them from your own site is simpler, and means no third party sees your users' requests.
 
 **Content Security Policy.** If your site has one, it must allow:
@@ -166,26 +168,54 @@ chart.api.ui.voices.offerDownloaded({
 | Directive | Must allow | Why |
 |---|---|---|
 | `worker-src` | the origin serving ParaCharts (usually `'self'`) | the voice worker |
-| `script-src` | the `runtimeUrl` origin, and `'wasm-unsafe-eval'` | the runtime is imported at load time, and compiles WebAssembly |
-| `connect-src` | the `modelsUrl` and `runtimeUrl` origins | the model, data and `.wasm` files are fetched |
+| `script-src` | `blob:`, and `'wasm-unsafe-eval'` | the runtime's checked files run from `blob:` URLs, and it compiles WebAssembly |
+| `connect-src` | the `modelsUrl` and `runtimeUrl` origins | the model, data and runtime files are fetched (the runtime's to be checked before they run) |
 
 **Cross-origin isolation is not needed.** The voices run on a single thread, which is how they were measured. Isolation headers would let the runtime use more threads, but that hasn't been tested.
 
+### Sites still on plain HTTP
+
+Some sites can't use HTTPS yet. School and company intranets are the usual case, and they're often where readers need these voices most. ParaCharts lets those sites use the downloaded voices, with as much protection as plain HTTP allows. This section says what that means.
+
+**What ParaCharts always does, on HTTPS or HTTP:** before any of the voice runtime runs, ParaCharts checks every one of its files against the exact files it was tested with (onnxruntime-web 1.31.1). If anything differs, whether a wrong folder, a server that was broken into, or a file that was changed on its way, nothing runs, and readers keep their system voices. Only the genuine runtime ever runs. This check is never skipped.
+
+**Why HTTPS is the default:** the check uses the browser's built-in cryptography, and browsers provide it only on secure (HTTPS) pages. So on a plain-HTTP page, by default, ParaCharts doesn't offer the voices at all: readers never see an option that can't work, nothing is downloaded, and the browser console tells the site's developer why.
+
+**Opting in.** A site that must stay on HTTP can turn the voices on anyway:
+
+```ts
+offerDownloadedVoices({
+  modelsUrl: '/voices/paradee-v1.3/',
+  runtimeUrl: '/voices/ort/',
+  allowInsecureHttp: true,
+});
+```
+
+Or, without script, the `voices-allow-insecure-http` attribute beside the two folder attributes. Then the voices are offered, and the same check runs with ParaCharts' own implementation of the same standard algorithm (SHA-384), tested against the standard's published test values and against the browsers' own. It takes about half a second, once, when a reader first switches the voices on. The browser console notes that the voices are running over insecure HTTP, so it shows up in a review of the site.
+
+**What the opt-in can't protect against.** These are true of everything on a plain-HTTP site, not only the voices, and no web page can fix them on its own:
+- **Others on the same network can see what's loaded:** which pages and charts are opened, and the voice files being downloaded.
+- **Others on the same network can change what's loaded,** including ParaCharts itself and the list of files it expects. Someone able to do that controls the whole page, voices or not.
+
+**In short:** with the opt-in, ParaCharts gives the voices the same protection it gives them on HTTPS, as far as ParaCharts itself can provide it. What's left is the protection only HTTPS gives, and moving the site to HTTPS is still the real fix. The option's name, `allowInsecureHttp`, says so on purpose: the connection is insecure, and the site accepts that.
+
 ## 5. Check that it works
 
-1. Open a chart, then **Voices** on the Audio tab. The **Use downloaded voices** checkbox should be there. If it isn't, no chart on the page sets both `ui.voicing.downloaded…Url` settings.
-2. Tick it. The status line says "Downloading voices…" and system voices are used meanwhile. On a fast connection the voices are ready in a few seconds, and Heart appears in the Voice menu.
+1. Open a chart, then **Voices** on the Audio tab. The **Use downloaded voices** checkbox should be there. If it isn't, the page hasn't offered the voices, named only one of the two folders, or is on plain HTTP without the opt-in (the console says so).
+2. Tick it. The status line says "Downloading voices…", with a progress bar and how much has arrived (about 34 MB the first time), and system voices are used meanwhile. On a fast connection the voices are ready in a few seconds: the chart announces "The downloaded voices are ready." (through its live region, so screen readers hear it too, even with the dialog closed), and Heart appears in the Voice menu. A load started by the saved checkbox when a page opens isn't announced.
 3. Press **Preview voice**.
 
-If loading fails, the status line says so and charts keep using system voices. The browser console shows a warning, "Downloaded voices failed to load; using system voices.", with the reason, usually the URL that failed:
+If loading fails, the status line says so (and the chart announces it, if the reader just ticked the box), and charts keep using system voices. The browser console shows a warning, "Downloaded voices failed to load; using system voices.", with the reason, usually the URL that failed:
 
 | Console shows | Likely cause |
 |---|---|
 | `404 …/paradee_int8.onnx` (or another file under `modelsUrl`) | `modelsUrl` is wrong, or a file is missing |
-| An error importing `…/ort.wasm.min.mjs` | `runtimeUrl` is wrong, or the server sends the wrong MIME type for `.mjs` |
+| `…/ort.wasm.min.mjs isn't onnxruntime-web 1.31.1's file` (or another runtime file) | the file isn't 1.31.1's exactly: another version, a changed file, or a server that rewrites JavaScript |
+| `404 …/ort.wasm.min.mjs` (or another runtime file) | `runtimeUrl` is wrong, or a file is missing |
 | A failed request for `paradee_worker-*.js` | `dist/assets/` isn't being served (see [ParaCharts' own files](#_4-server-requirements)) |
 | A Content Security Policy violation | see the table above |
 | `this browser lacks Worker, WebAssembly or AudioContext` | an unsupported browser; system voices are used |
+| `the downloaded voices weren't offered, because this page isn't served over HTTPS` (and no checkbox) | the page is on plain HTTP; see [Sites still on plain HTTP](#sites-still-on-plain-http) |
 
 To start over, untick the box. To clear the saved choice, remove the `paracharts:voicePreferences:v1` key from the site's local storage.
 
@@ -193,7 +223,7 @@ To start over, untick the box. To clear the saved choice, remove the `paracharts
 
 - **Languages:** English (American and British), French, Spanish and Hindi. There are no German or Chinese voices. With downloaded voices on, a chart in another language would be read with an English voice, so offer them only on pages whose charts are in those languages.
 - **Browsers:** tested in Chrome on macOS only.
-- **Low-end devices:** speed on low-end hardware hasn't been measured. On a recent Mac, one second of speech takes about 0.075 seconds to make, and the first words of a sentence start about half a second after it's requested.
+- **Low-end devices:** speed on low-end hardware hasn't been measured. On a recent Mac, one second of speech takes about 0.13 seconds to make (up to 0.25 seconds for the first sentence after a pause). Speech starts about half a second after it's requested: a long first sentence is made in shorter pieces, and the rest is made while the first part plays.
 
 ## Licenses
 

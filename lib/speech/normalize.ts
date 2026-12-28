@@ -22,9 +22,13 @@
 // 2. Number ranges: an en or em dash between two numbers, or a hyphen between
 //    two plain numbers with no spaces (5-10, not 555-123-4567), get the
 //    language's range word: "2005 to 2018".
-// 3. Units: a number followed by a unit symbol (120 km/h, 22 °C) gets Intl's
+// 3. Money magnitudes: a currency symbol, a number, and a magnitude suffix
+//    ($5m, €3.5bn, £200k) get Intl's long compact form, with the symbol
+//    kept for the voice to read: "$5 million", which voices (misaki's
+//    English G2P among them) read as "five million dollars".
+// 4. Units: a number followed by a unit symbol (120 km/h, 22 °C) gets Intl's
 //    long unit name ("120 kilometers per hour").
-// 4. Minus sign: U+2212 (or the locale's minus sign) before a digit becomes
+// 5. Minus sign: U+2212 (or the locale's minus sign) before a digit becomes
 //    ASCII "-", which G2P front ends read as "minus".
 // Anything not recognized is left unchanged. Field order is never guessed
 // from the values.
@@ -309,14 +313,52 @@ function rangeRule(text: string, data: LocaleData): Rewrite[] {
   return out;
 }
 
+/**
+ * Magnitude suffixes after a money amount, by the power of ten they stand
+ * for. Lowercase "b" and "t" are left out as too ambiguous; "bn" and "tn"
+ * are in.
+ */
+const MAGNITUDES: Record<string, number> = {
+  k: 3, K: 3, m: 6, M: 6, mn: 6, B: 9, bn: 9, T: 12, tn: 12,
+};
+
+/**
+ * A money amount with a magnitude suffix: "$5m" as "$5 million", "€ 3.5bn"
+ * as "€ 3.5 billion" (in English; "5 millones" in Spanish), from Intl's long
+ * compact notation, so it's localized. The currency symbol (\p{Sc}) and any
+ * space after it are kept as written, for the voice to read. The suffix
+ * follows the number directly ("$5 T-shirts" isn't five trillion), and
+ * mustn't run on into a letter or digit ("$5mph"). Without a currency
+ * symbol, "5m" is left to the unit rule (meters): a chart's data can't tell
+ * the two apart. Decimals are kept as written ("$2.50k" as "$2.50
+ * thousand").
+ */
+function moneyRule(text: string, data: LocaleData): Rewrite[] {
+  const suffixes = Object.keys(MAGNITUDES).sort((a, b) => b.length - a.length).join('|');
+  const out: Rewrite[] = [];
+  for (const m of text.matchAll(new RegExp(`(\\p{Sc}[\\s\\u00a0\\u202f]?)(${data.numberPattern})(${suffixes})${E}`, 'gu'))) {
+    const value = parseNumber(m[2], data);
+    if (!Number.isFinite(value)) continue;
+    const decimals = m[2].includes(data.decimal) ? m[2].split(data.decimal).pop()!.length : 0;
+    const amount = new Intl.NumberFormat(data.lang, {
+      notation: 'compact', compactDisplay: 'long',
+      minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+    }).format(value * 10 ** MAGNITUDES[m[3]]);
+    const start = m.index!;
+    out.push({ start, end: start + m[0].length,
+      pieces: [{ text: `${m[1]}${minusToAscii(amount, data)}`, sourceFrom: start, sourceTo: start + m[0].length, identity: false }] });
+  }
+  return out;
+}
+
 function unitRule(text: string, data: LocaleData): Rewrite[] {
   const symbols = Object.keys(UNIT_SYMBOLS).sort((a, b) => b.length - a.length).map(escape).join('|');
   const out: Rewrite[] = [];
   // The symbol mustn't run on into a letter, digit, square, cube or "/":
   // "m²" and "m/x" aren't meters. A number after a currency symbol (\p{Sc},
   // with or without a space) is money, so its suffix is a magnitude, not a
-  // unit: "$5m" is five million dollars, not five meters. It's left as
-  // written, as "$1.2M" is. The lookbehind spans digits, separators and
+  // unit: "$5m" is five million dollars, not five meters (moneyRule() reads
+  // it, ahead of this rule). The lookbehind spans digits, separators and
   // spaces back to the symbol, so a retry partway into the amount (at the
   // "5" of "€ 3.5m") is refused too.
   for (const m of text.matchAll(new RegExp(`${B}(?<!\\p{Sc}[\\s\\p{N}.,\\u00a0\\u202f]*)(${data.numberPattern})\\s?(${symbols})(?![\\p{L}\\p{N}²³/])`, 'gu'))) {
@@ -357,7 +399,8 @@ function minusRule(text: string, data: LocaleData): Rewrite[] {
 export function normalizeForSpeech(text: string, lang: string): NormalizedText {
   const data = localeData(lang);
   // Priority order: earlier rule groups win overlaps
-  const groups = [dateRules(text, data), rangeRule(text, data), unitRule(text, data), minusRule(text, data)];
+  const groups = [dateRules(text, data), rangeRule(text, data), moneyRule(text, data),
+    unitRule(text, data), minusRule(text, data)];
   // Keep each rewrite that overlaps none already kept
   const taken: Rewrite[] = [];
   for (const group of groups) {

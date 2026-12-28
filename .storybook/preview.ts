@@ -17,16 +17,22 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 import type { Preview } from "@storybook/web-components-vite";
 import { offerDownloadedVoices } from "../lib/speech/hosted/offer";
 
-// Every story offers the downloaded voices; users switch them on with "Use
-// downloaded voices" in the Voice Settings dialog, and nothing downloads
-// until they do. Run `npm run fetch-models` once first, or ticking the box
-// reports that the voices couldn't be loaded. Pages offer the voices through
-// the ui.voicing.downloaded* settings or chart.api.ui.voices; Storybook calls
-// the internal function those use, since it has no single chart to configure.
-offerDownloadedVoices({
-  modelsUrl: '/voices/paradee-v1.3/',
-  runtimeUrl: '/voices/ort/',
-});
+// On the dev server, every story offers the downloaded voices; users switch
+// them on with "Use downloaded voices" in the Voice Settings dialog, and
+// nothing downloads until they do. Run `npm run fetch-models` once first, or ticking the box
+// reports that the voices couldn't be loaded. Pages offer them the same way,
+// with the public offerDownloadedVoices() (this is the internal function it
+// calls).
+//
+// A built Storybook doesn't offer them: their files aren't in the repo, so
+// they aren't in the build either, and readers would see an option that can't
+// work.
+if (import.meta.env.DEV) {
+  offerDownloadedVoices({
+    modelsUrl: '/voices/paradee-v1.3/',
+    runtimeUrl: '/voices/ort/',
+  });
+}
 
 const preview: Preview = {
   parameters: {

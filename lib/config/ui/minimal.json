@@ -599,11 +599,37 @@
                 "font"
             ]
         },
+        "popupActivation": {
+            "label": "cpanel.tabs.chart.minimal_dialog.popup_activation",
+            "description": "Minimal mode: when popups appear (popup.activation): 'all', on hover, focus, and selection, the last input winning",
+            "type": "'onHover' | 'onFocus' | 'onSelect' | 'all'",
+            "default": "all",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": [
+                    "hover",
+                    "focus",
+                    "selection",
+                    "hover, focus, and selection"
+                ],
+                "values": [
+                    "onHover",
+                    "onFocus",
+                    "onSelect",
+                    "all"
+                ]
+            },
+            "panel": "chart",
+            "keywords": [
+                "minimal",
+                "popup"
+            ]
+        },
         "popupOpacity": {
             "label": "cpanel.tabs.chart.minimal_dialog.popup_opacity",
             "description": "Minimal mode: popup backing opacity (popup.opacity)",
             "type": "number",
-            "default": 0.75,
+            "default": 0.95,
             "control": "slider",
             "controlOptions": {
                 "min": 0,
@@ -621,7 +647,7 @@
             "label": "cpanel.tabs.chart.minimal_dialog.popup_margin",
             "description": "Minimal mode: distance from the point to the popup, in pixels (popup.margin)",
             "type": "number",
-            "default": 12,
+            "default": 14,
             "control": "slider",
             "controlOptions": {
                 "min": 0,

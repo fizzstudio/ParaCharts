@@ -52,12 +52,15 @@ import {
 import { type CssSettingProblem } from './css_settings';
 // Minimal's values, the basis of the config when it's the chart style
 import { minimalTargets, minimalWriteBack, MINIMAL_PATHS } from './minimal_mode';
+// Whether the focus ring is hidden (isFocusRingHidden)
+import { isFocusRingHidden, visitedHighlightContrast, HIGHLIGHT_PATHS } from './focus_ring_guard';
 import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR } from './dyslexia_mode';
 import { lowVisionValues, isLowVisionOption } from './low_vision_mode';
-import { isPerChartSetting, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
+import { isKeptWithAnyStyle, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
 import { Colors } from '../common/colors';
+import { type NavNodeType } from '../view/layers/data/navigation';
 import { type ContrastWarning } from '../common/contrast';
-import { joinStrArray, preciseAdd, preciseMultiply, trendTranslation } from '../common/utils';
+import { joinStrArray, preciseAdd, preciseMultiply } from '../common/utils';
 import { DataSymbols } from '../view/symbol';
 import { SeriesPropertyManager } from './series_properties';
 import { actionMap } from './action_map';
@@ -69,6 +72,7 @@ import { type PathShape } from '../view/shape';
 import { type ActiveInput } from '../view/popup_activation';
 // The popup and crosshair stores, and who owns a popup (popup_store.ts)
 import { PopupStore, type PopupOwner } from './popup_store';
+import { describeRun, trendName } from './query_utils';
 // Persistent popups: what's kept, and when each shows (persistent_popups.ts)
 import {
   type PersistentPopup, type PopupConditions, type PopupSource,
@@ -146,7 +150,10 @@ export interface SparkBrailleInfo {
   data: string;
   isProportional?: boolean;
   isBar?: boolean;
+  /** The series to name in the strip's label, or '' for no label */
   currentSeries: string;
+  /** The series the data comes from, or null if it's not from one */
+  seriesKey: string | null;
 }
 
 export interface HighlightAxisOptions {
@@ -328,6 +335,8 @@ export class ParaState extends BaseState {
   @property() protected queryLevel = 'default';
   /** `${seriesKey}-${index}` */
   @property() protected _visitedDatapoints = new Set<string>();
+  // What the visited points were visited as (see visit())
+  protected _visitType: NavNodeType = 'datapoint';
   protected _prevVisitedDatapoints = new Set<string>();
   protected _everVisitedDatapoints = new Set<string>();
   @property() protected _highlightedDatapoints = new Set<string>();
@@ -679,8 +688,9 @@ export class ParaState extends BaseState {
    * they have; else the author's. With the author's ('author', or
    * 'asAuthored'), the basis is the author's (chart.styleBasis) and their
    * look is included. With 'standard' or 'minimal', the author's look is
-   * dropped, all of it, and only the per-chart settings (size, y-range,
-   * data columns) stay. The config keeps chart.style at its default
+   * dropped, all of it, and only what's kept with any style stays: the
+   * per-chart settings (size, y-range, data columns), the content, the page
+   * behavior, and the modes (isKeptWithAnyStyle(), #1520). The config keeps chart.style at its default
    * ('author'), so Reset all goes back to the author's style, but the other
    * settings are the chosen style's, so resetting one goes back to that
    * style's value. The reader's own changes to Minimal aren't part of it:
@@ -695,12 +705,18 @@ export class ParaState extends BaseState {
     // take the reader's choices, and CSS that arrived late, as the author's.
     this._pageSettings = inputSettings;
     this._extension = extension && structuredClone(extension);
-    const css = splitSettings(this._cssSettings, isPerChartSetting);
-    const author = readAuthorSettings(extension, isPerChartSetting);
-    const page = splitSettings(inputSettings, isPerChartSetting);
+    // Each split into the author's look and what's kept with any style
+    // (isKeptWithAnyStyle(): per-chart settings, and those that aren't look)
+    const css = splitSettings(this._cssSettings, isKeptWithAnyStyle);
+    const author = readAuthorSettings(extension, isKeptWithAnyStyle);
+    const page = splitSettings(inputSettings, isKeptWithAnyStyle);
     // The page's config can't choose the reader's style either (CSS can't:
-    // CSS_FORBIDDEN)
+    // CSS_FORBIDDEN), nor hide the focus ring: only the reader, or Minimal
+    // with its conditions (focus_ring_guard.ts), can
     delete page.look['chart.style'];
+    delete page.look['ui.isHideSystemFocusRing'];
+    // nor the edition's branding (edition_theme.ts)
+    delete page.look['chart.isFizzBranded'];
     // The page's CSS, then the manifest's settings, then the page's own
     // (its `config`): a chart's own manifest is more specific than a
     // site-wide or organization style sheet
@@ -774,10 +790,13 @@ export class ParaState extends BaseState {
    * ("Calm (Minimal, mine)").
    */
   styleChoices(localize: (key: string) => string): { options: string[]; values: string[] } {
+    // The built-in styles' names, in the controls language
+    const standard = localize('cpanel.tabs.chart.style_standard');
+    const minimal = localize('cpanel.tabs.chart.style_minimal');
     // A name with what's in parentheses after it: its basis if it's
     // Minimal, and "mine"
     const label = (name: string, basis: 'standard' | 'minimal', mine = false) => {
-      const notes = [...basis === 'minimal' ? ['Minimal'] : [],
+      const notes = [...basis === 'minimal' ? [minimal] : [],
         ...mine ? [localize('cpanel.tabs.chart.style_mine')] : []];
       return notes.length ? `${name} (${notes.join(', ')})` : name;
     };
@@ -793,13 +812,13 @@ export class ParaState extends BaseState {
       return {
         options: [
           label(this.styleName(localize, 'author'), this._authorBasis),
-          'Standard', 'Minimal', ...customOptions, asAuthored.charAt(0).toUpperCase() + asAuthored.slice(1),
+          standard, minimal, ...customOptions, asAuthored.charAt(0).toUpperCase() + asAuthored.slice(1),
         ],
         values: ['author', 'standard', 'minimal', ...customValues, 'asAuthored'],
       };
     }
     return {
-      options: ['Standard', 'Minimal', ...customOptions],
+      options: [standard, minimal, ...customOptions],
       values: [this.config.chart.style === 'standard' ? 'standard' : 'author', 'minimal', ...customValues],
     };
   }
@@ -814,9 +833,9 @@ export class ParaState extends BaseState {
   styleName(localize: (key: string) => string, choice: string = this._choiceInEffect): string {
     const custom = this._customStyle(choice);
     if (custom) return custom.name;
-    if (choice === 'standard') return 'Standard';
-    if (choice === 'minimal') return 'Minimal';
-    if (!this._authorStyle) return 'Standard';
+    if (choice === 'standard') return localize('cpanel.tabs.chart.style_standard');
+    if (choice === 'minimal') return localize('cpanel.tabs.chart.style_minimal');
+    if (!this._authorStyle) return localize('cpanel.tabs.chart.style_standard');
     const name = this._authorStyle.name.trim();
     if (name && !['standard', 'minimal'].includes(name.toLowerCase())) return name;
     const author = localize('cpanel.tabs.chart.style_author');
@@ -881,6 +900,65 @@ export class ParaState extends BaseState {
   }
 
   /**
+   * Whether the chart's focus ring is hidden: ui.isHideSystemFocusRing,
+   * guarded (focus_ring_guard.ts). The reader's own choice to hide it
+   * always stands; otherwise only Minimal hides it, while the other series
+   * are dimmed and the visited highlight stands out. ParaView's
+   * hide-focus-ring class reads this.
+   */
+  get isFocusRingHidden(): boolean {
+    const config = this.config;
+    // ParaView reads this on every render of the chart's classes: with
+    // nothing hiding the ring, ask nothing else. Otherwise the reader's
+    // saved settings are read once, for all the "who chose it" questions,
+    // and the highlight's contrast is worked out only if the rule needs it.
+    if (!config.ui.isHideSystemFocusRing) return false;
+    const saved = this._savedValues();
+    const isReaders = (path: string) => this.isReadersSetting(path, saved);
+    return isFocusRingHidden({
+      hide: true,
+      isReadersHide: isReaders('ui.isHideSystemFocusRing'),
+      isMinimal: this.styleInEffect === 'minimal',
+      dimsOtherSeries: config.chart.isDimOtherSeriesOnVisit,
+      isReadersDimming: isReaders('chart.isDimOtherSeriesOnVisit'),
+      highlightContrast: () => visitedHighlightContrast(this),
+      isReadersHighlight: HIGHLIGHT_PATHS.some(isReaders),
+    });
+  }
+
+  /**
+   * Whether the reader chose `path`'s value, rather than ParaCharts, the
+   * author, or a style: it's one of their saved preferences; or, where
+   * Minimal or Dyslexia mode sets it, their own value for the mode (its
+   * ui.minimal.* or ui.dyslexia.* setting saved); or, under the author's
+   * style, their saved change to it; or, under one of their own styles, a
+   * value the style holds; or, where nothing above sets it, changed this
+   * page view (Advanced Settings, the API). Not low vision's values, or a
+   * mode's held ones. The focus ring guard (focus_ring_guard.ts) asks this,
+   * since the reader's own choices always stand. `saved`: the reader's saved
+   * settings, for a caller asking about several paths, so they're read from
+   * storage once.
+   */
+  isReadersSetting(path: string, saved: ReadonlyMap<string, ConfigSetting> = this._savedValues()): boolean {
+    const get = SettingsManager.get;
+    const live = this.config as unknown as ConfigGroup;
+    if (saved.has(path)) return true;
+    const owner = this._overlayOwners.get(path);
+    if (owner === 'minimal' || owner === 'dyslexia') {
+      const back = (owner === 'minimal' ? minimalWriteBack : dyslexiaWriteBack)(path, get(path, live));
+      return !!back && saved.has(back[0]);
+    }
+    if (owner === 'author') {
+      return !!this._authorStyle && path in (this.preferences?.styleEdits(this._authorStyle.name) ?? {});
+    }
+    if (owner === 'custom') {
+      return path in (this._customStyle(this._choiceInEffect)?.settings ?? {});
+    }
+    if (owner || this.modeHolder?.heldPaths().includes(path)) return false;
+    return !!this._authoredConfig && get(path, live) !== get(path, this._authoredConfig as unknown as ConfigGroup);
+  }
+
+  /**
    * A change the reader makes to a setting the chart style (Minimal, or the
    * author's style) or Dyslexia mode sets is theirs for that style or mode:
    * it's written back to Minimal's or the mode's own setting (ui.minimal.*,
@@ -900,7 +978,7 @@ export class ParaState extends BaseState {
     // modes', the style choice, per-chart settings, and values worked out
     // rather than chosen), goes into it; at its basis's value, out of it
     if (custom && this.preferences && (owner === 'custom' || (!owner && this.isEditingStyle
-      && !NOT_STYLE_SETTINGS.test(path) && !isPerChartSetting(path) && !RESOLVED_PATHS.includes(path)))) {
+      && !NOT_STYLE_SETTINGS.test(path) && !isKeptWithAnyStyle(path) && !RESOLVED_PATHS.includes(path)))) {
       const basis = SettingsManager.get(path, this._authoredConfig as unknown as ConfigGroup);
       this.preferences.setCustomStyleSetting(this._choiceInEffect, path, value === basis ? undefined : value);
       this._overlayValues.set(path, value);
@@ -1238,6 +1316,24 @@ export class ParaState extends BaseState {
     // load (whether the Control Panel starts open) include the CSS. After,
     // the changes are announced, so the chart redraws.
     this._rebuildKeepingChanges(this._pageSettings, this._extension, !!this._manifest);
+    return true;
+  }
+
+  /**
+   * Set the settings the page gives the chart (ParaChart's `config`, which
+   * ParaHeadless's loadManifest() options also set): the highest of the
+   * author's layers, over the CSS and the manifest's settings. Like
+   * setCssSettings(): rebuilt silently before a chart has loaded, and after,
+   * rebuilt keeping every change since the last build, with what changed
+   * announced but not saved. So the page's settings are the author's, never
+   * the reader's preferences: they don't follow the reader to other charts,
+   * and the reader's own choices still win over them. (They used to be
+   * applied as ordinary changes, which saved them as the reader's.)
+   * Returns whether they changed.
+   */
+  setPageSettings(settings: SettingsInput): boolean {
+    if (JSON.stringify(settings) === JSON.stringify(this._pageSettings)) return false;
+    this._rebuildKeepingChanges({ ...settings }, this._extension, !!this._manifest);
     return true;
   }
 
@@ -2016,7 +2112,9 @@ export class ParaState extends BaseState {
       dataset.facets["x"].displayType.orientation = 'horizontal';
       dataset.facets["y"] = {
         datatype: "number",
-        label: `Count of ${manifest.jim.datasets[0].facets["x"].label}`,
+        // In the language in use as the data loads. It's part of the manifest
+        // from then on, so a later change of language doesn't change it.
+        label: this._globalState.l10n.message('labels.count_of', { label: dataset.facets["x"].label }),
         variableType: "dependent",
         measure: "nominal",
         displayType: { type: 'axis', orientation: "vertical" }
@@ -2027,7 +2125,8 @@ export class ParaState extends BaseState {
       dataset.facets["y"].displayType.orientation = 'vertical';
       dataset.facets["x"] = {
         datatype: "number",
-        label: `Count of ${manifest.jim.datasets[0].facets["y"].label}`,
+        // Set as the data loads: see the other axis, above
+        label: this._globalState.l10n.message('labels.count_of', { label: dataset.facets["y"].label }),
         variableType: "dependent",
         measure: "nominal",
         displayType: { type: 'axis', orientation: "horizontal" }
@@ -2133,7 +2232,8 @@ export class ParaState extends BaseState {
     dataset.facets["y"].displayType.orientation = 'vertical';
     dataset.facets["z"] = {
       datatype: "number",
-      label: `Datapoint count`,
+      // Set as the data loads, like a histogram's "Count of …"
+      label: this._globalState.l10n.message('labels.datapoint_count'),
       variableType: "dependent",
       measure: "nominal",
       displayType: { type: "marking" }
@@ -2546,7 +2646,25 @@ export class ParaState extends BaseState {
     return this._everVisitedDatapoints;
   }
 
-  visit(datapoints: Datapoint[]) {
+  /**
+   * What the visited points were visited as: a whole 'series', 'chord', or
+   * 'sequence', say, or 'datapoint' for points on their own. Ask this, not
+   * the navigation cursor's type, how to show the visited points: visiting
+   * points through the API leaves the cursor where it is.
+   */
+  get visitType(): NavNodeType {
+    return this._visitType;
+  }
+
+  /**
+   * Make these the visited points, replacing the last ones.
+   *
+   * @param visitType - What they're visited as. Moving the navigation cursor
+   *   passes its type (NavMap.visitDatapoints()); any other visit is of
+   *   points on their own.
+   */
+  visit(datapoints: Datapoint[], visitType: NavNodeType = 'datapoint') {
+    this._visitType = visitType;
     this._prevVisitedDatapoints = this._visitedDatapoints;
     this._visitedDatapoints = new Set();
     datapoints.forEach(datapoint => {
@@ -2602,6 +2720,7 @@ export class ParaState extends BaseState {
   }
 
   clearVisited() {
+    this._visitType = 'datapoint';
     this._prevVisitedDatapoints = this._visitedDatapoints;
     this._visitedDatapoints = new Set();
   }
@@ -2745,13 +2864,11 @@ export class ParaState extends BaseState {
       (p) => formatBox(p.facetBox('x')!, this.getFormatType('horizTick'))
     );
     const points = this.model!.series.find(s => s.key === seriesKey)!.datapoints;
-    let text = '';
-    text = text.concat(`${trendTranslation[seriesAnalysis.sequences[index].slopeInfo.classes[0]]} trend`)
-    const changeVal = parseFloat((points[seriesAnalysis.sequences[index].end - 1].facetValueAsNumber("y")!
-      - points[seriesAnalysis.sequences[index].start].facetValueAsNumber("y")!).toFixed(4));
-    text = text.concat(`\n${changeVal > 0 ? '+' : ''}${changeVal}`);
-    text = text.concat(`\n${labels[seriesAnalysis.sequences[index].start]}-${labels[seriesAnalysis.sequences[index].end - 1]}`);
-    text = text.concat(`\n${seriesAnalysis.sequences[index].end - seriesAnalysis.sequences[index].start} records`);
+    const { start, end, slopeInfo } = seriesAnalysis.sequences[index];
+    const l10n = this._globalState.l10n;
+    // The same text as the sequence's popup (popup_layer.ts)
+    const text = describeRun(l10n, l10n.message(`messages.trend.${trendName(slopeInfo.classes[0])}_trend`),
+      points.slice(start, end) as PlaneDatapoint[], labels.slice(start, end));
     this.annotateSequence(seriesKey, startIndex, endIndex, text, true, creator);
   }
 
@@ -2792,7 +2909,9 @@ export class ParaState extends BaseState {
     if (!targetIntersection) {
       return;
     }
-    const text = `Intersection between ${targetSeries1.label} and ${targetSeries2.label}`
+    // Saved in the annotation, so it stays in the language it was made in
+    const text = this._globalState.l10n.message('messages.annotation.intersection',
+      { first: targetSeries1.label, second: targetSeries2.label });
     const annot = {
       type: 'intersection-annotation',
       series1Index: series1Index,
@@ -3156,13 +3275,19 @@ export class ParaState extends BaseState {
         this.addModelLineBreaks(seriesAnalysis!.sequences, seriesKey);
         this.addModelTrendLines(seriesAnalysis!.sequences, seriesKey);
 
-        let message = `Detected trend: ${seriesAnalysis?.sequences.length} datapoint sequences from`;
-        for (let seq of relevantSequences!) {
+        const l10n = this._globalState.l10n;
+        // "1950 to 1970 (Falling)" for each sequence, which then go together into
+        // one sentence. It's saved in the annotation, so it stays in the language
+        // it was made in.
+        const sequences = relevantSequences!.map((seq) => {
           const start = formatBox(this.model!.allPoints[seq.start].facetBox("x")!, this.getFormatType('horizTick'));
           const end = formatBox(this.model!.allPoints[seq.end - 1].facetBox("x")!, this.getFormatType('horizTick'));
-          message += ` ${start} to ${end} (${trendTranslation[seq.slopeInfo.classes[0]]}),`;
-        }
-        message = message.slice(0, -1) + ".";
+          const trend = trendName(seq.slopeInfo.classes[0]);
+          return l10n.message('messages.trend.sequence', { start, end, trend: l10n.message(`messages.trend.${trend}`) });
+        });
+        const message = l10n.message('messages.trend.detected', {
+          count: String(sequences.length), sequences: sequences.join(', '),
+        });
         this.model?.removeAnnotation("trend-analysis-annotation")
         const annot = {
           type: 'trend',
@@ -3351,7 +3476,9 @@ export class ParaState extends BaseState {
         seriesIndex,
         index,
         id: `line-break-${index}`,
-        text: `${series.label}, ${series.rawData[index].x}: Added line break`,
+        // Saved in the annotation, so it stays in the language it was made in
+        text: this._globalState.l10n.message('messages.annotation.line_break',
+          { series: series.label, place: String(series.rawData[index].x) }),
         creator: "User"
       };
       this.model?.addAnnotation(annot);

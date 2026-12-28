@@ -17,6 +17,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 /** The view the symbol settings are shown in (lib/config/chart/index.json) */
 export const SYMBOLS_VIEW = 'controlPanel.tabs.chart.symbols.dialog';
@@ -31,23 +32,19 @@ export class SymbolsDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // In the order they're shown
-    this._paraState.settingControls.insert('chart.symbolRadius');
-    this._paraState.settingControls.insert('chart.symbolFill');
-    this._paraState.settingControls.insert('chart.symbolStrokeWidth');
+    paraState.settingControls.insert('chart.symbolRadius');
+    paraState.settingControls.insert('chart.symbolFill');
+    paraState.settingControls.insert('chart.symbolStrokeWidth');
   }
 
   render() {
@@ -55,10 +52,11 @@ export class SymbolsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize('cpanel.tabs.chart.symbols_dialog.title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
-          { tag: 'ok', text: this.btnText },
+          { tag: 'ok', text: this._okText },
         ]}
       >
         <!-- Sliders show their label above the track, as in Axes and Grid

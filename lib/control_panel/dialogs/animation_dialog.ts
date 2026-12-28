@@ -10,6 +10,7 @@ import '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 /**
  * @public
@@ -19,36 +20,31 @@ export class AnimationDialog extends ParaComponent {
 
   protected _dialogRef = createRef<Dialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
-
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // isAnimationEnabled: boolean;
     // animateRevealTimeMs: number;
     // animationType: AnimationType;
     // animationOrigin: AnimationOrigin;
     // animationOriginValue: number;
 
-    // this._paraState.settingControls.add({
+    // paraState.settingControls.add({
     //   type: 'checkbox',
     //   key: 'animation.isAnimationEnabled',
     //   label: 'Animation enabled',
     //   parentView: 'controlPanel.tabs.controls.dialog.animation',
     // });
-    this._paraState.settingControls.insert('animation.animationType');
-    this._paraState.settingControls.insert('animation.animateRevealTimeMs');
-    this._paraState.settingControls.insert('animation.animationOrigin');
-    this._paraState.settingControls.insert('animation.animationOriginValue');
+    paraState.settingControls.insert('animation.animationType');
+    paraState.settingControls.insert('animation.animateRevealTimeMs');
+    paraState.settingControls.insert('animation.animationOrigin');
+    paraState.settingControls.insert('animation.animationOriginValue');
   }
 
   render() {
@@ -56,8 +52,9 @@ export class AnimationDialog extends ParaComponent {
       <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Animation Options"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .closeLabel=${this._closeText}
+        heading=${this._globalState.l10n.localize('cpanel.tabs.controls.anim_dialog.title')}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         ${this._paraState.settingControls.getContent('controlPanel.tabs.controls.dialog.animation')}
       </fizz-dialog>

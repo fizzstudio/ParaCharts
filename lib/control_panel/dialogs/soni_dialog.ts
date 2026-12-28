@@ -10,6 +10,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 
 
@@ -21,25 +22,21 @@ export class SoniSettingsDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
-
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
       --item-gap: 1rem;
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
-    this._paraState.settingControls.insert('sonification.isNotificationEnabled');
-    this._paraState.settingControls.insert('sonification.hertzLower');
-    this._paraState.settingControls.insert('sonification.hertzUpper');
-    this._paraState.settingControls.insert('sonification.isRiffEnabled');
-    this._paraState.settingControls.insert('sonification.isArpeggiateChords');
-    this._paraState.settingControls.insert('sonification.riffSpeedIndex');
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
+    paraState.settingControls.insert('sonification.isNotificationEnabled');
+    paraState.settingControls.insert('sonification.hertzLower');
+    paraState.settingControls.insert('sonification.hertzUpper');
+    paraState.settingControls.insert('sonification.isRiffEnabled');
+    paraState.settingControls.insert('sonification.isArpeggiateChords');
+    paraState.settingControls.insert('sonification.riffSpeedIndex');
   }
 
   render() {
@@ -47,8 +44,9 @@ export class SoniSettingsDialog extends SettingControlContainer {
       <!-- Titled "… Options", like every options dialog (they were "… Settings") -->
       <fizz-dialog
         ${ref(this._dialogRef)}
-        heading="Sonification Options"
-        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .closeLabel=${this._closeText}
+        heading=${this._globalState.l10n.localize('cpanel.tabs.audio.soni_dialog.title')}
+        .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         <!-- Sliders show their label above the track, so every track starts
              at the left edge -->

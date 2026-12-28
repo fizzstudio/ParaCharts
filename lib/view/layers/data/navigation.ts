@@ -215,7 +215,8 @@ export class NavMap {
   }
 
   async visitDatapoints(quiet = false) {
-    this._paraState.visit(this.cursor!.datapoints);
+    const cursor = this.cursor!;
+    this._paraState.visit(cursor.datapoints, cursor.type);
     if (this._runTimer) {
       clearTimeout(this._runTimer);
     } else {

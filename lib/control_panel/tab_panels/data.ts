@@ -24,6 +24,20 @@ export class DataPanel extends ControlPanelTabPanel {
   // Whether the Save menu is open
   @state() protected _isSaveOpen = false;
 
+  /**
+   * Visit these points of the strip's series, which highlights them, and
+   * announce their values. The API's visit() leaves the chart's cursor where
+   * it is, so the arrow keys carry on from there.
+   */
+  protected _readPoints(indices: number[]) {
+    const seriesKey = this._paraState.sparkBrailleInfo?.seriesKey;
+    if (!seriesKey) return;
+    this._controlPanel.paraChart.api.getSeries(seriesKey).getPoints(...indices).visit();
+    const { model, chartInfo } = this._paraState;
+    this._paraState.announce(indices.map(index =>
+      chartInfo.summarizer.getDatapointSummary(model!.atKeyAndIndex(seriesKey, index)!, 'statusBar')));
+  }
+
   // SAVE MENU ------------------------------------------------------------
   // A WAI-ARIA menu button with two items, Save data and Save chart. The
   // items have tabindex="-1", so they're reached with the arrow keys, not
@@ -136,6 +150,12 @@ export class DataPanel extends ControlPanelTabPanel {
     URL.revokeObjectURL(url);
   }
 
+  connectedCallback() {
+    super.connectedCallback();
+    // The dialog this tab renders (SettingControlContainer explains why)
+    SparkBrailleSettingsDialog.registerControls(this._paraState);
+  }
+
   static styles = [
     ...ControlPanelTabPanel.styles,
     gearStyles,
@@ -201,8 +221,8 @@ export class DataPanel extends ControlPanelTabPanel {
       }
       #save-menu [role="menuitem"]:hover,
       #save-menu [role="menuitem"]:focus-visible {
-        background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
-        color: var(--fizz-theme-color, navy);
+        background: var(--theme-color-light);
+        color: var(--theme-color);
       }
       #save-menu [role="menuitem"]:active {
         translate: none;
@@ -253,10 +273,16 @@ export class DataPanel extends ControlPanelTabPanel {
     this._paraState.updateConfig(draft => {
       draft.controlPanel.isSparkBrailleVisible = isVisible;
     });
-    // The strip has to be visible to take focus, so its hidden attribute is
-    // set here, at once, rather than on Lit's next render
+    // render() sets the strip's hidden attribute too (so a saved "on" shows
+    // it after a reload), but it has to be visible to take focus, so it's
+    // also set here, at once
     this._sparkBrailleWrapperRef.value!.toggleAttribute('hidden', !isVisible);
-    if (isVisible) this._sparkBrailleRef.value!.focus();
+    if (isVisible) this.focusSparkBraille();
+  }
+
+  /** Focus the SparkBraille strip, which has to be visible. */
+  focusSparkBraille() {
+    this._sparkBrailleRef.value!.focus();
   }
 
   render() {
@@ -273,7 +299,8 @@ export class DataPanel extends ControlPanelTabPanel {
             <span id="source-name">${this._globalState.l10n.localize('cpanel.tabs.data.unknown')}</span>
           </p>
           <button
-            @click=${() => this.controlPanel.dialog.show('Source links')}
+            @click=${() => this.controlPanel.dialog.show(
+              this._globalState.l10n.localize('cpanel.tabs.data.source_links_title'))}
           >
             ${this._globalState.l10n.localize('cpanel.tabs.data.source_links')}
           </button>
@@ -362,7 +389,7 @@ export class DataPanel extends ControlPanelTabPanel {
           <button
             @click=${() => {
               this.controlPanel.dialog.show(
-                'JSON Image Metadata',
+                this._globalState.l10n.localize('cpanel.tabs.data.jim_title'),
                 html`
                   <pre>
                     <code>
@@ -379,15 +406,15 @@ export class DataPanel extends ControlPanelTabPanel {
       <div
         ${ref(this._sparkBrailleWrapperRef)}
         id="sparkbraille"
-        hidden
+        ?hidden=${!this.isSparkBrailleVisible}
       >
-        <!--
-          What should happen when a braille cell is selected?
-        -->
+        <!-- Pressing a cell visits its points and reads their values -->
         <fizz-sparkbraille
           ${ref(this._sparkBrailleRef)}
           .globalState=${this._controlPanel.paraChart.globalState}
-          ?bar=${this._paraState.sparkBrailleInfo?.isBar}
+          ?bar=${sb.isFilled(
+            this._paraState.config.controlPanel.sparkBrailleFill,
+            !!this._paraState.sparkBrailleInfo?.isBar)}
           ?isProp=${this._paraState.sparkBrailleInfo?.isProportional}
           data=${this._paraState.sparkBrailleInfo?.isProportional
             ? ''
@@ -396,11 +423,12 @@ export class DataPanel extends ControlPanelTabPanel {
             ? this._paraState.sparkBrailleInfo?.data ?? ''
             : ''}
           currentSeries=${this._paraState.sparkBrailleInfo?.currentSeries ?? ''}
-          ?compact=${this._paraState.config.controlPanel.isSparkBrailleCompact}
-          @select=${(e: CustomEvent) => {
-            const index = e.detail*2;
-            //chart.hiliteSegmentRangeById('series', `${index}`, `${index + 1}`);
-          }}
+          cellLayout=${this._paraState.config.controlPanel.sparkBrailleCellLayout}
+          ?isSixDot=${this._paraState.config.controlPanel.isSparkBrailleSixDot}
+          labelPosition=${this._paraState.config.controlPanel.sparkBrailleLabelPosition}
+          cellCount=${this._paraState.config.controlPanel.sparkBrailleCellCount}
+          labelGap=${this._paraState.config.controlPanel.sparkBrailleLabelGap}
+          @cellpress=${(e: CustomEvent<number[]>) => this._readPoints(e.detail)}
         >
         </fizz-sparkbraille>
       </div>

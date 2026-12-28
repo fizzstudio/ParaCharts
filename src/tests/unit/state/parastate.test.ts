@@ -749,12 +749,23 @@ describe('building the config at load', () => {
     expect(color.colourPalette).toBeUndefined();
   });
 
-  it('keeps a manifest from hiding the focus ring, but not the page', () => {
+  // Only the reader, or Minimal with its conditions, may hide it
+  // (focus_ring_guard.ts; Doug, 2026-12-17): not the manifest, nor the page
+  // The edition's branding is never the author's (edition_theme.ts)
+  it('keeps the manifest and the page from setting the Fizz branding', () => {
+    const state = new TypedState(new GlobalState({}), {});
+    state.load('line', {}, { settings: { 'chart.isFizzBranded': true } });
+    expect(state.config.chart.isFizzBranded).toBe(false);
+    state.load('line', { 'chart.isFizzBranded': true });
+    expect(state.config.chart.isFizzBranded).toBe(false);
+  });
+
+  it('keeps the manifest and the page from hiding the focus ring', () => {
     const state = new TypedState(new GlobalState({}), {});
     state.load('line', {}, { settings: { 'ui.isHideSystemFocusRing': true } });
     expect(state.config.ui.isHideSystemFocusRing).toBe(false);
     state.load('line', { 'ui.isHideSystemFocusRing': true });
-    expect(state.config.ui.isHideSystemFocusRing).toBe(true);
+    expect(state.config.ui.isHideSystemFocusRing).toBe(false);
   });
 
   it('keeps the config as the author made it, before the reader\'s preferences and later changes', () => {
@@ -1285,6 +1296,8 @@ describe('the chart style', () => {
 
   it('lists the author\'s style by name and basis, and As authored, only when there is one', () => {
     const strings: Record<string, string> = {
+      'cpanel.tabs.chart.style_standard': 'Standard',
+      'cpanel.tabs.chart.style_minimal': 'Minimal',
       'cpanel.tabs.chart.style_author': 'author',
       'cpanel.tabs.chart.style_as_authored': 'as authored',
     };
@@ -1324,7 +1337,12 @@ describe('the chart style', () => {
         'user-style-2': { name: 'Bright', basis: 'standard', settings: {} },
       },
     } as never;
-    const localize = (key: string) => key === 'cpanel.tabs.chart.style_mine' ? 'mine' : key;
+    const strings: Record<string, string> = {
+      'cpanel.tabs.chart.style_standard': 'Standard',
+      'cpanel.tabs.chart.style_minimal': 'Minimal',
+      'cpanel.tabs.chart.style_mine': 'mine',
+    };
+    const localize = (key: string) => strings[key] ?? key;
     // The basis shown where it's Minimal, for the reader's styles too
     state.preferences!.customStyles['user-style-2'].basis = 'minimal';
     expect(state.styleChoices(localize)).toEqual({
@@ -1379,5 +1397,63 @@ describe('the description of a control the chart style sets', () => {
     state.highlightedSettings = new Set(['chart.fontFamily']);
     expect(state.styleSetDescription('chart.fontFamily')).toBe('set by the chart style');
     expect(state.styleSetDescription('chart.fontSize')).toBeUndefined();
+  });
+});
+
+// THE SEAL: whether the page's styles reach the chart (chart.isPageStyled)
+// is how the chart sits in its page, not its look, so a reader's choice of
+// style keeps it, as it keeps the chart's size
+describe('chart.isPageStyled under a reader\'s style', () => {
+  class SealedState extends ParaState {
+    load() {
+      (this as unknown as { _type: string })._type = 'line';
+      this._createSettings({} as never, undefined);
+      (this as unknown as { _manifest: object })._manifest = {};
+    }
+  }
+
+  // #1520: the example in the issue. The author's look goes; their title,
+  // language, mode, and hidden tab stay
+  it('keeps what isn\'t the author\'s look when the reader chooses Standard or Minimal', () => {
+    const state = new SealedState(new GlobalState({}), {});
+    state.load();
+    state.setPageSettings({
+      'color.colorPalette': 'warm', 'chart.fontFamily': 'Georgia',
+      'chart.title.text': 'Sales by region', 'ui.isCustomLanguageEnabled': true, 'ui.language': 'es',
+      'ui.isDyslexiaModeEnabled': true, 'controlPanel.isAnalysisTabVisible': false,
+    });
+    for (const style of ['standard', 'minimal'] as const) {
+      state.updateConfig(draft => { draft.chart.style = style; });
+      expect(state.config.color.colorPalette, style).not.toBe('warm');
+      expect(state.config.chart.title.text, style).toBe('Sales by region');
+      expect(state.config.ui.language, style).toBe('es');
+      expect(state.config.ui.isDyslexiaModeEnabled, style).toBe(true);
+      expect(state.config.controlPanel.isAnalysisTabVisible, style).toBe(false);
+    }
+  });
+
+  it('keeps the page\'s default-open setting when the reader chooses Standard or Minimal', () => {
+    const state = new SealedState(new GlobalState({}), {});
+    state.load();
+    state.setPageSettings({ 'controlPanel.isControlPanelDefaultOpen': true, 'chart.fontFamily': 'Georgia' });
+    expect(state.config.chart.fontFamily).toBe('Georgia');
+    for (const style of ['standard', 'minimal'] as const) {
+      state.updateConfig(draft => { draft.chart.style = style; });
+      expect(state.config.chart.fontFamily, style).not.toBe('Georgia');
+      expect(state.config.controlPanel.isControlPanelDefaultOpen, style).toBe(true);
+    }
+  });
+
+  it('keeps the author\'s CSS opt-in when the reader chooses Standard or Minimal', () => {
+    const state = new SealedState(new GlobalState({}), {});
+    state.setCssSettings({ 'chart.isPageStyled': true, 'chart.fontFamily': 'Georgia' });
+    state.load();
+    expect(state.config.chart.isPageStyled).toBe(true);
+    for (const style of ['standard', 'minimal'] as const) {
+      state.updateConfig(draft => { draft.chart.style = style; });
+      // The author's look goes; the opt-in stays
+      expect(state.config.chart.fontFamily, style).not.toBe('Georgia');
+      expect(state.config.chart.isPageStyled, style).toBe(true);
+    }
   });
 });

@@ -143,6 +143,13 @@ export class ChartPanel extends ControlPanelTabPanel {
     this._paraState.settingControls.insert('chart.isTactileEnabled');
     // Show crosshair (also in Crosshair Settings, which inserts it too)
     this._paraState.settingControls.insert('crosshair.isShown');
+    // The dialogs this tab renders (SettingControlContainer explains why
+    // here). The Legend dialog inserts its own, per legend, once the chart
+    // is drawn.
+    for (const dialog of [SpacingDialog, AxesDialog, ChartTypeSettingsDialog,
+        CrosshairSettingsDialog, PopupSettingsDialog, DyslexiaDialog, TactileSettingsDialog]) {
+      dialog.registerControls(this._paraState);
+    }
   }
 
   // Whether this chart currently draws its legend, asked of the chart itself

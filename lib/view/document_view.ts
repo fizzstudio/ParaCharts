@@ -31,6 +31,7 @@ import { CloseXView } from './close_x';
 import { BANA_MARGIN_PX, CSS_DPI, MM_PER_INCH, PAPER_INFO } from '../common/paper';
 import { rectsIntersect } from '../common';
 import { bboxOfBboxes } from '../common';
+import { setUpModelAnnotations } from './layers/annotation/annotation_layer';
 
 export type Legends = Partial<{ [dir in CardinalDirection]: Legend[] }>;
 
@@ -278,6 +279,11 @@ export class DocumentView extends Container(View) {
     this.append(this._chartLayers);
     this._chartLayers.createLayers();
     this._chartLayers.dataLayer.init();
+    // This chart's annotations, thresholds, and arrows: set up here, once
+    // per build, for this chart only (setUpModelAnnotations() explains why
+    // this is no longer a page-notice listener in each annotation layer)
+    setUpModelAnnotations(this.paraview);
+    // Still posted, for anything else that wants to know (sites included)
     this.paraview.paraState.postNotice('dataLayerSet', {});
 
     // At this point, we're fully connected to the root of the view tree,

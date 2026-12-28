@@ -25,6 +25,10 @@ import { type ChartType, isPastryType, strToId } from '@fizz/chartsignal-interna
 import { PointerEventManager } from './pointermanager';
 import { type ParaChart } from '../parachart/parachart';
 import { ParaComponent, type AriaLive } from '../components';
+import { voicingSwitchMessage } from '../components/aria_live/reader_presence';
+import { HoverSpeech } from '../components/aria_live/hover_speech';
+import { readerIsAt } from '../components/aria_live/reader_presence';
+import { hostedVoices, hostedStatusNews, type HostedVoiceStatus } from '../speech/hosted_voice';
 import { type HotkeyEvent } from '../state';
 import { AvailableActions } from '../state/action_map';
 import { UserPreferenceManager } from '../state/preference_manager';
@@ -41,7 +45,13 @@ import { parseStrokeWidths } from '../view/axis/tick_indices';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
 import { type ViewContext } from '../view/view_context';
-import { loopParaviewRefresh, fixed, SVGNS } from '../common';
+// From their own modules, not lib/common/index.ts: that index and utils.ts
+// are in an import cycle with this file, and under the unit tests' module
+// runner the index copies utils' names while utils is still loading, so
+// `fixed` was missing from it ("fixed is not a function" in render()). The
+// browser's module loader resolved them anyway; this works in both.
+import { loopParaviewRefresh, fixed } from '../common/utils';
+import { SVGNS } from '../common/constants';
 import { ParaViewController } from '.';
 import { CSS_DPI, MM_PER_INCH, PAPER_INFO } from '../common/paper';
 
@@ -75,6 +85,14 @@ export class ParaView extends ParaComponent implements ViewContext {
   @property() contrastLevel: number = 1;
   @property({ type: Boolean }) disableFocus = false;
   protected _ariaLiveRegionRef = createRef<AriaLive>();
+  // HOVER SPEECH (interim): speaks hover popups through self-voicing
+  // (hover_speech.ts; checked after each update, in updated())
+  // READY ANNOUNCEMENT: the downloaded voices' last status, and the
+  // subscription that tells this chart of changes (connectedCallback())
+  protected _hostedStatus: HostedVoiceStatus = 'off';
+  protected _hostedUnsub?: () => void;
+  protected _hoverSpeech = new HoverSpeech(
+    text => this._ariaLiveRegionRef.value?.voicing.speak(text, []));
   protected _controller!: ParaViewController;
   protected _viewBox!: ViewBox;
   protected _prevFocusLeaf?: View;
@@ -104,9 +122,14 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   // The values fullscreen will put back when it ends (the chart's width)
   protected _modeSaved = new Map<string, any>();
-  // Saves the user's preferences on the device and restores them; created
-  // in connectedCallback(), and shared through paraState.preferences
-  protected _preferenceManager!: UserPreferenceManager;
+  // Saves the user's preferences on the device and restores them. Made and
+  // started by the chart (ParaChart._startPreferences(), before its first
+  // render), and found here through paraState.preferences. This view used
+  // to make it, in its connectedCallback(), during the chart's first render,
+  // which made every chart render twice (ParaChart explains).
+  protected get _preferenceManager(): UserPreferenceManager | undefined {
+    return this._paraState.preferences ?? undefined;
+  }
   protected _jimReadyPromise: Promise<void>;
   protected _jimReadyResolver!: (() => void);
   protected _jimReadyRejector!: (() => void);
@@ -119,6 +142,24 @@ export class ParaView extends ParaComponent implements ViewContext {
   static styles = [
     //styles,
     css`
+      /* THE SEAL: the page's styles don't reach the chart's text. The chart
+         is in shadow roots, so the page's selectors can't reach it, but
+         inherited properties cross the boundary (italics, capitals, text
+         shadow, color, font features, ...). all: initial sets every one of
+         them back to its initial value on this element, so nothing from
+         outside comes in; the chart's own values (its font and spacing on
+         svg.canvas, its fills and strokes) are set below. It leaves custom
+         properties alone, so the settings and the properties ParaChart
+         sets get through, and direction. The text color is the chart's
+         (--chart-text-color, set by ParaChart), for anything drawn in
+         currentColor. Like the caption area's (caption.ts); an author can
+         let the page's styles in (chart.isPageStyled: the page-styled
+         attribute, set in render()). */
+      :host(:not([page-styled])) {
+        all: initial;
+        color: var(--chart-text-color);
+        text-decoration: none;
+      }
       #frame {
         fill: var(--background-color);
         stroke: none;
@@ -457,9 +498,11 @@ export class ParaView extends ParaComponent implements ViewContext {
         outline: none;
       }
       /* No focus ring around the chart at all, the browser's or Minimal
-         mode's, when the reader hides it (ui.isHideSystemFocusRing, on in
-         Minimal mode). The reader's own choice, so it's theirs to make;
-         after the rules above so it wins over them */
+         mode's, when it's hidden (ParaState.isFocusRingHidden): the
+         reader's own choice, which always stands, or Minimal's, only while
+         the other series are dimmed and the visited highlight stands out,
+         since then the highlight shows focus inside the chart
+         (focus_ring_guard.ts). After the rules above, so it wins over them */
       svg.canvas.hide-focus-ring:focus-visible {
         outline: none;
       }
@@ -484,7 +527,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         stroke-width: 1.5;
         /* A glow in the chart's theme color, all round, instead of other
            popups' dark shadow below and to the right (.popup-box above) */
-        filter: drop-shadow(0 0 4px var(--fizz-theme-color, navy));
+        filter: drop-shadow(0 0 4px var(--theme-color));
       }
       .underlay-rect {
         pointer-events: none;
@@ -654,17 +697,17 @@ export class ParaView extends ParaComponent implements ViewContext {
 
   connectedCallback() {
     super.connectedCallback();
-    this._preferenceManager = new UserPreferenceManager(this._paraState);
+    // (The saved preferences were started here; the chart starts them now,
+    // before its first render: ParaChart._startPreferences().)
     // Fullscreen's held setting (the chart's width), so a rebuild for a new
     // chart style or new CSS leaves it on top
-    // (ParaState._rebuildKeepingChanges())
+    // (ParaState._rebuildKeepingChanges()). Set after the preferences were
+    // applied, as before; nothing is held yet when they're applied (this
+    // view hasn't been in fullscreen), so it makes no difference to them.
     this._paraState.modeHolder = {
       heldPaths: () => [...this._modeSaved.keys()],
       retarget: (path, from, to) => this._retargetModeSaved(path, from, to),
     };
-    // init() also gives it to the state, as paraState.preferences, for the
-    // Control Panel and the API (exporting and importing preferences)
-    this._preferenceManager.init();
     // create a default view box so the SVG element can have a size
     // while any data is loading
     this._controller ??= new ParaViewController(this._paraState);
@@ -682,13 +725,34 @@ export class ParaView extends ParaComponent implements ViewContext {
     if (!this._paraState.config.chart.isStatic) {
       this._pointerEventManager = new PointerEventManager(this);
     }
+    // READY ANNOUNCEMENT: when downloaded voices the reader switched on
+    // finish loading (or fail), say so, whether or not the Voice Options
+    // dialog is still open. The voices are page-wide, so every chart hears
+    // this; only the one the reader is at speaks (reader_presence.ts).
+    this._hostedStatus = hostedVoices.status;
+    this._hostedUnsub = hostedVoices.subscribe(() => {
+      const previous = this._hostedStatus;
+      this._hostedStatus = hostedVoices.status;
+      const news = hostedStatusNews(previous, this._hostedStatus, hostedVoices.isEnabledByReader);
+      if (news && readerIsAt(this)) {
+        this._paraState.announce(this._globalState.l10n.localize(
+          `cpanel.tabs.audio.voices_dialog.voice_status_hosted_${news}`));
+      }
+    });
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this._preferenceManager?.destroy();
+    // (The saved preferences are stopped by the chart now, in its own
+    // disconnectedCallback(), since it starts them.)
     this._storeChangeUnsub();
     this._paraState.keymapManager.removeEventListener('hotkeyPress', this._hotkeyListener);
+    this._hoverSpeech.dispose();
+    this._hostedUnsub?.();
+    // (The annotation layers' page-notice listeners were paused here, and
+    // resumed in connectedCallback(). The layers no longer listen: their
+    // set-up runs once per build, for this chart only, from DocumentView;
+    // setUpModelAnnotations() in annotation_layer.ts explains.)
   }
 
   async noticePosted(key: string, value: any, count: number) {
@@ -740,6 +804,15 @@ export class ParaView extends ParaComponent implements ViewContext {
   protected firstUpdated(_changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
     this.log.info('ready');
     this.dispatchEvent(new CustomEvent('paraviewready', { bubbles: true, composed: true, cancelable: true }));
+  }
+
+  // HOVER SPEECH (interim, hover_speech.ts): every hover popup is drawn by a
+  // redraw of this view, so after each one, the hover popups now shown are
+  // checked, and a new one is spoken once it has stayed up a moment
+  protected updated(changedProperties: PropertyValueMap<any> | Map<PropertyKey, unknown>) {
+    super.updated(changedProperties);
+    const { isEnabled, isHoverSpoken } = this._paraState.config.ui.voicing;
+    this._hoverSpeech.update(this._paraState.popupStore.get('hover'), isEnabled && isHoverSpoken);
   }
 
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting) {
@@ -795,9 +868,8 @@ export class ParaView extends ParaComponent implements ViewContext {
         // A saved preference restored before the chart has rendered (its
         // aria-live region doesn't exist yet) is the starting state, not a
         // change, so it isn't announced, as in _handleVoicing().
-        // KNOWN ISSUE: the announcement is English only
         if (this._ariaLiveRegionRef.value) {
-          this._paraState.announce(`Dyslexia mode ${newValue ? 'enabled' : 'disabled'}`);
+          this._paraState.announce(this._globalState.l10n.localize(`messages.dyslexia_${newValue ? 'on' : 'off'}`));
         }
         // ParaState rebuilds the config with or without the mode's values
         // once the settings observers have run (its _restyleIfNeeded()),
@@ -1037,7 +1109,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     // Not announced when the mode is set before the chart has rendered (an
     // author's config turning it on at load), as in _handleVoicing()
     if (this._ariaLiveRegionRef.value) {
-      this._paraState.announce(`Low vision mode ${newValue ? 'enabled' : 'disabled'}`);
+      this._paraState.announce(this._globalState.l10n.localize(`messages.low_vision_${newValue ? 'on' : 'off'}`));
     }
     if (newValue && this._paraState.config.ui.lowVisionDisableAnimations) {
       this._documentView?.chartLayers.dataLayer.stopAnimation();
@@ -1050,20 +1122,13 @@ export class ParaView extends ParaComponent implements ViewContext {
     // change, so it isn't announced. Self-voicing still works once the chart
     // renders.
     if (!this._ariaLiveRegionRef.value) return;
-    if (this._paraState.config.ui.voicing.isEnabled) {
-      if (this._paraState.config.ui.isTourGuideEnabled) {
-        this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
-      }
-      else {
-        this.ariaLiveRegion.voicing.speak('Self-voicing enabled.', []);
-      }
-    } else {
-      if (this._paraState.config.ui.isTourGuideEnabled) {
-        this.ariaLiveRegion.voicing.speak('Tour guide disabled.', []);
-      }
-      else {
-        this.ariaLiveRegion.voicing.speak('Self-voicing disabled.', []);
-      }
+    // READER PRESENCE: announced only when the reader switches it, not when
+    // the preference manager does (voicingSwitchMessage())
+    const { voicing: { isEnabled }, isTourGuideEnabled } = this._paraState.config.ui;
+    const msg = voicingSwitchMessage(isEnabled, isTourGuideEnabled,
+      !!this._preferenceManager?.isProgrammaticUpdate);
+    if (msg) this.ariaLiveRegion.voicing.speak(this._globalState.l10n.localize(msg), []);
+    if (!isEnabled) {
       //this.ariaLiveRegion.voicing.shutUp();
       // if (this._paraState.settings.ui.isNarrativeHighlightEnabled) {
       //   this._paraState.updateSettings(draft => {
@@ -1079,10 +1144,10 @@ export class ParaView extends ParaComponent implements ViewContext {
       //   this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
       // }
       if (this._paraState.config.ui.voicing.isEnabled) {
-        this.ariaLiveRegion.voicing.speak('Tour guide enabled.', []);
+        this.ariaLiveRegion.voicing.speak(this._globalState.l10n.localize('messages.tour_guide_on'), []);
         this._paraState.announce(this.paraChart.paraState.caption);
       } else {
-        this._paraState.announce('Tour guide enabled.');
+        this._paraState.announce(this._globalState.l10n.localize('messages.tour_guide_on'));
       }
       this._paraState.startTourGuide();
       this.paraChart.api.enableTourGuideActions();
@@ -1090,7 +1155,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       // if (this._paraState.settings.ui.isVoicingEnabled) {
       //   this.ariaLiveRegion.voicing.speak('Tour guide disabled.', []);
       // }
-      this._paraState.announce('Tour guide disabled.');
+      this._paraState.announce(this._globalState.l10n.localize('messages.tour_guide_off'));
       this._paraState.endTourGuide();
       this.paraChart.captionBox.clearSpanHighlights();
       this.paraChart.api.disableTourGuideActions();
@@ -1577,8 +1642,9 @@ export class ParaView extends ParaComponent implements ViewContext {
       // while low vision mode builds it as Standard)
       'minimal-mode': this._paraState.styleInEffect === 'minimal',
       'focus-inside': isFocusInsideChart(this._paraState.chartInfo?.navMap?.cursor?.type),
-      // No focus ring around the chart (static styles), the reader's choice
-      'hide-focus-ring': this._paraState.config.ui.isHideSystemFocusRing,
+      // No focus ring around the chart (static styles): the reader's
+      // choice, or Minimal's while its conditions hold (focus_ring_guard.ts)
+      'hide-focus-ring': this._paraState.isFocusRingHidden,
       // These JS classes mirror the @media (forced-colors: active) and
       // @media (inverted-colors: inverted) blocks in static styles. The @media blocks
       // handle standard browser support. These classes exist as the fallback hook for
@@ -1626,9 +1692,15 @@ export class ParaView extends ParaComponent implements ViewContext {
   }
 
   render(): TemplateResult {
+    // THE SEAL (static styles): sealed unless the author lets the page's
+    // styles in
+    this.toggleAttribute('page-styled', this._paraState.config.chart.isPageStyled);
+    // The chart's names for screen readers, in the controls language, like the
+    // messages
+    const l10n = this._globalState.l10n;
     return html`
     <svg role="img"
-    aria-label= "Press tab to interact with ParaChart"
+    aria-label=${l10n.localize('messages.chart.press_tab')}
     height="1"
     width="1"
     viewBox="0 0 1 1"
@@ -1639,7 +1711,9 @@ export class ParaView extends ParaComponent implements ViewContext {
     <svg
         role="application"
         tabindex=${this.disableFocus ? -1 : 0}
-        aria-label=${this._documentView ? `${this._documentView.titleText}, accessible chart. Use the arrow keys to navigate.` : 'loading...'}
+        aria-label=${this._documentView
+          ? l10n.message('messages.chart.name', { title: this._documentView.titleText })
+          : l10n.localize('messages.chart.loading')}
         ${ref(this._rootRef)}
         xmlns=${SVGNS}
         data-charttype=${this.paraChart.type ?? this.type}

@@ -7,6 +7,7 @@ import { symbolTypeWithFill, symbolScaleForRadius } from '../symbol_style';
 // How the visited point is marked: the color change, or a halo
 import { usesVisitedHalo, showsVisitedHalo, HALO_SCALE } from '../visited_style';
 import { makeDatapointId } from '../../state';
+import { type MessageValues } from '../../l10n/l10n';
 import { Shape } from '../shape/shape';
 import { RectShape } from '../shape/rect';
 import { Label } from '../label';
@@ -441,8 +442,7 @@ export class DatapointView extends DataView {
     const shown = !!this._symbol
       && !this._symbol.hidden
       && state.isVisited(this.seriesKey, this.index)
-      && showsVisitedHalo(state.config.highlight.visitedStyle, state.type,
-        state.chartInfo?.navMap?.cursor?.type);
+      && showsVisitedHalo(state.config.highlight.visitedStyle, state.type, state.visitType);
     if (!shown) {
       this._halo = null;
       return;
@@ -521,11 +521,28 @@ export class DatapointView extends DataView {
       this.paraview.paraState.isSelected(this.seriesKey, this.index))) {
       return;
     }
-    let datapointText = `${this.index + 1}/${this.series.datapoints.length}: ${this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar')}`;
+    // The popup used to start with the point's position in its series
+    // ("3/12: "). Left out (Doug, 2026-12-19): it adds too much
+    // information. A popup should say what the point is; where it falls
+    // in the list is rarely what the reader is after, and keyboard
+    // navigation never announced it either. Kept here, commented out, in
+    // case it's wanted back as an option:
+    // let datapointText = `${this.index + 1}/${this.series.datapoints.length}: ${this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar')}`;
+    let datapointText = this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar');
     if (this.paraview.paraState.model!.multi) {
-      datapointText = `${this.series.label} ${datapointText}`;
+      // A colon after the series name, now that the position no longer
+      // separates the two ("Toyota: 2005, 41,000"), as the chord popup
+      // writes each series
+      datapointText = `${this.series.label}: ${datapointText}`;
     }
     if (this.paraview.paraState.thresholds.length > 0) {
+      // Where the point is among the chart's thresholds: a sentence from the
+      // language files. A threshold is named by its text, or its value, which
+      // is a string so that it isn't rounded.
+      const name = (t: { text?: string; align: number }) => t.text ?? String(t.align);
+      const addMessage = (message: string, values: MessageValues) => {
+        datapointText += ` ${this.paraview.paraState.globalState.l10n.message(`messages.threshold.${message}`, values)}`;
+      };
       const horizTs = this.paraview.paraState.thresholds.filter(t => t.orientation == 'horiz');
       const vertTs = this.paraview.paraState.thresholds.filter(t => t.orientation == 'vert');
       if (horizTs.length > 0) {
@@ -534,20 +551,20 @@ export class DatapointView extends DataView {
         const belowT = horizTs.filter(t => t.align < yVal);
         const onT = horizTs.filter(t => t.align == yVal);
         if (onT.length > 0) {
-          datapointText = datapointText.concat(` On threshold ${onT[0].text ?? onT[0].align}.`)
+          addMessage('on', { threshold: name(onT[0]) });
         }
         else if (aboveT.length > 0 && belowT.length > 0) {
           const highestBelowT = belowT.sort((a, b) => b.align - a.align)[0]!;
           const lowestAboveT = aboveT.sort((a, b) => a.align - b.align)[0]!;
-          datapointText = datapointText.concat(` Above threshold ${highestBelowT.text ?? highestBelowT.align} but below threshold ${lowestAboveT.text ?? lowestAboveT.align}.`)
+          addMessage('between', { lower: name(highestBelowT), upper: name(lowestAboveT) });
         }
         else if (aboveT.length > 0) {
           const lowestAboveT = aboveT.sort((a, b) => a.align - b.align)[0]!;
-          datapointText = datapointText.concat(` Below threshold ${lowestAboveT.text ?? lowestAboveT.align}.`)
+          addMessage('below', { threshold: name(lowestAboveT) });
         }
         else if (belowT.length > 0) {
           const highestBelowT = belowT.sort((a, b) => b.align - a.align)[0]!;
-          datapointText = datapointText.concat(` Above threshold ${highestBelowT.text ?? highestBelowT.align}.`)
+          addMessage('above', { threshold: name(highestBelowT) });
         }
       }
       if (vertTs.length > 0) {
@@ -556,20 +573,20 @@ export class DatapointView extends DataView {
         const belowT = vertTs.filter(t => t.clipWidth < xVal);
         const onT = vertTs.filter(t => t.clipWidth == xVal);
         if (onT.length > 0) {
-          datapointText = datapointText.concat(` On threshold ${onT[0].text ?? onT[0].align}.`)
+          addMessage('on', { threshold: name(onT[0]) });
         }
         else if (aboveT.length > 0 && belowT.length > 0) {
           const highestBelowT = belowT.sort((a, b) => b.align - a.align)[0]!;
           const lowestAboveT = aboveT.sort((a, b) => a.align - b.align)[0]!;
-          datapointText = datapointText.concat(` Right of threshold ${highestBelowT.text ?? highestBelowT.align} but left of threshold ${lowestAboveT.text ?? lowestAboveT.align}.`)
+          addMessage('between_sides', { left: name(highestBelowT), right: name(lowestAboveT) });
         }
         else if (aboveT.length > 0) {
           const lowestAboveT = aboveT.sort((a, b) => a.align - b.align)[0]!;
-          datapointText = datapointText.concat(` Left of threshold ${lowestAboveT.text ?? lowestAboveT.align}.`)
+          addMessage('left', { threshold: name(lowestAboveT) });
         }
         else if (belowT.length > 0) {
           const highestBelowT = belowT.sort((a, b) => b.align - a.align)[0]!;
-          datapointText = datapointText.concat(` Right of threshold ${highestBelowT.text ?? highestBelowT.align}.`)
+          addMessage('right', { threshold: name(highestBelowT) });
         }
       }
     }

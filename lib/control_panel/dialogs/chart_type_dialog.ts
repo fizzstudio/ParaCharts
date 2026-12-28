@@ -17,8 +17,7 @@
 import { SettingControlContainer } from '../setting_control_container';
 import { dialogLayoutStyles, resetButton, settingWithGear, gearStyles } from '../../ui';
 // Symbol Options, opened by the gear beside "Show symbols"
-import { type SymbolsDialog } from './symbols_dialog';
-import './symbols_dialog';
+import { SymbolsDialog } from './symbols_dialog';
 import { resetViews } from './dialog_reset';
 
 import * as ui from '../../ui';
@@ -26,6 +25,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 /** The view every chart type's own controls are inserted into */
 export const CHART_TYPE_VIEW = 'controlPanel.tabs.chart.chart';
@@ -64,10 +64,13 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
   protected _dialogRef = createRef<ui.Dialog>();
   protected _symbolsDialogRef = createRef<SymbolsDialog>();
 
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
+  // The controls of the dialog this one renders, Symbol Options, registered
+  // by whatever renders this one, before it renders (SettingControlContainer
+  // explains why). This dialog's own controls are the chart type's,
+  // inserted by the chart type itself (lib/chart_types/).
+  static registerControls(paraState: ParaState) {
+    SymbolsDialog.registerControls(paraState);
+  }
 
   static styles = [dialogLayoutStyles, gearStyles, css`
     fizz-dialog {
@@ -89,12 +92,13 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${chartTypeOptionsText(path => l10n.localize(path), this._paraState.type,
           'cpanel.tabs.chart.chart_type_dialog.title_for',
           'cpanel.tabs.chart.chart_type_dialog.title', true)}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
-          { tag: 'ok', text: this.btnText },
+          { tag: 'ok', text: this._okText },
         ]}
       >
         <!-- This chart type's options, but "Show symbols" (chart types that

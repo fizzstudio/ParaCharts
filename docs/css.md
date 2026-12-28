@@ -103,6 +103,30 @@ para-chart {
 
 The shapes are `circle`, `square`, `triangle_up`, `triangle_down`, `diamond`, `plus`, `star`, and `x`; the fills are `outline`, `solid`, and `empty`. The fill is optional: a shape alone is drawn in outline. A symbol with a shape or fill not on these lists is left out, with a warning in the console, and that series gets the default symbol.
 
+### The Control Panel's icon
+
+The licensed edition's Control Panel toggle shows a circle-i. To put your own icon there, such as your logo, set `--control-panel-icon` to an image:
+
+```css
+para-chart {
+  --control-panel-icon: url("/images/our-logo.svg");
+}
+```
+
+This and the series colors and symbols are the only properties here that aren't settings. It's CSS only, so only your page can set it, never a chart's data. The free edition always shows the Fizz Studio logo.
+
+### The chart and its caption keep their own look
+
+Your page's ordinary styles don't reach the chart's text or its caption area (the caption and the exploration bar under the chart, or in the Control Panel's Captions tab). Their text color, alignment, italics, capitals, shadows, and other text styles are the chart's own, and the caption takes the chart's colors, so it reads as part of the chart in light and dark themes. Fonts, sizes, and spacing come from their own settings (Text Options), which you can set like any other: `--para-chart-font-family` and `--para-control-panel-caption-font-family`, for example.
+
+To let your page's styles in instead, as ordinary page content would get them, turn on `chart.isPageStyled`:
+
+```css
+para-chart {
+  --para-chart-is-page-styled: true;
+}
+```
+
 ## What wins
 
 CSS is the lowest of the author's settings:
@@ -113,7 +137,7 @@ CSS is the lowest of the author's settings:
 
 Readers come last, and win: what a reader chooses in the Control Panel (a palette, a larger font, low vision mode) beats every author setting, CSS included. So if a chart doesn't show your CSS, check whether its manifest sets the same setting, or whether you chose something else in the Control Panel while testing (Reset all in the Control Panel goes back to the author's settings).
 
-One setting can't be set from CSS: hiding the focus ring (`ui.isHideSystemFocusRing`), since keyboard users need it to see where they are.
+One setting can't be set from CSS, a manifest, or the page's `config`: hiding the focus ring (`ui.isHideSystemFocusRing`), since keyboard users need it to see where they are. Only the reader can hide it, or Minimal, whose visited highlight shows focus instead. A style based on Minimal hides it only while the other series are dimmed on a visit and the visited highlight stands out from the background at 3:1 or more; if your style turns either off, the ring shows.
 
 ### Readers' changes to your style
 

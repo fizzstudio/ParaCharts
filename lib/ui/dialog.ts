@@ -13,14 +13,20 @@
 // - Buttons that mean OK are tagged 'ok' (was 'okay'; the Control Panel's dialogs
 //   used 'cancel' or 'close') and say "OK" (was "Okay"); Cancel stays 'cancel'.
 // - Overlay cancel options are passed as a property instead of a JSON attribute.
+// - 2026-12-17: the theme properties are the chart's internal ones,
+//   `--theme-color`, `--theme-color-light`, `--theme-contrast-color`, and
+//   `--warning-color(-light)` (were `--fizz-*`), without `navy` fallbacks.
 // - Overlay background reads `--theme-contrast-color`; upstream misspelled it
 //   `--theme-color-constrast`, so it always fell back to ghostwhite.
 // - Dialog buttons use the Control Panel's button style (button_styles.ts),
 //   with the main action (e.g. OK) marked by the chart theme color
-//   (`--fizz-theme-color`) instead of hard-coded purple.
+//   (`--theme-color`) instead of hard-coded purple.
 // - `DialogButtonInfo.secondary` shows a button without that emphasis, for
 //   actions that shouldn't look like the main one (e.g. Reset to defaults
 //   beside OK).
+// - 2026-12-26: `closeLabel` (on every dialog, and `Overlay`) names the ×
+//   button, and `MessageDialog` and `ConfirmDialog` take a `heading`, so that
+//   ParaCharts can give them in the reader's language. They were English only.
 
 import { LitElement, html, css, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
@@ -102,6 +108,10 @@ export class Overlay extends LitElement {
   /** Whether the overlay is initially visible. */
   @property({type: Boolean})
   open = false;
+
+  /** Accessible name of the × button. */
+  @property()
+  closeLabel = 'Close';
 
   /** Accessible name for the dialog. */
   @property()
@@ -190,7 +200,7 @@ export class Overlay extends LitElement {
               ${ref(this.xButtonRef)}
               type="button"
               class="close-x"
-              aria-label="Close"
+              aria-label=${this.closeLabel}
               @click=${this.didCancel}
             >
               <img src=${dialogX} alt="">
@@ -343,6 +353,10 @@ export class Dialog extends LitElement {
   @property()
   heading = 'TITLE';
 
+  /** Accessible name of the × button (passed to the overlay). */
+  @property()
+  closeLabel = 'Close';
+
   /**
    * Buttons to close the dialog with specific intents.
    */
@@ -379,31 +393,31 @@ export class Dialog extends LitElement {
     /* The buttons use the Control Panel's button style (panelButtonStyles,
        first in this list): its shape, padding, shadow and focus ring. The
        main action is filled with the theme color, turning to the light tint
-       on hover like the other buttons; --fizz-theme-color is set on the
-       chart host from --paracharts-theme-color (see parachart.ts). Secondary
+       on hover like the other buttons; --theme-color is set on the
+       chart's figure from the theme color setting (see parachart.ts). Secondary
        buttons (e.g. Reset to defaults) keep the plain style. */
     .buttons button {
       margin: 0.2rem;
     }
     .buttons button:not(.secondary) {
-      background: var(--fizz-theme-color, navy);
-      color: var(--fizz-theme-contrast-color, ghostwhite);
-      border-color: var(--fizz-theme-color, navy);
+      background: var(--theme-color);
+      color: var(--theme-contrast-color);
+      border-color: var(--theme-color);
     }
     /* Hover only on enabled buttons */
     .buttons button:not(.secondary):not(:disabled):hover {
-      background: var(--fizz-theme-color-light, hsl(210.5, 100%, 88%));
-      color: var(--fizz-theme-color, navy);
+      background: var(--theme-color-light);
+      color: var(--theme-color);
     }
     /* A button to think twice about: red, pink on hover */
     .buttons button.warning {
-      background: var(--fizz-warning-color, #b00020);
+      background: var(--warning-color, #b00020);
       color: white;
-      border-color: var(--fizz-warning-color, #b00020);
+      border-color: var(--warning-color, #b00020);
     }
     .buttons button.warning:not(:disabled):hover {
-      background: var(--fizz-warning-color-light, #fde0e4);
-      color: var(--fizz-warning-color, #b00020);
+      background: var(--warning-color-light, #fde0e4);
+      color: var(--warning-color, #b00020);
     }
     /* Disabled: gray and faded, whatever the button's kind, and unchanged
        on hover, so it never looks clickable */
@@ -428,7 +442,8 @@ export class Dialog extends LitElement {
   render() {
     // Each button gets one look: secondary wins over warning
     return html`
-      <fizz-overlay modal .cancel=${DIALOG_CANCEL_OPTIONS} .label=${this.heading}>
+      <fizz-overlay modal .cancel=${DIALOG_CANCEL_OPTIONS} .label=${this.heading}
+        .closeLabel=${this.closeLabel}>
         <!-- Always level 2: the dialog can't know the page's heading levels.
              It's also the drag handle (the pointer handlers). -->
         <h2
@@ -592,6 +607,14 @@ const MESSAGE_DIALOG_HEADING = 'Message';
 export class MessageDialog extends LitElement {
   private dialog?: Dialog;
 
+  /** Title text. */
+  @property()
+  heading = MESSAGE_DIALOG_HEADING;
+
+  /** Accessible name of the × button. */
+  @property()
+  closeLabel = 'Close';
+
   /** Close button text. */
   @property()
   btnText = 'OK';
@@ -603,7 +626,8 @@ export class MessageDialog extends LitElement {
   render() {
     return html`
       <fizz-dialog
-        heading=${MESSAGE_DIALOG_HEADING}
+        heading=${this.heading}
+        .closeLabel=${this.closeLabel}
         .buttons=${[{tag: 'ok', text: this.btnText}]}
       >
         <div class="text">${this.text}</div>
@@ -633,12 +657,21 @@ const CONFIRM_DIALOG_HEADING = 'Confirm';
  * Dialog that displays some sort of request for confirmation and
  * a pair of buttons to confirm or not.
  *
- * Not used anywhere in ParaCharts; kept as part of the vendored API.
+ * The Control Panel asks with it before deleting a style, palette, or
+ * annotation, and before replacing keys.
  * @public
  */
 @customElement('fizz-conf-dialog')
 export class ConfirmDialog extends LitElement {
   private dialog?: Dialog;
+
+  /** Title text. */
+  @property()
+  heading = CONFIRM_DIALOG_HEADING;
+
+  /** Accessible name of the × button. */
+  @property()
+  closeLabel = 'Close';
 
   /** Cancel button text. */
   @property()
@@ -656,7 +689,8 @@ export class ConfirmDialog extends LitElement {
   render() {
     return html`
       <fizz-dialog
-        heading=${CONFIRM_DIALOG_HEADING}
+        heading=${this.heading}
+        .closeLabel=${this.closeLabel}
         .buttons=${[
           // Cancel is secondary, so the confirming button stands out
           {tag: 'cancel', text: this.cancelText, secondary: true},

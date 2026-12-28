@@ -13,6 +13,7 @@ import * as ui from '../../ui';
 import { html, css } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 // Prefix of this dialog's strings in the locale files
 const KEY = 'cpanel.tabs.audio.guide_dialog';
@@ -30,11 +31,6 @@ type HighlightColorKey = 'phraseHighlightColor' | 'wordHighlightColor';
 export class GuideOptionsDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
-
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
 
   static styles = [dialogLayoutStyles, css`
     fizz-dialog {
@@ -56,11 +52,12 @@ export class GuideOptionsDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // The colors are rendered by hand below, because there is no color
     // control type
-    this._paraState.settingControls.insert('ui.isTourGuideWordHighlightEnabled');
+    paraState.settingControls.insert('ui.isTourGuideWordHighlightEnabled');
   }
 
   render() {
@@ -68,8 +65,9 @@ export class GuideOptionsDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize(`${KEY}.title`)}
-        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         ${this._renderColor('phraseHighlightColor', '--caption-phrase-highlight-color',
           l10n.localize(`${KEY}.phrase_highlight_color`))}

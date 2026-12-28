@@ -99,19 +99,55 @@ describe('units', () => {
   it('leaves units Intl can\'t name, and words that only look like units', () => {
     expect(spoken('a room of 45 m²')).toBe('a room of 45 m²');
     expect(spoken('5 in the box')).toBe('5 in the box');
-    expect(spoken('$1.2M for the year')).toBe('$1.2M for the year');
   });
 
   it('doesn\'t read a money amount\'s magnitude as a unit', () => {
     // "m" for million after a currency symbol isn't meters
-    expect(spoken('raised $5m in 2024')).toBe('raised $5m in 2024');
-    expect(spoken('€ 3.5m budget')).toBe('€ 3.5m budget');
+    expect(spoken('raised $5m in 2024')).toBe('raised $5 million in 2024');
+    expect(spoken('€ 3.5m budget')).toBe('€ 3.5 million budget');
     // Without a currency symbol it's still a unit
     expect(spoken('a 5m drop')).toBe('a 5 meters drop');
   });
 
   it('maps the spoken unit to the whole measurement', () => {
     expect(sourceOf('at 120 km/h today', 'kilometers')).toBe('120 km/h');
+  });
+});
+
+describe('money magnitudes', () => {
+  it('reads each suffix as its word, keeping the currency symbol for the voice', () => {
+    expect(spoken('$200k')).toBe('$200 thousand');
+    expect(spoken('$5K')).toBe('$5 thousand');
+    expect(spoken('$1.2M for the year')).toBe('$1.2 million for the year');
+    expect(spoken('£40mn')).toBe('£40 million');
+    expect(spoken('€3.5bn')).toBe('€3.5 billion');
+    expect(spoken('$2B')).toBe('$2 billion');
+    expect(spoken('$1T')).toBe('$1 trillion');
+    expect(spoken('¥3tn')).toBe('¥3 trillion');
+  });
+
+  it('keeps decimals as written', () => {
+    expect(spoken('$2.50k')).toBe('$2.50 thousand');
+  });
+
+  it('reads the amount in the voice\'s language', () => {
+    expect(spoken('$5m', 'es')).toBe('$5 millones');
+    expect(spoken('€3,5bn', 'fr')).toBe('€3,5 milliards');
+  });
+
+  it('leaves amounts without a currency symbol, and ambiguous suffixes, as they are', () => {
+    expect(spoken('5k people')).toBe('5k people');
+    // Lowercase b and t: too ambiguous
+    expect(spoken('$5b')).toBe('$5b');
+    expect(spoken('$5t')).toBe('$5t');
+    // The suffix must follow the number directly
+    expect(spoken('$5 T-shirts')).toBe('$5 T-shirts');
+    // Nor run on into a word
+    expect(spoken('$5mph')).toBe('$5mph');
+  });
+
+  it('maps the spoken amount to the whole source amount', () => {
+    expect(sourceOf('raised $5m in 2024', 'million')).toBe('$5m');
   });
 });
 

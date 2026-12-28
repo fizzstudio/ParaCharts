@@ -16,6 +16,7 @@ import { webSpeechProvider } from '../../speech/web_speech_provider';
 // HOSTED VOICES: downloaded voices, when the page offers them and the user
 // switches them on, replace the system voices here
 import { hostedVoices } from '../../speech/hosted_voice';
+import { setVoiceTiming } from '../../speech/hosted/voice_timing';
 
 const log: Logger = getLogger('Voices');
 
@@ -169,6 +170,28 @@ export function normalizeVoiceText(text: string): string {
   return text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
+// ONE Intl.DisplayNames PER KIND, KEPT. Making one is slow (it loads the
+// locale's data), and this file used to make a new one on every call in
+// three places: languageName(), standardLanguageNames(), and
+// voiceDisplayName(), which normalizeVoiceName() calls for every voice the
+// eligibility check sees. Together they were the biggest cost of a chart
+// load in a CPU profile (languageName() explains). A formatter's answers
+// never change, so each kind (display language and options) is made once,
+// when first needed, and kept. The options are always 'language' names;
+// `languageDisplay` and `style` are the only ones that vary.
+const displayNamesByKind = new Map<string, Intl.DisplayNames>();
+
+function languageDisplayNames(displayLocale: string,
+  options: { languageDisplay?: 'dialect' | 'standard'; style?: 'long' | 'short' } = {}): Intl.DisplayNames {
+  const key = `${displayLocale}|${options.languageDisplay ?? ''}|${options.style ?? ''}`;
+  let displayNames = displayNamesByKind.get(key);
+  if (!displayNames) {
+    displayNames = new Intl.DisplayNames([displayLocale], { type: 'language', ...options });
+    displayNamesByKind.set(key, displayNames);
+  }
+  return displayNames;
+}
+
 const languageNameCache = new Map<string, string[]>();
 
 /**
@@ -181,7 +204,8 @@ function standardLanguageNames(lang: string): string[] {
     names = [];
     for (const style of ['long', 'short'] as const) {
       try {
-        const name = new Intl.DisplayNames(['en'], { type: 'language', languageDisplay: 'standard', style })
+        // The kept formatter (languageDisplayNames() explains), not a new one
+        const name = languageDisplayNames('en', { languageDisplay: 'standard', style })
           .of(lang.replace('_', '-'));
         if (name && !names.includes(name)) names.push(name);
       } catch {}
@@ -468,7 +492,10 @@ export function voiceLocales(lang: string, voices: readonly SpeechVoice[] = voic
   const primary = primaryLang(lang);
   const locales = [...new Set(voices.map(v => v.lang))];
   const rank = (locale: string) => primaryLang(locale) === primary ? 0 : 1;
-  return locales.sort((a, b) => rank(a) - rank(b) || languageName(a).localeCompare(languageName(b)));
+  // Each locale's name worked out once, before sorting, not twice per
+  // comparison (languageName() explains the cost)
+  const names = new Map(locales.map(locale => [locale, languageName(locale)]));
+  return locales.sort((a, b) => rank(a) - rank(b) || names.get(a)!.localeCompare(names.get(b)!));
 }
 
 /**
@@ -613,7 +640,8 @@ export function resolveVoice(lang: string, savedURI = voicePrefs.get(lang),
  * subdivision codes (`-u-sd-…`) seen in voice locales. Intl has no subdivision
  * names, so this small table supplies them. macOS uses en-GB-u-sd-gbsct for
  * its Scottish voice (Fiona); Wales and England are included as likely
- * siblings. English only, like the rest of languageName().
+ * siblings. These are their names in the language files
+ * (cpanel.tabs.audio.voices_dialog.places) as well as in English.
  */
 const SUBDIVISION_NAMES: Record<string, string> = {
   gbsct: 'Scotland',
@@ -632,15 +660,47 @@ const SUBDIVISION_NAMES: Record<string, string> = {
  * (`sd`) is added in parentheses: 'British English (Scotland)'. An unknown
  * subdivision code is shown as itself: 'British English (sd-xxxx)'. Other
  * extensions are ignored.
+ *
+ * `placeName` gives a subdivision's name in another language, from its English.
  */
-export function languageName(lang: string, displayLocale = 'en'): string {
+export function languageName(
+  lang: string, displayLocale = 'en', placeName?: (english: string) => string,
+): string {
+  // Only the few tags with a subdivision need it. They aren't remembered,
+  // since a translation can change.
+  if (placeName && /[-_]sd[-_]/i.test(lang)) return nameLanguage(lang, displayLocale, placeName);
+  // WORKED OUT ONCE: this was the biggest cost of a chart load in a CPU
+  // profile (about 90 ms per load in headless Chromium, more than the rest
+  // of ParaCharts' own code together). It made a new Intl.DisplayNames,
+  // which is slow to make, on every call, and voiceLocales() called it twice
+  // per comparison in its sort: 302 of them to sort 30 locales, again every
+  // time voiceLocales() ran (defaultLocale(), selectedLocale(),
+  // resolveVoice(), and Voice Options' render all call it). A name never
+  // changes for a given tag and display language, so each is remembered,
+  // and one Intl.DisplayNames per display language is kept.
+  // (src/tests/unit/voices.test.ts, "languageName, worked out once")
+  const key = `${displayLocale}\u0000${lang}`;
+  const known = languageNames.get(key);
+  if (known !== undefined) return known;
+  const name = nameLanguage(lang, displayLocale);
+  languageNames.set(key, name);
+  return name;
+}
+
+// languageName()'s remembered names, by display language and tag
+const languageNames = new Map<string, string>();
+
+// languageName()'s work, for a name not yet remembered
+function nameLanguage(
+  lang: string, displayLocale: string, placeName = (english: string) => english,
+): string {
   try {
     const locale = new Intl.Locale(lang.replace(/_/g, '-'));
-    const name = new Intl.DisplayNames([displayLocale], { type: 'language' }).of(locale.baseName)
-      ?? locale.baseName;
+    const name = languageDisplayNames(displayLocale).of(locale.baseName) ?? locale.baseName;
     const sd = locale.toString().match(/-u(?:-[a-z0-9]{3,8})*?-sd-([a-z0-9]{3,8})/i)?.[1]?.toLowerCase();
     if (!sd) return name;
-    return `${name} (${SUBDIVISION_NAMES[sd] ?? `sd-${sd}`})`;
+    const place = SUBDIVISION_NAMES[sd];
+    return `${name} (${place ? placeName(place) : `sd-${sd}`})`;
   } catch {
     return lang;
   }
@@ -669,7 +729,12 @@ export function voicesForLocale(locale: string, voices: readonly SpeechVoice[] =
 export function voiceDisplayName(voice: SpeechVoice): string {
   let standardName = voice.lang;
   try {
-    standardName = new Intl.DisplayNames(['en'], { type: 'language', languageDisplay: 'standard' })
+    // The kept formatter (languageDisplayNames() explains), not a new one
+    // for every voice: normalizeVoiceName() calls this for each voice the
+    // eligibility check sees
+    // ('long' is the default style; named, so this shares the formatter
+    // standardLanguageNames() uses for its long names)
+    standardName = languageDisplayNames('en', { languageDisplay: 'standard', style: 'long' })
       .of(voice.lang.replace('_', '-')) ?? voice.lang;
   } catch {}
   const suffix = ` (${standardName})`;
@@ -688,6 +753,9 @@ export function voiceDisplayName(voice: SpeechVoice): string {
  *   an excluded one, by voiceURI or name (case-insensitive, normalized), to
  *   evaluate blocklist decisions without editing code
  * - `paraVoices.stop()`: stop the preview
+ * - `paraVoices.timing()`: log the downloaded voices' timing (each sentence's
+ *   stages, and the time to first audio) to the console; `timing(false)`
+ *   stops it (voice_timing.ts)
  * import.meta.env.DEV is false in production builds, so this block is removed
  * from them. The preview cancels any other speech on the page.
  */
@@ -713,6 +781,10 @@ if (import.meta.env.DEV && typeof window !== 'undefined') {
     },
     stop: () => {
       webSpeechProvider.cancel();
+    },
+    timing: (on = true) => {
+      setVoiceTiming(on);
+      return `downloaded voice timing ${on ? 'on' : 'off'}`;
     },
   };
 }

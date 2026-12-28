@@ -15,3 +15,12 @@
 .VPDoc:not(.has-aside) .content-container {
   max-width: 100% !important;
 }
+
+/* The note that this is a preview version (index.ts) */
+.preview-note {
+  margin-bottom: 1.5rem;
+  padding: 0.5rem 1rem;
+  border-inline-start: 0.25rem solid var(--vp-c-brand-1);
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+}

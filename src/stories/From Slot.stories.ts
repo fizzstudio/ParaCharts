@@ -3,7 +3,8 @@ import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import { expect } from 'storybook/test';
 
 import { html, TemplateResult } from 'lit';
-import { unsafeHTML } from 'lit-html/directives/unsafe-html.js';
+// Through `lit`, like the rest of the code, not from lit-html directly
+import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
 const meta = {

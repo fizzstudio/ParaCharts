@@ -430,6 +430,10 @@ export interface ChartConfig extends ConfigGroup {
   symbolRadius: number;
   /** How data symbols are filled: 'series', as each series' symbol says; or 'solid', 'outline' or 'empty' for all of them. Set by Minimal mode */
   symbolFill: 'series' | 'solid' | 'outline' | 'empty';
+  /** Fizz Studio branding (the free edition): the Control Panel in the deeper Fizz purple, with the Fizz logo on its toggle. Authors can change neither; readers can change the panel colors, not the icon. Off: the licensed and demo editions' softer blue and circle-i, fully customizable. For now a checkbox in Control Panel Options, until the edition is known some other way; authors can't set it */
+  isFizzBranded: boolean;
+  /** Let the page's styles reach the chart's text and its caption area (the caption and the exploration bar): text color, alignment, italics, capitals, shadows and other inherited text styles, as ordinary page content would get them. Off by default, so the chart and its caption look the same on every page, in the chart's colors and their own text settings. An author's choice (a manifest, CSS, or the page's config); not shown to readers */
+  isPageStyled: boolean;
   /** While a series, or any point on it, is visited, dim the other series, as hovering a legend item or direct label does (that hover, or a pinned series, takes over while it lasts; this setting doesn't affect it). Off by default; Minimal mode turns it on */
   isDimOtherSeriesOnVisit: boolean;
   /** Scale factor for highlighted symbols */
@@ -568,11 +572,11 @@ export interface ControlpanelConfig extends ConfigGroup {
   isPlainTabs: boolean;
   /** Whether the Chart Style dialog shows the style's settings as one list, every group in turn, rather than side by side (the groups' names, then the chosen group's settings). Saved as the reader's preference; never part of a chart style */
   isStyleListView: boolean;
-  /** Control Panel theme color: its border, tab bar and selected text. At the default, the page's --paracharts-theme-color applies */
+  /** Control Panel theme color: its border, tab bar and selected text. The default is the licensed edition's softer blue. Fizz-branded (chart.isFizzBranded): the free edition's purple, unless the reader chose their own */
   themeColor: string;
-  /** Control Panel highlight color: hover tints and selections. At the default, the page's --paracharts-theme-color-light applies */
+  /** Control Panel highlight color: hover tints and selections. Fizz-branded: the free edition's, unless the reader chose their own */
   themeColorLight: string;
-  /** Control Panel contrast color: text on the theme color, such as the tab labels. At the default, the page's --paracharts-theme-contrast-color applies */
+  /** Control Panel contrast color: text on the theme color, such as the tab labels. Fizz-branded: the free edition's, unless the reader chose their own */
   themeContrastColor: string;
   /** Show the caption, under the chart, while the Control Panel is closed. While it's open, the caption always shows, in the Captions tab. */
   isCaptionVisible: boolean;
@@ -580,8 +584,18 @@ export interface ControlpanelConfig extends ConfigGroup {
   isExplorationBarVisible: boolean;
   /** Show the SparkBraille display. The Data tab draws its own checkbox for this; the control here is what saves it with the user's preferences. */
   isSparkBrailleVisible: boolean;
-  /** Whether to use a single braille dot per datapoint */
-  isSparkBrailleCompact: boolean;
+  /** How SparkBraille fits values into braille cells: 'full' (one value per cell, in both columns), 'left' (one value per cell, in the left column), or 'pair' (two values per cell, one in each column) */
+  sparkBrailleCellLayout: 'full' | 'left' | 'pair';
+  /** Whether SparkBraille also raises the dots below each value's own: 'auto' (for bar and column charts only), 'always', or 'never' */
+  sparkBrailleFill: 'auto' | 'always' | 'never';
+  /** Draw SparkBraille's data with only dots 1 to 6, for three heights instead of four, leaving dots 7 and 8 to the braille display's cursor */
+  isSparkBrailleSixDot: boolean;
+  /** Where SparkBraille shows the series label: 'after' the data, 'before' it, or 'none' */
+  sparkBrailleLabelPosition: 'after' | 'before' | 'none';
+  /** How many empty braille cells SparkBraille puts between the data and the series label */
+  sparkBrailleLabelGap: number;
+  /** How many cells the reader's braille display has. SparkBraille fits pie, donut, gauge, and Venn charts to it, with their series label; other charts don't use it yet */
+  sparkBrailleCellCount: number;
   /** Show data table tab */
   isDataTabVisible: boolean;
   /** Show colors/appearance tab */
@@ -620,17 +634,17 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   explorationBarPosition: 'left' | 'bottom' | 'right' | 'top';
   /** With the exploration bar beside the caption (left or right), the caption's share of their width, in percent; the bar takes the rest. 25 to 75, so each gets at least a quarter. Above or below the caption, the bar takes the full width */
   captionShare: number;
-  /** Caption font family; at the default, page CSS --paracharts-caption-font-family applies */
+  /** Caption font family */
   fontFamily: string;
-  /** Caption text size base, in pixels; at the default, page CSS --paracharts-caption-font-size applies, else the page's own size */
+  /** Caption text size base, in pixels; at the default, the chart's base size */
   fontSize: number;
-  /** Caption letter spacing, in em; at the default, page CSS --paracharts-caption-letter-spacing applies */
+  /** Caption letter spacing, in em */
   letterSpacing: number;
-  /** Caption word spacing, in em; at the default, page CSS --paracharts-caption-word-spacing applies */
+  /** Caption word spacing, in em */
   wordSpacing: number;
-  /** Caption line spacing (unitless line height); at the default, page CSS --paracharts-caption-line-height applies */
+  /** Caption line spacing (unitless line height) */
   lineHeight: number;
-  /** Caption text weight, 100 to 900; at the default, page CSS --paracharts-caption-font-weight applies */
+  /** Caption text weight, 100 to 900 */
   fontWeight: string;
   /** The caption takes the chart's font family instead of its own setting, which is kept for when this is turned off */
   isFontSameAsChart: boolean;
@@ -644,9 +658,9 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   isWordSpacingSameAsChart: boolean;
   /** The caption takes the chart's line spacing instead of its own setting, which is kept for when this is turned off */
   isLineHeightSameAsChart: boolean;
-  /** Tour Guide phrase highlight color; empty means page CSS --paracharts-caption-phrase-highlight-color, else the light theme color */
+  /** Tour Guide phrase highlight color; empty means the light theme color */
   phraseHighlightColor: string;
-  /** Tour Guide word highlight color; empty means page CSS --paracharts-caption-word-highlight-color, else the theme color */
+  /** Tour Guide word highlight color; empty means the theme color */
   wordHighlightColor: string;
 }
 /**
@@ -1238,7 +1252,7 @@ export interface UiConfig extends ConfigGroup {
   isTourGuidePaused: boolean;
   /** Highlight each word in the caption as the Tour Guide speaks it */
   isTourGuideWordHighlightEnabled: boolean;
-  /** Enable aria-live announcements */
+  /** Enable aria-live announcements. In practice a switch for all of the chart's announcements: with it off, nothing reaches the aria-live region, self-voicing doesn't speak them, and the caption's status line doesn't show them. In the Voice Options dialog for now; it may be removed (message-router-plan.md) */
   isAnnouncementEnabled: boolean;
   /** Delay in seconds between live update announcements */
   liveUpdateDelay: number;
@@ -1268,7 +1282,7 @@ export interface UiConfig extends ConfigGroup {
   lowVisionDisableAnimations: boolean;
   /** Enable fullscreen when low-vision mode is enabled */
   lowVisionIsFullscreen: boolean;
-  /** Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default; Minimal mode turns it on */
+  /** Hide the browser's focus ring (the outline around the chart while it has keyboard focus), for readers who find it distracting; the visited highlight still shows where they are inside the chart. A reader's choice, off by default, which always stands. Otherwise only Minimal turns it on, and only while the other series are dimmed and the visited highlight stands out at 3:1 (ParaState.isFocusRingHidden); a manifest, CSS, or the page's config can't set it */
   isHideSystemFocusRing: boolean;
   /** Show focus ring around active elements */
   isFocusRingEnabled: boolean;
@@ -1308,6 +1322,8 @@ export interface UiDyslexiaConfig extends ConfigGroup {
   wordSpacing: number;
   /** Dyslexia mode: caption line spacing (unitless line height). Default 1.5, WCAG 2.2 text spacing (1.4.12) */
   lineHeight: number;
+  /** Dyslexia mode: speak on hover (ui.voicing.isHoverSpoken) while the mode is on, when self-voicing is on. Turning it off in the Audio tab while the mode is on turns this off */
+  isHoverSpoken: boolean;
   /** Dyslexia mode: show the crosshair while the mode is on, starting at the closest datapoint with 2.5px lines where the reader hasn't chosen their own target and width; turning the mode off puts back the reader's own crosshair settings. Hiding the crosshair while the mode is on turns this off. Its gear opens Crosshair Options */
   isCrosshairShown: boolean;
   /** Where Dyslexia mode and the Minimal style set the same setting (the chart's font, size, word spacing, and line spacing), whether Dyslexia's value wins: whichever the reader turned on last wins, and this keeps that order for the next page view. Set by ParaState, not a control */
@@ -1382,6 +1398,8 @@ export interface UiMinimalConfig extends ConfigGroup {
   popupFill: 'dark' | 'light' | 'background';
   /** Minimal mode: popup text size, as a CSS font size (popup.fontSize) */
   popupFontSize: string;
+  /** Minimal mode: when popups appear (popup.activation): 'all', on hover, focus, and selection, the last input winning */
+  popupActivation: 'onHover' | 'onFocus' | 'onSelect' | 'all';
   /** Minimal mode: popup backing opacity (popup.opacity) */
   popupOpacity: number;
   /** Minimal mode: distance from the point to the popup, in pixels (popup.margin) */
@@ -1404,8 +1422,6 @@ export interface UiVoicingConfig extends ConfigGroup {
   rate: number;
   /** Self-voicing speech pitch. Range: 0.7 to 1.3. Multiplied by a downloaded voice's own pitch adjustment */
   pitch: number;
-  /** Experimental. URL of the folder serving the downloaded voices' model and pronunciation data (Paradee v1.3). With downloadedRuntimeUrl, offers downloaded voices in the Voice Options dialog. Relative URLs resolve against the page. See the Downloaded Voices guide */
-  downloadedModelsUrl: string;
-  /** Experimental. URL of the folder serving the downloaded voices' runtime (onnxruntime-web 1.31.1's files). Used with downloadedModelsUrl */
-  downloadedRuntimeUrl: string;
+  /** With self-voicing on, speak what a hover popup shows (a datapoint, an axis title, a tick label), shortly after it appears. Only while popups are shown on hover, for now. Off by default; Dyslexia mode turns it on while it's on (ui.dyslexia.isHoverSpoken) */
+  isHoverSpoken: boolean;
 }

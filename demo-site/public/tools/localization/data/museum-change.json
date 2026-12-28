@@ -1,0 +1,86 @@
+{
+ "jim": {
+  "datasets": [
+   {
+    "representation": {
+     "type": "chart",
+     "subtype": "waterfall"
+    },
+    "title": "Visitors to the Art Museum, 2013 to 2019",
+    "facets": {
+     "x": {
+      "label": "Year",
+      "variableType": "independent",
+      "measure": "nominal",
+      "datatype": "date",
+      "units": "year",
+      "displayType": {
+       "type": "axis",
+       "orientation": "horizontal"
+      }
+     },
+     "y": {
+      "label": "Visitors",
+      "variableType": "dependent",
+      "measure": "ratio",
+      "datatype": "number",
+      "multiplier": 1,
+      "units": "visitor",
+      "displayType": {
+       "type": "axis",
+       "orientation": "vertical"
+      }
+     }
+    },
+    "series": [
+     {
+      "key": "Visitors to the Art Museum",
+      "records": [
+       {
+        "x": "D20130101",
+        "y": "200"
+       },
+       {
+        "x": "2013",
+        "y": "40"
+       },
+       {
+        "x": "2014",
+        "y": "-150"
+       },
+       {
+        "x": "2015",
+        "y": "230"
+       },
+       {
+        "x": "2016",
+        "y": "-60"
+       },
+       {
+        "x": "2017",
+        "y": "-90"
+       },
+       {
+        "x": "2018",
+        "y": "-50"
+       },
+       {
+        "x": "2019",
+        "y": "20"
+       },
+       {
+        "x": "D20191231",
+        "y": "140"
+       }
+      ],
+      "topic": {
+       "baseQuantity": "attendance",
+       "baseKind": "dimensioned",
+       "entity": "Art Museum"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

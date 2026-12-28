@@ -25,6 +25,7 @@ import { ref, createRef } from 'lit/directives/ref.js';
 // The padding fields compare with what they show, so an entry refused goes
 // back to the side's padding
 import { live } from 'lit/directives/live.js';
+import { type ParaState } from '../../state';
 
 // The titles' spacing settings, by their view in the config, for display
 // and for Reset
@@ -46,11 +47,6 @@ type Side = 'top' | 'right' | 'bottom' | 'left';
 export class SpacingDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
-
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
 
   static styles = [dialogLayoutStyles, paddingCrossStyles, css`
     fizz-dialog {
@@ -91,13 +87,14 @@ export class SpacingDialog extends SettingControlContainer {
     }
   `];
 
-  connectedCallback() {
-    super.connectedCallback();
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
     // In the order they're shown. (By name, not from AXIS_TITLE_GAPS: the
     // inserted-controls test reads each insert() call's key.)
-    this._paraState.settingControls.insert('chart.title.margin');
-    this._paraState.settingControls.insert('axis.horiz.title.gap');
-    this._paraState.settingControls.insert('axis.vert.title.gap');
+    paraState.settingControls.insert('chart.title.margin');
+    paraState.settingControls.insert('axis.horiz.title.gap');
+    paraState.settingControls.insert('axis.vert.title.gap');
   }
 
   render() {
@@ -108,10 +105,11 @@ export class SpacingDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${key('title')}
         .buttons=${[
           resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()),
-          { tag: 'ok', text: this.btnText },
+          { tag: 'ok', text: this._okText },
         ]}
       >
         ${this._renderPadding(key)}

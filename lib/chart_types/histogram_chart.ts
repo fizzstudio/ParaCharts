@@ -78,7 +78,7 @@ export class HistogramChartInfo extends PlaneChartInfo {
         // gets recreated, and `max` may change, due to re-quantization of
         // the tick values.
         return value as number >= min ?
-          { err: `Min y-value (${value}) must be less than ${min}` } : {};
+          { err: this._yRangeError('min_too_high', value, min) } : {};
       });
     this._paraState.settingControls.insert(
       `type.${this.configType}.maxYValue`,
@@ -91,7 +91,7 @@ export class HistogramChartInfo extends PlaneChartInfo {
           ? min
           : this.config.minYValue
         return value as number <= max ?
-          { err: `Max y-value (${value}) must be greater than ${max}` } : {};
+          { err: this._yRangeError('max_too_low', value, max) } : {};
       });
     this._paraState.settingControls.insert('type.histogram.bins');
     const variables = Object.entries(this._paraState.originalManifest!.jim.datasets[0].facets).map(f => f[1].label);

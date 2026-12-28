@@ -16,7 +16,7 @@ import { dialogLayoutStyles, panelButtonStyles, resetButton } from '../../ui';
 import * as ui from '../../ui';
 import { defaultConfig } from '../../config/config_defaults';
 import {
-  browserLanguages, isLanguageAvailable, primaryLanguage, LANGUAGE_NAMES, SPEECH_LOCALES,
+  browserLanguages, isLanguageAvailable, primaryLanguage, LANGUAGE_NAMES, languageLabel, speechLocaleFor,
   type Language, type LanguagePart,
 } from '../../l10n/languages';
 import { hostedVoices } from '../../speech/hosted_voice';
@@ -25,6 +25,7 @@ import { voiceInventory, voicePrefs, eligibleVoices } from '../../components/ari
 import { html, css, nothing, svg } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
+import { type ParaState } from '../../state';
 
 const KEY = 'cpanel.tabs.controls.language_dialog';
 
@@ -88,11 +89,6 @@ const crossIcon = svg`<svg viewBox="0 0 20 20" aria-hidden="true" focusable="fal
 export class LanguageDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
-
-  /**
-   * Close button text.
-   */
-  @property() btnText = 'OK';
 
   // Set when the user switches to system voices here, to confirm it; cleared
   // when the dialog opens
@@ -163,7 +159,7 @@ export class LanguageDialog extends SettingControlContainer {
     .status {
       text-align: center;
       font-style: italic;
-      color: var(--fizz-theme-color, navy);
+      color: var(--theme-color);
       margin: 0;
     }
     .status:empty {
@@ -185,14 +181,19 @@ export class LanguageDialog extends SettingControlContainer {
     }
   `];
 
+  // This dialog's controls, registered by whatever renders it, before it
+  // renders (SettingControlContainer explains why)
+  static registerControls(paraState: ParaState) {
+    // Also on the Audio tab, which inserts it too
+    paraState.settingControls.insert('ui.isCustomLanguageEnabled');
+    paraState.settingControls.insert('ui.language');
+    for (const [, key] of PART_SETTINGS) {
+      paraState.settingControls.insert(key);
+    }
+  }
+
   connectedCallback() {
     super.connectedCallback();
-    // Also on the Controls tab, which inserts it too
-    this._paraState.settingControls.insert('ui.isCustomLanguageEnabled');
-    this._paraState.settingControls.insert('ui.language');
-    for (const [, key] of PART_SETTINGS) {
-      this._paraState.settingControls.insert(key);
-    }
     // Re-render as voices load or downloaded voices are switched on or off
     this._unsubscribe = [
       voiceInventory.subscribe(() => this.requestUpdate()),
@@ -212,8 +213,9 @@ export class LanguageDialog extends SettingControlContainer {
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
+        .closeLabel=${this._closeText}
         heading=${l10n.localize(`${KEY}.title`)}
-        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+        .buttons=${[resetButton(l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         <div class="top">
           ${controls.info('ui.isCustomLanguageEnabled')?.render()}
@@ -243,7 +245,7 @@ export class LanguageDialog extends SettingControlContainer {
   // (network) voice on its own. The match is on the primary language, so
   // any Spanish voice counts for Spanish.
   protected _hasVoiceFor(language: Language): boolean {
-    const primary = primaryLanguage(SPEECH_LOCALES[language]);
+    const primary = primaryLanguage(speechLocaleFor(language));
     return eligibleVoices(voiceInventory.rawVoices)
       .some(v => v.localService && primaryLanguage(v.lang) === primary);
   }
@@ -264,7 +266,7 @@ export class LanguageDialog extends SettingControlContainer {
       ? (isAvailable ? 'voice_available' : 'voice_not_available')
       : (isAvailable ? 'available' : 'not_available');
     const label = this._globalState.l10n.localize(`${KEY}.${key}`)
-      .replace('{language}', LANGUAGE_NAMES[language]);
+      .replace('{language}', languageLabel(language));
     return html`
       <span class="availability ${isAvailable ? 'yes' : 'no'}" role="img" aria-label=${label} title=${label}>
         ${isAvailable ? checkIcon : crossIcon}
@@ -283,7 +285,7 @@ export class LanguageDialog extends SettingControlContainer {
     if (isOffered) {
       // The language name in bold, wherever the translation puts it
       const [before, after = ''] = l10n.localize(`${KEY}.no_downloaded_voice`).split('{language}');
-      message = html`${before}<strong>${LANGUAGE_NAMES[language]}</strong>${after}`;
+      message = html`${before}<strong>${languageLabel(language)}</strong>${after}`;
     } else if (this._switchedToSystem) {
       message = l10n.localize(`${KEY}.using_system_voices`);
     }
