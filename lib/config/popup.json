@@ -97,9 +97,31 @@
         "fontSize": {
             "label": "cpanel.tabs.chart.popup_dialog.font_size",
             "control": "dropdown",
-            "controlOptions": {"options": ["80%", "90%", "100%", "110%", "125%", "150%"], "values": ["0.8em", "0.9em", "1em", "1.1em", "1.25em", "1.5em"]},
+            "controlOptions": {
+                "options": [
+                    "80%",
+                    "90%",
+                    "100%",
+                    "110%",
+                    "125%",
+                    "150%"
+                ],
+                "values": [
+                    "0.8em",
+                    "0.9em",
+                    "1em",
+                    "1.1em",
+                    "1.25em",
+                    "1.5em"
+                ]
+            },
             "parentView": "controlPanel.tabs.chart.dialog.popups",
-            "keywords": ["popup", "font", "size", "text"],
+            "keywords": [
+                "popup",
+                "font",
+                "size",
+                "text"
+            ],
             "description": "Font size of popup text, as a CSS font size (1em is the size around it, as before this setting)",
             "type": "string",
             "default": "1em"
@@ -143,6 +165,28 @@
                     "onSelect",
                     "all"
                 ]
+            },
+            "parentView": "controlPanel.tabs.chart.dialog.popups"
+        },
+        "hoverActivationCutoff": {
+            "label": "cpanel.tabs.chart.popup_dialog.hover_activation_cutoff",
+            "description": "Only activate popup when cursor is close enough to point",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "parentView": "controlPanel.tabs.chart.dialog.popups"
+        },
+        "hoverActivationRadius": {
+            "label": "cpanel.tabs.chart.popup_dialog.hover_activation_radius",
+            "description": "Distance to the point to activate popup",
+            "type": "number",
+            "default": 75,
+            "control": "slider",
+            "controlOptions": {
+                "min": 10,
+                "max": 100,
+                "step": 5,
+                "showValue": true
             },
             "parentView": "controlPanel.tabs.chart.dialog.popups"
         },

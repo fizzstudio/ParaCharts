@@ -91,7 +91,7 @@
       {
         "target": {
           "marker": {
-            "source": "https://example.org/chart1",
+            "source": "https://paracharts.example/chart1",
             "selector": {
               "type": "chart-value",
               "axis": "y",
@@ -107,12 +107,12 @@
             "en": "Maximum allowed cows"
           }
         },
-        "relationship": "https://example.org/relationships/marker/1"
+        "relationship": "https://paracharts.example/relationships/marker/1"
       },
       {
         "target": {
           "marker": {
-            "source": "https://example.org/chart1",
+            "source": "https://paracharts.example/chart1",
             "selector": {
               "type": "datapoint",
               "datasetIndex": 0,
@@ -126,7 +126,8 @@
           "label": {
             "en": "This point is super special."
           }
-        }
+        },
+        "relationship": "https://paracharts.example/relationships/marker/1"
       }
     ]
   }

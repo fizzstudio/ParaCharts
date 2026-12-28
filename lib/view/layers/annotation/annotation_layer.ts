@@ -77,8 +77,8 @@ export class AnnotationLayer extends PlotLayer {
             const dpView = this.paraview.documentView!.chartLayers.dataLayer.datapointView(arrow.to.seriesKey, arrow.to.index)!
             points.push(new Vec2(dpView.x, dpView.y))
           }
-          const dist = ((points[0].x - points[1].x) ** 2 + (points[0].y- points[1].y) ** 2) ** .5;
-          if (dist < 50){
+          const dist = ((points[0].x - points[1].x) ** 2 + (points[0].y - points[1].y) ** 2) ** .5;
+          if (dist < 50) {
             //Too small to render properly, will need a more robust system for this later
             continue;
           }
@@ -160,9 +160,14 @@ export class AnnotationLayer extends PlotLayer {
         opacity: .15,
         fill: fillColor?.value
       })
-      rect.options.click = (e) => {
-        const paraview = this.paraview as DataLayerContext
-        (paraview.paraChart as ParaChart).controlPanel.annotationPanel.markerDialogRef.value?.show(keyIndex).then(() => { (paraview.paraChart as ParaChart).controlPanel.annotationPanel.markerDialogRef.value!.tempMarkerIndex = undefined })
+      rect.options.click = async () => {
+        const paraChart = (this.paraview as DataLayerContext).paraChart as ParaChart;
+        const controlPanel = paraChart.controlPanel;
+        if (!controlPanel.config.isAnnotationsTabVisible) return;
+        await controlPanel.showAnnotationsTab();
+        const markerDialog = controlPanel.annotationPanel.markerDialogRef.value!;
+        await markerDialog.show(keyIndex);
+        markerDialog.tempMarkerIndex = undefined;
       }
       backgroundHighlights.push(rect);
     }
@@ -177,7 +182,7 @@ export class AnnotationLayer extends PlotLayer {
       for (let i = 0; i < sortedHorizThresholds.length; i++) {
         const threshold = sortedHorizThresholds[i]
         threshold.classInfo = { 'threshold': true };
-        const clipBox = threshold.highlightPoints()!;
+        const clipBox = threshold.highlightRegion()!;
         const newX = clipBox[0].start * clWidth;
         const newY = clipBox[1].start * clHeight;
         const height = (clipBox[1].start) * clHeight - runningY;
@@ -192,7 +197,7 @@ export class AnnotationLayer extends PlotLayer {
       for (let i = 0; i < sortedVertThresholds.length; i++) {
         const threshold = sortedVertThresholds[i]
         threshold.classInfo = { 'threshold': true };
-        const clipBox = threshold.highlightPoints()!;
+        const clipBox = threshold.highlightRegion()!;
         const newX = clipBox[0].start * clWidth;
         const width = (clipBox[0].start) * clWidth - runningX;
         addDef(i, runningX, runningY, width, clHeight);
@@ -212,8 +217,8 @@ export class AnnotationLayer extends PlotLayer {
           if (vertIndex < sortedHorizThresholds.length && horizIndex < sortedVertThresholds.length) {
             const horizThreshold = sortedHorizThresholds[vertIndex];
             const vertThreshold = sortedVertThresholds[horizIndex];
-            const horizClipBox = horizThreshold.highlightPoints()!;
-            const vertClipBox = vertThreshold.highlightPoints()!;
+            const horizClipBox = horizThreshold.highlightRegion()!;
+            const vertClipBox = vertThreshold.highlightRegion()!;
             newX = vertClipBox[0].start * clWidth;
             newY = horizClipBox[1].start * clHeight;
             const width = (vertClipBox[0].start) * clWidth - runningX;
@@ -229,7 +234,7 @@ export class AnnotationLayer extends PlotLayer {
           }
           else if (vertIndex == sortedHorizThresholds.length) {
             const vertThreshold = sortedVertThresholds[horizIndex];
-            const vertClipBox = vertThreshold.highlightPoints()!;
+            const vertClipBox = vertThreshold.highlightRegion()!;
             newX = vertClipBox[0].start * clWidth;
             newY = runningY;
             const width = (vertClipBox[0].start) * clWidth - runningX;
@@ -238,7 +243,7 @@ export class AnnotationLayer extends PlotLayer {
           }
           else if (horizIndex == sortedVertThresholds.length) {
             const horizThreshold = sortedHorizThresholds[vertIndex];
-            const horizClipBox = horizThreshold.highlightPoints()!;
+            const horizClipBox = horizThreshold.highlightRegion()!;
             newX = runningX;
             newY = horizClipBox[1].start * clHeight;
             const width = clWidth - runningX;
@@ -374,11 +379,14 @@ export class AnnotationLayer extends PlotLayer {
               opacity: .15,
               strokeWidth: 5
             });
-            path.options.click = (e) => {
-              const paraview = this.paraview as DataLayerContext
-              (paraview.paraChart as ParaChart).controlPanel.annotationPanel.markerDialogRef.value?.show(horizIndex).then(() => {
-                (paraview.paraChart as ParaChart).controlPanel.annotationPanel.markerDialogRef.value!.tempMarkerIndex = undefined
-              })
+            path.options.click = async () => {
+              const paraChart = (this.paraview as DataLayerContext).paraChart as ParaChart;
+              const controlPanel = paraChart.controlPanel;
+              if (!controlPanel.config.isAnnotationsTabVisible) return;
+              await controlPanel.showAnnotationsTab();
+              const markerDialog = controlPanel.annotationPanel.markerDialogRef.value!;
+              await markerDialog.show(horizIndex);
+              markerDialog.tempMarkerIndex = undefined;
             }
             this.group('thresholds')!.append(path);
           }

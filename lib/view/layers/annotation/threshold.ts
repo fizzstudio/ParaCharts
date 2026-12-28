@@ -249,7 +249,7 @@ export class Threshold extends View {
         }
     }
 
-    highlightPoints() {
+    highlightRegion() {
         if (this.orientation == 'horiz') {
             if (!this.chartInfo.yRangeInfo) {
                 return [{ start: 0, end: 1 }, { start: 0, end: 1 }];

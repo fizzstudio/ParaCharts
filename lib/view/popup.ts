@@ -474,8 +474,10 @@ export class Popup extends View {
     }
 
     shiftGrid() {
-        const chartWidth = parseFloat(this.paraview.documentView!.chartLayers.width.toFixed(5));
-        const chartHeight = parseFloat(this.paraview.documentView!.chartLayers.height.toFixed(5));
+        const documentView = this.paraview.documentView!;
+        const chartLayers = documentView.chartLayers;
+        const chartWidth = parseFloat((documentView.width - chartLayers.x).toFixed(5));
+        const chartHeight = parseFloat(documentView.height.toFixed(5));
         let leftBorder = 0
         if (this.popupLabelOptions.type === 'vertAxis') {
             leftBorder = 0 - this.paraview.documentView!.vertAxis!.layout.width / 2;
@@ -886,6 +888,8 @@ export class PopupSettingsDialog extends ParaComponent {
         this._paraState.settingControls.insert('popup.activation');
         this._paraState.settingControls.insert('popup.opacity');
         this._paraState.settingControls.insert('popup.maxWidth');
+        this._paraState.settingControls.insert('popup.hoverActivationCutoff');
+        this._paraState.settingControls.insert('popup.hoverActivationRadius');
         this._paraState.settingControls.insert('popup.leftPadding');
         this._paraState.settingControls.insert('popup.rightPadding');
         this._paraState.settingControls.insert('popup.upPadding');
@@ -913,7 +917,8 @@ export class PopupSettingsDialog extends ParaComponent {
             <!-- The look, with the text's size and the popup's width; then
                  where it sits and its padding -->
             ${this._renderSettings(['popup.shape', 'popup.activation', 'popup.opacity',
-              'popup.backgroundColor', 'popup.borderRadius', 'popup.fontSize', 'popup.maxWidth'])}
+            'popup.backgroundColor', 'popup.borderRadius', 'popup.fontSize', 'popup.maxWidth',
+            'popup.hoverActivationCutoff', 'popup.hoverActivationRadius'])}
           </section>
           <section>
             ${this._renderSettings(['popup.margin'])}

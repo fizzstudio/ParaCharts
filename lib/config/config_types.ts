@@ -786,6 +786,10 @@ export interface PopupConfig extends ConfigGroup {
   shape: 'box' | 'boxWithArrow' | 'text';
   /** When popup appears */
   activation: 'onHover' | 'onFocus' | 'onSelect' | 'all';
+  /** Only activate popup when cursor is close enough to point */
+  hoverActivationCutoff: boolean;
+  /** Distance to the point to activate popup */
+  hoverActivationRadius: number;
   /** Corner radius for rounded popups */
   borderRadius: number;
   /** How the popup is filled: 'dark' fills it with the series color (black outline, contrasting text); 'light' with a light tint of the series color (outlined in the series color); 'background' with the chart's own background color (outlined in the series color, the chart's text color), at popup.opacity. Ignored in low-vision mode */

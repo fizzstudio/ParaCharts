@@ -3117,6 +3117,12 @@ export class ParaState extends BaseState {
     this.model!.addAnnotation(annot);
 
   }
+
+  addThresholdAnnotation(orientation: 'vert' | 'horiz', align: number){
+   this.visitedDatapoints;
+
+  }
+
   async showMDRAnnotations() {
     if (this.type === 'line') {
       if (this.config.controlPanel.isMDRAnnotationsVisible) {

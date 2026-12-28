@@ -672,6 +672,8 @@
                         "max_width": "max width",
                         "shape": "shape",
                         "activation": "activate popups on",
+                        "hover_activation_cutoff": "Only show popup when close to point",
+                        "hover_activation_radius": "activation radius",
                         "border_radius": "border radius",
                         "bg_color": "popup fill",
                         "padding": "padding",
@@ -760,6 +762,8 @@
                     "add_annotation": "add annotation",
                     "marker_settings": "marker settings",
                     "add_line_breaks": "add line breaks",
+                    "add_horizontal_marker": "add horizontal marker",
+                    "add_vertical_marker": "add vertical marker",
                     "remove_line_breaks": "remove added line breaks",
                     "show_annotations": "show trend annotations",
                     "show_all_annotations": "show all annotations in list"

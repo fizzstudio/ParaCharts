@@ -420,6 +420,13 @@ describe('UserPreferenceManager preferences import', () => {
     expect(SAVED_SETTING_PATHS).not.toContain('ui.isLowVisionModeEnabled');
   });
 
+  it('does not save per-instance marker settings as user preferences', () => {
+    expect(SAVED_SETTING_PATHS).not.toContain('marker.isChangeThresholdHighlightColor');
+    expect(SAVED_SETTING_PATHS).not.toContain('marker.highlightColor');
+    expect(SAVED_SETTING_PATHS).not.toContain('marker.isMakeThresholdHighlightDashed');
+    expect(SAVED_SETTING_PATHS).not.toContain('marker.highlightUnderLine');
+  });
+
   it('saves none of a chart type\'s own options but line widths: they\'re the chart\'s design, not a preference', () => {
     // A pie's ring thickness chosen on one chart mustn't follow the user to
     // every pie. Line width and the label lines' width are about seeing

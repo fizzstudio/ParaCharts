@@ -283,6 +283,8 @@ export const defaultConfig: Config = {
       fontSize: "1em",
       shape: "boxWithArrow",
       activation: "onHover",
+      hoverActivationCutoff: false,
+      hoverActivationRadius: 75,
       borderRadius: 5,
       backgroundColor: "dark",
     },

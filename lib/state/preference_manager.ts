@@ -641,7 +641,7 @@ export const PATH_PREFS = { ...DYSLEXIA_PREFS, ...FOCUS_RING_PREFS, ...CROSSHAIR
 //   y-range, which data columns it plots, and every chart type's own
 //   options: a pie's ring thickness, a line's width, histogram bins, and so
 //   on), which would otherwise follow the user to every chart;
-// - per-legend settings (stored per legend instance);
+// - per-legend and per-marker-region settings (stored per instance);
 // - momentary states (fullscreen, Tour Guide running or paused);
 // - the low-vision and tactile mode switches themselves (their settings are
 //   saved, but the modes aren't turned on by a saved preference; Dyslexia
@@ -649,7 +649,7 @@ export const PATH_PREFS = { ...DYSLEXIA_PREFS, ...FOCUS_RING_PREFS, ...CROSSHAIR
 // - ones UserPreferenceManager already saves or derives in its own way (theme,
 //   contrast, dark mode, the panel colors and the PATH_PREFS above).
 // The first two kinds of NOT_SAVED (a chart's design and data, and its
-// legends), which isPerChartSetting() also uses
+// per-instance settings), which isPerChartSetting() also uses
 const PER_CHART: RegExp[] = [
   // The chart's size
   /^chart\.(width|height)$/,
@@ -666,6 +666,7 @@ const PER_CHART: RegExp[] = [
   // user to every pie.) The exceptions are in CHART_TYPE_PREFS below.
   /^type\./,
   /^legend\./,
+  /^marker\./,
 ];
 
 const NOT_SAVED: RegExp[] = [

@@ -130,6 +130,15 @@ export abstract class PlanePlotView extends DataLayer {
             nearestPoint = nearestPoint.withCousins.sort((a, b) => Math.abs(a.y - coords.y) - Math.abs(b.y - coords.y))[0];
           }
         }
+        if (['line'].includes(type)) {
+          this.paraview.paraState.popupStore.clear('hover');
+          this.paraview.paraState.crosshairStore.clear('hover');
+          const nearestDist = ((nearestPoint.y - coords.y) ** 2 + (nearestPoint.x - coords.x) ** 2) ** .5;
+          if (this.paraview.paraState.config.popup.hoverActivationCutoff && nearestDist > this.paraview.paraState.config.popup.hoverActivationRadius) {
+            this.paraview.requestUpdate();
+            return;
+          }
+        }
         if (showCrosshair) {
           if (config.crosshair.target !== 'pointer') {
             nearestPoint.popup?.remove();
@@ -162,6 +171,9 @@ export abstract class PlanePlotView extends DataLayer {
           else {
             this.makeCrosshairsAtPointer(nearestPoint);
           }
+        }
+        else if (showPopups && ['line'].includes(type)) {
+          nearestPoint.addDatapointPopup();
         }
       }
     }

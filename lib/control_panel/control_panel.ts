@@ -252,10 +252,10 @@ export class ParaControlPanel extends ParaComponent {
             && !this._paraState.config.ui.isTourGuideEnabled ? this.addPopup(this._panelOpen, toggleButton) : undefined
         })
         toggleButton.addEventListener("pointerleave", () => {
-          this.paraChart.paraView.paraState.removePopup(this.id);
+          this.paraChart.paraView.paraState.removePopup("controlPanelIcon");
         })
         toggleButton.addEventListener("click", () => {
-          this.paraChart.paraView.paraState.removePopup(this.id);
+          this.paraChart.paraView.paraState.removePopup("controlPanelIcon");
           this.addButtonListeners();
         })
         clearTimeout(timestamp);
@@ -307,7 +307,7 @@ export class ParaControlPanel extends ParaComponent {
       }
       this._descriptionPanelRef.value!.requestUpdate();
     } else if (shortKey === 'isExplorationBarVisible') {
-        this._descriptionPanelRef.value!.requestUpdate();
+      this._descriptionPanelRef.value!.requestUpdate();
     } else if (shortKey === 'isSparkBrailleVisible') {
       this._dataPanelRef.value!.isSparkBrailleVisible = value;
     } else if (shortKey === 'isSparkBrailleControlVisible') {
@@ -371,7 +371,7 @@ export class ParaControlPanel extends ParaComponent {
     //this.srb.render(this.currentSeriesSummary());
   }
 
-  showHelpDialog(){
+  showHelpDialog() {
     return this._controlsPanelRef.value!.showHelpDialog();
   }
 
@@ -525,8 +525,8 @@ export class ParaControlPanel extends ParaComponent {
       {
         text: text,
         x: x,
-        y: y + (isOpen ? 26.4 : 0),
-        id: this.id,
+        y: y + 25 + (isOpen ? 26.4 : 0),
+        id: "controlPanelIcon",
         type: "controlPanelIcon",
         fill: "hsl(0, 0%, 0%)",
         inbounds: true
@@ -577,7 +577,7 @@ export class ParaControlPanel extends ParaComponent {
       ['--title-font-size']: '0.95rem',
       marginLeft: '0.25rem'
     };
-    const tabLabelModes: {[labelStyle in TabLabelStyle]: TabLabelMode} = {
+    const tabLabelModes: { [labelStyle in TabLabelStyle]: TabLabelMode } = {
       icon: 'icons',
       iconLabel: 'icons-labels',
       label: 'labels'
@@ -606,58 +606,56 @@ export class ParaControlPanel extends ParaComponent {
 		      openbuttonarialabel="ParaCharts control panel"
           style="--tab-text-transform: capitalize"
           @keydown=${(event: KeyboardEvent) => {
-            // Keys typed into a text field (an annotation's textarea, a width
-            // box...) or used to operate a slider or dropdown aren't chart
-            // shortcuts
-            if (ParaControlPanel.isEditingKeyEvent(event)) return;
-            this.paraChart.paraView.controller.handleKeyEvent(new KeyboardEvent('keydown', {
-              key: event.key,
-              code: event.code,
-              location: event.location,
-              repeat: event.repeat,
-              isComposing: event.isComposing,
-              ctrlKey: event.ctrlKey,
-              shiftKey: event.shiftKey,
-              altKey: event.altKey,
-              metaKey: event.metaKey
-            }));
-          }}
-          @open=${
-            () => {
-              this.paraChart.isControlPanelOpen = true;
-              this._panelOpenOverride = true;
-              // The caption always shows in the panel while it's open; it
-              // was outside, under the chart, if it's visible
-              if (this.config.isCaptionVisible) {
-                this._descriptionPanelRef.value!.internalizeCaptionBox();
-              }
-            }
-          }
-          @close=${
-            () => {
-              this.paraChart.isControlPanelOpen = false;
-              this._panelOpenOverride = false;
-              // Visible: the caption moves out, under the chart; else it
-              // stays in the closed panel, out of sight
-              if (this.config.isCaptionVisible) {
-                this.externalizeCaptionBox();
-              }
-            }
-          }
+        // Keys typed into a text field (an annotation's textarea, a width
+        // box...) or used to operate a slider or dropdown aren't chart
+        // shortcuts
+        if (ParaControlPanel.isEditingKeyEvent(event)) return;
+        this.paraChart.paraView.controller.handleKeyEvent(new KeyboardEvent('keydown', {
+          key: event.key,
+          code: event.code,
+          location: event.location,
+          repeat: event.repeat,
+          isComposing: event.isComposing,
+          ctrlKey: event.ctrlKey,
+          shiftKey: event.shiftKey,
+          altKey: event.altKey,
+          metaKey: event.metaKey
+        }));
+      }}
+          @open=${() => {
+        this.paraChart.isControlPanelOpen = true;
+        this._panelOpenOverride = true;
+        // The caption always shows in the panel while it's open; it
+        // was outside, under the chart, if it's visible
+        if (this.config.isCaptionVisible) {
+          this._descriptionPanelRef.value!.internalizeCaptionBox();
+        }
+      }
+      }
+          @close=${() => {
+        this.paraChart.isControlPanelOpen = false;
+        this._panelOpenOverride = false;
+        // Visible: the caption moves out, under the chart; else it
+        // stays in the closed panel, out of sight
+        if (this.config.isCaptionVisible) {
+          this.externalizeCaptionBox();
+        }
+      }
+      }
           @invalidvalue=${(e: CustomEvent) => this._msgDialogRef.value!.show(e.detail)}
           @ready=${(e: Event) => {
-            // TEMP FIX (contrast badge): mark the tabs ready for
-            // openColorPrefsViaAlert(). 'ready' bubbles, so ignore any that
-            // come from descendants rather than <fizz-tabs> itself.
-            if (e.target === this._tabsRef.value) {
-              this._tabsReadyResolver();
-            }
-            // this.log.info('fizz-tab-details ready; focusing data layer');
-            // if (this.todo.canvas.documentView) {
-            //   this.todo.canvas.documentView.chartLayers.dataLayer.focus();
-            // }
-            //this.isReady = true;
-          }}
+        // TEMP FIX (contrast badge): mark the tabs ready for
+        // openColorPrefsViaAlert(). 'ready' bubbles, so ignore any that
+        // come from descendants rather than <fizz-tabs> itself.
+        if (e.target === this._tabsRef.value) {
+          this._tabsReadyResolver();
+        }
+        // this.log.info('fizz-tab-details ready; focusing data layer');
+        // if (this.todo.canvas.documentView) {
+        //   this.todo.canvas.documentView.chartLayers.dataLayer.focus();
+        // }
+        //this.isReady = true;
+      }}
         >
           <!-- One tab per name, in TAB_ORDER's order (see _renderTab()) -->
           ${ParaControlPanel.TAB_ORDER.map(tab => this._renderTab(tab))}
@@ -859,8 +857,8 @@ export class ParaControlPanel extends ParaComponent {
     const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
     return tab === 'colors' ? this._colorsPanelRef.value
       : tab === 'chart' ? this._chartPanelRef.value
-      : tab === 'controls' ? this._controlsPanelRef.value
-      : undefined;
+        : tab === 'controls' ? this._controlsPanelRef.value
+          : undefined;
   }
 
   /** Whether this chart has the options dialog named `id` */
@@ -870,8 +868,8 @@ export class ParaControlPanel extends ParaComponent {
     const tab = ParaControlPanel.SETTINGS_DIALOG_TABS[id];
     const isTabShown = tab === 'colors' ? this.config.isColorsTabVisible
       : tab === 'chart' ? this.config.isChartTabVisible
-      : tab === 'controls' ? this.config.isControlsTabVisible
-      : false;
+        : tab === 'controls' ? this.config.isControlsTabVisible
+          : false;
     return isTabShown && !!this._settingsDialogPanel(id)?.hasDialog(id);
   }
 
@@ -939,7 +937,7 @@ export class ParaControlPanel extends ParaComponent {
     `;
   }
 
-  private getJsonStr( json: object, isWrapped?: boolean, indents?: number ) {
+  private getJsonStr(json: object, isWrapped?: boolean, indents?: number) {
     if (isWrapped) {
       return `
         <pre><code>${JSON.stringify(json, null, indents)}

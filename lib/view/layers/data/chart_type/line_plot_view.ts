@@ -78,32 +78,7 @@ export class LinePlotView extends PointPlotView {
   protected _newSeriesView(seriesKey: string) {
     return new LineSeriesView(this, seriesKey);
   }
-
-  pointerMove(): void {
-    const coords = this.paraview.paraState.pointerCoords;
-    if (this.paraview.paraState.config.chart.isShowPopups
-      // Popups on hover? (one shared check: popup_activation.ts)
-      && popupsOn(this.paraview.paraState.config, 'onHover')
-      && !this.paraview.paraState.config.ui.isTourGuideEnabled
-    ) {
-      if (coords.x > 0 && coords.x < this.width && coords.y > 0 && coords.y < this.height) {
-        let points = this.datapointViews
-        let distances = points.map((dp, i) => [Number(Math.abs((dp.x - coords.x) ** 2)), i]).sort((a, b) => a[0] - b[0])
-        let nearestPoint = points[distances[0][1]]
-        if (nearestPoint.cousins.length > 0) {
-          nearestPoint = nearestPoint.withCousins.sort((a, b) => Math.abs(a.y - coords.y) - Math.abs(b.y - coords.y))[0]
-        }
-        // Replace the hover popup with the nearest point's. This cleared
-        // every popup before (keyboard, selection and annotation popups
-        // too, until the next render rebuilt them); only hover's are its own.
-        this.paraview.paraState.popupStore.clear('hover')
-        nearestPoint.addDatapointPopup()
-      }
-    }
-    super.pointerMove()
-  }
 }
-
 /**
  *
  */

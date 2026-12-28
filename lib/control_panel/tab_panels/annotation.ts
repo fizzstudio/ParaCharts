@@ -238,7 +238,13 @@ export class AnnotationPanel extends ControlPanelTabPanel {
         }}
       >
         <div class="annot-row">
-          <span class="annot-text" @click=${(event: Event) => this._selectAnnotation(event)}>${message}</span>
+          <span
+            class="annot-text"
+            role="button"
+            tabindex="0"
+            @click=${(event: Event) => this._selectAnnotation(event)}
+            @keydown=${(event: KeyboardEvent) => this._onAnnotationKeydown(event)}
+          >${message}</span>
           <button
             class="annot-action"
             aria-label=${`${cap(l10n.localize('cpanel.tabs.annotations.edit'))}: ${message}`}
@@ -537,10 +543,15 @@ export class AnnotationPanel extends ControlPanelTabPanel {
     return annot.text;
   }
 
-  // Clicking an annotation's text toggles its selection and, for a
-  // datapoint annotation, moves the chart cursor to its datapoint.
-  // KNOWN ISSUE: mouse only. The text isn't focusable and has no key
-  // handler, so keyboard users can't select an annotation from the list.
+  // Clicking or activating an annotation's text toggles its selection and,
+  // for a datapoint annotation, moves the chart cursor to its datapoint.
+  protected _onAnnotationKeydown(event: KeyboardEvent) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this._selectAnnotation(event);
+    }
+  }
+
   protected _selectAnnotation(event: Event) {
     // The list item, not the clicked text span inside it
     const target = (event?.target as HTMLElement)?.closest('li') as HTMLElement | null;

@@ -9,6 +9,7 @@ import { html, css, svg, TemplateResult } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Threshold } from '../../view/layers/annotation/threshold';
+import { datapointIdToCursor } from '../../state/parastate';
 
 
 
@@ -188,8 +189,18 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <fizz-dialog
                 ${ref(this._dialogRef)}
                 heading="Marker Options"
-                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+                .buttons=${this.buttons()}
             >
+                            <div>
+                <button
+                    @click=${() => {
+                    this.addMarker('horiz')
+                }
+                }
+                    >
+                    ${this._globalState.l10n.localize('cpanel.tabs.annotations.add_horizontal_marker')}
+                </button>
+            </div>
                 <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
                 ${content}
             </fizz-dialog>
@@ -240,7 +251,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             <fizz-dialog
                 ${ref(this._dialogRef)}
                 heading="Marker Options"
-                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+                .buttons=${this.buttons()}
             >
                 <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
                 <table style="width:100%; border-collapse:collapse;">
@@ -261,10 +272,27 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             </fizz-dialog>
         `;
     }
+    protected addMarker(orientation: 'vert' | 'horiz') {
+        const visited = this._paraState.visitedDatapoints;
+        if (visited.size !== 1){
+            return;
+        }
+        const targetPointID = Array.from(visited)[0];
+        const { seriesKey, index } = datapointIdToCursor(targetPointID);
+        //this.para
+        //this._paraState.addThresholdAnnotation(orientation)
+    }
+
+
+    protected buttons() {
+        const rButton = resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults());
+        const okButton = { tag: 'ok', text: this.btnText };
+        return [rButton, okButton]
+    }
 
     protected _resetToDefaults() {
-      resetViews(this._paraState, ['controlPanel.tabs.chart.marker.dialog']);
-      resetSettings(this._paraState, ['controlPanel.isShowAllAnnotations']);
+        resetViews(this._paraState, ['controlPanel.tabs.chart.marker.dialog']);
+        resetSettings(this._paraState, ['controlPanel.isShowAllAnnotations']);
     }
 
     /**
