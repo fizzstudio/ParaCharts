@@ -14,18 +14,16 @@ const FOLDER = 'demo-site/public/tools/localization/data';
 const NOT_SHOWN = [
   // ChartSignal never uses these
   'LINE.INTERSECT', 'LINE_SERIES.INTERSECTION', 'LINE_SERIES.JUST_AFTER_INTERSECTION',
-  'LINE_SERIES.JUST_BEFORE_INTERSECTION', 'BASE_SERIES.JUST_AFTER_INTERSECTION',
-  'BASE.SHORT_SUMMARY', 'BASE.DATAPOINT_SUMMARY',
-  // Nor these: it says the same things in English that's in its code
-  'SCATTER_CLUSTER.TIED_FOR', 'SCATTER_CLUSTER.IN_REGION', 'SCATTER_CLUSTER.CENTROID_AT',
-  'SCATTER_CLUSTER.LEAST_DENSE', 'SCATTER_CLUSTER.MOST_DENSE',
+  'LINE_SERIES.JUST_BEFORE_INTERSECTION', 'BASE.SHORT_SUMMARY', 'BASE.DATAPOINT_SUMMARY',
   // For sentences that ParaCharts doesn't ask for, or that our charts can't lead to
   '1', 'LINE_SERIES.RECORD_COUNT', 'BASE.SHORT_CLAUSE', 'BASE.MULTI_NON_TIME_SERIES', 'AT_LOCATION',
+  'BASE_SERIES.DATAPOINT_LOCATION', 'LINE_SERIES.INTERSECTION_COUNT',
+  // For a bubble chart or heatmap whose data says which number is the size or count. Ours don't.
+  'BUBBLE.CHART_OVERALL', 'BUBBLE.EXTREME', 'POINTS', 'HEATMAP.EXTREME', 'HEATMAP.MOST_DENSE', 'HEATMAP.REGION',
   // For a pie or donut chart with several series
   'PASTRY_SERIES.THIS_SERIES', 'BASE.EXTREME_LABEL', 'BASE.EXTREME_SENTENCE',
   // For kinds of charts that aren't in the menu
   'CHART_TYPES.graph', 'CHART_SERIES_TYPES.graph', 'CHART_TYPES.candlestick', 'CHART_SERIES_TYPES.candlestick',
-  'CHART_SERIES_TYPES.heatmap',
 ];
 
 function manifestOf({ type, data }: typeof CHARTS[number]): Manifest {

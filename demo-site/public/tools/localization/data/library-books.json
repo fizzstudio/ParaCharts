@@ -1,0 +1,80 @@
+{
+ "jim": {
+  "datasets": [
+   {
+    "representation": {
+     "type": "chart",
+     "subtype": "pie"
+    },
+    "title": "Books borrowed from a library",
+    "facets": {
+     "x": {
+      "label": "Subject",
+      "variableType": "independent",
+      "measure": "nominal",
+      "datatype": "string",
+      "displayType": {
+       "type": "marking"
+      }
+     },
+     "y": {
+      "label": "Proportion of all books borrowed",
+      "variableType": "dependent",
+      "measure": "ratio",
+      "datatype": "number",
+      "multiplier": 0.01,
+      "units": "percent",
+      "displayType": {
+       "type": "angle"
+      }
+     }
+    },
+    "series": [
+     {
+      "key": "Proportion of all books borrowed",
+      "records": [
+       {
+        "x": "Fiction",
+        "y": "31"
+       },
+       {
+        "x": "History",
+        "y": "18"
+       },
+       {
+        "x": "Science",
+        "y": "14"
+       },
+       {
+        "x": "Cooking",
+        "y": "11"
+       },
+       {
+        "x": "Travel",
+        "y": "9"
+       },
+       {
+        "x": "Art",
+        "y": "8"
+       },
+       {
+        "x": "Music",
+        "y": "6"
+       },
+       {
+        "x": "Poetry",
+        "y": "3"
+       }
+      ],
+      "topic": {
+       "baseQuantity": "books borrowed",
+       "baseKind": "proportion",
+       "entity": "the library",
+       "aggregate": "total"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
