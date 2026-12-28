@@ -2223,7 +2223,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
 
     // A chosen palette of the user's that isn't here (deleted, or the
     // settings came without it, as in an import of some changes only): back
-    // to the default palette, so the Colors tab shows the palette the chart
+    // to the default palette, so the Style tab shows the palette the chart
     // draws with. Not saved, so the choice comes back if the palette does.
     // The same for dark mode's own palette, which goes back to the same
     // as light ('')

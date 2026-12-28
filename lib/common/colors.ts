@@ -960,7 +960,7 @@ export class Colors {
     // A user's palette that isn't here (removed, or saved on another
     // device): the first palette, rather than failing to draw. Loading the
     // preferences also resets such a choice to the default palette
-    // (UserPreferenceManager._loadAndApply()), so the Colors tab agrees.
+    // (UserPreferenceManager._loadAndApply()), so the Style tab agrees.
     if (this.paletteKey.startsWith(USER_PALETTE_PREFIX)) {
       return this.palettes[0];
     }

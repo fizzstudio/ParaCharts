@@ -141,8 +141,8 @@
             "default": false,
             "control": "checkbox",
             "advanced": false,
-            "panel": "color",
-            "parentView": "controlPanel.tabs.color.lowVision",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.lowVision",
             "keywords": ["color", "accessibility"]
         },
         "isDyslexiaModeEnabled": {

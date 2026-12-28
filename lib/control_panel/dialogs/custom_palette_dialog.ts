@@ -57,7 +57,7 @@ interface DraftColor {
  * The Custom Palette dialog. It edits a draft (name and colors) held in
  * its own state; nothing is saved until OK. Saving and deleting go through
  * UserPreferenceManager, which stores the palette and gives it to the
- * chart's Colors. show() resolves with what happened, so the Colors tab
+ * chart's Colors. show() resolves with what happened, so the Style tab
  * can move focus after a delete.
  * @public
  */

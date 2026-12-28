@@ -90,7 +90,7 @@ export const Venn3: Story = {
 
 /**
  * Tracking trends, with the author's palette: Warm. Choose another palette
- * in the Colors tab and reload: yours should stay.
+ * in the Style tab and reload: yours should stay.
  */
 export const AuthorPalette: Story = {
   name: '12. Author palette: Warm (line)',
@@ -184,7 +184,7 @@ export const CssUnderManifest: Story = {
 
 /**
  * Series colors and symbols from CSS: orange, green, and purple, with star,
- * diamond, and plus symbols. "Our colors" should be chosen in the Colors tab.
+ * diamond, and plus symbols. "Our colors" should be chosen in the Style tab.
  */
 export const CssSeries: Story = {
   name: '19. CSS: series colors and symbols',
@@ -612,7 +612,7 @@ const themeLab = (args: ChartProps) => {
  * colors. The chart starts in the author's style, on a Standard basis (for
  * this page view only), with the
  * Control Panel open; open a gear's dialog to see its buttons, and try dark
- * mode (Colors tab) for the closed panel's toggle. The table checks each
+ * mode (Style tab) for the closed panel's toggle. The table checks each
  * pair's contrast. If the panel still doesn't change, a saved Control Panel
  * color of yours is winning (a reader's own colors beat the author's):
  * reset the Control Panel's colors in Advanced Settings.

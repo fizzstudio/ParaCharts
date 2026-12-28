@@ -143,7 +143,7 @@ describe('the localization page', { timeout: 20_000 }, () => {
     expect(find('#texts').textContent).toContain('la evolución de la edad mediana');
     expect(document.querySelectorAll('#phrases textarea').length).toBeGreaterThan(10);
 
-    const [colors] = await fieldsIn('colors');
+    const [colors] = await fieldsIn('style');
     expect(colors.value).toBe('colores');
     expect(colors.closest('li')!.querySelector('.status')!.textContent).toContain('please check it');
   });
@@ -154,7 +154,7 @@ describe('the localization page', { timeout: 20_000 }, () => {
     expect(isShown('#no-descriptions') && isShown('#controls')).toBe(true);
     expect(find<HTMLDetailsElement>('#controls-part').open).toBe(true);
 
-    const [colors] = await fieldsIn('colors');
+    const [colors] = await fieldsIn('style');
     expect(colors.value).toBe('');
     colors.value = 'couleurs';
     colors.dispatchEvent(new Event('input'));
@@ -181,8 +181,8 @@ describe('the localization page', { timeout: 20_000 }, () => {
     expect(find<HTMLSelectElement>('#subtag').value).toBe('GB');
     // Being the same as the English isn't a problem here
     expect(document.querySelectorAll('.same-as-english, .missing')).toHaveLength(0);
-    const [colors] = await fieldsIn('colors');
-    expect(colors.value).toBe('colors');
+    const [colors] = await fieldsIn('style');
+    expect(colors.value).toBe('style');
     expect(document.querySelectorAll('.same-as-english, .missing')).toHaveLength(0);
 
     const texts = () => [...find('#texts').querySelectorAll('dd')].map((each) => each.textContent!);
@@ -206,7 +206,7 @@ describe('the localization page', { timeout: 20_000 }, () => {
     expect(find('#shared-language').textContent).toContain('Spanish (Latin America)');
     expect(find('#texts').textContent).toContain('21 datos');
 
-    const [colors] = await fieldsIn('colors');
+    const [colors] = await fieldsIn('style');
     expect(colors.value).toBe('los colores');
     expect(colors.closest('li')!.querySelector('.status')!.textContent).toContain('From Spanish (Latin America)');
     // One that can't be used isn't shared
@@ -220,14 +220,14 @@ describe('the localization page', { timeout: 20_000 }, () => {
     // Spain doesn't start from it
     await load('es-ES');
     expect(isShown('#shared-language')).toBe(false);
-    expect((await fieldsIn('colors'))[0].value).toBe('colores');
+    expect((await fieldsIn('style'))[0].value).toBe('colores');
   });
 
   it('loads a translator\'s file into the language it\'s for, and asks before replacing changes', async () => {
     const reload = vi.spyOn(window.location, 'reload').mockImplementation(() => {});
     const COLORS = 'cpanel.tabs.colors.title';
     const file = (language: string, colors: string) => JSON.stringify({ language, phrases: {
-      [COLORS]: { english: 'colors', translation: colors },
+      [COLORS]: { english: 'style', translation: colors },
       'RECORD#other': { english: 'records', translation: 'datos' },
       'cpanel.tabs.data.title': { translation: '<img src=x onerror=alert(1)>' },
     } });
@@ -243,7 +243,7 @@ describe('the localization page', { timeout: 20_000 }, () => {
     await load('es-CL');
     expect(find('#tool-status').textContent).toBe('Loaded 3 phrases for Spanish (Latin America).');
     expect(find('#texts').textContent).toContain('21 datos');
-    expect((await fieldsIn('colors'))[0].value).toBe('los colores');
+    expect((await fieldsIn('style'))[0].value).toBe('los colores');
     expect((await fieldsIn('data'))[0].value).toBe('datos');
     expect(document.querySelector('img')).toBeNull();
 
@@ -298,7 +298,7 @@ describe('the localization page', { timeout: 20_000 }, () => {
     expect(data.selectedOptions[0].text).toBe(`Median age in Vietnam (${inChart - 1} left)`);
 
     const [controls] = numbers('#controls-left');
-    const [colors] = await fieldsIn('colors');
+    const [colors] = await fieldsIn('style');
     colors.value = 'Farben';
     colors.dispatchEvent(new Event('input'));
     // Every place with the same English is done, too
@@ -311,7 +311,7 @@ describe('the localization page', { timeout: 20_000 }, () => {
 
   it('counts earlier work as left until someone says it\'s right, and its countries don\'t check it again', async () => {
     const left = () => Number(find('#controls-left').textContent!.match(/\d+/)![0]);
-    const colorsItem = async () => (await fieldsIn('colors'))[0].closest('li')!;
+    const colorsItem = async () => (await fieldsIn('style'))[0].closest('li')!;
     await load('es-419');
     const before = left();
     const item = await colorsItem();
@@ -385,7 +385,7 @@ describe('the localization page', { timeout: 20_000 }, () => {
       expect(find('#phrases-left').textContent).toBe(left);
     }
 
-    const [colors] = await fieldsIn('colors');
+    const [colors] = await fieldsIn('style');
     type(colors, 'los colores');
     const change = colors.closest('li')!.querySelector(':scope > .before')!;
     expect(change.querySelector('span')!.textContent).toBe('colores');
@@ -394,7 +394,7 @@ describe('the localization page', { timeout: 20_000 }, () => {
 
     // The English is there already, so it isn't shown again
     await load('fr-CA');
-    const [couleurs] = await fieldsIn('colors');
+    const [couleurs] = await fieldsIn('style');
     type(couleurs, 'couleurs');
     expect(document.querySelector('.before')).toBeNull();
   });
@@ -406,7 +406,7 @@ describe('the localization page', { timeout: 20_000 }, () => {
     await load('fr-CA');
     const [dataInA] = await fieldsIn('data');
     await load('fr-CA', '&type=pie&data=universe', { isSecondTab: true });
-    const [colorsInB] = await fieldsIn('colors');
+    const [colorsInB] = await fieldsIn('style');
 
     type(dataInA, 'données');
     type(colorsInB, '');
@@ -518,7 +518,7 @@ describe('the localization page', { timeout: 20_000 }, () => {
 
   it('counts a text with a problem as left, whatever was there before', async () => {
     await load('fr-CA');
-    const [colors] = await fieldsIn('colors');
+    const [colors] = await fieldsIn('style');
     const missing = numberIn(find('#controls-left'));
     type(colors, 'couleurs>');
     expect(colors.getAttribute('aria-invalid')).toBe('true');
@@ -567,7 +567,7 @@ describe('the localization page', { timeout: 20_000 }, () => {
 
   it('starts from ParaCharts\' own Japanese', async () => {
     await load('ja');
-    const [colors] = await fieldsIn('colors');
+    const [colors] = await fieldsIn('style');
     expect(colors.value).toMatch(/\p{Script=Han}|\p{Script=Katakana}/u);
   });
 });

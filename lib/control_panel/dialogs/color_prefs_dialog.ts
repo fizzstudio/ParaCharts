@@ -5,7 +5,7 @@ import { hexToOklch, oklchToHex, formatOklch, parseOklch } from '../../common/co
 
 import * as ui from '../../ui';
 
-// The palettes to choose from, as the Colors tab lists them
+// The palettes to choose from, as the Style tab lists them
 import { paletteChoices } from '../palette_cards';
 // The box of colors that are hard to see (the Custom Palette dialog's too)
 import { contrastWarningStyles, renderContrastWarnings } from '../contrast_warnings';
@@ -157,11 +157,11 @@ export class ColorPrefsDialog extends SettingControlContainer {
   }
 
   // PALETTES: one for light mode (color.colorPalette, the same one the
-  // Colors tab's cards choose) and one for dark mode (color.darkPalette),
+  // Style tab's cards choose) and one for dark mode (color.darkPalette),
   // whose first choice, "same as light" (''), keeps the one palette for
   // both themes. The chart draws with the one for the theme showing
   // (palette_choice.ts). Plain <select>s built here, since their choices
-  // come from the chart's palettes (paletteChoices(), as on the Colors tab)
+  // come from the chart's palettes (paletteChoices(), as on the Style tab)
   // and the dark one adds "same as light"; the dark palette still has its
   // metadata control, so it's saved as a preference.
   private _renderPalettes() {

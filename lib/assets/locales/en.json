@@ -197,7 +197,7 @@
                     "jim_title": "JSON Image Metadata"
                 },
                 "colors": {
-                    "title": "colors",
+                    "title": "style",
                     "dark_mode": "dark mode",
                     "contrast": "contrast",
                     "low_vision": "low-vision mode",

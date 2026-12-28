@@ -25,7 +25,7 @@ async function drawSelector(selected: string) {
   const el = document.createElement('para-card-selector') as CardSelector;
   el.buttons = buttons;
   el.selected = selected;
-  // Like the Colors tab: the host sets `selected` from the select event
+  // Like the Style tab: the host sets `selected` from the select event
   el.addEventListener('select', e => { el.selected = (e as CustomEvent<string>).detail; });
   document.body.append(el);
   await el.updateComplete;

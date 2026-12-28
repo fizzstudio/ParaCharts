@@ -1,6 +1,6 @@
 // VISITED STYLE: how the visited data point (the one the reader is on) is
 // marked, from highlight.visitedStyle and highlight.visitedColor (the
-// Highlight Options dialog, on the Colors tab; Minimal mode chooses the
+// Highlight Options dialog, on the Style tab; Minimal mode chooses the
 // halo). Kept apart from the views so the choices can be unit-tested.
 //
 // - 'color': the point and its line segment in the visit color, the symbol

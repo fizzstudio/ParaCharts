@@ -1,5 +1,5 @@
 // CHART STYLE: the dialog opened by the gear beside the Style dropdown on
-// the Chart tab. The dropdown, then what the chart style in effect sets
+// the Style tab. The dropdown, then what the chart style in effect sets
 // (ParaState.styleSettings()), grouped by the options dialog that holds
 // each setting (style_summary.ts): every setting where the style differs
 // from the ParaCharts defaults, with the control's own label and its value
@@ -32,7 +32,7 @@
 // opened from here goes into the style (ParaState.isEditingStyle); and
 // Reset takes every setting out of it, back to its basis.
 //
-// Hosted by the Control Panel (control_panel.ts), not the Chart tab, since
+// Hosted by the Control Panel (control_panel.ts), not the Style tab, since
 // its buttons switch tabs to open other tabs' dialogs over it.
 
 import { SettingControlContainer } from '../setting_control_container';
@@ -307,7 +307,7 @@ export class ChartStyleDialog extends SettingControlContainer {
   // This dialog's controls, registered by whatever renders it, before it
   // renders (SettingControlContainer explains why)
   static registerControls(paraState: ParaState) {
-    // The Style dropdown, at the top (also on the Chart tab), and the List
+    // The Style dropdown, at the top (also on the Style tab), and the List
     // view checkbox
     paraState.settingControls.insert('chart.style');
     paraState.settingControls.insert('controlPanel.isStyleListView');

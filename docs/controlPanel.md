@@ -21,10 +21,11 @@ The Chart tab groups presentation options that affect the whole chart: titles, l
 - Symbols (toggle): enable or disable point symbols on series lines.
 - Label placement (select): choose whether labels appear inside/outside bars or near series points.
 
-## Colors
+## Style
 
-The Colors tab focuses on color selection and contrast to improve clarity and accessibility. Use it to change series palettes, tweak contrast, or enable color-vision modes for users with color deficiencies.
+The Style tab focuses on the chart's overall look, and on color selection and contrast to improve clarity and accessibility. Use it to choose a chart style, change series palettes, tweak contrast, or enable color-vision modes for users with color deficiencies.
 
+- Style (select): choose a chart style, such as Standard, Minimal, or Sketchbook. Its gear opens the Chart Style dialog.
 - Palette (select): choose a predefined color palette for series colors.
 - Contrast (slider/select): increase or decrease UI/chart contrast for readability.
 - Color Vision Mode (select): apply presets for Deutan, Protan, Tritan, or Grayscale to simulate or compensate for color-vision differences.

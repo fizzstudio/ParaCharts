@@ -1,4 +1,4 @@
-// PALETTE CARDS: the Colors tab's palette cards (lib/control_panel/
+// PALETTE CARDS: the Style tab's palette cards (lib/control_panel/
 // palette_cards.ts), built from plain palettes and color settings: which
 // cards appear, in what order, and with what labels and swatches.
 import { describe, it, expect } from 'vitest';
@@ -99,7 +99,7 @@ describe('the author\'s palette', () => {
   });
 });
 
-// The list the Colors tab's dropdown and Color Preference Options' light
+// The list the Style tab's dropdown and Color Preference Options' light
 // and dark pickers offer
 describe('paletteChoices', () => {
   it('lists every palette but the color-vision ones, user palettes included', () => {

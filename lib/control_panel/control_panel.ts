@@ -897,7 +897,7 @@ export class ParaControlPanel extends ParaComponent {
         id="guide-options-dialog"
         .globalState=${this._globalState}
       ></para-guide-options-dialog>
-      <!-- CHART STYLE: hosted here, not on the Chart tab, since its Open
+      <!-- CHART STYLE: hosted here, not on the Style tab, since its Open
            buttons switch tabs to open other tabs' dialogs over it -->
       <para-style-dialog
         ${ref(this._styleDialogRef)}
@@ -927,7 +927,7 @@ export class ParaControlPanel extends ParaComponent {
     return this._guideOptionsDialogRef.value?.show();
   }
 
-  // The Chart Style dialog (style_dialog.ts), from the Chart tab's style gear
+  // The Chart Style dialog (style_dialog.ts), from the Style tab's style gear
   showStyleDialog() {
     return this._styleDialogRef.value?.show();
   }

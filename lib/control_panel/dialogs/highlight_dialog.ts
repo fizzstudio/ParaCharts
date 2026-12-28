@@ -28,7 +28,7 @@ const FOCUS_VIEW = 'controlPanel.tabs.color.highlight.dialog.focus';
 
 /**
  * The Highlight Options dialog: how chart highlights look, opened by the
- * Colors tab's "Highlights" button. For now, the visited state (the point
+ * Style tab's "Highlights" button. For now, the visited state (the point
  * the reader is on), two options side by side: a color change and a larger
  * size, with a color picker for the color under it, or a halo in the series
  * color, with its opacity under it (highlight.*; drawn by DatapointView,

@@ -1,6 +1,6 @@
 import { ControlPanelTabPanel } from './tab_panel';
-import { ColorPrefsDialog, LowVisionModeDialog, CustomPaletteDialog } from '../dialogs';
-// Highlight Options, opened by the Highlights button under Low vision mode
+import { ColorPrefsDialog, CustomPaletteDialog } from '../dialogs';
+// Highlight Options, opened by the Highlights button
 import { HighlightDialog } from '../dialogs';
 import { paletteCards, paletteChoices, type PaletteCardText } from '../palette_cards';
 // Which palette a card shows as chosen, and which setting choosing one
@@ -22,10 +22,15 @@ import colorVisionIconProtan from '../../assets/color-vision-protan-icon.svg';
 import colorVisionIconTritan from '../../assets/color-vision-tritan-icon.svg';
 import colorVisionIconGray from '../../assets/color-vision-grayscale-icon.svg';
 
+/**
+ * The Style tab (it was the Colors tab, so its code and settings still say
+ * "colors"): in the first column, the chart style, the color theme, and the
+ * color and highlight options; then color vision and palettes. (Low vision
+ * mode is on the Chart tab, with the other modes.)
+ */
 @customElement('para-colors-panel')
 export class ColorsPanel extends ControlPanelTabPanel {
   protected _colorPrefsDialogRef = createRef<ColorPrefsDialog>();
-  protected _lowVisionDialogRef = createRef<LowVisionModeDialog>();
   // Highlight Options, opened by the Highlights button
   protected _highlightDialogRef = createRef<HighlightDialog>();
   protected _customPaletteDialogRef = createRef<CustomPaletteDialog>();
@@ -80,10 +85,11 @@ export class ColorsPanel extends ControlPanelTabPanel {
     const { labels: colorPaletteLabels, keys: colorPaletteKeys } = paletteChoices(
       this._paraState.colors.palettes, this._paraState.config.color, this._paletteCardText());
 
+    // The chart style, first (it was on the Chart tab)
+    this._paraState.settingControls.insert('chart.style');
     this._paraState.settingControls.insert('color.themeMode');
     //this._paraState.settingControls.insert('color.isDarkModeEnabled');
     //this._paraState.settingControls.insert('color.contrastLevel');
-    this._paraState.settingControls.insert('ui.isLowVisionModeEnabled');
     this._paraState.settingControls.insert('color.colorVisionMode', {
       buttons: {
         normal: {
@@ -115,7 +121,7 @@ export class ColorsPanel extends ControlPanelTabPanel {
     });
     this._paraState.settingControls.insert('color.colorPalette', {options: colorPaletteLabels, values: colorPaletteKeys});
     // The dialogs this tab renders (SettingControlContainer explains why
-    // here; Low Vision Mode and Custom Palette insert none)
+    // here; Custom Palette inserts none)
     ColorPrefsDialog.registerControls(this._paraState);
     HighlightDialog.registerControls(this._paraState);
   }
@@ -171,10 +177,6 @@ export class ColorsPanel extends ControlPanelTabPanel {
     return this._colorPrefsDialogRef.value?.show();
   }
 
-  showLowVisionDialog() {
-    return this._lowVisionDialogRef.value?.show();
-  }
-
   // MINIMAL OPTIONS' SUMMARY: this tab's dialogs, by name, for its gears
   // (ParaControlPanel.openSettingsDialog); the promise settles when it closes
   hasDialog(id: string): boolean {
@@ -193,6 +195,20 @@ export class ColorsPanel extends ControlPanelTabPanel {
     return html`
       <div class="tab-content">
         <div class="control-column">
+          <!-- The chart style, with a gear for the Chart Style dialog
+               (hosted by the Control Panel, since its Open buttons open
+               dialogs on other tabs). Choosing a style rebuilds the config
+               (ParaState._restyleIfNeeded()). -->
+          <div class="section">
+            ${settingWithGear(
+              // This chart's choices: its author's style by name, and As
+              // authored, where it has one (ParaState.styleChoices())
+              this._paraState.settingControls.info('chart.style')
+                ?.render(this._paraState.styleChoices(key => this._globalState.l10n.localize(key))),
+              this._globalState.l10n.localize('cpanel.gear.style'),
+              () => this.controlPanel.showStyleDialog())}
+          </div>
+
           <div class="section">
             ${this._paraState.settingControls.getContent('controlPanel.tabs.color.colorPrefs.dialog')}
           </div>
@@ -201,17 +217,6 @@ export class ColorsPanel extends ControlPanelTabPanel {
             <button @click=${() => this._colorPrefsDialogRef.value?.show()}>
               ${this._globalState.l10n.localize('cpanel.tabs.colors.color_preferences')}
             </button>
-          </div>
-
-          <!-- Low-vision mode with a gear for its settings. Color
-               preferences has no on/off, so it stays a button. -->
-          <div class="section">
-            ${settingWithGear(
-              this._paraState.settingControls.info('ui.isLowVisionModeEnabled')?.render(),
-              this._globalState.l10n.localize('cpanel.gear.low_vision'),
-              () => this._lowVisionDialogRef.value?.show())}
-            ${this._paraState.settingControls.getContent('controlPanel.tabs.color.lowVision',
-              ['ui.isLowVisionModeEnabled'])}
           </div>
 
           <!-- How chart highlights look (Highlight Options): a button, like
@@ -252,11 +257,6 @@ export class ColorsPanel extends ControlPanelTabPanel {
         ${ref(this._colorPrefsDialogRef)}
         .globalState=${this._globalState}
       ></para-color-prefs-dialog>
-
-      <para-low-vision-dialog
-        ${ref(this._lowVisionDialogRef)}
-        .globalState=${this._globalState}
-      ></para-low-vision-dialog>
 
       <!-- Highlight Options (highlight_dialog.ts) -->
       <para-highlight-dialog

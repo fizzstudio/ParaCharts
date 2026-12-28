@@ -190,7 +190,7 @@
             "default": true
         },
         "isColorsTabVisible": {
-            "description": "Show colors/appearance tab",
+            "description": "Show the Style tab (chart style, colors, and highlights)",
             "type": "boolean",
             "default": true
         },

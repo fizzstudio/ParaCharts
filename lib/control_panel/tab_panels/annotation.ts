@@ -591,7 +591,7 @@ export class AnnotationPanel extends ControlPanelTabPanel {
   // Add an edit box to the list for each visited datapoint and focus the
   // first. If this tab isn't on screen (e.g. the keyboard action in
   // paraapi.ts with the panel closed or another tab open), open the Control
-  // Panel to it first, as the contrast warning badge opens the Colors tab.
+  // Panel to it first, as the contrast warning badge opens the Style tab.
   async addAnnotation() {
     if (!this._isShown()) {
       await this.controlPanel.showAnnotationsTab();

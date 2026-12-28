@@ -31,7 +31,7 @@ export function effectivePaletteKey(color: PaletteChoiceSettings): string {
 }
 
 /**
- * The setting a palette choice on the Colors tab (or a new palette of the
+ * The setting a palette choice on the Style tab (or a new palette of the
  * reader's) changes: the dark palette when dark mode is on and one is
  * chosen, else the palette, which then serves both themes, as it always
  * has.

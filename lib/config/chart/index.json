@@ -18,8 +18,8 @@
                 "values": ["author", "standard", "minimal", "sketchbook", "asAuthored"]
             },
             "advanced": false,
-            "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.minimal",
+            "panel": "color",
+            "parentView": "controlPanel.tabs.color.style",
             "keywords": ["style", "minimal", "sketchbook", "standard", "calm", "simple", "author", "as authored"]
         },
         "styleBasis": {

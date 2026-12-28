@@ -1,6 +1,6 @@
-// PALETTE CARDS: the cards the Colors tab shows for choosing a palette,
+// PALETTE CARDS: the cards the Style tab shows for choosing a palette,
 // built from the chart's palettes and color settings. Kept apart from the
-// Colors tab panel (tab_panels/colors.ts), a Lit component, so the rules
+// Style tab panel (tab_panels/colors.ts), a Lit component, so the rules
 // can be tested on plain data: which cards appear, in what order, with
 // what labels and swatches (src/tests/unit/control_panel/
 // palette_cards.test.ts). For the same reason, nothing here reads the chart's
@@ -81,7 +81,7 @@ export function brandName(color: PaletteCardSettings, text: PaletteCardText): st
  * The palettes a reader can choose from a list, as labels and keys in the
  * same order: every palette but the color-vision ones (those have their
  * own cards), then the author's palette ('custom', under its name) when
- * the author set its colors. The Colors tab's palette dropdown and Color
+ * the author set its colors. The Style tab's palette dropdown and Color
  * Preference Options' light and dark pickers use it.
  */
 export function paletteChoices(
@@ -96,7 +96,7 @@ export function paletteChoices(
 }
 
 /**
- * Every palette card, by key, in the Colors tab's order. `palettes` is the
+ * Every palette card, by key, in the Style tab's order. `palettes` is the
  * chart's palette list (Colors.palettes), whose first palette also stands
  * in for any author color left unset, as the chart draws it.
  */

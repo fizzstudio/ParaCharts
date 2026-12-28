@@ -5,7 +5,7 @@ export * from './tactile_dialog';
 export * from './advanced_controls_dialog';
 // Control Panel Settings, split out of Advanced Settings (now Preferences)
 export * from './control_panel_dialog';
-// Highlight Options: how the visited point is marked (Colors tab)
+// Highlight Options: how the visited point is marked (Style tab)
 export * from './highlight_dialog';
 export * from './animation_dialog';
 export * from './legend_dialog';
