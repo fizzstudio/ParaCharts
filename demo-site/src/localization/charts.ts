@@ -39,8 +39,12 @@ export const DATASETS: Readonly<Record<string, { name: string; types: readonly M
   'plants': { name: 'Plants: moderate and positive', types: ['scatter'] },
   'sleep': { name: 'Sleep: weak and negative', types: ['scatter'] },
   'shoes': { name: 'Shoe sizes: no correlation', types: ['scatter'] },
+  // Made up: a cluster in each of the nine places that a description can name
+  'park-trees': { name: 'Trees: clusters in nine places', types: ['scatter'] },
   'happiness': { name: 'World happiness', types: ['bubble'] },
   'universe': { name: 'Energy in the Universe', types: ['donut', 'pie'] },
+  // Made up: enough slices that a description counts some, rather than naming them
+  'library-books': { name: 'Library books: many slices', types: ['pie'] },
   'animals': { name: 'Animals by habitat', types: ['venn'] },
 };
 

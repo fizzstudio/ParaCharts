@@ -14,7 +14,8 @@ const WITHOUT_AXES: readonly string[] = ['pie', 'donut', 'scatter'];
 /** How many series, and points in each, to look for phrases in. The others say the same things. */
 const MOST_SERIES = 4;
 const MOST_POINTS = 40;
-const MOST_CLUSTERS = 4;
+// One for each place in the chart that a description can name
+const MOST_CLUSTERS = 9;
 
 export interface Description {
   id: string;
