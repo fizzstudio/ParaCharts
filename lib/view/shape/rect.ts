@@ -53,7 +53,7 @@ export class RectShape extends Shape {
       hatch: sketchHatch(rect, style, key, color),
       outline: sketchRect(rect, style, key, steady),
     }));
-    return renderSketch(paths, style, this._isClip, this.fill);
+    return renderSketch(paths, this._isClip, this.fill);
   }
 
   render() {

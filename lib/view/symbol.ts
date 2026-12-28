@@ -372,11 +372,11 @@ export class DataSymbol extends View {
       const { path, baseWidth } = this._getShapeInfo(this.shape);
       if (this.shape === 'circle') {
         const r = baseWidth / 2;
-        return { hatch: isHatched ? sketchCircleHatch(r, style, key, color) : '', outline: sketchCircle(r, style, key) };
+        return { hatch: isHatched ? sketchCircleHatch(r, style, key, color) : undefined, outline: sketchCircle(r, style, key) };
       }
       const corners = cornersOfPath(path);
       return {
-        hatch: isHatched ? sketchPolygonHatch(corners, style, key, color) : '',
+        hatch: isHatched ? sketchPolygonHatch(corners, style, key, color) : undefined,
         outline: sketchPolygon(corners, style, key),
       };
     });
@@ -388,9 +388,10 @@ export class DataSymbol extends View {
         d=${d}
         transform=${fixed`translate(${this._x},${this._y}) scale(${this._options.scale})`}
         stroke-linecap="round"
+        stroke-linejoin="round"
         pointer-events="none"
       ></path>` : '';
-    return svg`${draw('sketch-hatch', hatch, style.hatchWidth)}${draw('sketch-outline', outline)}`;
+    return svg`${hatch ? draw('sketch-hatch', hatch.d, hatch.width) : ''}${draw('sketch-outline', outline)}`;
   }
 
   content() {

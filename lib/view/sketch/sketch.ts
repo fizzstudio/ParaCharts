@@ -1,4 +1,4 @@
-// SKETCH: paths that look drawn by hand: wobbly lines and hatching. Only
+// SKETCH: paths that look drawn by hand: wobbly lines, hatching, and dots. Only
 // numbers in and path data out, with nothing of the page or the chart, so it
 // can be tested on its own.
 //
@@ -15,7 +15,8 @@
 import { fixed } from '../../common/utils';
 import { stroke } from './hand_line';
 
-export type SketchFill = 'hatching' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
+/** 'mixed' gives each color one of the others (MIXED_FILLS) */
+export type SketchFill = 'hatching' | 'crossHatch' | 'zigzag' | 'dots' | 'mixed' | 'solid' | 'none';
 
 /** How things are sketched: the sketch.* settings */
 export interface SketchStyle {
@@ -26,10 +27,16 @@ export interface SketchStyle {
   /** Whether each line is drawn twice, slightly apart */
   isDoubleStroke: boolean;
   fillStyle: SketchFill;
-  /** Pixels between hatch lines */
+  /** Pixels between hatch lines; dots are spaced by it too */
   hatchGap: number;
-  /** Hatch lines' width, in pixels */
+  /** Hatch lines' width, in pixels; dots are sized by it too */
   hatchWidth: number;
+}
+
+/** What fills a shape, hatching or dots: path data, and how wide to draw it. No path for the fills that are neither. */
+export interface SketchHatch {
+  d: string;
+  width: number;
 }
 
 export interface SketchPoint {
@@ -67,6 +74,29 @@ const HATCH_ANGLES = [
   22.5, // ESE-WNW
   67.5, // SSE-NNW
 ];
+// Each color's dots have their own size and spacing, in this order, and then
+// from the start again
+const DOTS = [
+  { size: 1, gap: 1 },
+  { size: 1.7, gap: 1.6 }, // large, and far apart
+  { size: 0.65, gap: 0.75 }, // small, and close
+  { size: 1.5, gap: 1.15 }, // large, and close
+  { size: 0.65, gap: 1.3 }, // small, and far apart
+  { size: 2.2, gap: 2.1 }, // very large, and very far apart
+  { size: 1, gap: 1.6 }, // far apart
+  { size: 1.2, gap: 0.9 }, // close
+];
+// A dot's width, for a hatch line's, and the space from one to the next, for
+// the space between hatch lines
+const DOT_SIZE = 2.2;
+const DOT_GAP = 1.25;
+// Dots closer than this are slow to draw
+const MIN_DOT_GAP = 3;
+// The most of the space from one to the next that a dot may take
+const MAX_DOT_PART = 0.7;
+// The fills that 'mixed' cycles through, one for each color. No two in a row
+// look alike.
+const MIXED_FILLS = ['hatching', 'zigzag', 'dots', 'crossHatch'] as const;
 // Closer lines than this are a solid fill, and slow to draw
 const MIN_HATCH_GAP = 2;
 
@@ -171,8 +201,83 @@ function hatchLines(corners: readonly SketchPoint[], style: SketchStyle, key: st
   return lines;
 }
 
-function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string, color: number): string {
-  if (style.fillStyle === 'solid' || style.fillStyle === 'none') return '';
+/** How far inside a polygon a point is: less than 0 if it's outside */
+function depth(corners: readonly SketchPoint[], { x, y }: SketchPoint): number {
+  let isInside = false;
+  let nearest = Infinity;
+  corners.forEach((a, i) => {
+    const b = corners[(i + 1) % corners.length];
+    const [dx, dy] = [b.x - a.x, b.y - a.y];
+    if ((a.y > y) !== (b.y > y) && x < a.x + dx * (y - a.y) / dy) isInside = !isInside;
+    // The nearest point of this side
+    const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    nearest = Math.min(nearest, Math.hypot(a.x + dx * t - x, a.y + dy * t - y));
+  });
+  return isInside ? nearest : -nearest;
+}
+
+// Corners in the loop that makes a dot
+const DOT_CORNERS = 5;
+
+/**
+ * A dot, no more than `size` wide: a tiny uneven loop, drawn with a line
+ * half as wide as the dot, which fills it in.
+ */
+function dot({ x, y }: SketchPoint, size: number, wobble: number, random: () => number): string {
+  const turn = random() * FULL_TURN;
+  const uneven = Math.min(1, wobble * 0.6);
+  return Array.from({ length: DOT_CORNERS }, (_, i) => {
+    const corner = onCircle({ x, y }, size / 4 * (1 - random() * uneven), turn + i * FULL_TURN / DOT_CORNERS);
+    return `${i ? 'L' : 'M'}${fixed`${corner.x},${corner.y}`}`;
+  }).join('') + 'Z';
+}
+
+function dots(corners: readonly SketchPoint[], style: SketchStyle, key: string, variant: number): SketchHatch {
+  const kind = DOTS[variant % DOTS.length];
+  const gap = Math.max(MIN_DOT_GAP, style.hatchGap * DOT_GAP * kind.gap);
+  const size = Math.min(style.hatchWidth * DOT_SIZE * kind.size, gap * MAX_DOT_PART);
+  if (!(size > 0)) return NO_HATCH;
+  const rowGap = gap * Math.sqrt(3) / 2;
+  const reach = gap * 0.15 * Math.min(style.wobble, 1.5);
+  const [xs, ys] = [corners.map(({ x }) => x), corners.map(({ y }) => y)];
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  let d = '';
+  // Numbered from the chart's corner, as hatch lines are, so that a bar that
+  // grows uncovers more, and the ones already there stay put
+  for (let row = Math.floor(top / rowGap); row <= Math.ceil(bottom / rowGap); row++) {
+    // Every other row is moved over by half
+    const over = row & 1 ? 0.5 : 0;
+    for (let i = Math.floor(left / gap - over); i <= Math.ceil(right / gap - over); i++) {
+      const random = randomFor(`${key}/dot/${row}/${i}`);
+      const stray = () => (random() * 2 - 1) * reach;
+      const at = { x: (i + over) * gap + stray(), y: row * rowGap + stray() };
+      // Only whole dots, so that none crosses the edge
+      if (depth(corners, at) >= size / 2) d += dot(at, size, style.wobble, random);
+    }
+  }
+  if (d) return { d, width: size / 2 };
+  // Too small for any of them: one in the middle, as big as fits, since a
+  // bubble with nothing in it means something else
+  const middle = { x: (left + right) / 2, y: (top + bottom) / 2 };
+  const fits = Math.min(size, depth(corners, middle) * 2);
+  return fits > 0 ? { d: dot(middle, fits, style.wobble, randomFor(`${key}/dot`)), width: fits / 2 } : NO_HATCH;
+}
+
+const NO_HATCH: SketchHatch = { d: '', width: 0 };
+
+function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string, color: number): SketchHatch {
+  if (style.fillStyle === 'mixed') {
+    const count = MIXED_FILLS.length;
+    const kind = color % count;
+    const fillStyle = MIXED_FILLS[kind];
+    // Which of its directions, or sizes of dots: the next one each time the
+    // fill comes around. Lines also start from a different one for each
+    // fill, so that zigzags don't run the same way as the hatching before.
+    const variant = Math.floor(color / count) + (fillStyle === 'dots' ? 0 : kind);
+    return hatch(corners, { ...style, fillStyle }, key, variant);
+  }
+  if (style.fillStyle === 'dots') return dots(corners, style, key, color);
+  if (style.fillStyle === 'solid' || style.fillStyle === 'none') return NO_HATCH;
   const single = { ...style, isDoubleStroke: false };
   const limits = { ends: STEADY, middle: Math.max(MIN_HATCH_GAP, style.hatchGap) / 3 };
   const draw = (degrees: number) => {
@@ -186,15 +291,15 @@ function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string,
       line(a, b, single, `${key}/${degrees}/${id}/line`, limits)).join('');
   };
   const angle = HATCH_ANGLES[color % HATCH_ANGLES.length];
-  return draw(angle) + (style.fillStyle === 'crossHatch' ? draw(angle + 90) : '');
+  return { d: draw(angle) + (style.fillStyle === 'crossHatch' ? draw(angle + 90) : ''), width: style.hatchWidth };
 }
 
 /**
- * Hatching that fills a rectangle, or nothing for the fills that aren't hatching.
- * @param color - Which color it's in (0 is the first), for its direction
+ * Hatching, or dots, that fill a rectangle.
+ * @param color - Which color it's in (0 is the first), for its direction, or its dots' size
  */
-export function sketchHatch(rect: SketchRect, style: SketchStyle, key: string, color = 0): string {
-  return rect.width > 0 && rect.height > 0 ? hatch(cornersOf(rect), style, key, color) : '';
+export function sketchHatch(rect: SketchRect, style: SketchStyle, key: string, color = 0): SketchHatch {
+  return rect.width > 0 && rect.height > 0 ? hatch(cornersOf(rect), style, key, color) : NO_HATCH;
 }
 
 /** A slice of a pie, or of a donut. Angles are in radians, clockwise from the right. */
@@ -269,16 +374,16 @@ export function sketchPolygon(corners: readonly SketchPoint[], style: SketchStyl
 // Small symbols get closer lines, so that each has about this many or more
 const SYMBOL_HATCHES = 3;
 
-/** Hatching that fills a symbol with corners, or nothing for the fills that aren't hatching */
-export function sketchPolygonHatch(corners: readonly SketchPoint[], style: SketchStyle, key: string, color = 0): string {
+/** Hatching, or dots, that fill a symbol with corners */
+export function sketchPolygonHatch(corners: readonly SketchPoint[], style: SketchStyle, key: string, color = 0): SketchHatch {
   const xs = corners.map(({ x }) => x);
   const width = Math.max(...xs) - Math.min(...xs);
-  if (!(width > 0)) return '';
+  if (!(width > 0)) return NO_HATCH;
   return hatch(corners, { ...style, hatchGap: Math.min(style.hatchGap, width / SYMBOL_HATCHES) }, key, color);
 }
 
-/** Hatching that fills a round symbol, around (0, 0) */
-export function sketchCircleHatch(r: number, style: SketchStyle, key: string, color = 0): string {
+/** Hatching, or dots, that fill a round symbol, around (0, 0) */
+export function sketchCircleHatch(r: number, style: SketchStyle, key: string, color = 0): SketchHatch {
   const count = Math.round(FULL_TURN / ARC_CORNER);
   const corners = Array.from({ length: count }, (_, i) => onCircle({ x: 0, y: 0 }, r, i * ARC_CORNER));
   return sketchPolygonHatch(corners, style, key, color);
@@ -305,9 +410,9 @@ export function sketchSector(sector: SketchSector, style: SketchStyle, key: stri
     + (sweep < FULL_TURN - 1e-6 ? side(start, 'start') + side(start + sweep, 'end') : '');
 }
 
-/** Hatching that fills a slice, or nothing for the fills that aren't hatching */
-export function sketchSectorHatch(sector: SketchSector, style: SketchStyle, key: string, color = 0): string {
-  if (!isDrawn(sector)) return '';
+/** Hatching, or dots, that fill a slice */
+export function sketchSectorHatch(sector: SketchSector, style: SketchStyle, key: string, color = 0): SketchHatch {
+  if (!isDrawn(sector)) return NO_HATCH;
   const { r, innerR, start } = sector;
   const sweep = Math.min(sector.sweep, FULL_TURN);
   const count = Math.ceil(sweep / ARC_CORNER);

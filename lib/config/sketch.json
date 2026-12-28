@@ -46,39 +46,39 @@
         },
         "fillStyle": {
             "label": "cpanel.tabs.chart.sketch_dialog.fill",
-            "description": "How sketched bars and slices are filled: 'hatching', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'solid', the plain color; or 'none', only the outline",
-            "type": "'hatching' | 'crossHatch' | 'zigzag' | 'solid' | 'none'",
+            "description": "How sketched bars, slices, and bubbles are filled: 'hatching', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'dots'; 'mixed', a different one of those for each color, in turn; 'solid', the plain color; or 'none', only the outline",
+            "type": "'hatching' | 'crossHatch' | 'zigzag' | 'dots' | 'mixed' | 'solid' | 'none'",
             "default": "hatching",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["hatching", "crosshatching", "zigzag", "solid", "none"],
-                "values": ["hatching", "crossHatch", "zigzag", "solid", "none"]
+                "options": ["hatching", "crosshatching", "zigzag", "dots", "mixed", "solid", "none"],
+                "values": ["hatching", "crossHatch", "zigzag", "dots", "mixed", "solid", "none"]
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.sketch.dialog",
-            "keywords": ["sketch", "fill", "hatching"]
+            "keywords": ["sketch", "fill", "hatching", "dots", "mixed"]
         },
         "hatchGap": {
             "label": "cpanel.tabs.chart.sketch_dialog.hatch_gap",
-            "description": "Pixels between hatch lines",
+            "description": "Pixels between hatch lines. Dots are spaced by it too, and each color's have a spacing of their own",
             "type": "number",
             "default": 6,
             "control": "slider",
             "controlOptions": {"min": 3, "max": 20, "step": 1, "showValue": true},
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.sketch.dialog",
-            "keywords": ["sketch", "hatching", "gap"]
+            "keywords": ["sketch", "hatching", "dots", "gap"]
         },
         "hatchWidth": {
             "label": "cpanel.tabs.chart.sketch_dialog.hatch_width",
-            "description": "Width of hatch lines, in pixels",
+            "description": "Width of hatch lines, in pixels. Dots are sized by it too, about twice as wide, and each color's have a size of their own",
             "type": "number",
             "default": 1.5,
             "control": "slider",
             "controlOptions": {"min": 0.5, "max": 5, "step": 0.5, "showValue": true},
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.sketch.dialog",
-            "keywords": ["sketch", "hatching", "width"]
+            "keywords": ["sketch", "hatching", "dots", "width", "size"]
         },
         "axisWobble": {
             "label": "cpanel.tabs.chart.sketch_dialog.axis_wobble",

@@ -832,11 +832,11 @@ export interface SketchConfig extends ConfigGroup {
   bend: number;
   /** Draw each line of sketched data shapes twice, slightly apart, as people do when they sketch */
   isDoubleStroke: boolean;
-  /** How sketched bars and slices are filled: 'hatching', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'solid', the plain color; or 'none', only the outline */
-  fillStyle: 'hatching' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
-  /** Pixels between hatch lines */
+  /** How sketched bars, slices, and bubbles are filled: 'hatching', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'dots'; 'mixed', a different one of those for each color, in turn; 'solid', the plain color; or 'none', only the outline */
+  fillStyle: 'hatching' | 'crossHatch' | 'zigzag' | 'dots' | 'mixed' | 'solid' | 'none';
+  /** Pixels between hatch lines. Dots are spaced by it too, and each color's have a spacing of their own */
   hatchGap: number;
-  /** Width of hatch lines, in pixels */
+  /** Width of hatch lines, in pixels. Dots are sized by it too, about twice as wide, and each color's have a size of their own */
   hatchWidth: number;
   /** How far the axis lines, tick marks, and gridlines wander: 0 is straight, 1 is a careful hand */
   axisWobble: number;

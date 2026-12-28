@@ -153,6 +153,18 @@ describe('a sketched symbol', () => {
     }
   });
 
+  it('is dotted in place of its fill, too, with the dots\' own size', () => {
+    const dotted = draw(DataSymbol.fromType(paraview, 'circle.solid', {
+      colorIndex: 1, baseSize: 8,
+      sketch: { style: { ...STYLE, fillStyle: 'dots' }, key: 'a', color: 0, isHatched: true, kept: new Kept() },
+    }).render());
+    expect(dotted.querySelector('use')!.getAttribute('fill-opacity')).toBe('0');
+    const dots = dotted.querySelector<SVGPathElement>('.sketch-hatch')!;
+    expect(dots.getAttribute('d')).toMatch(/^M.*Z$/);
+    expect(parseFloat(dots.style.strokeWidth)).toBeGreaterThan(0);
+    expect(dots.getAttribute('stroke-linejoin')).toBe('round');
+  });
+
   it('is plain if it isn\'t asked to be sketched', () => {
     expect(draw(symbol('circle.solid', false).render()).querySelector('path')).toBeNull();
   });
@@ -160,7 +172,7 @@ describe('a sketched symbol', () => {
 
 describe('a sketched shape\'s elements', () => {
   it('are all together in one group, with each part in a single path', () => {
-    for (const shape of [bar('crossHatch'), slice(), symbol('star.solid')]) {
+    for (const shape of [bar('crossHatch'), bar('dots'), bar('mixed'), slice(), symbol('star.solid')]) {
       const drawing = draw(shape.render());
       expect([...drawing.children].map(child => child.getAttribute('class'))).toEqual(['sketch']);
       expect(drawing.querySelectorAll('.sketch-outline')).toHaveLength(1);

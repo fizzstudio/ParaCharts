@@ -1,7 +1,9 @@
 // SKETCHED LINES AND HATCHING (lib/view/sketch/sketch.ts)
 import { describe, it, expect } from 'vitest';
 import {
-  randomFor, sketchCircle, sketchCircleHatch, sketchHatch, sketchPolygon, sketchPolygonHatch, sketchLine, sketchRect, sketchSector, sketchSectorHatch, type SketchSector, type SketchStyle,
+  randomFor, sketchCircle, sketchCircleHatch as circleHatch, sketchHatch as rectHatch, sketchPolygon,
+  sketchPolygonHatch as polygonHatch, sketchLine, sketchRect, sketchSector, sketchSectorHatch as sectorHatch,
+  type SketchFill, type SketchSector, type SketchStyle,
 } from '../../../../lib/view/sketch/sketch';
 import {
   cornersOfPath, diamondInfo, plusInfo, squareInfo, starInfo, triangleDownInfo, triangleUpInfo, xInfo,
@@ -13,6 +15,12 @@ const STYLE: SketchStyle = {
 const WILD: SketchStyle = { ...STYLE, wobble: 3, bend: 6 };
 const BAR = { x: 40, y: 30, width: 50, height: 200 };
 const KEYS = Array.from({ length: 50 }, (_, i) => `point-${i}`);
+
+// The hatching's paths, without their widths
+const sketchHatch = (...args: Parameters<typeof rectHatch>) => rectHatch(...args).d;
+const sketchCircleHatch = (...args: Parameters<typeof circleHatch>) => circleHatch(...args).d;
+const sketchPolygonHatch = (...args: Parameters<typeof polygonHatch>) => polygonHatch(...args).d;
+const sketchSectorHatch = (...args: Parameters<typeof sectorHatch>) => sectorHatch(...args).d;
 
 /** Each stroke of a path: its start, two control points, and end */
 const strokes = (d: string) => d.split('M').slice(1).map(part =>
@@ -250,5 +258,82 @@ describe('sketched symbols', () => {
         expect(Math.abs(Math.hypot(x, y) - 5)).toBeLessThanOrEqual(0.52);
       }
     }
+  });
+});
+
+describe('dots', () => {
+  const DOTTED: SketchStyle = { ...STYLE, fillStyle: 'dots', hatchWidth: 1.5 };
+  /** Each dot's corners */
+  const dotsOf = (d: string) => d.split('M').slice(1).map(part =>
+    part.replace('Z', '').split('L').map(pair => pair.split(',').map(Number)));
+
+  it('stay whole, inside the shape, however rough', () => {
+    for (let color = 0; color < 8; color++) {
+      const { d, width } = rectHatch(BAR, { ...DOTTED, wobble: 4 }, 'a', color);
+      expect(isDrawable(d)).toBe(true);
+      expect(dotsOf(d).length).toBeGreaterThan(20);
+      for (const [x, y] of dotsOf(d).flat()) {
+        expect(x - width / 2).toBeGreaterThanOrEqual(BAR.x - 0.02);
+        expect(x + width / 2).toBeLessThanOrEqual(BAR.x + BAR.width + 0.02);
+        expect(y - width / 2).toBeGreaterThanOrEqual(BAR.y - 0.02);
+        expect(y + width / 2).toBeLessThanOrEqual(BAR.y + BAR.height + 0.02);
+      }
+    }
+    const donut: SketchSector = { x: 100, y: 100, r: 80, innerR: 40, start: 0, sweep: 4.5 };
+    for (const [x, y] of dotsOf(sketchSectorHatch(donut, DOTTED, 'a')).flat()) {
+      expect(Math.hypot(x - 100, y - 100)).toBeGreaterThan(40);
+      expect(Math.hypot(x - 100, y - 100)).toBeLessThan(80);
+    }
+  });
+
+  it('have a size and spacing of their own for each color', () => {
+    const looks = Array.from({ length: 9 }, (_, color) => {
+      const { d, width } = rectHatch(BAR, DOTTED, 'a', color);
+      return `${width.toFixed(2)} ${dotsOf(d).length}`;
+    });
+    expect(new Set(looks.slice(0, 8)).size).toBe(8);
+    expect(looks[8]).toBe(looks[0]);
+  });
+
+  it('never run together into a solid fill', () => {
+    // A dot is twice as wide as its line, and never more than 0.7 of the space
+    // from one to the next, which is at least 3 here
+    for (let color = 0; color < 8; color++) {
+      expect(rectHatch(BAR, { ...DOTTED, hatchGap: 2, hatchWidth: 20 }, 'a', color).width * 2).toBeLessThan(4);
+    }
+  });
+
+  it('stay put as a bar grows', () => {
+    const at = (height: number) => dotsOf(sketchHatch({ x: 40, y: 230 - height, width: 50, height }, DOTTED, 'a')).map(String);
+    const taller = new Set(at(170));
+    expect(at(150).every(d => taller.has(d))).toBe(true);
+  });
+
+  it('are always in a symbol, even a small one, since an empty bubble means something else', () => {
+    for (const r of [1, 2, 4, 10]) {
+      for (let color = 0; color < 8; color++) expect(sketchCircleHatch(r, DOTTED, 'a', color), `${r} ${color}`).not.toBe('');
+    }
+    for (const info of [squareInfo, diamondInfo, triangleUpInfo, triangleDownInfo, plusInfo, xInfo, starInfo]) {
+      for (let color = 0; color < 8; color++) expect(sketchPolygonHatch(cornersOfPath(info().path), DOTTED, 'a', color)).not.toBe('');
+    }
+  });
+
+  it('are none for a shape with no size', () => {
+    expect(sketchHatch({ ...BAR, height: 0 }, DOTTED, 'a')).toBe('');
+    expect(sketchHatch(BAR, { ...DOTTED, hatchWidth: 0 }, 'a')).toBe('');
+  });
+});
+
+describe('the mixed fill', () => {
+  const draw = (fillStyle: SketchFill, color: number) => sketchHatch(BAR, { ...STYLE, fillStyle }, 'a', color);
+
+  it('gives each color the next fill, and a new direction or dots when one comes around again', () => {
+    expect(draw('mixed', 0)).toBe(draw('hatching', 0));
+    expect(draw('mixed', 1)).toBe(draw('zigzag', 1));
+    expect(draw('mixed', 2)).toBe(draw('dots', 0));
+    expect(draw('mixed', 3)).toBe(draw('crossHatch', 3));
+    expect(draw('mixed', 4)).toBe(draw('hatching', 1));
+    expect(draw('mixed', 6)).toBe(draw('dots', 1));
+    expect(new Set(Array.from({ length: 16 }, (_, color) => draw('mixed', color))).size).toBe(16);
   });
 });

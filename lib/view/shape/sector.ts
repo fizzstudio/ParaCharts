@@ -333,7 +333,7 @@ export class SectorShape extends Shape {
       hatch: sketchSectorHatch(sector, style, key, color),
       outline: sketchSector(sector, style, key),
     }));
-    return renderSketch(paths, style, this._isClip, this.fill ?? this.options.sketchColor);
+    return renderSketch(paths, this._isClip, this.fill ?? this.options.sketchColor);
   }
 
   render() {

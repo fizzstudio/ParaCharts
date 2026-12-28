@@ -3,7 +3,7 @@
 // changes, and none of those change the sketch.
 
 import { svg, nothing } from 'lit';
-import type { SketchStyle } from './sketch';
+import type { SketchHatch, SketchStyle } from './sketch';
 
 // A sketched shape's outline, in pixels
 const OUTLINE_WIDTH = 1.5;
@@ -23,13 +23,14 @@ export class Kept<T> {
   }
 }
 
-/** A sketched shape's hatching and outline, as path data */
+/** A sketched shape's hatching (or dots), and its outline, as path data */
 export interface SketchPaths {
-  hatch: string;
+  /** None for a symbol that isn't hatched */
+  hatch?: SketchHatch;
   outline: string;
 }
 
-/** Whether a style's fill is hatching, of one kind or another */
+/** Whether a style's fill is hatching, of one kind or another, or dots */
 export const isHatching = ({ fillStyle }: SketchStyle) => fillStyle !== 'solid' && fillStyle !== 'none';
 
 /** A sketched shape's elements, together in a group */
@@ -42,7 +43,7 @@ export function sketchGroup(plain: unknown, sketch: unknown) {
  * stays, unseen, for the pointer (and shows with a solid fill).
  * @param stroke - Their color. Without one, they take their group's stroke.
  */
-export function renderSketch({ hatch, outline }: SketchPaths, style: SketchStyle, isClip: boolean, stroke?: string) {
+export function renderSketch({ hatch, outline }: SketchPaths, isClip: boolean, stroke?: string) {
   const draw = (part: string, d: string, width: number) => d ? svg`
     <path
       class=${part}
@@ -51,11 +52,12 @@ export function renderSketch({ hatch, outline }: SketchPaths, style: SketchStyle
       stroke=${stroke ?? nothing}
       stroke-width=${width}
       stroke-linecap="round"
+      stroke-linejoin="round"
       pointer-events="none"
       clip-path=${isClip ? 'url(#clip-path)' : nothing}
     ></path>` : '';
   return svg`
-    ${draw('sketch-hatch', hatch, style.hatchWidth)}
+    ${hatch ? draw('sketch-hatch', hatch.d, hatch.width) : ''}
     ${draw('sketch-outline', outline, OUTLINE_WIDTH)}
   `;
 }
