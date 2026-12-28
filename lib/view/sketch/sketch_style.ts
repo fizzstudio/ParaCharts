@@ -34,3 +34,10 @@ export function sketchStyle(config: Config): SketchStyle | null {
     ? config.sketch
     : null;
 }
+
+/** How to sketch this chart's axis lines, tick marks, and gridlines, or null for not at all */
+export function axisSketchStyle(config: Config): SketchStyle | null {
+  const style = sketchStyle(config);
+  const { axisWobble, axisBend, isAxisDoubleStroke } = config.sketch;
+  return style && { ...style, wobble: axisWobble, bend: axisBend, isDoubleStroke: isAxisDoubleStroke };
+}

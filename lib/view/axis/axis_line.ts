@@ -19,7 +19,7 @@ import { type Axis, type AxisOrientation } from './axis';
 import { fixed } from '../../common/utils';
 import { sketchLine, type SketchPoint } from '../sketch/sketch';
 import { Kept } from '../sketch/sketch_paths';
-import { sketchStyle } from '../sketch/sketch_style';
+import { axisSketchStyle } from '../sketch/sketch_style';
 
 import { svg, nothing } from 'lit';
 import { classMap } from 'lit/directives/class-map.js';
@@ -54,7 +54,7 @@ export abstract class AxisLine<T extends AxisOrientation> extends View {
 
   protected _lineD(): string {
     const [start, end] = this._ends();
-    const style = sketchStyle(this.paraview.paraState.config);
+    const style = axisSketchStyle(this.paraview.paraState.config);
     return style
       ? this._sketchD.get([start.x, start.y, end.x, end.y, this._id, ...Object.values(style)],
         () => sketchLine([start, end], style, this._id))

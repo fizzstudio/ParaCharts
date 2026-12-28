@@ -805,7 +805,10 @@
                         "double_stroke": "draw lines twice",
                         "fill": "fill",
                         "hatch_gap": "space between hatch lines",
-                        "hatch_width": "hatch line width"
+                        "hatch_width": "hatch line width",
+                        "axis_wobble": "axis and gridline wobble",
+                        "axis_bend": "axis and gridline bend",
+                        "axis_double_stroke": "draw axis lines and gridlines twice"
                     },
                     "text": "text",
                     "show_legend": "show legend",

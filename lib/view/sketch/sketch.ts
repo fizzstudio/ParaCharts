@@ -102,10 +102,11 @@ function line(a: SketchPoint, b: SketchPoint, style: SketchStyle, key: string, l
  * A line through `points`. It wanders between them but passes exactly
  * through each, so a data point stays where its value is, and lines that
  * share a point meet.
+ * @param stray - The most it may stray between them, in pixels
  */
-export function sketchLine(points: readonly SketchPoint[], style: SketchStyle, key: string): string {
+export function sketchLine(points: readonly SketchPoint[], style: SketchStyle, key: string, stray = Infinity): string {
   return points.slice(1).map((point, i) =>
-    line(points[i], point, style, `${key}/${i}`, { ends: 0, middle: Infinity })).join('');
+    line(points[i], point, style, `${key}/${i}`, { ends: 0, middle: stray })).join('');
 }
 
 /** A rectangle's outline. The `steady` side, a bar's value edge, strays by no more than a pixel. */

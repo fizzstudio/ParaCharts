@@ -306,6 +306,9 @@ export const defaultConfig: Config = {
       fillStyle: "hatching",
       hatchGap: 6,
       hatchWidth: 1.5,
+      axisWobble: 1,
+      axisBend: 1,
+      isAxisDoubleStroke: true,
     },
     sonification: {
       isSonificationEnabled: false,

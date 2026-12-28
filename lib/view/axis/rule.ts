@@ -19,6 +19,9 @@ import { type TickStrip } from './tick_strip';
 import { type AxisCoord } from './axis';
 import { fixed } from '../../common/utils';
 import { parseStrokeWidths } from './tick_indices';
+import { sketchLine } from '../sketch/sketch';
+import { Kept } from '../sketch/sketch_paths';
+import { axisSketchStyle } from '../sketch/sketch_style';
 import { type VertCardinalDirection, type HorizCardinalDirection } from '../../config/config_types';
 
 import { svg, nothing } from 'lit';
@@ -26,6 +29,10 @@ import { classMap } from 'lit/directives/class-map.js';
 import { type ViewContext } from '../view_context';
 
 type RuleOrientation = 'h' | 'v';
+
+// The most a sketched gridline or tick may stray, in pixels, since values are
+// read against them
+const SKETCH_STRAY = 2;
 
 /**
  * An axis rule line.
@@ -35,6 +42,8 @@ export abstract class AxisRule extends View {
   declare protected _parent: TickStrip;
   protected _move?: string;
   protected _line?: string;
+  /** How far the line is drawn, right or down (negative for left or up) */
+  protected _drawnLength = 0;
 
   constructor(
     paraview: ViewContext,
@@ -89,6 +98,7 @@ export abstract class AxisRule extends View {
 
   protected initLine(length: number) {
     const l = this._shouldNegateLength ? -length : length;
+    this._drawnLength = l;
     this._line = this._orientation + fixed`${l}`;
   }
 
@@ -116,14 +126,30 @@ export abstract class AxisRule extends View {
     this.updateSize();
   }
 
+  protected _sketchD = new Kept<string>();
+
+  // The line's path: sketched if the chart is, by the axes' settings. It
+  // starts and ends where the plain one does. Its name is its place in its
+  // strip, not its id: a tick's id is a new one on every redraw, and would
+  // change its wobble.
+  protected _lineD(): string {
+    const style = axisSketchStyle(this.paraview.paraState.config);
+    if (!style) return this.move + ' ' + this.line;
+    const start = { x: this._x, y: this._y };
+    const length = this._drawnLength;
+    const end = this._orientation === 'h' ? { x: start.x + length, y: start.y } : { x: start.x, y: start.y + length };
+    const key = `rule-${this._orientation}/${this.index}`;
+    return this._sketchD.get([start.x, start.y, end.x, end.y, key, ...Object.values(style)],
+      () => sketchLine([start, end], style, key, SKETCH_STRAY));
+  }
+
   content() {
-    const move = this.move;
-    const line = this.line;
     return svg`
       <path
         id=${this._id || nothing}
         class=${classMap(this.classInfo)}
-        d=${move + ' ' + line}
+        d=${this._lineD()}
+        fill="none"
         stroke-width=${this._strokeWidth}
       ></path>
     `;

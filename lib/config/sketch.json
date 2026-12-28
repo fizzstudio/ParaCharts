@@ -1,5 +1,5 @@
 {
-    "description": "Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines of every chart with axes. Low vision mode and tactile mode turn it off while they're on.",
+    "description": "Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines, tick marks, and gridlines of every chart with axes, which have a wobble and bend of their own. Low vision mode and tactile mode turn it off while they're on.",
     "family": "sketch",
     "settings": {
         "isSketched": {
@@ -14,7 +14,7 @@
         },
         "wobble": {
             "label": "cpanel.tabs.chart.sketch_dialog.wobble",
-            "description": "How far sketched lines wander: 0 is straight, 1 is a careful hand",
+            "description": "How far the lines of sketched data shapes wander: 0 is straight, 1 is a careful hand",
             "type": "number",
             "default": 1,
             "control": "slider",
@@ -25,7 +25,7 @@
         },
         "bend": {
             "label": "cpanel.tabs.chart.sketch_dialog.bend",
-            "description": "How much sketched lines bend along their length, multiplied by the wobble: 0 is no bend",
+            "description": "How much the lines of sketched data shapes bend along their length, multiplied by the wobble: 0 is no bend",
             "type": "number",
             "default": 1,
             "control": "slider",
@@ -36,7 +36,7 @@
         },
         "isDoubleStroke": {
             "label": "cpanel.tabs.chart.sketch_dialog.double_stroke",
-            "description": "Draw each sketched line twice, slightly apart, as people do when they sketch",
+            "description": "Draw each line of sketched data shapes twice, slightly apart, as people do when they sketch",
             "type": "boolean",
             "default": true,
             "control": "checkbox",
@@ -79,6 +79,38 @@
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.sketch.dialog",
             "keywords": ["sketch", "hatching", "width"]
+        },
+        "axisWobble": {
+            "label": "cpanel.tabs.chart.sketch_dialog.axis_wobble",
+            "description": "How far the axis lines, tick marks, and gridlines wander: 0 is straight, 1 is a careful hand",
+            "type": "number",
+            "default": 1,
+            "control": "slider",
+            "controlOptions": {"min": 0, "max": 4, "step": 0.25, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "keywords": ["sketch", "wobble", "axis", "gridline", "tick"]
+        },
+        "axisBend": {
+            "label": "cpanel.tabs.chart.sketch_dialog.axis_bend",
+            "description": "How much the axis lines, tick marks, and gridlines bend along their length, multiplied by their wobble: 0 is no bend",
+            "type": "number",
+            "default": 1,
+            "control": "slider",
+            "controlOptions": {"min": 0, "max": 5, "step": 0.25, "showValue": true},
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "keywords": ["sketch", "bend", "axis", "gridline", "tick"]
+        },
+        "isAxisDoubleStroke": {
+            "label": "cpanel.tabs.chart.sketch_dialog.axis_double_stroke",
+            "description": "Draw the axis lines, tick marks, and gridlines twice, slightly apart",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "keywords": ["sketch", "double", "axis", "gridline", "tick"]
         }
     }
 }

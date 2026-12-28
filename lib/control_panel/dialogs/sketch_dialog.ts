@@ -1,7 +1,7 @@
 // SKETCH OPTIONS: the dialog opened by the gear beside "Sketch" on the Chart
 // tab: whether the chart looks drawn by hand, and how much (sketch.*, in
-// lib/config/sketch.json): how far its lines wobble and bend, and the
-// hatching that fills its bars. Saved as the reader's preferences. ParaView
+// lib/config/sketch.json): how far its lines wobble and bend, the hatching
+// that fills its bars, and how far its axes and gridlines wobble and bend. Saved as the reader's preferences. ParaView
 // redraws the chart when they change.
 
 import { SettingControlContainer } from '../setting_control_container';
@@ -44,6 +44,9 @@ export class SketchDialog extends SettingControlContainer {
     paraState.settingControls.insert('sketch.fillStyle');
     paraState.settingControls.insert('sketch.hatchGap');
     paraState.settingControls.insert('sketch.hatchWidth');
+    paraState.settingControls.insert('sketch.axisWobble');
+    paraState.settingControls.insert('sketch.axisBend');
+    paraState.settingControls.insert('sketch.isAxisDoubleStroke');
   }
 
   render() {
