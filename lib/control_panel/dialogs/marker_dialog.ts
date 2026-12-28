@@ -307,7 +307,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                 ${ref(this._dialogRef)}
                 .closeLabel=${this._closeText}
                 heading="Marker Options"
-                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this.btnText }]}
+                .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
             >
                 <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
                 <table style="width:100%; border-collapse:collapse;">
@@ -342,7 +342,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
 
     protected buttons() {
         const rButton = resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults());
-        const okButton = { tag: 'ok', text: this.btnText };
+        const okButton = { tag: 'ok', text: this._okText };
         return [rButton, okButton]
     }
 
