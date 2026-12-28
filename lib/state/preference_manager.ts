@@ -731,8 +731,8 @@ const NOT_SAVED: RegExp[] = [
   /^ui\.(isFullscreenEnabled|isTourGuideEnabled|isTourGuidePaused)$/,
   /^ui\.isLowVisionModeEnabled$/,
   /^chart\.isTactileEnabled$/,
-  // Part of a chart style (Sketch), not a preference by itself
-  /^sketch\.isSketched$/,
+  // Part of a chart style (Sketchbook), not a preference by itself
+  /^sketching\.isSketched$/,
   // Saved as the stored theme, contrast and contrastLevel fields instead;
   // isDarkModeEnabled is resolved from the theme, never chosen
   /^color\.(themeMode|contrastMode|contrastLevel|isDarkModeEnabled)$/,
@@ -823,7 +823,7 @@ export const SAVED_SETTING_PATHS: readonly string[] = (() => {
 // reader's own, or their changes to one), never as a preference by
 // themselves: left out of SAVED_SETTING_PATHS by NOT_SAVED. Whether the chart
 // is sketched: if it were saved, Standard could be sketched.
-const STYLE_ONLY_PATHS: readonly string[] = ['sketch.isSketched'];
+const STYLE_ONLY_PATHS: readonly string[] = ['sketching.isSketched'];
 
 // RESET ALL: the keys of its entries that aren't settings (previewReset(),
 // resetSelected())

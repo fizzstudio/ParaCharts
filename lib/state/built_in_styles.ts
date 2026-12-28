@@ -17,7 +17,7 @@ import { minimalTargets, MINIMAL_PATHS } from './minimal_mode';
 import type { ConfigGroup, ConfigSetting } from '../config/config_types';
 
 /** The built-in styles, in the Style dropdown's order. Frozen once released. */
-export const BASE_STYLES = ['standard', 'minimal', 'sketch'] as const;
+export const BASE_STYLES = ['standard', 'minimal', 'sketchbook'] as const;
 
 /** A built-in style, which a chart style can be based on */
 export type BaseStyle = typeof BASE_STYLES[number];
@@ -29,28 +29,37 @@ export type TableStyle = Exclude<BaseStyle, 'standard' | 'minimal'>;
 export const BASE_STYLE_NAMES: Readonly<Record<BaseStyle, string>> = {
   standard: 'Standard',
   minimal: 'Minimal',
-  sketch: 'Sketch',
+  sketchbook: 'Sketchbook',
 };
 
 /** The values each style sets, by setting path. Every one is the style's own: a change to it, under the style, is the reader's change to the style. */
 const STYLE_TABLE: Readonly<Record<TableStyle, Readonly<Record<string, ConfigSetting>>>> = {
-  // Drawn as if by hand (lib/view/sketch/). All of Sketch Options is listed,
+  // Drawn as if by hand (lib/view/sketch/). All of Sketching Options is listed,
   // even where it's the same as the defaults, so that a change there is
   // kept with the style.
-  sketch: {
-    'sketch.isSketched': true,
-    'sketch.wobble': 1,
-    'sketch.bend': 1,
-    'sketch.isDoubleStroke': true,
-    'sketch.fillStyle': 'hatching',
-    'sketch.hatchGap': 6,
-    'sketch.hatchWidth': 1.5,
-    'sketch.axisWobble': 1,
-    'sketch.axisBend': 1,
-    'sketch.isAxisDoubleStroke': true,
+  sketchbook: {
+    'sketching.isSketched': true,
+    'sketching.wobble': 1,
+    'sketching.bend': 1,
+    'sketching.isDoubleStroke': true,
+    'sketching.fillStyle': 'hatching',
+    'sketching.hatchGap': 6,
+    'sketching.hatchWidth': 1.5,
+    'sketching.axisWobble': 1,
+    'sketching.axisBend': 1,
+    'sketching.isAxisDoubleStroke': true,
     // Thinner than Standard's, since each line is drawn twice
     'type.line.lineWidth': 2,
     'chart.symbolStrokeWidth': 1,
+    // Pies and donuts: every label outside, where hatching isn't behind it,
+    // and with no line to it. These are the chart's own settings
+    // (isPerChartSetting()), so an author's stay, and a reader's change to
+    // one isn't saved.
+    ...Object.fromEntries(['pie', 'donut'].flatMap(type => [
+      [`type.${type}.insideLabels.contents`, ''],
+      [`type.${type}.outsideLabels.contents`, 'category:percentage'],
+      [`type.${type}.outsideLabels.leaderStyle`, 'none'],
+    ])),
   },
 };
 

@@ -21,9 +21,9 @@ describe('the built-in styles', () => {
     expect([...baseStylePaths(style)]).toEqual(values.map(([path]) => path));
   });
 
-  it('Sketch lists every setting in Sketch Options', () => {
-    const all = Object.keys(SettingsManager.getAllSettings(defaults)).filter(path => path.startsWith('sketch.'));
-    expect([...baseStylePaths('sketch')]).toEqual(expect.arrayContaining(all));
+  it('Sketchbook lists every setting in Sketching Options', () => {
+    const all = Object.keys(SettingsManager.getAllSettings(defaults)).filter(path => path.startsWith('sketching.'));
+    expect([...baseStylePaths('sketchbook')]).toEqual(expect.arrayContaining(all));
   });
 
   it('all have names in the dropdown', () => {
@@ -39,9 +39,9 @@ describe('the built-in styles', () => {
   });
 
   it('keep the reader\'s changes under a name of their own', () => {
-    expect(styleOfEditsKey(styleEditsKey('sketch'))).toBe('sketch');
-    // An author's style that happens to be called Sketch
-    expect(styleOfEditsKey('sketch')).toBeUndefined();
+    expect(styleOfEditsKey(styleEditsKey('sketchbook'))).toBe('sketchbook');
+    // An author's style that happens to be called Sketchbook
+    expect(styleOfEditsKey('sketchbook')).toBeUndefined();
     expect(styleOfEditsKey('built-in:minimal')).toBeUndefined();
   });
 });

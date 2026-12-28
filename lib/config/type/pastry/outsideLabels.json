@@ -51,12 +51,17 @@
         },
         "leaderStyle": {
             "label": "cpanel.tabs.chart.pastry_outside_label_leader_style",
-            "description": "Style of leader line to label",
-            "type": "'direct' | 'underline'",
+            "description": "How a leader line meets its label: 'direct', straight to its middle, 'underline', running under it, or 'none', for no line, with the label closer to its slice",
+            "type": "'direct' | 'underline' | 'none'",
             "default": "direct",
             "control": "dropdown",
+            "controlOptions": {
+                "options": ["straight", "underlined", "none"],
+                "values": ["direct", "underline", "none"]
+            },
             "advanced": true,
-            "panel": "chart"
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.chart.labels"
         },
         "format": {
             "label": "cpanel.tabs.chart.pastry_outside_label_format",
@@ -81,16 +86,17 @@
         },
         "contents": {
             "label": "cpanel.tabs.chart.pastry_outside_labels",
-            "description": "Label content template",
+            "description": "What the outside labels say: field names joined by colons (category, percentage, value, or series), one in parentheses being shown in them; '' for no labels",
             "type": "string",
             "default": "percentage:(value)",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["", "category", "percentage:(value)"]
+                "options": ["none", "name", "percentage", "value", "percentage and value", "name and percentage", "name, percentage, and value"],
+                "values": ["", "category", "percentage", "value", "percentage:(value)", "category:percentage", "category:percentage:(value)"]
             },
             "advanced": true,
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.chart"
+            "parentView": "controlPanel.tabs.chart.chart.labels"
         }
     }
 }

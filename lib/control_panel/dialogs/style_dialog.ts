@@ -16,7 +16,7 @@
 // one with those settings' controls highlighted (ParaControlPanel.
 // openSettingsDialog). A change made there to a setting the style sets is
 // the reader's change to the style: Minimal's is written to its ui.minimal.*
-// setting; an author's style's, or Sketch's, is saved by the style's name
+// setting; an author's style's, or Sketchbook's, is saved by the style's name
 // (ParaState.writeBackToOverlay()). Reset forgets those changes, back to
 // Minimal or the author's look; there's no Reset for Standard (the reader's
 // preferences apply under every style, and Reset all clears them) or As
@@ -672,7 +672,7 @@ export class ChartStyleDialog extends SettingControlContainer {
 
   // The reader's changes to the style forgotten: Minimal's own settings
   // back to their defaults (UserPreferenceManager forgets the saved
-  // values), or their changes to the author's style, or Sketch
+  // values), or their changes to the author's style, or Sketchbook
   protected _reset() {
     const reset = this._paraState.resettableStyle;
     if (reset === 'minimal') {

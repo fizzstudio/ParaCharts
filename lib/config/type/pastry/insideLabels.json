@@ -12,30 +12,33 @@
         },
         "position": {
             "label": "cpanel.tabs.chart.pastry_inside_label_position",
-            "description": "Position as percentage of distance along radius",
+            "description": "How far out the inside labels sit, as a part of the radius: 0 is the center, 1 the edge",
             "type": "number",
             "default": 0.9,
             "control": "slider",
             "controlOptions": {
                 "min": 0,
-                "max": 1
+                "max": 1,
+                "step": 0.05,
+                "showValue": true
             },
             "advanced": true,
-            "panel": "chart"
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.chart.labels"
         },
         "contents": {
             "label": "cpanel.tabs.chart.pastry_inside_labels",
-            "description": "Label content template",
+            "description": "What the inside labels say: field names joined by colons (category, percentage, value, or series), one in parentheses being shown in them; '' for no labels. One that doesn't fit in its slice moves outside",
             "type": "string",
             "default": "category",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["", "category", "percentage:(value)"]
+                "options": ["none", "name", "percentage", "value", "percentage and value", "name and percentage", "name, percentage, and value"],
+                "values": ["", "category", "percentage", "value", "percentage:(value)", "category:percentage", "category:percentage:(value)"]
             },
             "advanced": false,
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.chart"
-
+            "parentView": "controlPanel.tabs.chart.chart.labels"
         }
     }
 }

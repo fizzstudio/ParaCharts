@@ -60,7 +60,7 @@ import {
 import { isFocusRingHidden, visitedHighlightContrast, HIGHLIGHT_PATHS } from './focus_ring_guard';
 import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR } from './dyslexia_mode';
 import { lowVisionValues, isLowVisionOption } from './low_vision_mode';
-import { isKeptWithAnyStyle, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
+import { isKeptWithAnyStyle, isPerChartSetting, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
 import { Colors } from '../common/colors';
 import { type NavNodeType } from '../view/layers/data/navigation';
 import { type ContrastWarning } from '../common/contrast';
@@ -854,15 +854,15 @@ export class ParaState extends BaseState {
 
   // The chart style the config is built for: the reader's choice, except
   // that one with another basis is built as Standard while low vision mode
-  // is on, since Minimal's and Sketch's thin lines are its opposite. So is
-  // one based on Sketch while tactile mode is on, which needs plain, solid
+  // is on, since Minimal's and Sketchbook's thin lines are its opposite. So is
+  // one based on Sketchbook while tactile mode is on, which needs plain, solid
   // lines (but As authored is always the author's own). The choice itself
   // (chart.style) stays, so the style is back when the mode turns off.
   protected _buildChoice(): string {
     const choice = this.config.chart.style;
     const basis = this.basisOf(choice);
     const isPlain = (this.config.ui.isLowVisionModeEnabled && basis !== 'standard')
-      || (this.config.chart.isTactileEnabled && basis === 'sketch' && choice !== 'asAuthored');
+      || (this.config.chart.isTactileEnabled && basis === 'sketchbook' && choice !== 'asAuthored');
     return isPlain ? 'standard' : choice;
   }
 
@@ -1192,7 +1192,10 @@ export class ParaState extends BaseState {
     // All of them: one that's the same as ParaCharts' default may still
     // differ from the basis (Minimal's lines made as wide as Standard's)
     const settings = Object.fromEntries(this._allStyleSettings()
-      .filter(s => s.from !== 'preference' && s.value !== SettingsManager.get(s.path, basisConfig))
+      // Not the chart's own (a pie's labels, which Sketchbook starts off its
+      // own way): those stay with this chart, not the copy
+      .filter(s => s.from !== 'preference' && !isPerChartSetting(s.path)
+        && s.value !== SettingsManager.get(s.path, basisConfig))
       .map(s => [s.path, s.value]));
     return { basis, settings };
   }
@@ -1266,8 +1269,8 @@ export class ParaState extends BaseState {
    * reader's changes to it. As authored: the author's style as the author
    * made it. Standard: the reader's own saved preferences, which apply
    * under every style where the style doesn't set the setting. Where the
-   * style is sketched, all of Sketch Options it sets, even at the defaults,
-   * since the dialog opens Sketch Options from that list, and nothing else
+   * style is sketched, all of Sketching Options it sets, even at the defaults,
+   * since the dialog opens Sketching Options from that list, and nothing else
    * does.
    */
   styleSettings(): StyleSetting[] {
@@ -1275,9 +1278,16 @@ export class ParaState extends BaseState {
       typeDefaults: this._type ? chartTypeDefaults[this._type] : undefined,
     }).config as unknown as ConfigGroup;
     const all = this._allStyleSettings();
-    const isSketched = all.some(s => s.path === 'sketch.isSketched' && s.value === true);
-    return all.filter(s => s.value !== SettingsManager.get(s.path, defaults)
-      || (isSketched && s.path.startsWith('sketch.')));
+    const isSketched = all.some(s => s.path === 'sketching.isSketched' && s.value === true);
+    // A pie's or donut's settings only on that type of chart, and no other
+    // type's on those
+    const isPastry = (type?: string) => type === 'pie' || type === 'donut';
+    const isThisType = (path: string) => {
+      const [group, type] = path.split('.');
+      return group !== 'type' || !this._type || type === this._type || !(isPastry(type) || isPastry(this._type));
+    };
+    return all.filter(s => (isThisType(s.path) && s.value !== SettingsManager.get(s.path, defaults))
+      || (isSketched && s.path.startsWith('sketching.')));
   }
 
   // styleSettings(), and those that are the same as the defaults
@@ -1603,8 +1613,8 @@ export class ParaState extends BaseState {
       || paths.includes('ui.isLowVisionModeEnabled')
       || (dyslexia && paths.some(path => path.startsWith('ui.dyslexia.')))
       || (lowVision && paths.some(isLowVisionOption))
-      // Tactile mode builds Sketch as Standard (_buildChoice())
-      || (paths.includes('chart.isTactileEnabled') && this.basisOf(this.config.chart.style) === 'sketch')
+      // Tactile mode builds Sketchbook as Standard (_buildChoice())
+      || (paths.includes('chart.isTactileEnabled') && this.basisOf(this.config.chart.style) === 'sketchbook')
       || (this._choiceInEffect === 'minimal' && paths.some(path => path.startsWith('ui.minimal.')));
     if (!restyle) return;
     const choice = this.config.chart.style;

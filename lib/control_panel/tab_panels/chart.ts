@@ -20,8 +20,9 @@ import { CrosshairSettingsDialog } from '../dialogs/crosshair_dialog';
 import { AxesDialog } from '../dialogs/axes_dialog';
 // Spacing Options: padding and titles' spacing
 import { SpacingDialog } from '../dialogs/spacing_dialog';
-import { SketchDialog } from '../dialogs/sketch_dialog';
+import { SketchingDialog } from '../dialogs/sketching_dialog';
 import { PlaneChartInfo } from '../../chart_types/plane_chart';
+import { PastryChartInfo } from '../../chart_types/pastry_chart';
 // This chart type's own options, in their own dialog (Chart Type Options)
 import { ChartTypeSettingsDialog, CHART_TYPE_VIEW, chartTypeOptionsText } from '../dialogs/chart_type_dialog';
 
@@ -52,7 +53,7 @@ export class ChartPanel extends ControlPanelTabPanel {
   protected _axesDialogRef = createRef<AxesDialog>();
   protected _spacingDialogRef = createRef<SpacingDialog>();
   protected _chartTypeDialogRef = createRef<ChartTypeSettingsDialog>();
-  protected _sketchDialogRef = createRef<SketchDialog>();
+  protected _sketchingDialogRef = createRef<SketchingDialog>();
 
   static styles = [
     ...ControlPanelTabPanel.styles,
@@ -149,7 +150,7 @@ export class ChartPanel extends ControlPanelTabPanel {
     // here). The Legend dialog inserts its own, per legend, once the chart
     // is drawn.
     for (const dialog of [SpacingDialog, AxesDialog, ChartTypeSettingsDialog,
-        CrosshairSettingsDialog, PopupSettingsDialog, DyslexiaDialog, TactileSettingsDialog, SketchDialog]) {
+        CrosshairSettingsDialog, PopupSettingsDialog, DyslexiaDialog, TactileSettingsDialog, SketchingDialog]) {
       dialog.registerControls(this._paraState);
     }
   }
@@ -224,17 +225,18 @@ export class ChartPanel extends ControlPanelTabPanel {
   // MINIMAL OPTIONS' SUMMARY: this tab's dialogs, by name, for its gears
   // (ParaControlPanel.openSettingsDialog). hasDialog() says whether this
   // chart has the dialog at all: the line widths are in Chart Type Options
-  // for line charts only, symbols only for chart types that draw them, and
+  // for line charts, and the labels for pies and donuts; symbols only for chart types that draw them, and
   // axes only for charts with axes.
   hasDialog(id: string): boolean {
     switch (id) {
       case 'chartType':
-        return !!this._paraState.settingControls.info('type.line.lineWidth');
+        return !!this._paraState.settingControls.info('type.line.lineWidth')
+          || this._paraState.chartInfo instanceof PastryChartInfo;
       case 'symbols':
         return !!this._chartTypeDialogRef.value?.hasSymbols;
       case 'axes':
         return this._paraState.chartInfo instanceof PlaneChartInfo;
-      case 'sketch':
+      case 'sketching':
       case 'spacing':
       case 'popup':
         return true;
@@ -251,7 +253,7 @@ export class ChartPanel extends ControlPanelTabPanel {
       case 'axes': return this._axesDialogRef.value?.show();
       case 'spacing': return this._spacingDialogRef.value?.show();
       case 'popup': return this._popupDialogRef.value?.show();
-      case 'sketch': return this._sketchDialogRef.value?.show();
+      case 'sketching': return this._sketchingDialogRef.value?.show();
       default: return undefined;
     }
   }
@@ -410,12 +412,12 @@ export class ChartPanel extends ControlPanelTabPanel {
         id="tactile-settings-dialog"
         .globalState=${this._globalState}
       ></para-tactile-settings-dialog>
-      <!-- Sketch Options, opened from the Chart Style dialog -->
-      <para-sketch-dialog
-        ${ref(this._sketchDialogRef)}
-        id="sketch-dialog"
+      <!-- Sketching Options, opened from the Chart Style dialog -->
+      <para-sketching-dialog
+        ${ref(this._sketchingDialogRef)}
+        id="sketching-dialog"
         .globalState=${this._globalState}
-      ></para-sketch-dialog>
+      ></para-sketching-dialog>
       <para-legend-settings-dialog
         ${ref(this._legendDialogRef)}
         id="legend-settings-dialog"

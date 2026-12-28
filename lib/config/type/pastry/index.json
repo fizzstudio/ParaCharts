@@ -20,12 +20,16 @@
         },
         "centerLabel": {
             "label": "cpanel.tabs.chart.pastry_center_label",
-            "description": "What to show in center label",
+            "description": "What's in the center: 'title', the chart's title, in place of the one above it, or 'none'. Only where there's a hole for it (annularThickness under 1)",
             "type": "'none' | 'title'",
             "default": "none",
             "control": "dropdown",
+            "controlOptions": {
+                "options": ["none", "title"]
+            },
             "advanced": true,
-            "panel": "chart"
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.chart.labels"
         },
         "centerLabelPadding": {
             "label": "cpanel.tabs.chart.pastry_center_label_padding",
@@ -58,7 +62,7 @@
         },
         "explode": {
             "label": "cpanel.tabs.chart.pastry_explode",
-            "description": "Which slices to separate from chart",
+            "description": "Which slices are moved out from the chart: their numbers, from 0, joined by colons ('0:2'); '' for none",
             "type": "string",
             "default": "",
             "control": "textfield",
@@ -77,10 +81,13 @@
             "control": "slider",
             "controlOptions": {
                 "min": 0,
-                "step": 1
+                "max": 100,
+                "step": 1,
+                "showValue": true
             },
             "advanced": true,
-            "panel": "chart"
+            "panel": "chart",
+            "parentView": "controlPanel.tabs.chart.chart"
         },
         "sliceLabelFormat": {
             "description": "Format for slice labels",

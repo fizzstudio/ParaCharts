@@ -1,5 +1,5 @@
 // SKETCHED CHARTS: whether this chart is sketched, and how, from its
-// settings (sketch.*, in Sketch Options). Shapes aren't sketched unless the
+// settings (sketching.*, in Sketching Options). Shapes aren't sketched unless the
 // chart type asks for it (their `sketch` option), since the same shapes draw
 // the focus ring and other marks that should stay exact.
 
@@ -30,14 +30,14 @@ export interface SymbolSketch extends ShapeSketch {
  * tactile mode leave it off, since both need plain, solid shapes.
  */
 export function sketchStyle(config: Config): SketchStyle | null {
-  return config.sketch.isSketched && !config.ui.isLowVisionModeEnabled && !config.chart.isTactileEnabled
-    ? config.sketch
+  return config.sketching.isSketched && !config.ui.isLowVisionModeEnabled && !config.chart.isTactileEnabled
+    ? config.sketching
     : null;
 }
 
 /** How to sketch this chart's axis lines, tick marks, and gridlines, or null for not at all */
 export function axisSketchStyle(config: Config): SketchStyle | null {
   const style = sketchStyle(config);
-  const { axisWobble, axisBend, isAxisDoubleStroke } = config.sketch;
+  const { axisWobble, axisBend, isAxisDoubleStroke } = config.sketching;
   return style && { ...style, wobble: axisWobble, bend: axisBend, isDoubleStroke: isAxisDoubleStroke };
 }

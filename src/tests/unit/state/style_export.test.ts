@@ -70,10 +70,10 @@ describe('styleCss', () => {
     ].join('\n'));
   });
 
-  it('names a Sketch basis, in CSS and in a snippet', () => {
-    const drawn: StyleDefinition = { name: 'Drawn', basis: 'sketch', settings: { 'sketch.wobble': 2 } };
-    expect(styleCss(drawn)).toContain('/* ParaCharts chart style: Drawn, based on Sketch */');
-    expect(styleCss(drawn)).toContain('  --para-chart-style-basis: sketch;');
+  it('names a Sketchbook basis, in CSS and in a snippet', () => {
+    const drawn: StyleDefinition = { name: 'Drawn', basis: 'sketchbook', settings: { 'sketching.wobble': 2 } };
+    expect(styleCss(drawn)).toContain('/* ParaCharts chart style: Drawn, based on Sketchbook */');
+    expect(styleCss(drawn)).toContain('  --para-chart-style-basis: sketchbook;');
     expect(readStyleSnippet(styleSnippet(drawn), isPerChartSetting)).toEqual(drawn);
   });
 

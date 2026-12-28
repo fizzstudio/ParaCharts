@@ -1,5 +1,5 @@
 // SKETCHED AXES: axis lines, tick marks, and gridlines, with a wobble of
-// their own (sketch.axisWobble, axisBend, and isAxisDoubleStroke)
+// their own (sketching.axisWobble, axisBend, and isAxisDoubleStroke)
 import { describe, it, expect } from 'vitest';
 import { render, svg } from 'lit';
 import { GlobalState, ParaState } from '../../../../lib/state';
@@ -7,8 +7,8 @@ import { HorizGridLine, HorizTick, VertGridLine, VertTick, type AxisRule } from 
 import { axisSketchStyle, sketchStyle } from '../../../../lib/view/sketch/sketch_style';
 
 const { config } = new ParaState(new GlobalState({}));
-const paraviewWith = (sketch: Partial<typeof config.sketch>) => ({
-  paraState: { config: { ...config, sketch: { ...config.sketch, ...sketch } }, hoveredGridlines: [] },
+const paraviewWith = (sketch: Partial<typeof config.sketching>) => ({
+  paraState: { config: { ...config, sketching: { ...config.sketching, ...sketch } }, hoveredGridlines: [] },
 }) as any;
 
 const RULES: Record<string, (paraview: any) => AxisRule> = {
@@ -54,7 +54,7 @@ describe.each(Object.entries(RULES))('%s', (_name, make) => {
   });
 
   it('follows the axes\' settings, not the data shapes\'', () => {
-    const d = (sketch: Partial<typeof config.sketch>) => pathOf(make(paraviewWith({ isSketched: true, ...sketch }))).getAttribute('d');
+    const d = (sketch: Partial<typeof config.sketching>) => pathOf(make(paraviewWith({ isSketched: true, ...sketch }))).getAttribute('d');
     expect(d({ wobble: 4, bend: 4 })).toBe(d({}));
     expect(d({ axisWobble: 0.5 })).not.toBe(d({}));
     expect(strokes(pathOf(make(paraviewWith({ isSketched: true, isAxisDoubleStroke: false }))))).toHaveLength(1);

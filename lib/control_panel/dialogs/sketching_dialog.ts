@@ -1,5 +1,5 @@
-// SKETCH OPTIONS: how a sketched chart is drawn (sketch.*, in
-// lib/config/sketch.json): how far its lines wobble and bend, the hatching
+// SKETCHING OPTIONS: how a sketched chart is drawn (sketching.*, in
+// lib/config/sketching.json): how far its lines wobble and bend, the hatching
 // that fills its bars, and how far its axes and gridlines wobble and bend.
 // Opened only from the Chart Style dialog, for a style that's sketched or
 // one of the reader's own; a change is saved as the reader's change to that
@@ -20,15 +20,15 @@ import { customElement } from 'lit/decorators.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { type ParaState } from '../../state';
 
-/** The view the sketch settings are shown in (lib/config/sketch.json) */
-export const SKETCH_VIEW = 'controlPanel.tabs.chart.sketch.dialog';
+/** The view the sketching settings are shown in (lib/config/sketching.json) */
+export const SKETCHING_VIEW = 'controlPanel.tabs.chart.sketching.dialog';
 
 /**
- * The Sketch Options dialog: generated controls, with Reset to defaults.
+ * The Sketching Options dialog: generated controls, with Reset to defaults.
  * @public
  */
-@customElement('para-sketch-dialog')
-export class SketchDialog extends SettingControlContainer {
+@customElement('para-sketching-dialog')
+export class SketchingDialog extends SettingControlContainer {
 
   protected _dialogRef = createRef<ui.Dialog>();
 
@@ -42,16 +42,16 @@ export class SketchDialog extends SettingControlContainer {
   // renders (SettingControlContainer explains why)
   static registerControls(paraState: ParaState) {
     // In the order they're shown
-    paraState.settingControls.insert('sketch.isSketched');
-    paraState.settingControls.insert('sketch.wobble');
-    paraState.settingControls.insert('sketch.bend');
-    paraState.settingControls.insert('sketch.isDoubleStroke');
-    paraState.settingControls.insert('sketch.fillStyle');
-    paraState.settingControls.insert('sketch.hatchGap');
-    paraState.settingControls.insert('sketch.hatchWidth');
-    paraState.settingControls.insert('sketch.axisWobble');
-    paraState.settingControls.insert('sketch.axisBend');
-    paraState.settingControls.insert('sketch.isAxisDoubleStroke');
+    paraState.settingControls.insert('sketching.isSketched');
+    paraState.settingControls.insert('sketching.wobble');
+    paraState.settingControls.insert('sketching.bend');
+    paraState.settingControls.insert('sketching.isDoubleStroke');
+    paraState.settingControls.insert('sketching.fillStyle');
+    paraState.settingControls.insert('sketching.hatchGap');
+    paraState.settingControls.insert('sketching.hatchWidth');
+    paraState.settingControls.insert('sketching.axisWobble');
+    paraState.settingControls.insert('sketching.axisBend');
+    paraState.settingControls.insert('sketching.isAxisDoubleStroke');
   }
 
   render() {
@@ -60,14 +60,14 @@ export class SketchDialog extends SettingControlContainer {
       <fizz-dialog
         ${ref(this._dialogRef)}
         .closeLabel=${this._closeText}
-        heading=${l10n.localize('cpanel.tabs.chart.sketch_dialog.title')}
+        heading=${l10n.localize('cpanel.tabs.chart.sketching_dialog.title')}
         .buttons=${[
-          resetButton(l10n.localize('cpanel.dialogs.reset'), () => resetViews(this._paraState, [SKETCH_VIEW])),
+          resetButton(l10n.localize('cpanel.dialogs.reset'), () => resetViews(this._paraState, [SKETCHING_VIEW])),
           { tag: 'ok', text: this._okText },
         ]}
       >
-        ${this._paraState.settingControls.getContent(SKETCH_VIEW,
-          this._paraState.customStyleInEffect ? [] : ['sketch.isSketched'], { slider: DIALOG_SLIDER_OPTIONS })}
+        ${this._paraState.settingControls.getContent(SKETCHING_VIEW,
+          this._paraState.customStyleInEffect ? [] : ['sketching.isSketched'], { slider: DIALOG_SLIDER_OPTIONS })}
       </fizz-dialog>
     `;
   }
@@ -82,6 +82,6 @@ export class SketchDialog extends SettingControlContainer {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'para-sketch-dialog': SketchDialog;
+    'para-sketching-dialog': SketchingDialog;
   }
 }

@@ -1316,117 +1316,117 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
     });
   });
 
-  // THE SKETCH STYLE: a built-in style from the table (built_in_styles.ts),
+  // THE SKETCHBOOK STYLE: a built-in style from the table (built_in_styles.ts),
   // whose changes are saved with it, beside those to authors' styles
-  describe('the Sketch style', () => {
-    const SKETCH = 'built-in:sketch';
+  describe('the Sketchbook style', () => {
+    const SKETCHBOOK = 'built-in:sketchbook';
     const choose = (state: ParaState, style: string) =>
       state.updateConfig(draft => { draft.chart.style = style; });
 
     it('sketches the chart with thinner lines, and Standard gets its own back', () => {
       const state = load();
-      choose(state, 'sketch');
-      expect(state.config.sketch.isSketched).toBe(true);
+      choose(state, 'sketchbook');
+      expect(state.config.sketching.isSketched).toBe(true);
       expect(state.config.type.line.lineWidth).toBe(2);
       expect(state.config.chart.symbolStrokeWidth).toBe(1);
-      expect(state.styleBasis).toBe('sketch');
-      expect(load().config.sketch.isSketched).toBe(true);
+      expect(state.styleBasis).toBe('sketchbook');
+      expect(load().config.sketching.isSketched).toBe(true);
       choose(state, 'author');
-      expect(state.config.sketch.isSketched).toBe(false);
+      expect(state.config.sketching.isSketched).toBe(false);
       expect(state.config.type.line.lineWidth).toBe(defaultConfig.type.line.lineWidth);
     });
 
     it('keeps changes made under it, and the reader\'s Standard values apart', () => {
       let state = load();
       state.updateConfig(draft => { draft.type.line.lineWidth = 8; });
-      choose(state, 'sketch');
+      choose(state, 'sketchbook');
       expect(state.config.type.line.lineWidth).toBe(2);
       state.updateConfig(draft => { draft.type.line.lineWidth = 3; });
-      state.updateConfig(draft => { draft.sketch.wobble = 2; });
-      expect(manager.load().styleEdits).toEqual({ [SKETCH]: { 'type.line.lineWidth': 3, 'sketch.wobble': 2 } });
+      state.updateConfig(draft => { draft.sketching.wobble = 2; });
+      expect(manager.load().styleEdits).toEqual({ [SKETCHBOOK]: { 'type.line.lineWidth': 3, 'sketching.wobble': 2 } });
       choose(state, 'author');
       expect(state.config.type.line.lineWidth).toBe(8);
-      expect(state.config.sketch.wobble).toBe(1);
-      choose(state, 'sketch');
+      expect(state.config.sketching.wobble).toBe(1);
+      choose(state, 'sketchbook');
       state = load();
       expect(state.config.type.line.lineWidth).toBe(3);
-      expect(state.config.sketch.wobble).toBe(2);
+      expect(state.config.sketching.wobble).toBe(2);
       // Back at the style's own value, forgotten
-      state.updateConfig(draft => { draft.sketch.wobble = 1; });
-      expect(manager.load().styleEdits).toEqual({ [SKETCH]: { 'type.line.lineWidth': 3 } });
+      state.updateConfig(draft => { draft.sketching.wobble = 1; });
+      expect(manager.load().styleEdits).toEqual({ [SKETCHBOOK]: { 'type.line.lineWidth': 3 } });
     });
 
     it('lists all of its settings, marking the reader\'s changes, and Reset forgets them', () => {
       const state = load();
       expect(state.styleSettings()).toEqual([]);
-      choose(state, 'sketch');
-      state.updateConfig(draft => { draft.sketch.wobble = 2; });
+      choose(state, 'sketchbook');
+      state.updateConfig(draft => { draft.sketching.wobble = 2; });
       const list = new Map(state.styleSettings().map(s => [s.path, s]));
-      expect(list.get('sketch.wobble')).toMatchObject({ value: 2, from: 'change' });
+      expect(list.get('sketching.wobble')).toMatchObject({ value: 2, from: 'change' });
       // At its default, but listed
-      expect(list.get('sketch.hatchGap')).toMatchObject({ value: 6, from: 'style' });
+      expect(list.get('sketching.hatchGap')).toMatchObject({ value: 6, from: 'style' });
       expect(state.resettableStyle).toBe('edits');
       state.resetStyleEdits();
-      expect(state.config.sketch.wobble).toBe(1);
-      expect(state.config.sketch.isSketched).toBe(true);
+      expect(state.config.sketching.wobble).toBe(1);
+      expect(state.config.sketching.isSketched).toBe(true);
       expect(manager.load().styleEdits).toBeUndefined();
     });
 
     it('goes with Reset all, unless it\'s the author\'s', () => {
       let state = load();
-      choose(state, 'sketch');
-      state.updateConfig(draft => { draft.sketch.wobble = 2; });
+      choose(state, 'sketchbook');
+      state.updateConfig(draft => { draft.sketching.wobble = 2; });
       resetAll(state, []);
       expect(state.config.chart.style).toBe('author');
-      expect(state.config.sketch.isSketched).toBe(false);
-      expect(state.config.sketch.wobble).toBe(1);
+      expect(state.config.sketching.isSketched).toBe(false);
+      expect(state.config.sketching.wobble).toBe(1);
       expect(state.config.type.line.lineWidth).toBe(defaultConfig.type.line.lineWidth);
       expect(manager.load().styleEdits).toBeUndefined();
 
-      state = load({ 'chart.styleBasis': 'sketch' });
-      expect(state.config.sketch.isSketched).toBe(true);
+      state = load({ 'chart.styleBasis': 'sketchbook' });
+      expect(state.config.sketching.isSketched).toBe(true);
       choose(state, 'standard');
-      expect(state.config.sketch.isSketched).toBe(false);
+      expect(state.config.sketching.isSketched).toBe(false);
       resetAll(state, []);
-      expect(state.config.sketch.isSketched).toBe(true);
+      expect(state.config.sketching.isSketched).toBe(true);
       expect(state.config.type.line.lineWidth).toBe(2);
     });
 
     it('lets an author\'s own settings win over it', () => {
-      const state = load({ 'chart.styleBasis': 'sketch', 'type.line.lineWidth': 4, 'sketch.fillStyle': 'zigzag' });
+      const state = load({ 'chart.styleBasis': 'sketchbook', 'type.line.lineWidth': 4, 'sketching.fillStyle': 'zigzag' });
       expect(state.config.type.line.lineWidth).toBe(4);
-      expect(state.config.sketch.fillStyle).toBe('zigzag');
+      expect(state.config.sketching.fillStyle).toBe('zigzag');
       expect(state.config.chart.symbolStrokeWidth).toBe(1);
-      state.updateConfig(draft => { draft.sketch.wobble = 3; });
-      expect(manager.load().styleEdits).toEqual({ '': { 'sketch.wobble': 3 } });
+      state.updateConfig(draft => { draft.sketching.wobble = 3; });
+      expect(manager.load().styleEdits).toEqual({ '': { 'sketching.wobble': 3 } });
     });
 
     it('is built as Standard in low vision and tactile modes, and comes back after', () => {
       const state = load();
-      choose(state, 'sketch');
+      choose(state, 'sketchbook');
       for (const turn of [
         (on: boolean) => state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = on; }),
         (on: boolean) => state.updateConfig(draft => { draft.chart.isTactileEnabled = on; }),
       ]) {
         turn(true);
-        expect(state.config.sketch.isSketched).toBe(false);
+        expect(state.config.sketching.isSketched).toBe(false);
         expect(state.config.type.line.lineWidth).not.toBe(2);
-        expect(state.config.chart.style).toBe('sketch');
+        expect(state.config.chart.style).toBe('sketchbook');
         turn(false);
-        expect(state.config.sketch.isSketched).toBe(true);
+        expect(state.config.sketching.isSketched).toBe(true);
         expect(state.config.type.line.lineWidth).toBe(2);
       }
     });
 
     it('can be copied and exported, with a width back at Standard\'s kept', () => {
       const state = load();
-      choose(state, 'sketch');
-      expect(state.styleDefinition()).toEqual({ name: 'Sketch', basis: 'sketch', settings: {} });
+      choose(state, 'sketchbook');
+      expect(state.styleDefinition()).toEqual({ name: 'Sketchbook', basis: 'sketchbook', settings: {} });
       const standard = defaultConfig.type.line.lineWidth;
       state.updateConfig(draft => { draft.type.line.lineWidth = standard; });
       const key = state.newCustomStyle('Mine')!;
       expect(manager.customStyles[key]).toEqual(
-        { name: 'Mine', basis: 'sketch', settings: { 'type.line.lineWidth': standard } });
+        { name: 'Mine', basis: 'sketchbook', settings: { 'type.line.lineWidth': standard } });
       expect(load().config.type.line.lineWidth).toBe(standard);
     });
 
@@ -1435,29 +1435,64 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
       choose(state, 'minimal');
       const key = state.newCustomStyle('Mine')!;
       state.isEditingStyle = true;
-      state.updateConfig(draft => { draft.sketch.isSketched = true; });
+      state.updateConfig(draft => { draft.sketching.isSketched = true; });
       state.isEditingStyle = false;
-      expect(manager.customStyles[key].settings).toEqual({ 'sketch.isSketched': true });
-      expect(load().config.sketch.isSketched).toBe(true);
+      expect(manager.customStyles[key].settings).toEqual({ 'sketching.isSketched': true });
+      expect(load().config.sketching.isSketched).toBe(true);
       // Anywhere else: this page view only
       state = load();
       choose(state, 'author');
-      state.updateConfig(draft => { draft.sketch.isSketched = true; });
+      state.updateConfig(draft => { draft.sketching.isSketched = true; });
       expect(manager.load().settings).toBeUndefined();
-      expect(load().config.sketch.isSketched).toBe(false);
+      expect(load().config.sketching.isSketched).toBe(false);
+    });
+
+    it('starts pies\' and donuts\' labels outside, with no lines, but an author\'s own labels stay', () => {
+      let state = load();
+      const { pie } = defaultConfig.type;
+      choose(state, 'sketchbook');
+      for (const type of ['pie', 'donut'] as const) {
+        const { insideLabels, outsideLabels } = state.config.type[type];
+        expect(insideLabels.contents).toBe('');
+        expect(outsideLabels.contents).toBe('category:percentage');
+        expect(outsideLabels.leaderStyle).toBe('none');
+      }
+      choose(state, 'author');
+      expect(state.config.type.pie.outsideLabels).toEqual(pie.outsideLabels);
+      expect(state.config.type.pie.insideLabels).toEqual(pie.insideLabels);
+
+      state = load({ 'type.pie.outsideLabels.contents': 'value' });
+      choose(state, 'sketchbook');
+      expect(state.config.type.pie.outsideLabels.contents).toBe('value');
+      expect(state.config.type.pie.outsideLabels.leaderStyle).toBe('none');
+      // This chart's labels aren't part of a copy of the style
+      const key = state.newCustomStyle('Mine')!;
+      expect(manager.customStyles[key].settings).toEqual({});
+    });
+
+    it('lists a pie\'s labels only for a pie', () => {
+      const state = load();
+      choose(state, 'sketchbook');
+      const listed = (type: string) => {
+        (state as unknown as { _type: string })._type = type;
+        return state.styleSettings().map(s => s.path).filter(path => path.startsWith('type.'));
+      };
+      expect(listed('line')).toEqual(['type.line.lineWidth']);
+      expect(listed('pie')).toHaveLength(3);
+      expect(listed('pie').every(path => path.startsWith('type.pie.'))).toBe(true);
     });
 
     it('ignores a sketch checkbox saved before it was a style', () => {
       localStorage.setItem('paracharts:preferences:v1',
-        JSON.stringify({ settings: { 'sketch.isSketched': true } }));
-      expect(load().config.sketch.isSketched).toBe(false);
+        JSON.stringify({ settings: { 'sketching.isSketched': true } }));
+      expect(load().config.sketching.isSketched).toBe(false);
     });
 
     it('names itself in an import of the reader\'s changes to it', () => {
       load();
-      const { changes } = manager.previewImport({ display: { styleEdits: { [SKETCH]: { 'sketch.wobble': 2 } } } });
+      const { changes } = manager.previewImport({ display: { styleEdits: { [SKETCHBOOK]: { 'sketching.wobble': 2 } } } });
       expect(changes).toHaveLength(1);
-      expect(changes[0].label).not.toContain(SKETCH);
+      expect(changes[0].label).not.toContain(SKETCHBOOK);
     });
   });
 

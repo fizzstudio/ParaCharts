@@ -251,7 +251,7 @@ describe('sketchStyle', () => {
   it('is off by default, and in low vision and tactile modes', () => {
     const config = (isSketched: boolean, isLowVisionModeEnabled = false, isTactileEnabled = false) => ({
       ...state.config,
-      sketch: { ...STYLE, isSketched },
+      sketching: { ...STYLE, isSketched },
       ui: { ...state.config.ui, isLowVisionModeEnabled },
       chart: { ...state.config.chart, isTactileEnabled },
     }) as typeof state.config;

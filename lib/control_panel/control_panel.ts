@@ -938,7 +938,7 @@ export class ParaControlPanel extends ParaComponent {
   private static readonly SETTINGS_DIALOG_TABS: Record<string, ControlPanelTab> = {
     highlight: 'colors', colorPrefs: 'colors',
     chartType: 'chart', symbols: 'chart', axes: 'chart', spacing: 'chart',
-    popup: 'chart', sketch: 'chart',
+    popup: 'chart', sketching: 'chart',
     controlPanel: 'controls',
   };
 

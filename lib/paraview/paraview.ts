@@ -830,12 +830,12 @@ export class ParaView extends ParaComponent implements ViewContext {
         // once the settings observers have run (its _restyleIfNeeded(),
         // low_vision_mode.ts), announcing what changes, so each change is
         // handled as usual: fullscreen, the palette, the theme. While the
-        // mode is on, a chart style based on Minimal or Sketch is built as
+        // mode is on, a chart style based on Minimal or Sketchbook is built as
         // Standard.
         this._handleLowVisionMode(newValue);
         break;
       case 'chart.style':
-        // Chosen by the reader: a style based on Minimal or Sketch turns low
+        // Chosen by the reader: a style based on Minimal or Sketchbook turns low
         // vision mode off, since they're opposites (not a style applied by a reset,
         // an import, or the saved preferences at load, which low vision
         // mode, if on, just builds as Standard)
@@ -910,9 +910,15 @@ export class ParaView extends ParaComponent implements ViewContext {
           // axis titles' gaps are axis.*)
           || ['chart.padding', 'chart.title.margin'].includes(path)
           || path.startsWith('axis.')
-          // Sketch Options
-          || path.startsWith('sketch.')
+          // Sketching Options
+          || path.startsWith('sketching.')
           || (path.startsWith('grid.') && path !== 'grid.color' && path !== 'grid.opacity'))) {
+          this._redrawSoon();
+        }
+        // A pie's or donut's title moves between its center and above it, or
+        // the hole that had it is filled in, or opened (hasCenterTitle())
+        if (/^type\.\w+\.centerLabel$/.test(path)
+          || (/^type\.\w+\.annularThickness$/.test(path) && (oldValue as number < 1) !== (newValue as number < 1))) {
           this._redrawSoon();
         }
         // A new chart font: DocumentView rebuilds at once, but labels are

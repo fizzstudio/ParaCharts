@@ -232,7 +232,7 @@ export interface ChartConfig extends ConfigGroup {
     strokeHighlightScale: number;
     strokeWidth: number;
     style: string;
-    styleBasis: 'standard' | 'minimal' | 'sketch';
+    styleBasis: 'standard' | 'minimal' | 'sketchbook';
     subtitle: ChartSubtitleConfig;
     symbolFill: 'series' | 'solid' | 'outline' | 'empty';
     symbolHighlightScale: number;
@@ -322,7 +322,7 @@ export interface Config extends ConfigGroup {
     marker: MarkerConfig;
     popup: PopupConfig;
     scrollytelling: ScrollytellingConfig;
-    sketch: SketchConfig;
+    sketching: SketchingConfig;
     sonification: SonificationConfig;
     type: TypeConfig;
     ui: UiConfig;
@@ -1063,11 +1063,11 @@ export type SettingsInput = {
 };
 
 // @public
-export interface SketchConfig extends ConfigGroup {
+export interface SketchingConfig extends ConfigGroup {
     axisBend: number;
     axisWobble: number;
     bend: number;
-    fillStyle: 'hatching' | 'crossHatch' | 'zigzag' | 'solid' | 'none';
+    fillStyle: 'hatching' | 'crossHatch' | 'zigzag' | 'dots' | 'mixed' | 'solid' | 'none';
     hatchGap: number;
     hatchWidth: number;
     isAxisDoubleStroke: boolean;
@@ -1258,7 +1258,7 @@ export interface TypePastryOutsidelabelsConfig extends ConfigGroup {
     format: string;
     horizPadding: number;
     horizShift: number;
-    leaderStyle: 'direct' | 'underline';
+    leaderStyle: 'direct' | 'underline' | 'none';
     underlineGap: number;
     vertGap: number;
 }

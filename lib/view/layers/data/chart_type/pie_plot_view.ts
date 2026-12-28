@@ -3,6 +3,7 @@ import { PastryPlotView, RadialSlice, type RadialDatapointParams } from './pastr
 import { type SeriesView } from '../../../data/series';
 import { SectorShape } from '../../../shape/sector';
 import { sketchStyle } from '../../../sketch/sketch_style';
+import { explodedSlices } from './exploded_slices';
 
 export class PiePlotView extends PastryPlotView {
 
@@ -82,8 +83,7 @@ export class PieSlice extends RadialSlice {
       },
     });
     this._shapes.push(slice);
-    const explode = this.chart.config.explode.split(':').map(idx => parseInt(idx));
-    if (explode.includes(this.index)) {
+    if (explodedSlices(this.chart.config.explode).includes(this.index)) {
       slice.loc = slice.loc.add(slice.orientationVector.multiplyScalar(this.chart.config.explodeDistance));
     }
     super._createShapes();

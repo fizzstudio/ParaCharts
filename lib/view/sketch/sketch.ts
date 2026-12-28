@@ -18,7 +18,7 @@ import { stroke } from './hand_line';
 /** 'mixed' gives each color one of the others (MIXED_FILLS) */
 export type SketchFill = 'hatching' | 'crossHatch' | 'zigzag' | 'dots' | 'mixed' | 'solid' | 'none';
 
-/** How things are sketched: the sketch.* settings */
+/** How things are sketched: the sketching.* settings */
 export interface SketchStyle {
   /** How far lines wander: 0 is straight, 1 is a careful hand */
   wobble: number;

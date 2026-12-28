@@ -1,51 +1,51 @@
 {
-    "description": "Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines, tick marks, and gridlines of every chart with axes, which have a wobble and bend of their own. The Sketch chart style turns it on (chart.style, chart.styleBasis). Low vision mode and tactile mode turn it off while they're on.",
-    "family": "sketch",
+    "description": "Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines, tick marks, and gridlines of every chart with axes, which have a wobble and bend of their own. The Sketchbook chart style turns it on (chart.style, chart.styleBasis). Low vision mode and tactile mode turn it off while they're on.",
+    "family": "sketching",
     "settings": {
         "isSketched": {
-            "label": "cpanel.tabs.chart.sketch",
-            "description": "Draw the chart as if by hand. On in the Sketch chart style; saved only as part of a style, never as a preference by itself",
+            "label": "cpanel.tabs.chart.sketching",
+            "description": "Draw the chart as if by hand. On in the Sketchbook chart style; saved only as part of a style, never as a preference by itself",
             "type": "boolean",
             "default": false,
             "control": "checkbox",
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "parentView": "controlPanel.tabs.chart.sketching.dialog",
             "keywords": ["sketch", "hand", "drawn", "rough"]
         },
         "wobble": {
-            "label": "cpanel.tabs.chart.sketch_dialog.wobble",
+            "label": "cpanel.tabs.chart.sketching_dialog.wobble",
             "description": "How far the lines of sketched data shapes wander: 0 is straight, 1 is a careful hand",
             "type": "number",
             "default": 1,
             "control": "slider",
             "controlOptions": {"min": 0, "max": 4, "step": 0.25, "showValue": true},
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "parentView": "controlPanel.tabs.chart.sketching.dialog",
             "keywords": ["sketch", "wobble", "rough"]
         },
         "bend": {
-            "label": "cpanel.tabs.chart.sketch_dialog.bend",
+            "label": "cpanel.tabs.chart.sketching_dialog.bend",
             "description": "How much the lines of sketched data shapes bend along their length, multiplied by the wobble: 0 is no bend",
             "type": "number",
             "default": 1,
             "control": "slider",
             "controlOptions": {"min": 0, "max": 5, "step": 0.25, "showValue": true},
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "parentView": "controlPanel.tabs.chart.sketching.dialog",
             "keywords": ["sketch", "bend", "curve"]
         },
         "isDoubleStroke": {
-            "label": "cpanel.tabs.chart.sketch_dialog.double_stroke",
+            "label": "cpanel.tabs.chart.sketching_dialog.double_stroke",
             "description": "Draw each line of sketched data shapes twice, slightly apart, as people do when they sketch",
             "type": "boolean",
             "default": true,
             "control": "checkbox",
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "parentView": "controlPanel.tabs.chart.sketching.dialog",
             "keywords": ["sketch", "double", "line"]
         },
         "fillStyle": {
-            "label": "cpanel.tabs.chart.sketch_dialog.fill",
+            "label": "cpanel.tabs.chart.sketching_dialog.fill",
             "description": "How sketched bars, slices, and bubbles are filled: 'hatching', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'dots'; 'mixed', a different one of those for each color, in turn; 'solid', the plain color; or 'none', only the outline",
             "type": "'hatching' | 'crossHatch' | 'zigzag' | 'dots' | 'mixed' | 'solid' | 'none'",
             "default": "hatching",
@@ -55,61 +55,61 @@
                 "values": ["hatching", "crossHatch", "zigzag", "dots", "mixed", "solid", "none"]
             },
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "parentView": "controlPanel.tabs.chart.sketching.dialog",
             "keywords": ["sketch", "fill", "hatching", "dots", "mixed"]
         },
         "hatchGap": {
-            "label": "cpanel.tabs.chart.sketch_dialog.hatch_gap",
+            "label": "cpanel.tabs.chart.sketching_dialog.hatch_gap",
             "description": "Pixels between hatch lines. Dots are spaced by it too, and each color's have a spacing of their own",
             "type": "number",
             "default": 6,
             "control": "slider",
             "controlOptions": {"min": 3, "max": 20, "step": 1, "showValue": true},
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "parentView": "controlPanel.tabs.chart.sketching.dialog",
             "keywords": ["sketch", "hatching", "dots", "gap"]
         },
         "hatchWidth": {
-            "label": "cpanel.tabs.chart.sketch_dialog.hatch_width",
+            "label": "cpanel.tabs.chart.sketching_dialog.hatch_width",
             "description": "Width of hatch lines, in pixels. Dots are sized by it too, about twice as wide, and each color's have a size of their own",
             "type": "number",
             "default": 1.5,
             "control": "slider",
             "controlOptions": {"min": 0.5, "max": 5, "step": 0.5, "showValue": true},
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "parentView": "controlPanel.tabs.chart.sketching.dialog",
             "keywords": ["sketch", "hatching", "dots", "width", "size"]
         },
         "axisWobble": {
-            "label": "cpanel.tabs.chart.sketch_dialog.axis_wobble",
+            "label": "cpanel.tabs.chart.sketching_dialog.axis_wobble",
             "description": "How far the axis lines, tick marks, and gridlines wander: 0 is straight, 1 is a careful hand",
             "type": "number",
             "default": 1,
             "control": "slider",
             "controlOptions": {"min": 0, "max": 4, "step": 0.25, "showValue": true},
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "parentView": "controlPanel.tabs.chart.sketching.dialog",
             "keywords": ["sketch", "wobble", "axis", "gridline", "tick"]
         },
         "axisBend": {
-            "label": "cpanel.tabs.chart.sketch_dialog.axis_bend",
+            "label": "cpanel.tabs.chart.sketching_dialog.axis_bend",
             "description": "How much the axis lines, tick marks, and gridlines bend along their length, multiplied by their wobble: 0 is no bend",
             "type": "number",
             "default": 1,
             "control": "slider",
             "controlOptions": {"min": 0, "max": 5, "step": 0.25, "showValue": true},
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "parentView": "controlPanel.tabs.chart.sketching.dialog",
             "keywords": ["sketch", "bend", "axis", "gridline", "tick"]
         },
         "isAxisDoubleStroke": {
-            "label": "cpanel.tabs.chart.sketch_dialog.axis_double_stroke",
+            "label": "cpanel.tabs.chart.sketching_dialog.axis_double_stroke",
             "description": "Draw the axis lines, tick marks, and gridlines twice, slightly apart",
             "type": "boolean",
             "default": true,
             "control": "checkbox",
             "panel": "chart",
-            "parentView": "controlPanel.tabs.chart.sketch.dialog",
+            "parentView": "controlPanel.tabs.chart.sketching.dialog",
             "keywords": ["sketch", "double", "axis", "gridline", "tick"]
         }
     }

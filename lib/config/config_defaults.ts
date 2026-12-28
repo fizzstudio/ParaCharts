@@ -298,7 +298,7 @@ export const defaultConfig: Config = {
       isScrollyAnnouncementsEnabled: true,
       isScrollySoniEnabled: true,
     },
-    sketch: {
+    sketching: {
       isSketched: false,
       wobble: 1,
       bend: 1,

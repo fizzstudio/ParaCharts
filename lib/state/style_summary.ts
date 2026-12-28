@@ -31,13 +31,14 @@ const GROUP = 'cpanel.tabs.chart.style_dialog.';
 /** The dialogs, in the order the list shows them */
 export const STYLE_DIALOGS: readonly StyleDialog[] = [
   // Line widths are on the Chart tab itself (parentView chart.chart), with
-  // other controls; the chart type's options dialog has them
+  // other controls; the chart type's options dialog has them, and pies' and
+  // donuts' labels
   { dialog: 'chartType', name: `${GROUP}group_chart_type`, title: 'cpanel.tabs.chart.chart_type_dialog.title',
-    views: [], paths: /^type\.\w+\.(lineWidth|leaderLineWidth)$/ },
+    views: [], paths: /^type\.\w+\.(lineWidth|leaderLineWidth|(in|out)sideLabels\.\w+)$/ },
   { dialog: 'symbols', name: `${GROUP}group_symbols`, title: 'cpanel.tabs.chart.symbols_dialog.title',
     views: [`${VIEW}chart.symbols.dialog`] },
-  { dialog: 'sketch', name: `${GROUP}group_sketch`, title: 'cpanel.tabs.chart.sketch_dialog.title',
-    views: [`${VIEW}chart.sketch.dialog`] },
+  { dialog: 'sketching', name: `${GROUP}group_sketching`, title: 'cpanel.tabs.chart.sketching_dialog.title',
+    views: [`${VIEW}chart.sketching.dialog`] },
   { dialog: 'highlight', name: `${GROUP}group_highlight`, title: 'cpanel.tabs.colors.highlight_dialog.title',
     views: [`${VIEW}color.highlight.dialog`] },
   { dialog: 'colorPrefs', name: `${GROUP}group_color_prefs`, title: `${GROUP}color_prefs_title`,

@@ -15,10 +15,15 @@
 // the Chart tab shows no button (ChartPanel).
 
 import { SettingControlContainer } from '../setting_control_container';
-import { dialogLayoutStyles, resetButton, settingWithGear, gearStyles } from '../../ui';
+import { dialogLayoutStyles, DIALOG_SLIDER_OPTIONS, resetButton, settingWithGear, gearStyles } from '../../ui';
 // Symbol Options, opened by the gear beside "Show symbols"
 import { SymbolsDialog } from './symbols_dialog';
 import { resetViews } from './dialog_reset';
+// Pies and donuts: which slices are exploded
+import { PastryChartInfo } from '../../chart_types/pastry_chart';
+import { explodedSlices, withSlice } from '../../view/layers/data/chart_type/exploded_slices';
+import { SettingsManager } from '../../state/settings_manager';
+import type { ConfigGroup } from '../../config/config_types';
 
 import * as ui from '../../ui';
 
@@ -29,6 +34,10 @@ import { type ParaState } from '../../state';
 
 /** The view every chart type's own controls are inserted into */
 export const CHART_TYPE_VIEW = 'controlPanel.tabs.chart.chart';
+
+// A chart type's settings for its labels (pies' and donuts'), a section of
+// their own
+const LABELS_VIEW = `${CHART_TYPE_VIEW}.labels`;
 
 // The "Show symbols" checkbox, which gets a gear for Symbol Options
 const SHOW_SYMBOLS = 'chart.isDrawSymbols';
@@ -78,8 +87,29 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
     }
     /* The Symbol Options button (scatter charts), capitalized like the
        controls' labels */
-    button::first-letter {
+    button::first-letter,
+    legend::first-letter {
       text-transform: capitalize;
+    }
+    fieldset {
+      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+      border-radius: 0.3em;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    /* The slices to explode: scrolls if there are many */
+    .slices {
+      list-style: none;
+      margin: 0;
+      padding: 0.2rem;
+      max-height: 10rem;
+      overflow-y: auto;
+      align-self: stretch;
+    }
+    fieldset > para-slider-setting-control {
+      align-self: stretch;
     }
   `];
 
@@ -88,6 +118,7 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
     // "Show symbols", when this chart type inserted it into this view
     const symbols = this._paraState.settingControls.info(SHOW_SYMBOLS);
     const hasSymbols = symbols?.parentView === CHART_TYPE_VIEW;
+    const labels = this._paraState.settingControls.getContent(LABELS_VIEW, [], { slider: DIALOG_SLIDER_OPTIONS });
     const alwaysSymbols = ALWAYS_SYMBOL_TYPES.includes(this._paraState.type);
     return html`
       <fizz-dialog
@@ -104,7 +135,15 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
         <!-- This chart type's options, but "Show symbols" (chart types that
              draw symbols, such as line charts, insert it): that comes last,
              with a gear for Symbol Options -->
-        ${this._paraState.settingControls.getContent(CHART_TYPE_VIEW, [SHOW_SYMBOLS])}
+        ${this._paraState.settingControls.getContent(CHART_TYPE_VIEW, [SHOW_SYMBOLS, ...this._explodePaths])}
+        ${this._renderExplode()}
+        ${labels.length
+          ? html`
+            <fieldset>
+              <legend>${l10n.localize('cpanel.tabs.chart.pastry_labels')}</legend>
+              ${labels}
+            </fieldset>`
+          : ''}
         ${hasSymbols
           // "Symbols", without "show": beside its gear it reads as a
           // switch, like the Chart tab's Popups, Crosshair and Legend
@@ -127,10 +166,51 @@ export class ChartTypeSettingsDialog extends SettingControlContainer {
     `;
   }
 
+  // The settings in the exploded slices' section, on a pie or donut
+  protected get _explodePaths(): string[] {
+    const info = this._paraState.chartInfo;
+    return info instanceof PastryChartInfo ? [info.explodePath, `${info.explodePath}Distance`] : [];
+  }
+
+  // EXPLODED SLICES: a checkbox for each slice, by its name, and how far
+  // they move out. Built by hand, since the setting is one string of slice
+  // numbers (exploded_slices.ts).
+  protected _renderExplode() {
+    const info = this._paraState.chartInfo;
+    if (!(info instanceof PastryChartInfo)) return '';
+    const [path, distance] = this._explodePaths;
+    const setting = SettingsManager.get(path, this._paraState.config as unknown as ConfigGroup) as string;
+    const exploded = explodedSlices(setting);
+    return html`
+      <fieldset>
+        <legend>${this._globalState.l10n.localize('cpanel.tabs.chart.pastry_explode')}</legend>
+        <ul class="slices">
+          ${info.sliceNames.map((name, i) => html`
+            <li>
+              <label>
+                <input type="checkbox" .checked=${exploded.includes(i)}
+                  @change=${(e: Event) => this._explode(path, i, (e.target as HTMLInputElement).checked)}>
+                ${name}
+              </label>
+            </li>`)}
+        </ul>
+        ${this._paraState.settingControls.info(distance)?.render(DIALOG_SLIDER_OPTIONS)}
+      </fieldset>
+    `;
+  }
+
+  // One slice checked or unchecked
+  protected _explode(path: string, slice: number, isExploded: boolean) {
+    this._paraState.updateConfig(draft => {
+      const config = draft as unknown as ConfigGroup;
+      SettingsManager.set(path, withSlice(SettingsManager.get(path, config) as string, slice, isExploded), config);
+    });
+  }
+
   // This chart type's options back to its defaults (resetViews() uses the
   // chart type's own defaults where it has them)
   protected _resetToDefaults() {
-    resetViews(this._paraState, [CHART_TYPE_VIEW]);
+    resetViews(this._paraState, [CHART_TYPE_VIEW, LABELS_VIEW]);
   }
 
   /**

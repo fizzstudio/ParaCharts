@@ -30,7 +30,7 @@ import LegendBoxstyleJson from "./legend/boxStyle.json" with { type: "json" };
 import MarkerJson from "./marker.json" with { type: "json" };
 import PopupJson from "./popup.json" with { type: "json" };
 import ScrollytellingJson from "./scrollytelling.json" with { type: "json" };
-import SketchJson from "./sketch.json" with { type: "json" };
+import SketchingJson from "./sketching.json" with { type: "json" };
 import SonificationJson from "./sonification.json" with { type: "json" };
 import TypeJson from "./type/index.json" with { type: "json" };
 import TypeBarJson from "./type/bar.json" with { type: "json" };
@@ -92,7 +92,7 @@ export const configMetadata: ConfigMetadata = {
   'marker': MarkerJson as unknown as ConfigGroupMetadata,
   'popup': PopupJson as unknown as ConfigGroupMetadata,
   'scrollytelling': ScrollytellingJson as unknown as ConfigGroupMetadata,
-  'sketch': SketchJson as unknown as ConfigGroupMetadata,
+  'sketching': SketchingJson as unknown as ConfigGroupMetadata,
   'sonification': SonificationJson as unknown as ConfigGroupMetadata,
   'type': TypeJson as unknown as ConfigGroupMetadata,
   'type.bar': TypeBarJson as unknown as ConfigGroupMetadata,

@@ -1,4 +1,4 @@
-// SKETCH: charts drawn as if by hand, in the Sketch style, chosen here by the
+// SKETCH: charts drawn as if by hand, in the Sketchbook style, chosen here by the
 // page's config, as an author would. If you've chosen a style yourself, your
 // saved choice wins.
 //
@@ -18,9 +18,9 @@ type Story = StoryObj<ChartProps>;
 const local = (name: string) => new URL(`./sketch/${name}.json`, import.meta.url).href;
 
 const meta = {
-  title: 'Sketch',
+  title: 'Sketchbook',
   render: (args) => Chart(args),
-  args: { config: { 'chart.styleBasis': 'sketch' } },
+  args: { config: { 'chart.styleBasis': 'sketchbook' } },
 } satisfies Meta<ChartProps>;
 
 export default meta;

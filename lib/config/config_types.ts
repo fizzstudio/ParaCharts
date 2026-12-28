@@ -142,8 +142,8 @@ export interface Config extends ConfigGroup {
   popup: PopupConfig;
   /** Narrative scrolling features. */
   scrollytelling: ScrollytellingConfig;
-  /** Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines, tick marks, and gridlines of every chart with axes, which have a wobble and bend of their own. The Sketch chart style turns it on (chart.style, chart.styleBasis). Low vision mode and tactile mode turn it off while they're on. */
-  sketch: SketchConfig;
+  /** Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines, tick marks, and gridlines of every chart with axes, which have a wobble and bend of their own. The Sketchbook chart style turns it on (chart.style, chart.styleBasis). Low vision mode and tactile mode turn it off while they're on. */
+  sketching: SketchingConfig;
   /** Audio feedback and sonification settings. */
   sonification: SonificationConfig;
   /** Chart type-specific settings. */
@@ -378,10 +378,10 @@ export interface AxisVertTitleConfig extends ConfigGroup {
 export interface ChartConfig extends ConfigGroup {
   /** The type of chart to display */
   type: ChartType;
-  /** The chart style the reader has chosen: 'author', the chart's own look as its author made it (the manifest's style and appearance settings, the page's CSS and config; on a chart without one, the same as Standard), the default; 'standard', the ParaCharts look, 'minimal', a calmer, lighter chart, or 'sketch', a chart that looks drawn by hand; or one of the reader's own styles, by its key ('user-style-1', made with New in the Chart Style dialog); any of which drops the author's look (per-chart settings such as size and y-range stay); or 'asAuthored', the author's look with none of the reader's preferences or modes, for this page view only (never saved). Saved for every chart on the site, except the default; a chosen style of the reader's that's since been deleted is the default. The Style dropdown lists the author's style by its name, and 'As authored', only on a chart with an author's style; a style based on Minimal or Sketch says so ('Desert (Minimal)'). Authors choose their style's basis with chart.styleBasis, not this. While low vision mode is on, a style based on Minimal or Sketch is built as Standard (one based on Sketch in tactile mode, too), and this choice is left as it is. A change to a setting the style in effect sets is the reader's change to that style (Minimal's ui.minimal.* settings, an author's style's or Sketch's changes by its name, or the reader's own style) */
+  /** The chart style the reader has chosen: 'author', the chart's own look as its author made it (the manifest's style and appearance settings, the page's CSS and config; on a chart without one, the same as Standard), the default; 'standard', the ParaCharts look, 'minimal', a calmer, lighter chart, or 'sketchbook', a chart that looks drawn by hand; or one of the reader's own styles, by its key ('user-style-1', made with New in the Chart Style dialog); any of which drops the author's look (per-chart settings such as size and y-range stay); or 'asAuthored', the author's look with none of the reader's preferences or modes, for this page view only (never saved). Saved for every chart on the site, except the default; a chosen style of the reader's that's since been deleted is the default. The Style dropdown lists the author's style by its name, and 'As authored', only on a chart with an author's style; a style based on Minimal or Sketchbook says so ('Desert (Minimal)'). Authors choose their style's basis with chart.styleBasis, not this. While low vision mode is on, a style based on Minimal or Sketchbook is built as Standard (one based on Sketchbook in tactile mode, too), and this choice is left as it is. A change to a setting the style in effect sets is the reader's change to that style (Minimal's ui.minimal.* settings, an author's style's or Sketchbook's changes by its name, or the reader's own style) */
   style: string;
-  /** The built-in style the author's style is based on: 'standard', 'minimal', or 'sketch'. Set by a manifest's extensions.paracharts.style.basedOn, the page's CSS (--para-chart-style-basis), or the page's config; that style's values are then the basis under the author's settings. Not the reader's: the reader chooses with chart.style */
-  styleBasis: 'standard' | 'minimal' | 'sketch';
+  /** The built-in style the author's style is based on: 'standard', 'minimal', or 'sketchbook'. Set by a manifest's extensions.paracharts.style.basedOn, the page's CSS (--para-chart-style-basis), or the page's config; that style's values are then the basis under the author's settings. Not the reader's: the reader chooses with chart.style */
+  styleBasis: 'standard' | 'minimal' | 'sketchbook';
   /** Chart width in pixels */
   width: number;
   /** Chart height in pixels */
@@ -820,11 +820,11 @@ export interface ScrollytellingConfig extends ConfigGroup {
   isScrollySoniEnabled: boolean;
 }
 /**
- * Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines, tick marks, and gridlines of every chart with axes, which have a wobble and bend of their own. The Sketch chart style turns it on (chart.style, chart.styleBasis). Low vision mode and tactile mode turn it off while they're on.
+ * Sketched charts: lines and shapes that look drawn by hand, with hatching for fills. For now, line, bar, column, pie, and donut charts, the symbols of every chart that has them, and the axis lines, tick marks, and gridlines of every chart with axes, which have a wobble and bend of their own. The Sketchbook chart style turns it on (chart.style, chart.styleBasis). Low vision mode and tactile mode turn it off while they're on.
  * @public
  */
-export interface SketchConfig extends ConfigGroup {
-  /** Draw the chart as if by hand. On in the Sketch chart style; saved only as part of a style, never as a preference by itself */
+export interface SketchingConfig extends ConfigGroup {
+  /** Draw the chart as if by hand. On in the Sketchbook chart style; saved only as part of a style, never as a preference by itself */
   isSketched: boolean;
   /** How far the lines of sketched data shapes wander: 0 is straight, 1 is a careful hand */
   wobble: number;
@@ -1116,13 +1116,13 @@ export interface TypeLineConfig extends TypePlaneConfig {
 export interface TypePastryConfig extends ConfigGroup {
   /** Thickness of donut/gauge ring */
   annularThickness: number;
-  /** What to show in center label */
+  /** What's in the center: 'title', the chart's title, in place of the one above it, or 'none'. Only where there's a hole for it (annularThickness under 1) */
   centerLabel: 'none' | 'title';
   /** Padding around center label */
   centerLabelPadding: number;
   /** Rotation offset for slice orientation */
   orientationAngleOffset: number;
-  /** Which slices to separate from chart */
+  /** Which slices are moved out from the chart: their numbers, from 0, joined by colons ('0:2'); '' for none */
   explode: string;
   /** Distance for exploded slices */
   explodeDistance: number;
@@ -1142,9 +1142,9 @@ export interface TypePastryConfig extends ConfigGroup {
 export interface TypePastryInsidelabelsConfig extends ConfigGroup {
   /** Label value format */
   format: string;
-  /** Position as percentage of distance along radius */
+  /** How far out the inside labels sit, as a part of the radius: 0 is the center, 1 the edge */
   position: number;
-  /** Label content template */
+  /** What the inside labels say: field names joined by colons (category, percentage, value, or series), one in parentheses being shown in them; '' for no labels. One that doesn't fit in its slice moves outside */
   contents: string;
 }
 /**
@@ -1160,13 +1160,13 @@ export interface TypePastryOutsidelabelsConfig extends ConfigGroup {
   horizShift: number;
   /** Horizontal padding around labels */
   horizPadding: number;
-  /** Style of leader line to label */
-  leaderStyle: 'direct' | 'underline';
+  /** How a leader line meets its label: 'direct', straight to its middle, 'underline', running under it, or 'none', for no line, with the label closer to its slice */
+  leaderStyle: 'direct' | 'underline' | 'none';
   /** Label value format */
   format: string;
   /** Gap for underline leader style */
   underlineGap: number;
-  /** Label content template */
+  /** What the outside labels say: field names joined by colons (category, percentage, value, or series), one in parentheses being shown in them; '' for no labels */
   contents: string;
 }
 /**

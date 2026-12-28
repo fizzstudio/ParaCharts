@@ -21,6 +21,7 @@ import { HorizDirection, LegendConfig } from '../config/config_types';
 import { type NavNode } from '../view/layers/data/navigation'
 import { LegendItemsWithPosition } from '../view/legend';
 import { type ChartColorUse } from '../common/contrast';
+import { hasCenterTitle } from '../view/layers/data/chart_type/pastry_labels';
 import { populateNavMap } from '../navigation/nav_map_builder';
 
 
@@ -36,13 +37,28 @@ export class PastryChartInfo extends BaseChartInfo {
     super._addSettingControls();
     // FIXME (@simonvarey): See https://github.com/fizzstudio/ParaCharts/issues/1216
     this._paraState.settingControls.insert(`type.${this._type}.orientationAngleOffset`);
-    this._paraState.settingControls.insert(`type.${this._type}.insideLabels.contents`);
-    this._paraState.settingControls.insert(`type.${this._type}.outsideLabels.contents`);
     this._paraState.settingControls.insert(`type.${this._type}.explode`);
+    this._paraState.settingControls.insert(`type.${this._type}.explodeDistance`);
     // The ring's thickness, 1 (a full pie) down to a thin donut. Defined in
     // the config with its slider, but never inserted until a unit test
     // (setting_controls_inserted.test.ts) caught it.
     this._paraState.settingControls.insert(`type.${this._type}.annularThickness`);
+    // The labels, a section of their own in the options dialog
+    this._paraState.settingControls.insert(`type.${this._type}.insideLabels.contents`);
+    this._paraState.settingControls.insert(`type.${this._type}.insideLabels.position`);
+    this._paraState.settingControls.insert(`type.${this._type}.outsideLabels.contents`);
+    this._paraState.settingControls.insert(`type.${this._type}.outsideLabels.leaderStyle`);
+    this._paraState.settingControls.insert(`type.${this._type}.centerLabel`);
+  }
+
+  /** Each slice's name, in order */
+  get sliceNames(): string[] {
+    return (this._paraState.model?.series[0]?.datapoints ?? []).map(dp => formatBox(dp.facetBox('x')!, 'raw'));
+  }
+
+  /** The path of the setting that says which slices are exploded (exploded_slices.ts) */
+  get explodePath(): string {
+    return `type.${this._type}.explode`;
   }
 
   legend(): LegendItemsWithPosition[] {
@@ -75,9 +91,9 @@ export class PastryChartInfo extends BaseChartInfo {
   }
 
   shouldDrawTitle(): boolean {
-    return this._type === 'donut'
-      ? !(!this._paraState.config.chart.isTactileEnabled && this._paraState.config.type.donut.centerLabel === 'title')
-      : super.shouldDrawTitle();
+    // Not above the chart if it's in the center
+    const { chart, type } = this._paraState.config;
+    return !hasCenterTitle(type[this._type as 'pie' | 'donut'], chart.isTactileEnabled) && super.shouldDrawTitle();
   }
 
   playDatapoints(datapoints: PlaneDatapoint[]): Promise<void> {

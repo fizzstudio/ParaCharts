@@ -12,6 +12,8 @@ import { TypePastryConfig } from '../../../../config/config_types';
 import { DataLayer } from '../data_layer';
 import { SeriesView } from '../../../data/series';
 import { DatapointView } from '../../../data/datapoint';
+import { sketchStyle } from '../../../sketch/sketch_style';
+import { hasCenterTitle, movedContents, sliceLabelText } from './pastry_labels';
 
 export type ArcType = 'circle' | 'semicircle';
 
@@ -150,7 +152,14 @@ export abstract class PastryPlotView extends DataLayer {
   init() {
     super.init();
     this._resizeToFitLabels();
-    if (!this.paraview.paraState.config.chart.isTactileEnabled && this.config.centerLabel === 'title') {
+    this._createCenterLabel();
+  }
+
+  // The title in the center, if that's where it goes, as wide as the hole
+  protected _createCenterLabel() {
+    this._centerLabel?.remove();
+    this._centerLabel = null;
+    if (hasCenterTitle(this.config, this.paraview.paraState.config.chart.isTactileEnabled)) {
       this._centerLabel = new Label(this.paraview, {
         text: this.paraview.paraState.title,
         centerX: this._cx,
@@ -178,7 +187,8 @@ export abstract class PastryPlotView extends DataLayer {
 
     // annularThickness: the ring's thickness changes the slices' shapes and
     // where inside labels fit, so it's laid out again like the rest
-    const settings = ['explode', 'orientationAngleOffset', 'insideLabels.contents', 'outsideLabels.contents', 'annularThickness'];
+    const settings = ['explode', 'explodeDistance', 'orientationAngleOffset', 'insideLabels.contents', 'insideLabels.position',
+      'outsideLabels.contents', 'outsideLabels.leaderStyle', 'annularThickness'];
     if (settings.map(s => `type.${this.paraview.paraState.type}.${s}`).includes(path)) {
       this._resetRadius();
       this._chartLandingView.clearChildren();
@@ -189,6 +199,8 @@ export abstract class PastryPlotView extends DataLayer {
       // cause inside labels to move outside, potentially requiring a second
       // resize. We don't currently do that...
       this._resizeToFitLabels();
+      // The hole may be another size
+      this._createCenterLabel();
       this.paraview.requestUpdate();
     }
 
@@ -498,28 +510,12 @@ export abstract class RadialSlice extends DatapointView {
   }
 
   protected _labelContents(contentsSetting: string): string {
-    const tokens = contentsSetting.split(/:/);
-    const fields = tokens.map(t => {
-      let wrap = false;
-      if (t[0] === '(' && t.at(-1) === ')') {
-        wrap = true;
-        t = t.slice(1, -1);
-      }
-      let str = '';
-      if (t === 'series') {
-        str = this.seriesKey;
-      } else if (t === 'category') {
-        str = this._params.category;
-      } else if (t === 'percentage') {
-        str = `${Math.round(this._params.percentage * 100)}%`;
-      } else if (t === 'value') {
-        str = `${this._params.value}`;
-      } else {
-        throw new Error(`invalid radial label content field '${t}'`);
-      }
-      return wrap ? `(${str})` : str;
+    return sliceLabelText(contentsSetting, {
+      series: this.seriesKey,
+      category: this._params.category,
+      percentage: `${Math.round(this._params.percentage * 100)}%`,
+      value: `${this._params.value}`,
     });
-    return fields.join(' ');
   }
 
   createOutsidelabel(contents = '') {
@@ -527,6 +523,9 @@ export abstract class RadialSlice extends DatapointView {
     // Distance of label from chart circumference
     const arcDistVec = sector.orientationVector.multiplyScalar(
       this.chart.config.outsideLabels.arcGap);
+    const { horizShift, horizPadding, leaderStyle } = this.chart.config.outsideLabels;
+    // With no line to it, a label needs no room for one
+    const hasLeader = leaderStyle !== 'none';
     let textAnchor: LabelTextAnchor = 'end';
     let bboxAnchor: BboxAnchorCorner = 'topLeft';
     let justify: SnapLocation = 'start';
@@ -534,12 +533,12 @@ export abstract class RadialSlice extends DatapointView {
     let rightPad = 0;
     const loc = sector.arcCenter.add(arcDistVec);
     if (this.isPositionRight) {
-      loc.x += this.chart.config.outsideLabels.horizShift;
-      leftPad = this.chart.config.outsideLabels.horizPadding;
+      loc.x += hasLeader ? horizShift : 0;
+      leftPad = hasLeader ? horizPadding : 0;
       textAnchor = 'start';
     } else {
-      loc.x -= this.chart.config.outsideLabels.horizShift;
-      rightPad = this.chart.config.outsideLabels.horizPadding;
+      loc.x -= hasLeader ? horizShift : 0;
+      rightPad = hasLeader ? horizPadding : 0;
       justify = 'end';
     }
     if (this.isPositionBottom) {
@@ -559,8 +558,8 @@ export abstract class RadialSlice extends DatapointView {
     });
     this._outsideLabel.padding = { left: leftPad, right: rightPad };
     this._leader?.remove();
-    this._leader = this._createOutsideLabelLeader();
-    this.append(this._leader);
+    this._leader = hasLeader ? this._createOutsideLabelLeader() : null;
+    if (this._leader) this.append(this._leader);
     this.append(this._outsideLabel);
   }
 
@@ -593,10 +592,11 @@ export abstract class RadialSlice extends DatapointView {
   }
 
   adjustLeader(diff: number) {
-    this._leader!.points = [
-      this._leader!.points[0],
-      this._leader!.points[1].addY(diff),
-      this._leader!.points[2].addY(diff)];
+    if (!this._leader) return;
+    this._leader.points = [
+      this._leader.points[0],
+      this._leader.points[1].addY(diff),
+      this._leader.points[2].addY(diff)];
   }
 
   createInsideLabel() {
@@ -619,26 +619,33 @@ export abstract class RadialSlice extends DatapointView {
           this.chart.radius * this.chart.config.insideLabels.position)),
     });
     if (!Object.values(this._insideLabel.textCorners).every(point => sector.containsPoint(point))) {
-      if (this._outsideLabel) {
+      const { insideLabels, outsideLabels } = this.chart.config;
+      const moved = movedContents(insideLabels.contents, outsideLabels.contents);
+      if (this._outsideLabel && !moved) {
+        // The outside label says it all already
+      } else if (this._outsideLabel) {
         const oldBboxAnchor = this._outsideLabel[bboxAnchor];
-        this._outsideLabel.text += `\n${this._insideLabel.text}`;
+        this._outsideLabel.text += `\n${this._labelContents(moved)}`;
         this._outsideLabel[bboxAnchor] = oldBboxAnchor;
         // the old leader is still appended to the datapoint!
-        const oldLeader = this._leader!;
-        this._leader = this._createOutsideLabelLeader();
-        this.replaceChild(oldLeader, this._leader);
+        const oldLeader = this._leader;
+        if (oldLeader) {
+          this._leader = this._createOutsideLabelLeader();
+          this.replaceChild(oldLeader, this._leader);
+        }
       } else {
-        this.createOutsidelabel(
-          this.chart.config.insideLabels.contents
-          + (this.chart.config.outsideLabels.contents
-            ? ':' + this.chart.config.outsideLabels.contents
-            : ''));
+        this.createOutsidelabel(insideLabels.contents);
       }
       this._insideLabel = null;
     } else {
-      this._insideLabel.styleInfo = {
-        fill: this.paraview.paraState.colors.contrastValueAt(this.colorIndex)
-      };
+      // Over a solid slice, a color that contrasts with it. A sketched slice
+      // is mostly background, so there the label keeps the chart's own text
+      // color, with an outline in the background's to clear the lines.
+      const { config, colors } = this.paraview.paraState;
+      const style = colors.palette.isPattern ? null : sketchStyle(config);
+      this._insideLabel.styleInfo = style && style.fillStyle !== 'solid'
+        ? { stroke: 'var(--background-color)', strokeWidth: '5px', strokeLinejoin: 'round', paintOrder: 'stroke' }
+        : { fill: colors.contrastValueAt(this.colorIndex) };
       this.append(this._insideLabel);
     }
   }

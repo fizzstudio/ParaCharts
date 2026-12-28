@@ -30,8 +30,8 @@ export * from './spacing_dialog';
 export * from './chart_type_dialog';
 // Symbol Options: the data point symbols (from Chart Type Options)
 export * from './symbols_dialog';
-// Sketch Options: how hand-drawn the chart looks (Chart tab)
-export * from './sketch_dialog';
+// Sketching Options: how hand-drawn the chart looks (Chart tab)
+export * from './sketching_dialog';
 export * from './keyboard_controls_dialog';
 export * from './key_conflict_dialog';
 export * from './custom_palette_dialog';

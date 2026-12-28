@@ -6,7 +6,7 @@
 //
 // ParaState builds the author's part of the config with buildConfig()
 // (_buildAuthoredConfig()), with the chart style in effect as the `basis`
-// layer (Minimal's or Sketch's values; none for Standard). The reader's saved
+// layer (Minimal's or Sketchbook's values; none for Standard). The reader's saved
 // preferences are still applied over it afterwards, with announcements
 // (UserPreferenceManager's _loadAndApply(), from readerSettings()), not
 // passed in as the `reader` layer; the session layer isn't used yet.
@@ -200,7 +200,7 @@ export interface AuthorSettings {
  * Everything else in `settings` is the author's style, as differences from
  * its basis; with no `style` entry, the basis is Standard and the name is
  * empty. A declared style's basis is `chart.styleBasis` in the style's
- * settings (`'standard'`, `'minimal'`, or `'sketch'`). Dropped: what splitSettings()
+ * settings (`'standard'`, `'minimal'`, or `'sketchbook'`). Dropped: what splitSettings()
  * drops, the guarded focus-ring setting, `chart.style` (the reader's
  * choice), `chart.styleBasis` written in `settings` (the basis says
  * it); an unknown basis is read as Standard.

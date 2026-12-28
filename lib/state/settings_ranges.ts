@@ -93,15 +93,15 @@ export const settingRanges: Record<string, NumericRange> = {
   'chart.symbolHighlightScale': { min: 0, type: 'float' },
 
   // ============================================
-  // Sketch Settings
+  // Sketching Settings
   // ============================================
-  'sketch.wobble': { min: 0, type: 'float' },
-  'sketch.bend': { min: 0, type: 'float' },
-  'sketch.axisWobble': { min: 0, type: 'float' },
-  'sketch.axisBend': { min: 0, type: 'float' },
+  'sketching.wobble': { min: 0, type: 'float' },
+  'sketching.bend': { min: 0, type: 'float' },
+  'sketching.axisWobble': { min: 0, type: 'float' },
+  'sketching.axisBend': { min: 0, type: 'float' },
   // Closer than 2 is as slow to draw as it is solid
-  'sketch.hatchGap': { min: 2, type: 'float' },
-  'sketch.hatchWidth': { min: 0, type: 'float' },
+  'sketching.hatchGap': { min: 2, type: 'float' },
+  'sketching.hatchWidth': { min: 0, type: 'float' },
 
   // ============================================
   // Axis Settings
