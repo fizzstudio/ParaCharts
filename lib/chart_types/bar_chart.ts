@@ -334,6 +334,7 @@ export class BarChartInfo extends PlaneChartInfo {
       label: model.atKey(key[0])!.getLabel(),
       seriesKey: key[0],
       colorIndex: this._paraState.seriesProperties!.properties(key[0]).colorIndex,
+      isHatched: true,
     }));
     const legendItems = [];
     const position = config.position;

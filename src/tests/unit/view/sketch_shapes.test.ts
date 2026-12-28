@@ -9,6 +9,7 @@ import { RectShape } from '../../../../lib/view/shape/rect';
 import { SectorShape } from '../../../../lib/view/shape/sector';
 import { DataSymbol, type DataSymbolType } from '../../../../lib/view/symbol';
 import { Kept, type SketchPaths } from '../../../../lib/view/sketch/sketch_paths';
+import { legendSketch } from '../../../../lib/view/legend';
 import { sketchStyle } from '../../../../lib/view/sketch/sketch_style';
 import type { SketchFill, SketchStyle } from '../../../../lib/view/sketch/sketch';
 
@@ -165,6 +166,27 @@ describe('a sketched shape\'s elements', () => {
       expect(drawing.querySelectorAll('.sketch-outline')).toHaveLength(1);
       expect(drawing.querySelectorAll('.sketch-hatch').length).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('a legend\'s swatch', () => {
+  const swatch = (item: { colorIndex: number, isHatched?: boolean }) => draw(DataSymbol.fromType(paraview, 'square.solid', {
+    colorIndex: item.colorIndex,
+    sketch: legendSketch({ label: '', seriesKey: '', ...item }, STYLE, 'a', 10),
+  }).render());
+  const hatch = (drawing: SVGElement) => drawing.querySelector('.sketch-hatch')?.getAttribute('d');
+
+  it('is hatched if what it stands for is, in that color\'s direction', () => {
+    const [first, second, eleventh] = [0, 1, 10].map(colorIndex => hatch(swatch({ colorIndex, isHatched: true })));
+    expect(first).toBeTruthy();
+    expect(second).not.toBe(first);
+    // Colors start again after the palette's last, and so do their directions
+    expect(eleventh).toBe(first);
+    expect(hatch(swatch({ colorIndex: 0 }))).toBeUndefined();
+  });
+
+  it('is plain if the chart isn\'t sketched', () => {
+    expect(legendSketch({ label: '', seriesKey: '', colorIndex: 0, isHatched: true }, null, 'a', 10)).toBeUndefined();
   });
 });
 

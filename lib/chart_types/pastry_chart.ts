@@ -56,7 +56,8 @@ export class PastryChartInfo extends BaseChartInfo {
       label: `${x}: ${ys[i]}`,
       seriesKey: series.key,
       colorIndex: i,
-      datapointIndex: i
+      datapointIndex: i,
+      isHatched: true,
     }));
     const legendItems = [];
     const position = config.position;

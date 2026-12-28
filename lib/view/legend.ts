@@ -5,7 +5,8 @@ import { SimpleGridLayout, type Layout } from './layout';
 import { type DataSymbolType, DataSymbol, DataSymbolOptions } from './symbol';
 import { symbolTypeWithFill } from './symbol_style';
 import { Kept } from './sketch/sketch_paths';
-import { sketchStyle } from './sketch/sketch_style';
+import type { SketchStyle } from './sketch/sketch';
+import { sketchStyle, type SymbolSketch } from './sketch/sketch_style';
 import { Label } from './label';
 import { SettingsManager } from '../state';
 import { RectShape } from './shape/rect';
@@ -35,6 +36,15 @@ export interface LegendItem {
   datapointIndex?: number;
   clusterIndex?: number;
   bubbleSize?: "small" | "medium" | "large"
+  /** Whether the chart hatches what this stands for (a bar, slice, or bubble) when it's sketched, so its swatch is too */
+  isHatched?: boolean;
+}
+
+/** How to sketch an item's symbol, as the chart does: hatched if what it stands for is, in the same direction */
+export function legendSketch(item: LegendItem, style: SketchStyle | null, key: string, numColors: number): SymbolSketch | undefined {
+  return style
+    ? { style, key, color: item.colorIndex % numColors, isHatched: item.isHatched, kept: new Kept() }
+    : undefined;
 }
 
 export interface LegendItemsWithPosition {
@@ -118,7 +128,7 @@ export class Legend extends Container(View) {
               ? TACTILE_SYMBOL_SCALE
               : DEFAULT_SYMBOL_SCALE),
           dashed: item.symbolOptions?.dashed ?? false,
-          sketch: style ? { style, key: `${this.id}/${i}`, kept: new Kept() } : undefined,
+          sketch: legendSketch(item, style, `${this.id}/${i}`, this.paraview.paraState.colors.numSeriesColors),
           pointerEnter: (e) => {
             this.pointerEnterActions(item);
           },

@@ -87,7 +87,8 @@ export class BubbleChartInfo extends PointChartInfo {
                 seriesKey: key,
                 colorIndex: i,
                 symbol: types[(i + 8) % 16],
-                symbolOptions: { baseSize: 1, lighten: true }
+                symbolOptions: { baseSize: 1, lighten: true },
+                isHatched: true
             }
             seriesItems.push(seriesSymbolItem);
         }
