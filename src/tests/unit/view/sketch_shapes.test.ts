@@ -14,7 +14,7 @@ import { sketchStyle } from '../../../../lib/view/sketch/sketch_style';
 import type { SketchFill, SketchStyle } from '../../../../lib/view/sketch/sketch';
 
 const STYLE: SketchStyle = {
-  wobble: 1, bend: 1, isDoubleStroke: true, fillStyle: 'hatching', hatchGap: 6, hatchWidth: 2,
+  wobble: 1, bend: 1, isDoubleStroke: true, cornerOverdraw: 1.5, fillStyle: 'hatching', hatchGap: 6, hatchWidth: 2,
 };
 const state = new ParaState(new GlobalState({}));
 const paraview = { paraState: state, defs: {}, addDef() {} } as any;

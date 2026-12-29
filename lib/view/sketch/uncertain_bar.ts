@@ -23,6 +23,7 @@ const RULED = {
   wobble: 0,
   bend: 0,
   isDoubleStroke: false,
+  cornerOverdraw: 0,
   fillStyle: 'hatching',
   hatchGap: 6 / Math.SQRT2,
   hatchWidth: 1.4,

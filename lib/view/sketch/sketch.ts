@@ -26,6 +26,8 @@ export interface SketchStyle {
   bend: number;
   /** Whether each line is drawn twice, slightly apart */
   isDoubleStroke: boolean;
+  /** How far a shape's sides may go past its corners, or stop short of them, in pixels */
+  cornerOverdraw: number;
   fillStyle: SketchFill;
   /** Pixels between hatch lines; dots are spaced by it too */
   hatchGap: number;
@@ -119,6 +121,12 @@ export function randomFor(key: string): () => number {
   };
 }
 
+// The most a side may go past its corners, as a part of its length
+const CORNER_PART = 1 / 8;
+
+/** How far a side this long may go past its corners, or stop short of them */
+const cornerSlip = (style: SketchStyle, length: number) => Math.min(style.cornerOverdraw, length * CORNER_PART);
+
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
 function line(a: SketchPoint, b: SketchPoint, style: SketchStyle, key: string, limits: StrayLimits, half?: LineHalf): string {
@@ -158,10 +166,8 @@ export interface ValueEdge {
   under?: number;
 }
 
-// How far a side may go past its corners, or stop short of them, in pixels
-const CORNER_SLIP = 1.5;
-// The same, as the most of the side's length
-const CORNER_PART = 1 / 8;
+// The most a side stops short of a bar's value edge, in pixels: with more, there'd be a gap
+const MOST_SHORT_OF_VALUE = 1.5;
 // How far inside a bar the second stroke of its value edge may wander
 const EDGE_UNDER = 1.5;
 
@@ -181,21 +187,25 @@ export function sketchRect(rect: SketchRect, style: SketchStyle, key: string, ed
   const roughness = Math.min(1, style.wobble);
   return sides.map(([side, a, b], i) => {
     const random = randomFor(`${key}/${side}`);
+    // Numbers of their own, as for sideLine()
+    const corners = randomFor(`${key}/${side}/corners`);
     const either = () => random() * 2 - 1;
     const length = Math.hypot(b.x - a.x, b.y - a.y);
     const [dx, dy] = [(b.x - a.x) / length, (b.y - a.y) / length];
-    const slip = roughness * Math.min(CORNER_SLIP, length * CORNER_PART);
+    const slip = cornerSlip(style, length);
+    const across = roughness * Math.min(STEADY, length * CORNER_PART);
     const isValue = side === edge?.side;
     // Whether the side before this one, or after, is the value edge
     const [startsAtValue, endsAtValue] = [sides[(i + 3) % 4][0], sides[(i + 1) % 4][0]].map(next => next === edge?.side);
     // How far past a corner: at the value edge, only short of it
-    const past = (isAtValue: boolean) => slip * (isAtValue ? -random() : either());
+    const past = (isAtValue: boolean) =>
+      isAtValue ? -corners() * Math.min(slip, MOST_SHORT_OF_VALUE) : (corners() * 2 - 1) * slip;
 
     const once = (isSecond: boolean): string => {
       let [insetA, insetB] = [0, 0];
       let middle = Infinity;
       if (!isValue) {
-        [insetA, insetB] = [either(), either()].map(across => across * Math.min(STEADY, slip));
+        [insetA, insetB] = [either() * across, either() * across];
       } else if (isSecond) {
         const under = roughness * Math.min(edge?.under ?? EDGE_UNDER, (side === 'top' || side === 'bottom' ? height : width) / 2);
         [insetA, insetB] = [random(), random()].map(part => under * (0.2 + part * 0.6));
@@ -212,6 +222,23 @@ export function sketchRect(rect: SketchRect, style: SketchStyle, key: string, ed
     };
     return once(false) + (style.isDoubleStroke ? once(true) : '');
   }).join('');
+}
+
+/** A straight side of a shape. Each of its strokes goes a little past its corners, or stops a little short. */
+function sideLine(a: SketchPoint, b: SketchPoint, style: SketchStyle, key: string, limits: StrayLimits): string {
+  const random = randomFor(key);
+  // Numbers of their own, so that the rest of the line stays put when the overdraw changes
+  const corners = randomFor(`${key}/corners`);
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (!length) return '';
+  const slip = cornerSlip(style, length);
+  const [dx, dy] = [(b.x - a.x) / length, (b.y - a.y) / length];
+  const once = () => {
+    const [before, after] = [corners(), corners()].map(each => (each * 2 - 1) * slip);
+    return stroke({ x: a.x - dx * before, y: a.y - dy * before }, { x: b.x + dx * after, y: b.y + dy * after },
+      style, random, limits);
+  };
+  return once() + (style.isDoubleStroke ? once() : '');
 }
 
 const cornersOf = ({ x, y, width, height }: SketchRect): SketchPoint[] =>
@@ -434,7 +461,7 @@ export function sketchPolygon(corners: readonly SketchPoint[], style: SketchStyl
   return corners.map((a, i) => {
     const b = corners[(i + 1) % corners.length];
     const stray = Math.min(SYMBOL_STRAY, Math.hypot(b.x - a.x, b.y - a.y) * SYMBOL_STRAY_PART);
-    return line(a, b, style, `${key}/${i}`, { ends: Math.min(STEADY, stray), middle: stray });
+    return sideLine(a, b, style, `${key}/${i}`, { ends: Math.min(STEADY, stray), middle: stray });
   }).join('');
 }
 
@@ -469,7 +496,7 @@ export function sketchSector(sector: SketchSector, style: SketchStyle, key: stri
     return style.isDoubleStroke ? first + arcStroke(sector, radius, start, sweep, style, random) : first;
   };
   const side = (angle: number, name: string) =>
-    line(onCircle(sector, innerR, angle), onCircle(sector, r, angle), style, `${key}/${name}`,
+    sideLine(onCircle(sector, innerR, angle), onCircle(sector, r, angle), style, `${key}/${name}`,
       { ends: STEADY, middle: SIDE_STRAY });
   return arc(r, 'arc')
     + (innerR > 0 ? arc(innerR, 'hole') : '')

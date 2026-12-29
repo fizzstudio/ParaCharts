@@ -832,6 +832,8 @@ export interface SketchingConfig extends ConfigGroup {
   bend: number;
   /** Draw each line of sketched data shapes twice, slightly apart, as people do when they sketch */
   isDoubleStroke: boolean;
+  /** How far the sides of sketched bars, slices, and symbols can go past their corners, or stop short of them, in pixels: 0 is exactly at the corners. On small shapes it's less, and nothing goes past a bar's value */
+  cornerOverdraw: number;
   /** How sketched bars, slices, and bubbles are filled: 'hatching', slanted lines; 'crossHatch', lines both ways; 'zigzag', one line back and forth; 'dots'; 'mixed', a different one of those for each color, in turn; 'solid', the plain color; or 'none', only the outline */
   fillStyle: 'hatching' | 'crossHatch' | 'zigzag' | 'dots' | 'mixed' | 'solid' | 'none';
   /** Pixels between hatch lines. Dots are spaced by it too, and each color's have a spacing of their own */

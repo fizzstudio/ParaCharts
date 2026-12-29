@@ -303,6 +303,7 @@ export const defaultConfig: Config = {
       wobble: 1,
       bend: 1,
       isDoubleStroke: true,
+      cornerOverdraw: 1.5,
       fillStyle: "hatching",
       hatchGap: 6,
       hatchWidth: 1.5,

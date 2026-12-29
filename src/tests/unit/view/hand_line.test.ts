@@ -4,7 +4,7 @@ import { stroke } from '../../../../lib/view/sketch/hand_line';
 import { randomFor, type SketchStyle } from '../../../../lib/view/sketch/sketch';
 
 const STYLE: SketchStyle = {
-  wobble: 1, bend: 1, isDoubleStroke: true, fillStyle: 'hatching', hatchGap: 6, hatchWidth: 1,
+  wobble: 1, bend: 1, isDoubleStroke: true, cornerOverdraw: 1.5, fillStyle: 'hatching', hatchGap: 6, hatchWidth: 1,
 };
 const KEYS = Array.from({ length: 100 }, (_, i) => `line-${i}`);
 const FREE = { ends: 0, middle: Infinity };

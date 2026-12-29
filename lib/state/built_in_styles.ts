@@ -45,6 +45,7 @@ const STYLE_TABLE: Readonly<Record<TableStyle, Readonly<Record<string, ConfigSet
     'sketching.wobble': 1,
     'sketching.bend': 1,
     'sketching.isDoubleStroke': true,
+    'sketching.cornerOverdraw': 1.5,
     'sketching.fillStyle': 'hatching',
     'sketching.hatchGap': 6,
     'sketching.hatchWidth': 1.5,

@@ -46,6 +46,7 @@ export class SketchingDialog extends SettingControlContainer {
     paraState.settingControls.insert('sketching.wobble');
     paraState.settingControls.insert('sketching.bend');
     paraState.settingControls.insert('sketching.isDoubleStroke');
+    paraState.settingControls.insert('sketching.cornerOverdraw');
     paraState.settingControls.insert('sketching.fillStyle');
     paraState.settingControls.insert('sketching.hatchGap');
     paraState.settingControls.insert('sketching.hatchWidth');

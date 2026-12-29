@@ -10,7 +10,7 @@ import {
 } from '../../../../lib/view/symbol_geometry';
 
 const STYLE: SketchStyle = {
-  wobble: 1, bend: 1, isDoubleStroke: true, fillStyle: 'hatching', hatchGap: 6, hatchWidth: 1,
+  wobble: 1, bend: 1, isDoubleStroke: true, cornerOverdraw: 1.5, fillStyle: 'hatching', hatchGap: 6, hatchWidth: 1,
 };
 const WILD: SketchStyle = { ...STYLE, wobble: 3, bend: 6 };
 const BAR = { x: 40, y: 30, width: 50, height: 200 };
@@ -117,8 +117,20 @@ describe('sketchRect', () => {
     for (const each of [...tops, ...bottoms]) expect(Math.abs(each)).toBeLessThanOrEqual(1.51);
   });
 
-  it('is exact all around with no wobble', () => {
-    const still = { ...STYLE, wobble: 0 };
+  it('goes further past its corners with more overdraw, even with no wobble, but no further past the value', () => {
+    const style = { ...STYLE, wobble: 0, cornerOverdraw: 6 };
+    const rights = KEYS.flatMap(key => strokes(sketchRect(BAR, style, key, { side: 'top' })).slice(2, 4));
+    const bottoms = rights.map(side => side.at(-1)![1] - BAR.y - BAR.height);
+    expect(Math.max(...bottoms)).toBeGreaterThan(5);
+    expect(Math.max(...bottoms)).toBeLessThanOrEqual(6.01);
+    const tops = rights.map(side => side[0][1] - BAR.y);
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(-0.01);
+    // Nor is there a gap below it
+    expect(Math.max(...tops)).toBeLessThanOrEqual(1.51);
+  });
+
+  it('is exact all around with no wobble or overdraw', () => {
+    const still = { ...STYLE, wobble: 0, cornerOverdraw: 0 };
     for (const [x, y] of strokes(sketchRect(BAR, still, 'a', { side: 'top' })).flat()) {
       const isOnSide = [x - BAR.x, x - BAR.x - BAR.width, y - BAR.y, y - BAR.y - BAR.height].some(off => Math.abs(off) < 0.01);
       expect(isOnSide).toBe(true);
@@ -218,6 +230,16 @@ describe('slices', () => {
     }
   });
 
+  it('have sides that go past the center and the rim with more overdraw, or stop short', () => {
+    const endsOf = (cornerOverdraw: number) => KEYS.flatMap(key => {
+      const [, side] = strokes(sketchSector(PIE, { ...STYLE, wobble: 0, isDoubleStroke: false, cornerOverdraw }, key));
+      return [side[0][1] - 100, side.at(-1)![1] - 20];
+    });
+    for (const off of endsOf(0)) expect(off).toBeCloseTo(0, 1);
+    expect(Math.max(...endsOf(5))).toBeGreaterThan(4);
+    expect(Math.min(...endsOf(5))).toBeLessThan(-4);
+  });
+
   it('keep their hatching inside, and out of a donut\'s hole', () => {
     for (const slice of [PIE, DONUT, { ...PIE, sweep: 4.5 }]) {
       for (const fillStyle of FILLS) {
@@ -261,8 +283,8 @@ describe('sketched symbols', () => {
     }
   });
 
-  it('are the plain shape with no wobble', () => {
-    const plain = { ...STYLE, wobble: 0, isDoubleStroke: false };
+  it('are the plain shape with no wobble or overdraw', () => {
+    const plain = { ...STYLE, wobble: 0, isDoubleStroke: false, cornerOverdraw: 0 };
     const corners = cornersOfPath(squareInfo().path);
     expect(strokes(sketchPolygon(corners, plain, 'a')).map(s => s[0])).toEqual([[-5, -5], [5, -5], [5, 5], [-5, 5]]);
     const [circle] = strokes(sketchCircle(5, plain, 'a'));
@@ -288,7 +310,7 @@ describe('sketched symbols', () => {
         const corners = cornersOfPath(info().path);
         const drawn = strokes(sketchPolygon(corners, { ...WILD, isDoubleStroke: false }, key));
         drawn.forEach(([start], i) =>
-          expect(Math.hypot(start[0] - corners[i].x, start[1] - corners[i].y)).toBeLessThanOrEqual(1.43));
+          expect(Math.hypot(start[0] - corners[i].x, start[1] - corners[i].y)).toBeLessThanOrEqual(1.43 + STYLE.cornerOverdraw));
       }
       for (const [x, y] of strokes(sketchCircle(5, WILD, key)).flatMap(s => s.filter((_, i) => i % 3 === 0))) {
         expect(Math.abs(Math.hypot(x, y) - 5)).toBeLessThanOrEqual(0.52);

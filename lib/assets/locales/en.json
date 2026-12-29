@@ -813,6 +813,7 @@
                         "wobble": "wobble",
                         "bend": "bend",
                         "double_stroke": "draw lines twice",
+                        "corner_overdraw": "corner overdraw",
                         "fill": "fill",
                         "hatch_gap": "space between hatch lines or dots",
                         "hatch_width": "hatch line and dot size",

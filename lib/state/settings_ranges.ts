@@ -97,6 +97,7 @@ export const settingRanges: Record<string, NumericRange> = {
   // ============================================
   'sketching.wobble': { min: 0, type: 'float' },
   'sketching.bend': { min: 0, type: 'float' },
+  'sketching.cornerOverdraw': { min: 0, type: 'float' },
   'sketching.axisWobble': { min: 0, type: 'float' },
   'sketching.axisBend': { min: 0, type: 'float' },
   // Closer than 2 is as slow to draw as it is solid
