@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { dirname, resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createReadStream, statSync } from 'node:fs';
+import { createReadStream, readdirSync, readFileSync, statSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vitest/config';
 
 import packageConfig from './package.json';
@@ -48,8 +48,24 @@ function serveVoicesAsIs(): Plugin {
   };
 }
 
+// FONT LICENSES: the bundled fonts are built into the library's own file, so
+// the license each one has to come with (lib/assets/*-LICENSE.txt) goes in
+// dist/licenses/
+function shipFontLicenses(): Plugin {
+  const assets = resolve(__dirname, 'lib/assets');
+  return {
+    name: 'paracharts:ship-font-licenses',
+    apply: 'build',
+    generateBundle() {
+      for (const file of readdirSync(assets).filter(name => name.endsWith('-LICENSE.txt'))) {
+        this.emitFile({ type: 'asset', fileName: `licenses/${file}`, source: readFileSync(resolve(assets, file)) });
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [serveVoicesAsIs()],
+  plugins: [serveVoicesAsIs(), shipFontLicenses()],
 
   define: {
     __APP_VERSION__: JSON.stringify(packageConfig.version),
