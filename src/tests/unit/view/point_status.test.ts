@@ -153,14 +153,12 @@ describe('how an estimated or projected bar is drawn', () => {
   });
 });
 
-describe('a bar\'s value edge', () => {
-  it('strays only if the value is projected, and the bar\'s sketched', () => {
-    const stray = (status: 'estimated' | 'projected', changes: Changes) => uncertainBar(configWith(changes), status).edgeStray;
-    for (const changes of [{}, { isSketched: true }]) {
-      expect(stray('projected', changes)).toBe(3);
-      expect(stray('estimated', changes)).toBe(0);
-    }
-    for (const changes of [{ isLowVision: true }, { isTactile: true }]) expect(stray('projected', changes)).toBe(0);
+describe('a projected bar\'s value edge', () => {
+  it('has a second stroke that wanders further inside than other bars\', where there is one', () => {
+    expect(uncertainBar(configWith({}), 'projected').edgeUnder).toBe(3);
+    expect(uncertainBar(configWith({}), 'estimated').edgeUnder).toBeUndefined();
+    // One line of dots
+    expect(uncertainBar(configWith({ isSketched: true }), 'projected').style.isDoubleStroke).toBe(false);
   });
 });
 

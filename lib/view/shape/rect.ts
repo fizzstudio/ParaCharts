@@ -49,8 +49,8 @@ export class RectShape extends Shape {
   // changes color too
   protected _renderSketch({ style, key, edge, color }: ShapeSketch) {
     const rect = { x: this._x, y: this._y, width: this.width, height: this.height };
-    const paths = this._sketchPaths.get([...Object.values(rect), key, edge?.side, edge?.stray, color, ...Object.values(style)], () => ({
-      hatch: sketchHatch(rect, style, key, color, edge?.stray === 0),
+    const paths = this._sketchPaths.get([...Object.values(rect), key, edge?.side, edge?.under, color, ...Object.values(style)], () => ({
+      hatch: sketchHatch(rect, style, key, color, !!edge),
       outline: sketchRect(rect, style, key, edge),
     }));
     return renderSketch(paths, this._isClip, this.fill);

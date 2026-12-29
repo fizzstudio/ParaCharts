@@ -537,7 +537,7 @@ export class Bar extends PlaneDatapointView {
   protected _createSymbol() {
   }
 
-  // The side of the bar at its value, which is exact unless the value's projected
+  // The side of the bar at its value, which nothing sketched goes past
   protected get _valueSide(): SketchSide {
     const isNegative = this.datapoint.facetValueAsNumber('y')! < 0;
     return this.chart.isHorizontal
@@ -569,7 +569,7 @@ export class Bar extends PlaneDatapointView {
       isPattern: isPattern ? true : false,
       // Ruled lines all go the same way, whatever the color
       sketch: style ? { style, key: this._id, color: this._treatment?.isRuled ? 0 : this._paletteIndex, 
-        edge: { side: this._valueSide, stray: this._treatment?.edgeStray ?? 0 } } : undefined,
+        edge: { side: this._valueSide, under: this._treatment?.edgeUnder } } : undefined,
       pointerEnter: (e) => {
         this.shouldAddHoverPopup() ? this.addDatapointPopup() : undefined;
       },

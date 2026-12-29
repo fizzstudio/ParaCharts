@@ -80,23 +80,49 @@ describe('sketchLine', () => {
 });
 
 describe('sketchRect', () => {
-  // The top's two strokes are the first two
-  const topOf = (stray: number) => KEYS.flatMap(key =>
-    strokes(sketchRect(BAR, WILD, key, { side: 'top', stray })).slice(0, 2).flat().map(([, y]) => Math.abs(y - BAR.y)));
+  // Each side's value direction: how far past the value a point is
+  const SIDES = {
+    top: ([, y]: number[]) => BAR.y - y,
+    right: ([x]: number[]) => x - BAR.x - BAR.width,
+    bottom: ([, y]: number[]) => y - BAR.y - BAR.height,
+    left: ([x]: number[]) => BAR.x - x,
+  };
+  const ORDER = Object.keys(SIDES) as (keyof typeof SIDES)[];
 
-  it('keeps a bar\'s value edge exact, however rough, and nothing of the bar goes past it', () => {
-    expect(Math.max(...topOf(0))).toBeLessThan(0.01);
+  it.each(ORDER)('draws a bar\'s value edge exactly there, the second time just inside, and nothing past it: %s', (side) => {
+    const past = SIDES[side];
+    const seconds: number[] = [];
     for (const key of KEYS) {
-      const outline = strokes(sketchRect(BAR, WILD, key, { side: 'top', stray: 0 })).flat();
+      const all = strokes(sketchRect(BAR, WILD, key, { side, under: 3 }));
+      const [first, second] = all.slice(ORDER.indexOf(side) * 2);
+      for (const point of first) expect(past(point)).toBeCloseTo(0, 1);
+      seconds.push(...second.map(past));
       const hatches = (['hatching', 'crossHatch', 'zigzag'] as const).flatMap(fillStyle =>
-        strokes(sketchHatch(BAR, { ...WILD, fillStyle }, key, 0, true)).flat());
-      for (const [, y] of [...outline, ...hatches]) expect(y).toBeGreaterThan(BAR.y - 0.01);
+        strokes(sketchHatch(BAR, { ...WILD, fillStyle }, key, 0, true)));
+      for (const point of [...all, ...hatches].flat()) expect(past(point)).toBeLessThan(0.02);
     }
+    expect(Math.min(...seconds)).toBeGreaterThanOrEqual(-3.02);
+    expect(Math.min(...seconds)).toBeLessThan(-1.5);
   });
 
-  it('lets it stray if it\'s told to, but no further', () => {
-    expect(Math.max(...topOf(3))).toBeGreaterThan(1.5);
-    expect(Math.max(...topOf(3))).toBeLessThanOrEqual(3.01);
+  it('goes a little past its corners, or stops a little short, but only short at the value', () => {
+    // The right side's strokes, from the top, where the value is, to the bottom
+    const rights = KEYS.flatMap(key => strokes(sketchRect(BAR, STYLE, key, { side: 'top' })).slice(2, 4));
+    const tops = rights.map(side => side[0][1] - BAR.y);
+    const bottoms = rights.map(side => side.at(-1)![1] - BAR.y - BAR.height);
+    expect(Math.min(...tops)).toBeGreaterThanOrEqual(-0.01);
+    expect(Math.max(...tops)).toBeGreaterThan(1);
+    expect(Math.min(...bottoms)).toBeLessThan(-1);
+    expect(Math.max(...bottoms)).toBeGreaterThan(1);
+    for (const each of [...tops, ...bottoms]) expect(Math.abs(each)).toBeLessThanOrEqual(1.51);
+  });
+
+  it('is exact all around with no wobble', () => {
+    const still = { ...STYLE, wobble: 0 };
+    for (const [x, y] of strokes(sketchRect(BAR, still, 'a', { side: 'top' })).flat()) {
+      const isOnSide = [x - BAR.x, x - BAR.x - BAR.width, y - BAR.y, y - BAR.y - BAR.height].some(off => Math.abs(off) < 0.01);
+      expect(isOnSide).toBe(true);
+    }
   });
 
   it('draws nothing for a bar with no length yet', () => {

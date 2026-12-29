@@ -152,23 +152,66 @@ export function sketchLine(points: readonly SketchPoint[], style: SketchStyle, k
     line(points[i], point, style, `${key}/${i}`, { ends: 0, middle: stray })).join('');
 }
 
-/** A bar's value edge: which side it is, and the most it may stray, in pixels (0: it's exact) */
+/** A bar's value edge: which side it is, and how far inside the bar its second stroke may wander, in pixels */
 export interface ValueEdge {
   side: SketchSide;
-  stray: number;
+  under?: number;
 }
 
-/** A rectangle's outline. If its value edge is exact, so are its corners. */
+// How far a side may go past its corners, or stop short of them, in pixels
+const CORNER_SLIP = 1.5;
+// The same, as the most of the side's length
+const CORNER_PART = 1 / 8;
+// How far inside a bar the second stroke of its value edge may wander
+const EDGE_UNDER = 1.5;
+
+/**
+ * A rectangle's outline. Its sides go a little past its corners, or stop a
+ * little short. On a bar, the value edge is exactly at the value. If lines are
+ * drawn twice, its second stroke is just inside the bar. Nothing goes past it.
+ */
 export function sketchRect(rect: SketchRect, style: SketchStyle, key: string, edge?: ValueEdge): string {
   if (!(rect.width > 0 && rect.height > 0)) return '';
   const { x, y, width, height } = rect;
   const [tl, tr] = [{ x, y }, { x: x + width, y }];
   const [bl, br] = [{ x, y: y + height }, { x: x + width, y: y + height }];
+  // Clockwise, so the inside is always to the right of the way they go
   const sides: [SketchSide, SketchPoint, SketchPoint][] =
     [['top', tl, tr], ['right', tr, br], ['bottom', br, bl], ['left', bl, tl]];
-  const ends = Math.min(STEADY, edge?.stray ?? STEADY);
-  return sides.map(([side, a, b]) => line(a, b, style, `${key}/${side}`,
-    { ends, middle: side === edge?.side ? edge.stray : Infinity })).join('');
+  const roughness = Math.min(1, style.wobble);
+  return sides.map(([side, a, b], i) => {
+    const random = randomFor(`${key}/${side}`);
+    const either = () => random() * 2 - 1;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const [dx, dy] = [(b.x - a.x) / length, (b.y - a.y) / length];
+    const slip = roughness * Math.min(CORNER_SLIP, length * CORNER_PART);
+    const isValue = side === edge?.side;
+    // Whether the side before this one, or after, is the value edge
+    const [startsAtValue, endsAtValue] = [sides[(i + 3) % 4][0], sides[(i + 1) % 4][0]].map(next => next === edge?.side);
+    // How far past a corner: at the value edge, only short of it
+    const past = (isAtValue: boolean) => slip * (isAtValue ? -random() : either());
+
+    const once = (isSecond: boolean): string => {
+      let [insetA, insetB] = [0, 0];
+      let middle = Infinity;
+      if (!isValue) {
+        [insetA, insetB] = [either(), either()].map(across => across * Math.min(STEADY, slip));
+      } else if (isSecond) {
+        const under = roughness * Math.min(edge?.under ?? EDGE_UNDER, (side === 'top' || side === 'bottom' ? height : width) / 2);
+        [insetA, insetB] = [random(), random()].map(part => under * (0.2 + part * 0.6));
+        // Never past the value, nor further inside than it may be
+        middle = Math.min(insetA, insetB, under - Math.max(insetA, insetB));
+      } else {
+        middle = 0;
+      }
+      const [before, after] = [past(startsAtValue), past(endsAtValue)];
+      return stroke(
+        { x: a.x - dx * before - dy * insetA, y: a.y - dy * before + dx * insetA },
+        { x: b.x + dx * after - dy * insetB, y: b.y + dy * after + dx * insetB },
+        style, random, { ends: 0, middle });
+    };
+    return once(false) + (style.isDoubleStroke ? once(true) : '');
+  }).join('');
 }
 
 const cornersOf = ({ x, y, width, height }: SketchRect): SketchPoint[] =>
