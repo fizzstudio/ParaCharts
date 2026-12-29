@@ -28,6 +28,15 @@ function modelOf(seriesStatuses: Record<string, string>) {
   }));
   return modelFromInlineManifest(manifest);
 }
+/** The same, with these values too, and a unit, if it's not degrees */
+function modelWith(all: Record<string, [number[], string]>, units?: string) {
+  const model = modelOf(Object.fromEntries(Object.entries(all).map(([key, [, letters]]) => [key, letters])));
+  const manifest = structuredClone(model.manifest) as any;
+  const [dataset] = manifest.jim.datasets;
+  if (units) dataset.facets.y.units = units;
+  Object.values(all).forEach(([ys], i) => dataset.series[i].records.forEach((record: any, j: number) => { record.y = `${ys[j]}`; }));
+  return modelFromInlineManifest(manifest);
+}
 const said = (seriesStatuses: Record<string, string>) => statusPhrases(modelOf(seriesStatuses), words).map(({ text }) => text);
 
 describe('the sentences', () => {
@@ -130,6 +139,39 @@ describe('the caption and description', () => {
   it('round values as ChartSignal does', async () => {
     const { text } = await summarizerFor(storyModel('video-games'), words, 'en').getChartSummaryHighlighted();
     expect(text.match(/around 243 billion dollars/g)).toHaveLength(2);
+  });
+
+  it.each([
+    ['percent', [0.1, 0.2, 0.3, 0.4], '30%', '40%'],
+    ['percent', [0.001, 0.002, 0.003, 0.004], '0.3%', '0.4%'],
+    ['USD', [10, 20, 30, 40], '$30', '$40'],
+    ['degrees', [10, 20, 30, 40], '30 degrees', '40 degrees'],
+  ])('give a projected value in the same units as the others: %s, %j', async (units, ys, before, last) => {
+    const { text } = await summarizerFor(modelWith({ A: [ys, 'aaap'] }, units), words, 'en').getChartSummaryHighlighted();
+    expect(text).toContain(`to ${before} in 2022, projected to be ${last} in 2023.`);
+    expect(text).toContain(`peaks at ${last} in 2023 (projected).`);
+  });
+
+  // ChartSignal leaves its own values out for this unit ("from  in 2020"), so only ours is checked
+  it('give a projected value without a unit if the unit is "number"', async () => {
+    const { text } = await summarizerFor(modelWith({ A: [[10, 20, 30, 40], 'aaap'] }, 'number'), words, 'en').getChartSummaryHighlighted();
+    expect(text).toContain('projected to be 40 in 2023.');
+  });
+
+  it('don\'t say projections continue a trend if some come before it', async () => {
+    const summarizer = summarizerFor(modelWith({ A: [[10, 20, 30, 15, 20, 25, 30], 'aaapaap'] }), words, 'en');
+    for (const { text } of [await summarizer.getConciseSummaryHighlighted(), await summarizer.getChartSummaryHighlighted()]) {
+      expect(text).toMatch(/This chart projects the values for 2023 and 2026\.$/);
+      expect(text).not.toContain('continue');
+    }
+  });
+
+  it.each(['aaap', 'aaep'])('highlight only projected points for how far they go, if the series\' start apart: %s', async (letters) => {
+    const model = modelWith({ A: [[1, 2, 3, 4], 'aapp'], B: [[2, 3, 4, 5], letters] });
+    const { text, highlights } = await summarizerFor(model, words, 'en').getChartSummaryHighlighted();
+    const { action } = highlights!.find(({ start, end }) => text.slice(start, end).includes('projected to 2023'))!;
+    const [a, b] = model.series.map(({ key }) => key);
+    expect(action).toBe(`getSeries(${a}).getPoints(2,3).highlight() getSeries(${b}).getPoints(3).highlight()`);
   });
 
   it('don\'t say a projection continues a trend that it doesn\'t', async () => {

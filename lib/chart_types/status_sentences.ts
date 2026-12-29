@@ -232,11 +232,20 @@ function modelUntil(model: PlaneModel, end: number): PlaneModel {
     { ...manifest, jim: { ...manifest.jim, datasets: [{ ...dataset, annotations: undefined }, ...others] } } as typeof manifest);
 }
 
+/** How to write a number with this unit, by ChartSignal's rules: percentages are in the data as fractions, and currencies as codes */
+function numberStyle(unit: string | undefined): 'decimal' | 'percent' | 'currency' | 'unit' {
+  if (!unit || unit === 'number') return 'decimal';
+  if (unit === 'percent') return 'percent';
+  return Intl.supportedValuesOf('currency').includes(unit) ? 'currency' : 'unit';
+}
+
 /** ChartSignal's sentence on what a chart shows, with how far it's projected: "from 2022 to 2026, projected to 2028." */
 async function overallSentence(model: PlaneModel, start: number, words: Localization, lang: LangTag): Promise<HighlightedSummary> {
   const summarizer = extendedSummarizerFromModelAndLang(modelUntil(model, start), lang);
   const { text, html, highlights } = await summarizer.getRequestedSummaries([OVERALL]);
-  const found = model.series.map(series => ({ series, points: series.datapoints.slice(start) }));
+  // The series' projections can start at different points
+  const found = model.series.map(series =>
+    ({ series, points: series.datapoints.slice(start).filter(point => pointStatus(point) === 'projected') }));
   const last = found[0].points.at(-1)!;
   const label = labelOf(last, model, words);
   const facetKey = model.dependentFacetKeys[0];
@@ -244,7 +253,7 @@ async function overallSentence(model: PlaneModel, start: number, words: Localiza
     const { number, scale, roundingDirection } = numberToScaledNumberRounded(last.facetValueAsNumber(facetKey)!, DIGITS);
     // With its unit, in the description's language, as ChartSignal writes it
     const unit = model.getFacet(facetKey)?.units;
-    return summarizer.templum.join([massNoun(number, DIGITS, scale, unit ? 'unit' : 'decimal', unit, roundingDirection, true)]);
+    return summarizer.templum.join([massNoun(number, DIGITS, scale, numberStyle(unit), unit === 'number' ? undefined : unit, roundingDirection, true)]);
   };
   const unended = text.replace(/\.$/, '');
   return withPhrases({
@@ -269,7 +278,9 @@ export function summarizerFor(model: Model, words: Localization, lang: LangTag):
 
   /** The trend that the projected values carry on, in the chart or one series */
   const trendOf = async (seriesKey?: string): Promise<Direction | undefined> => {
-    const line = start === undefined ? undefined : describedLine(model, seriesKey);
+    // A sentence about them all can't say it if there are others before that
+    const isOneRun = !model.series.some(({ datapoints }) => datapoints.slice(0, start).some(point => pointStatus(point) === 'projected'));
+    const line = start === undefined || !isOneRun ? undefined : describedLine(model, seriesKey);
     if (!line) return undefined;
     const analysis = await (seriesKey || !model.multi ? trending.getSeriesAnalysis(seriesKey ?? model.series[0].key) : trending.getSummedAnalysis());
     return analysis ? continuedTrend(line, analysis.sequences, start!) : undefined;
