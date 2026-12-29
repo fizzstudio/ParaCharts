@@ -5,8 +5,10 @@
 //
 //   This column chart compares the coffee sales over time from 2022 to 2026,
 //   projected to 2028. ... The total coffee sales rises throughout the chart.
-//   The value for Harbor in 2026 is estimated. The values for 2027 and 2028 are
-//   projected, and continue the rising trend.
+//   This chart estimates values for Harbor in 2026, and for Station in 2025 and
+//   2026. The projected values for 2027 and 2028 continue the rising trend.
+//
+// The status comes first, so that the reader knows why those values are listed.
 //
 // A PROTOTYPE FOR CHARTSIGNAL, which should do this itself. So it's kept in one
 // place, with status_trends.ts, and works as ChartSignal does: it takes a model
@@ -56,61 +58,83 @@ const isOverTime = (model: Model) => model.getFacet(model.independentFacetKeys[0
  * @param trend - Which way the trend goes that the projected values continue, if they do
  */
 export function statusPhrases(model: Model, words: Localization, trend?: Direction, allSeries: readonly Series[] = model.series): StatusPhrase[] {
-  return STATUSES.flatMap(status => {
+  const [estimated, projected] = STATUSES.map(status => {
     const found = allSeries
       .map(series => ({ series, points: series.datapoints.filter(point => pointStatus(point) === status) }))
       .filter(({ points }) => points.length);
-    return found.length ? phrasesFor(status, found, allSeries, model, words, status === 'projected' ? trend : undefined) : [];
+    return found.length ? valuesOf(found, allSeries, model, words, status === 'projected' ? trend : undefined) : undefined;
   });
+  if (estimated && projected && !projected.continues) {
+    return [{
+      text: words.message('messages.status.both', { estimated: estimated.values, projected: projected.values }),
+      action: `${estimated.action} ${projected.action}`,
+    }];
+  }
+  const sentence = (status: UncertainStatus, { values, continues, action }: StatusValues): StatusPhrase =>
+    ({ text: continues ?? words.message(`messages.status.${status}.sentence`, { values }), action });
+  return [
+    ...estimated ? [sentence('estimated', estimated)] : [],
+    ...projected ? [sentence('projected', projected)] : [],
+  ];
 }
 
-function phrasesFor(
-  status: UncertainStatus, found: StatusPoints[], allSeries: readonly Series[], model: Model, words: Localization, trend?: Direction,
-): StatusPhrase[] {
-  const total = (all: number[]) => all.reduce((sum, each) => sum + each, 0);
-  const action = (all: StatusPoints[]) => all.map(highlightOf).join(' ');
+interface StatusValues {
+  /** Which values they are, as part of a sentence: "the values for 2027 and 2028" */
+  values: string;
+  /** A sentence that says they continue the trend, if they do */
+  continues?: string;
+  action: string;
+}
 
-  /**
-   * One sentence about these points, which `each` series has, or only the one
-   * that's named; undefined if there are too many to list
-   */
-  const sentence = (points: Datapoint[], each = 1, series?: string): string | undefined => {
+function valuesOf(
+  found: StatusPoints[], allSeries: readonly Series[], model: Model, words: Localization, trend?: Direction,
+): StatusValues {
+  const total = (all: number[]) => all.reduce((sum, each) => sum + each, 0);
+  const base = 'messages.status.values';
+  const listOf = (items: string[]) => new Intl.ListFormat(words.language, { type: 'conjunction' }).format(items);
+  const action = found.map(highlightOf).join(' ');
+
+  /** The labels of these points, listed or as a range; undefined if there are too many to list */
+  const labelsOf = (points: Datapoint[]): { labels: string } | { first: string; last: string } | undefined => {
     const labels = points.map(point => labelOf(point, model, words));
     const isInARow = points.every((point, i) => point.datapointIndex === points[0].datapointIndex + i);
-    const isRange = isInARow && labels.length >= RANGE;
-    if (!isRange && labels.length > MOST_LISTED) return undefined;
-    const kind = isRange ? 'range' : 'summary';
-    const key = `messages.status.${status}.${series ? `series_${kind}` : trend ? `${kind}_${trend}` : kind}`;
-    const values = {
-      ...series && { series },
-      ...isRange ? { first: labels[0], last: labels.at(-1)! }
-        : { labels: new Intl.ListFormat(words.language, { type: 'conjunction' }).format(labels) },
-    };
-    return isRange ? words.message(key, values) : words.countMessage(key, labels.length * each, values);
+    if (isInARow && labels.length >= RANGE) return { first: labels[0], last: labels.at(-1)! };
+    return labels.length > MOST_LISTED ? undefined : { labels: listOf(labels) };
   };
 
   // The same points in every series: once for all of them
   const indices = ({ points }: StatusPoints) => points.map(point => point.datapointIndex).join();
   const isSame = found.length === allSeries.length && found.every(each => indices(each) === indices(found[0]));
-  const nameOf = (series: Series) => series.getLabel();
-  const texts = isSame ? [sentence(found[0].points, found.length)]
-    : found.length > MOST_LISTED ? [undefined]
-      // "The value for Harbor in 2026", if the labels are dates
-      : found.map(({ series, points }) => sentence(points, 1, isOverTime(model) ? nameOf(series) : undefined));
-  if (texts.includes(undefined)) {
-    return [{
-      text: words.message(`messages.status.${status}.some`, {
-        some: total(found.map(({ points }) => points.length)),
-        all: total(allSeries.map(series => series.datapoints.length)),
-      }),
-      action: action(found),
-    }];
+  if (isSame) {
+    const labels = labelsOf(found[0].points);
+    if (labels) {
+      const count = total(found.map(({ points }) => points.length));
+      const say = (from: string, ending = '') => 'first' in labels ? words.message(`${from}.range${ending}`, labels)
+        : words.countMessage(`${from}.summary${ending}`, count, labels);
+      return { values: say(base), ...trend && { continues: say('messages.status.projected', `_${trend}`) }, action };
+    }
+  } else if (found.length <= MOST_LISTED) {
+    // "for Harbor in 2026", if the labels are dates
+    const places = found.map(({ series, points }) => {
+      const labels = labelsOf(points);
+      const kind = labels && 'first' in labels ? 'in_series_range' : isOverTime(model) ? 'in_series' : 'in_series_categories';
+      return labels && words.message(`${base}.${kind}`, { series: series.getLabel(), ...labels });
+    }).filter(place => place !== undefined);
+    if (places.length === found.length) {
+      const values = places.length === 1
+        ? words.countMessage(`${base}.one_series`, found[0].points.length, { place: places[0] })
+        : words.message(`${base}.several_series`, {
+          // A list of two has no comma, but these can have "and" in them
+          places: places.length === 2 ? words.message(`${base}.two_series`, { first: places[0], last: places[1] }) : listOf(places),
+        });
+      return { values, action };
+    }
   }
-  if (isSame) return [{ text: texts[0]!, action: action(found) }];
-  return found.map((each, i) => ({
-    text: isOverTime(model) ? texts[i]! : words.message('messages.status.in_series', { series: nameOf(each.series), sentence: texts[i]! }),
-    action: action([each]),
-  }));
+  const values = words.message(`${base}.some`, {
+    some: total(found.map(({ points }) => points.length)),
+    all: total(allSeries.map(series => series.datapoints.length)),
+  });
+  return { values, action };
 }
 
 const escaped = (text: string) =>

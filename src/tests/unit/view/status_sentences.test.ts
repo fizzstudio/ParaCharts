@@ -1,6 +1,6 @@
 // WHAT CAPTIONS AND DESCRIPTIONS SAY about estimated and projected values
 // (lib/chart_types/status_sentences.ts and status_trends.ts)
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { extendedSummarizerFromModelAndLang, Line, modelFromInlineManifest } from '@fizz/chartsignal-internal';
@@ -33,26 +33,36 @@ const said = (seriesStatuses: Record<string, string>) => statusPhrases(modelOf(s
 describe('the sentences', () => {
   it.each<[string, Record<string, string>, string[]]>([
     ['nothing, if every value is observed', { A: 'aaaa' }, []],
-    ['one label each', { A: 'aaep' }, ['The value for 2022 is estimated.', 'The value for 2023 is projected.']],
-    ['two labels', { A: 'aapp' }, ['The values for 2022 and 2023 are projected.']],
-    ['a range', { A: 'aapppp' }, ['The values from 2022 to 2025 are projected.']],
-    ['three labels that aren\'t in a row', { A: 'eaeae' }, ['The values for 2020, 2022, and 2024 are estimated.']],
-    ['how many, if there are too many to list', { A: 'eaeaeae' }, ['4 of the 7 values are estimated.']],
-    ['once for every series, if they\'re the same', { A: 'aap', B: 'aap' }, ['The values for 2022 are projected.']],
+    ['one label each', { A: 'aaep' }, ['This chart estimates the value for 2022, and projects the value for 2023.']],
+    ['two labels', { A: 'aapp' }, ['This chart projects the values for 2022 and 2023.']],
+    ['a range', { A: 'aapppp' }, ['This chart projects the values from 2022 to 2025.']],
+    ['three labels that aren\'t in a row', { A: 'eaeae' }, ['This chart estimates the values for 2020, 2022, and 2024.']],
+    ['how many, if there are too many to list', { A: 'eaeaeae' }, ['This chart estimates 4 of the 7 values.']],
+    ['once for every series, if they\'re the same', { A: 'aap', B: 'aap' }, ['This chart projects the values for 2022.']],
     ['which series, if they differ', { A: 'aae', B: 'aee' },
-      ['The value for A in 2022 is estimated.', 'The values for B in 2021 and 2022 are estimated.']],
-    ['a range in one series', { A: 'aeee', B: 'aaaa' }, ['The values for A from 2021 to 2023 are estimated.']],
-    ['how many, if too many series differ', { A: 'ap', B: 'pa', C: 'ap', D: 'pa', E: 'aa' }, ['4 of the 10 values are projected.']],
+      ['This chart estimates values for A in 2022, and for B in 2021 and 2022.']],
+    ['three series that differ', { A: 'aae', B: 'aee', C: 'eaa' },
+      ['This chart estimates values for A in 2022, for B in 2021 and 2022, and for C in 2020.']],
+    ['one value in one series', { A: 'aae', B: 'aaa' }, ['This chart estimates the value for A in 2022.']],
+    ['a range in one series', { A: 'aeee', B: 'aaaa' }, ['This chart estimates the values for A from 2021 to 2023.']],
+    ['how many, if too many series differ', { A: 'ap', B: 'pa', C: 'ap', D: 'pa', E: 'aa' }, ['This chart projects 4 of the 10 values.']],
   ])('say %s', (_name, statuses, sentences) => {
     expect(said(statuses)).toEqual(sentences);
+  });
+
+  it('list categories in parentheses, since "in" may not suit them', () => {
+    const model = modelOf({ A: 'aae', B: 'aee' });
+    const facet = model.getFacet(model.independentFacetKeys[0])!;
+    vi.spyOn(model, 'getFacet').mockReturnValue({ ...facet, datatype: 'string' });
+    expect(statusPhrases(model, words).map(({ text }) => text)).toEqual(['This chart estimates values for A (2022), and for B (2021 and 2022).']);
   });
 
   it('say which way the trend goes that projections continue, but not estimates', () => {
     const saidOf = (letters: string, trend: 'rising' | 'falling') =>
       statusPhrases(modelOf({ A: letters }), words, trend).map(({ text }) => text);
     expect(saidOf('aaep', 'rising')).toEqual(
-      ['The value for 2022 is estimated.', 'The value for 2023 is projected, and continues the rising trend.']);
-    expect(saidOf('aappp', 'falling')).toEqual(['The values from 2022 to 2024 are projected, and continue the falling trend.']);
+      ['This chart estimates the value for 2022.', 'The projected value for 2023 continues the rising trend.']);
+    expect(saidOf('aappp', 'falling')).toEqual(['The projected values from 2022 to 2024 continue the falling trend.']);
   });
 });
 
@@ -94,8 +104,9 @@ const storyModel = (name: string) => modelFromInlineManifest(JSON.parse(readFile
 describe('the caption and description', () => {
   it('follow the whole trend of several series, and say how far it\'s projected', async () => {
     const summarizer = summarizerFor(storyModel('coffee-carts'), words, 'en');
-    const ending = 'The total coffee sales rises throughout the chart. The value for Harbor in 2026 is estimated. '
-      + 'The values for Station in 2025 and 2026 are estimated. The values for 2027 and 2028 are projected, and continue the rising trend.';
+    const ending = 'The total coffee sales rises throughout the chart. '
+      + 'This chart estimates values for Harbor in 2026, and for Station in 2025 and 2026. '
+      + 'The projected values for 2027 and 2028 continue the rising trend.';
     expect((await summarizer.getConciseSummaryHighlighted()).text).toBe(ending);
     expect((await summarizer.getChartSummaryHighlighted()).text).toBe(
       'This column chart compares the coffee sales over time from 2022 to 2026, projected to 2028. '
@@ -108,7 +119,7 @@ describe('the caption and description', () => {
     expect(text).toContain('to 1.5 degrees in 2026, projected to be 1.7 degrees in 2027.');
     expect(text).toContain('rises from 2022 to 2024, falls to 2025, and then rises to 2027.');
     expect(text).toContain('peaks at 1.7 degrees in 2027 (projected).');
-    expect(text).toMatch(/The value for 2027 is projected, and continues the rising trend\.$/);
+    expect(text).toMatch(/The projected value for 2027 continues the rising trend\.$/);
   });
 
   it.each([['es', /^Este gráfico .* en 2026, projected to be 1,7 grados in 2027\./], ['de', /^Dieses .* 2026, projected to be 1,7 Grad in 2027\./]] as const)(
@@ -123,7 +134,7 @@ describe('the caption and description', () => {
 
   it('don\'t say a projection continues a trend that it doesn\'t', async () => {
     const { text } = await summarizerFor(storyModel('movie-tickets'), words, 'en').getConciseSummaryHighlighted();
-    expect(text).toMatch(/The value for 2027 is projected\.$/);
+    expect(text).toMatch(/This chart estimates the value for 2026, and projects the value for 2027\.$/);
   });
 
   it.each(['coffee-carts', 'global-temperature', 'movie-tickets', 'nfl-salary-cap', 'video-games'])(
@@ -142,6 +153,13 @@ describe('the caption and description', () => {
         }
       }
     });
+
+  it('highlight both kinds, if one sentence is about both', () => {
+    const model = modelOf({ A: 'aaep' });
+    const { key } = model.series[0];
+    expect(statusPhrases(model, words).map(({ action }) => action)).toEqual(
+      [`getSeries(${key}).getPoints(2).highlight() getSeries(${key}).getPoints(3).highlight()`]);
+  });
 
   it('highlight the points they\'re about', () => {
     const model = modelOf({ A: 'aapp', B: 'aapp' });
@@ -163,7 +181,7 @@ describe('the caption and description', () => {
 
   it('can be only of projections after the first value', async () => {
     const { text } = await summarizerFor(modelOf({ A: 'apppp' }), words, 'en').getChartSummaryHighlighted();
-    expect(text).toMatch(/The values from 2021 to 2024 are projected\.$/);
+    expect(text).toMatch(/This chart projects the values from 2021 to 2024\.$/);
   });
 
   it('never read the data as HTML', () => {

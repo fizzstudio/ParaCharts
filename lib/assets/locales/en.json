@@ -1103,50 +1103,47 @@
         "messages": {
             "no_further": "Can't go further",
             "status": {
-                "in_series": "{series}: {sentence}",
+                "both": "This chart estimates {estimated}, and projects {projected}.",
+                "values": {
+                    "summary": {
+                        "one": "the value for {labels}",
+                        "other": "the values for {labels}"
+                    },
+                    "range": "the values from {first} to {last}",
+                    "one_series": {
+                        "one": "the value {place}",
+                        "other": "the values {place}"
+                    },
+                    "several_series": "values {places}",
+                    "some": "{some} of the {all} values",
+                    "in_series": "for {series} in {labels}",
+                    "in_series_range": "for {series} from {first} to {last}",
+                    "in_series_categories": "for {series} ({labels})",
+                    "two_series": "{first}, and {last}"
+                },
                 "projected_to": ", projected to {last}.",
                 "projected_to_value": ", projected to be {value} in {last}.",
                 "estimated": {
                     "point": "Estimated value. {point}",
                     "cell": "{value} (estimated)",
                     "mark": " (estimated)",
-                    "summary": {
-                        "one": "The value for {labels} is estimated.",
-                        "other": "The values for {labels} are estimated."
-                    },
-                    "range": "The values from {first} to {last} are estimated.",
-                    "series_summary": {
-                        "one": "The value for {series} in {labels} is estimated.",
-                        "other": "The values for {series} in {labels} are estimated."
-                    },
-                    "series_range": "The values for {series} from {first} to {last} are estimated.",
-                    "some": "{some} of the {all} values are estimated."
+                    "sentence": "This chart estimates {values}."
                 },
                 "projected": {
                     "point": "Projected value. {point}",
                     "cell": "{value} (projected)",
                     "mark": " (projected)",
-                    "summary": {
-                        "one": "The value for {labels} is projected.",
-                        "other": "The values for {labels} are projected."
-                    },
-                    "range": "The values from {first} to {last} are projected.",
+                    "sentence": "This chart projects {values}.",
                     "summary_rising": {
-                        "one": "The value for {labels} is projected, and continues the rising trend.",
-                        "other": "The values for {labels} are projected, and continue the rising trend."
+                        "one": "The projected value for {labels} continues the rising trend.",
+                        "other": "The projected values for {labels} continue the rising trend."
                     },
-                    "range_rising": "The values from {first} to {last} are projected, and continue the rising trend.",
+                    "range_rising": "The projected values from {first} to {last} continue the rising trend.",
                     "summary_falling": {
-                        "one": "The value for {labels} is projected, and continues the falling trend.",
-                        "other": "The values for {labels} are projected, and continue the falling trend."
+                        "one": "The projected value for {labels} continues the falling trend.",
+                        "other": "The projected values for {labels} continue the falling trend."
                     },
-                    "range_falling": "The values from {first} to {last} are projected, and continue the falling trend.",
-                    "series_summary": {
-                        "one": "The value for {series} in {labels} is projected.",
-                        "other": "The values for {series} in {labels} are projected."
-                    },
-                    "series_range": "The values for {series} from {first} to {last} are projected.",
-                    "some": "{some} of the {all} values are projected."
+                    "range_falling": "The projected values from {first} to {last} continue the falling trend."
                 }
             },
             "no_selection": "No items selected.",
