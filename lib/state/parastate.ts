@@ -2962,11 +2962,14 @@ export class ParaState extends BaseState {
       (p) => formatBox(p.facetBox('x')!, this.getFormatType('horizTick'))
     );
     const points = this.model!.series.find(s => s.key === seriesKey)!.datapoints;
-    const { start, end, slopeInfo } = seriesAnalysis.sequences[index];
+    const slopeInfo = seriesAnalysis.sequences[index]?.slopeInfo;
     const l10n = this._globalState.l10n;
-    // The same text as the sequence's popup (popup_layer.ts)
-    const text = describeRun(l10n, l10n.message(`messages.trend.${trendName(slopeInfo.classes[0])}_trend`),
-      points.slice(start, end) as PlaneDatapoint[], labels.slice(start, end));
+    // The same text as the sequence's popup (popup_layer.ts). It may not be one
+    // of these: descriptions find their own if some values are estimated or
+    // projected (status_sentences.ts). Then it has the series' name instead.
+    const text = describeRun(l10n, slopeInfo ? l10n.message(`messages.trend.${trendName(slopeInfo.classes[0])}_trend`)
+      : this.model!.atKey(seriesKey)!.getLabel(),
+      points.slice(startIndex, endIndex) as PlaneDatapoint[], labels.slice(startIndex, endIndex));
     this.annotateSequence(seriesKey, startIndex, endIndex, text, true, creator);
   }
 

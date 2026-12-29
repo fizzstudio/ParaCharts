@@ -1,0 +1,185 @@
+{
+  "jim": {
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column"
+        },
+        "title": "Coffee sold at three carts, with some estimated and projected (made-up data)",
+        "facets": {
+          "x": {
+            "label": "Year",
+            "variableType": "independent",
+            "measure": "interval",
+            "datatype": "date",
+            "units": "year",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "y": {
+            "label": "Cups (thousands)",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "units": "thousand cups",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "status": {
+            "label": "Status",
+            "variableType": "dependent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "marking"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Park",
+            "topic": {
+              "baseQuantity": "coffee sales",
+              "baseKind": "dimensioned",
+              "locale": "Park"
+            },
+            "records": [
+              {
+                "x": "2022",
+                "y": "21",
+                "status": "observed"
+              },
+              {
+                "x": "2023",
+                "y": "24",
+                "status": "observed"
+              },
+              {
+                "x": "2024",
+                "y": "23",
+                "status": "observed"
+              },
+              {
+                "x": "2025",
+                "y": "27",
+                "status": "observed"
+              },
+              {
+                "x": "2026",
+                "y": "30",
+                "status": "observed"
+              },
+              {
+                "x": "2027",
+                "y": "32",
+                "status": "projected"
+              },
+              {
+                "x": "2028",
+                "y": "35",
+                "status": "projected"
+              }
+            ]
+          },
+          {
+            "key": "Harbor",
+            "topic": {
+              "baseQuantity": "coffee sales",
+              "baseKind": "dimensioned",
+              "locale": "Harbor"
+            },
+            "records": [
+              {
+                "x": "2022",
+                "y": "14",
+                "status": "observed"
+              },
+              {
+                "x": "2023",
+                "y": "17",
+                "status": "observed"
+              },
+              {
+                "x": "2024",
+                "y": "20",
+                "status": "observed"
+              },
+              {
+                "x": "2025",
+                "y": "19",
+                "status": "observed"
+              },
+              {
+                "x": "2026",
+                "y": "22",
+                "status": "estimated"
+              },
+              {
+                "x": "2027",
+                "y": "25",
+                "status": "projected"
+              },
+              {
+                "x": "2028",
+                "y": "27",
+                "status": "projected"
+              }
+            ]
+          },
+          {
+            "key": "Station",
+            "topic": {
+              "baseQuantity": "coffee sales",
+              "baseKind": "dimensioned",
+              "locale": "Station"
+            },
+            "records": [
+              {
+                "x": "2022",
+                "y": "31",
+                "status": "observed"
+              },
+              {
+                "x": "2023",
+                "y": "29",
+                "status": "observed"
+              },
+              {
+                "x": "2024",
+                "y": "33",
+                "status": "observed"
+              },
+              {
+                "x": "2025",
+                "y": "35",
+                "status": "estimated"
+              },
+              {
+                "x": "2026",
+                "y": "34",
+                "status": "estimated"
+              },
+              {
+                "x": "2027",
+                "y": "37",
+                "status": "projected"
+              },
+              {
+                "x": "2028",
+                "y": "41",
+                "status": "projected"
+              }
+            ]
+          }
+        ],
+        "topic": {
+          "baseQuantity": "coffee sales",
+          "baseKind": "dimensioned"
+        }
+      }
+    ]
+  }
+}

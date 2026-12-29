@@ -59,8 +59,7 @@ export interface StrayLimits {
   middle: number;
 }
 
-// The most a bar's value edge, and any of its corners, may stray, so that
-// the bar can still be read against the axis
+// The most a shape's corners may stray
 const STEADY = 1;
 // Each color's hatching has its own direction, in this order, and then from
 // the start again. In degrees, clockwise from level, as the page's angles go.
@@ -153,16 +152,23 @@ export function sketchLine(points: readonly SketchPoint[], style: SketchStyle, k
     line(points[i], point, style, `${key}/${i}`, { ends: 0, middle: stray })).join('');
 }
 
-/** A rectangle's outline. The `steady` side, a bar's value edge, strays by no more than a pixel. */
-export function sketchRect(rect: SketchRect, style: SketchStyle, key: string, steady?: SketchSide): string {
+/** A bar's value edge: which side it is, and the most it may stray, in pixels (0: it's exact) */
+export interface ValueEdge {
+  side: SketchSide;
+  stray: number;
+}
+
+/** A rectangle's outline. If its value edge is exact, so are its corners. */
+export function sketchRect(rect: SketchRect, style: SketchStyle, key: string, edge?: ValueEdge): string {
   if (!(rect.width > 0 && rect.height > 0)) return '';
   const { x, y, width, height } = rect;
   const [tl, tr] = [{ x, y }, { x: x + width, y }];
   const [bl, br] = [{ x, y: y + height }, { x: x + width, y: y + height }];
   const sides: [SketchSide, SketchPoint, SketchPoint][] =
     [['top', tl, tr], ['right', tr, br], ['bottom', br, bl], ['left', bl, tl]];
+  const ends = Math.min(STEADY, edge?.stray ?? STEADY);
   return sides.map(([side, a, b]) => line(a, b, style, `${key}/${side}`,
-    { ends: STEADY, middle: side === steady ? STEADY : Infinity })).join('');
+    { ends, middle: side === edge?.side ? edge.stray : Infinity })).join('');
 }
 
 const cornersOf = ({ x, y, width, height }: SketchRect): SketchPoint[] =>
@@ -279,7 +285,7 @@ function dots(corners: readonly SketchPoint[], style: SketchStyle, key: string, 
 
 const NO_HATCH: SketchHatch = { d: '', width: 0 };
 
-function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string, color: number): SketchHatch {
+function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string, color: number, isExact = false): SketchHatch {
   if (style.fillStyle === 'mixed') {
     const count = MIXED_FILLS.length;
     const kind = color % count;
@@ -288,12 +294,14 @@ function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string,
     // fill comes around. Lines also start from a different one for each
     // fill, so that zigzags don't run the same way as the hatching before.
     const variant = Math.floor(color / count) + (fillStyle === 'dots' ? 0 : kind);
-    return hatch(corners, { ...style, fillStyle }, key, variant);
+    return hatch(corners, { ...style, fillStyle }, key, variant, isExact);
   }
   if (style.fillStyle === 'dots') return dots(corners, style, key, color);
   if (style.fillStyle === 'solid' || style.fillStyle === 'none') return NO_HATCH;
   const single = { ...style, isDoubleStroke: false };
-  const limits = { ends: STEADY, middle: Math.max(MIN_HATCH_GAP, style.hatchGap) / 3 };
+  const limits = { ends: isExact ? 0 : STEADY, middle: Math.max(MIN_HATCH_GAP, style.hatchGap) / 3 };
+  // A zigzag's joins run along the edges
+  const joinLimits = isExact ? { ends: 0, middle: 0 } : limits;
   const draw = (degrees: number) => {
     const lines = hatchLines(corners, style, key, degrees);
     // Zigzag: from the end of each line to the start of the next, but not
@@ -301,8 +309,9 @@ function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string,
     const joins = style.fillStyle !== 'zigzag' ? []
       : lines.slice(1).flatMap(({ id, isWhole, ends }, i): HatchLine[] => isWhole && lines[i].isWhole
         ? [{ id: `${id}/join`, isWhole, ends: [lines[i].ends[1], ends[0]] }] : []);
-    return [...lines, ...joins].map(({ id, ends: [a, b] }) =>
-      line(a, b, single, `${key}/${degrees}/${id}/line`, limits)).join('');
+    const drawAll = (all: HatchLine[], stray: StrayLimits) => all.map(({ id, ends: [a, b] }) =>
+      line(a, b, single, `${key}/${degrees}/${id}/line`, stray)).join('');
+    return drawAll(lines, limits) + drawAll(joins, joinLimits);
   };
   const angle = HATCH_ANGLES[color % HATCH_ANGLES.length];
   return { d: draw(angle) + (style.fillStyle === 'crossHatch' ? draw(angle + 90) : ''), width: style.hatchWidth };
@@ -311,9 +320,10 @@ function hatch(corners: readonly SketchPoint[], style: SketchStyle, key: string,
 /**
  * Hatching, or dots, that fill a rectangle.
  * @param color - Which color it's in (0 is the first), for its direction, or its dots' size
+ * @param isExact - Whether its lines stop exactly at the edges, or can stray past them a little
  */
-export function sketchHatch(rect: SketchRect, style: SketchStyle, key: string, color = 0): SketchHatch {
-  return rect.width > 0 && rect.height > 0 ? hatch(cornersOf(rect), style, key, color) : NO_HATCH;
+export function sketchHatch(rect: SketchRect, style: SketchStyle, key: string, color = 0, isExact = false): SketchHatch {
+  return rect.width > 0 && rect.height > 0 ? hatch(cornersOf(rect), style, key, color, isExact) : NO_HATCH;
 }
 
 /** A slice of a pie, or of a donut. Angles are in radians, clockwise from the right. */

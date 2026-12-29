@@ -27,7 +27,7 @@ function draw(content: unknown): SVGSVGElement {
 
 const bar = (fillStyle?: SketchFill) => new RectShape(paraview, {
   x: 10, y: 10, width: 40, height: 90,
-  sketch: fillStyle && { style: { ...STYLE, fillStyle }, key: 'a', steady: 'top' },
+  sketch: fillStyle && { style: { ...STYLE, fillStyle }, key: 'a', edge: { side: 'top', stray: 0 } },
 });
 const line = (isSketched: boolean) => new PathShape(paraview, {
   x: 5, y: 5, points: [new Vec2(0, 0), new Vec2(50, 20)],

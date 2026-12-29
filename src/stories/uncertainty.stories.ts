@@ -28,6 +28,8 @@
 //   2029 are its forecasts, made during 2026. 2023 and 2024 are worked out from
 //   the growth it gives (9.1% in 2025, and 6.3% a year from 2023 to 2026).
 //   https://gamedevreports.substack.com/p/newzoo-the-gaming-market-in-2026-934
+// - coffee-carts: made up, so that the series have different statuses in the
+//   same year
 import { Chart, type ChartProps } from './Chart';
 
 import type { Meta, StoryObj } from '@storybook/web-components';
@@ -93,5 +95,14 @@ export const VideoGamesLine: Story = {
     filename: local('video-games'),
     manifestType: 'url',
     forcecharttype: 'line',
+  },
+};
+
+/** Several series, with different statuses in the same year */
+export const CoffeeCarts: Story = {
+  name: '7. Vertical bars, grouped: coffee carts',
+  args: {
+    filename: local('coffee-carts'),
+    manifestType: 'url',
   },
 };

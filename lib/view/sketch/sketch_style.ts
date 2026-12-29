@@ -5,7 +5,7 @@
 
 import type { Config } from '../../config/config_types';
 import type { LineHalf } from './hand_line';
-import type { SketchSide, SketchStyle } from './sketch';
+import type { SketchStyle, ValueEdge } from './sketch';
 import type { Kept, SketchPaths } from './sketch_paths';
 
 /** A shape's `sketch` option: how to sketch it, and its key (sketch.ts) */
@@ -15,7 +15,7 @@ export interface ShapeSketch {
   /** Which of the palette's colors it's in, for its hatching's direction (0, the first, if left out) */
   color?: number;
   /** The side that shows the value, on a bar */
-  steady?: SketchSide;
+  edge?: ValueEdge;
   /** Which half of a line it is, if both halves are to look like one line; their keys are the same */
   half?: LineHalf;
 }

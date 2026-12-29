@@ -1103,6 +1103,8 @@
             "no_further": "Can't go further",
             "status": {
                 "in_series": "{series}: {sentence}",
+                "scope": "This describes {first} to {last}, where every value is observed.",
+                "scope_gaps": "This describes only the observed values.",
                 "estimated": {
                     "point": "Estimated value. {point}",
                     "cell": "{value} (estimated)",
@@ -1111,7 +1113,9 @@
                         "other": "The values for {labels} are estimated."
                     },
                     "range": "The values from {first} to {last} are estimated.",
-                    "some": "{some} of the {all} values are estimated."
+                    "some": "{some} of the {all} values are estimated.",
+                    "value": "The estimated value for {label} is {value}.",
+                    "value_range": "The estimated values run from {first_value} for {first} to {last_value} for {last}."
                 },
                 "projected": {
                     "point": "Projected value. {point}",
@@ -1121,7 +1125,9 @@
                         "other": "The values for {labels} are projected."
                     },
                     "range": "The values from {first} to {last} are projected.",
-                    "some": "{some} of the {all} values are projected."
+                    "some": "{some} of the {all} values are projected.",
+                    "value": "The projected value for {label} is {value}.",
+                    "value_range": "The projected values run from {first_value} for {first} to {last_value} for {last}."
                 }
             },
             "no_selection": "No items selected.",

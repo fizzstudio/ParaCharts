@@ -546,6 +546,8 @@ export class AnnotationPanel extends ControlPanelTabPanel {
       const seriesKey = this._paraState.model!.seriesKeys[sequenceAnnot.seriesIndex];
       const seriesAnalysis = this._paraState.seriesAnalyses[seriesKey]!;
       const index = seriesAnalysis!.sequences.findIndex(s => s.start === sequenceAnnot.startIndex && s.end === sequenceAnnot.endIndex) + 1;
+      // Not one of the chart's own trends (highlightSequence() in parastate.ts)
+      if (!index) return annot.text;
       return l10n.message('messages.annotation.sequence',
         { index: String(index), count: String(seriesAnalysis!.sequences.length), text: annot.text });
     }

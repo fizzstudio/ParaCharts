@@ -153,6 +153,36 @@ describe('how an estimated or projected bar is drawn', () => {
   });
 });
 
+describe('a bar\'s value edge', () => {
+  it('strays only if the value is projected, and the bar\'s sketched', () => {
+    const stray = (status: 'estimated' | 'projected', changes: Changes) => uncertainBar(configWith(changes), status).edgeStray;
+    for (const changes of [{}, { isSketched: true }]) {
+      expect(stray('projected', changes)).toBe(3);
+      expect(stray('estimated', changes)).toBe(0);
+    }
+    for (const changes of [{ isLowVision: true }, { isTactile: true }]) expect(stray('projected', changes)).toBe(0);
+  });
+});
+
+describe('highlighting a trend from a description', () => {
+  it('works even if it isn\'t one of the chart\'s own', () => {
+    const { key } = tickets.series[0];
+    const annotated: unknown[][] = [];
+    const state = Object.assign(Object.create(ParaState.prototype), {
+      _model: tickets,
+      _seriesAnalyses: { [key]: { sequences: [{ start: 0, end: 2, slopeInfo: { classes: ['Rise'] } }] } },
+      _globalState: { l10n: new Localization(() => 'en') },
+      getFormatType: () => 'value',
+      annotateSequence: (...args: unknown[]) => annotated.push(args),
+    });
+    state.highlightSequence(key, 2, 4);
+    const [[series, start, end, text]] = annotated;
+    expect([series, start, end]).toEqual([key, 2, 4]);
+    expect(text).toContain(tickets.series[0].getLabel());
+    expect(text).toContain('2024');
+  });
+});
+
 describe('later projections', () => {
   const stepsOf = (points: typeof cap.series[0]['datapoints']) => points.map((_, i) => projectionStep(points, i));
 

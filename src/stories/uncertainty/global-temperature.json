@@ -42,7 +42,7 @@
           {
             "key": "Degrees Celsius above the 1850 to 1900 average",
             "topic": {
-              "baseQuantity": "temperature",
+              "baseQuantity": "temperature anomaly",
               "baseKind": "dimensioned",
               "locale": "the world"
             },
@@ -81,7 +81,7 @@
           }
         ],
         "topic": {
-          "baseQuantity": "temperature",
+          "baseQuantity": "temperature anomaly",
           "baseKind": "dimensioned",
           "locale": "the world"
         }

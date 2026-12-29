@@ -34,18 +34,26 @@ const RULED_ACROSS = { ...RULED, fillStyle: 'crossHatch', hatchGap: 10 / Math.SQ
 // less than a line, since its hatching and four sides also look sketchy
 const LEAST = { wobble: 2, bend: 1 };
 
+// The most a projected bar's value edge strays, in pixels, to either side.
+// Everywhere else sketching is only a look, so the edge is exact. Here it says
+// that the value isn't known exactly. It isn't a measure of how uncertain the
+// value is, and has to be too small to be taken for a range.
+const EDGE_STRAY = 3;
+
 export interface BarTreatment {
   style: SketchStyle;
   outline: 'plain' | 'dashed' | 'dotted';
+  /** The most its value edge strays, in pixels */
+  edgeStray: number;
   /** Whether its lines are straight and even, not sketched */
   isRuled: boolean;
 }
 
 /** @param step - For a projected bar, how many projections in a row are before it */
 export function uncertainBar(config: Config, status: UncertainStatus, step = 0): BarTreatment {
-  if (status === 'estimated') return { style: RULED, outline: 'dashed', isRuled: true };
+  if (status === 'estimated') return { style: RULED, outline: 'dashed', edgeStray: 0, isRuled: true };
   if (config.ui.isLowVisionModeEnabled || config.chart.isTactileEnabled) {
-    return { style: RULED_ACROSS, outline: 'dotted', isRuled: true };
+    return { style: RULED_ACROSS, outline: 'dotted', edgeStray: 0, isRuled: true };
   }
   const { fillStyle } = config.sketching;
   const style = projectedStyle(config.sketching, LEAST, step);
@@ -53,9 +61,9 @@ export function uncertainBar(config: Config, status: UncertainStatus, step = 0):
     // Not the other bars' fill, and more open, so that it isn't darker. One
     // line of dots, since two would blur.
     const other: SketchFill = fillStyle === 'crossHatch' ? 'zigzag' : 'crossHatch';
-    return { style: { ...style, fillStyle: other, hatchGap: config.sketching.hatchGap * 1.5, isDoubleStroke: false }, outline: 'dotted', isRuled: false };
+    return { style: { ...style, fillStyle: other, hatchGap: config.sketching.hatchGap * 1.5, isDoubleStroke: false }, outline: 'dotted', edgeStray: EDGE_STRAY, isRuled: false };
   }
   // Never a solid fill, or none, so that it looks different from a solid bar
   const hatched: SketchFill = fillStyle === 'solid' || fillStyle === 'none' ? 'hatching' : fillStyle;
-  return { style: { ...style, fillStyle: hatched }, outline: 'plain', isRuled: false };
+  return { style: { ...style, fillStyle: hatched }, outline: 'plain', edgeStray: EDGE_STRAY, isRuled: false };
 }

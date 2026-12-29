@@ -80,13 +80,23 @@ describe('sketchLine', () => {
 });
 
 describe('sketchRect', () => {
-  it('keeps a bar\'s value edge within a pixel, however rough', () => {
+  // The top's two strokes are the first two
+  const topOf = (stray: number) => KEYS.flatMap(key =>
+    strokes(sketchRect(BAR, WILD, key, { side: 'top', stray })).slice(0, 2).flat().map(([, y]) => Math.abs(y - BAR.y)));
+
+  it('keeps a bar\'s value edge exact, however rough, and nothing of the bar goes past it', () => {
+    expect(Math.max(...topOf(0))).toBeLessThan(0.01);
     for (const key of KEYS) {
-      const [first, second] = strokes(sketchRect(BAR, WILD, key, 'top'));
-      for (const [, y] of [...first, ...second]) {
-        expect(Math.abs(y - BAR.y)).toBeLessThanOrEqual(1);
-      }
+      const outline = strokes(sketchRect(BAR, WILD, key, { side: 'top', stray: 0 })).flat();
+      const hatches = (['hatching', 'crossHatch', 'zigzag'] as const).flatMap(fillStyle =>
+        strokes(sketchHatch(BAR, { ...WILD, fillStyle }, key, 0, true)).flat());
+      for (const [, y] of [...outline, ...hatches]) expect(y).toBeGreaterThan(BAR.y - 0.01);
     }
+  });
+
+  it('lets it stray if it\'s told to, but no further', () => {
+    expect(Math.max(...topOf(3))).toBeGreaterThan(1.5);
+    expect(Math.max(...topOf(3))).toBeLessThanOrEqual(3.01);
   });
 
   it('draws nothing for a bar with no length yet', () => {
