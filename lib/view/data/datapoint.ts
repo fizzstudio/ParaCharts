@@ -3,6 +3,7 @@ import { type ClassInfo, classMap } from 'lit/directives/class-map.js';
 import { type StyleInfo } from 'lit/directives/style-map.js';
 import { Datapoint } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../symbol';
+import { pointStatus, type PointStatus } from '../../common/point_status';
 import { symbolTypeWithFill, symbolScaleForRadius } from '../symbol_style';
 // How the visited point is marked: the color change, or a halo
 import { usesVisitedHalo, showsVisitedHalo, HALO_SCALE } from '../visited_style';
@@ -352,6 +353,10 @@ export class DatapointView extends DataView {
   /** Which of the palette's colors this point is in, visited or not */
   protected get _paletteIndex(): number {
     return this.colorIndex % this.paraview.paraState.colors.numSeriesColors;
+  }
+
+  protected get _status(): PointStatus {
+    return pointStatus(this.datapoint);
   }
 
   /** Whether this point's value is estimated or projected (point_status.ts) */

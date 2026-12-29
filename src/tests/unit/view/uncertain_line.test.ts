@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { render, svg } from 'lit';
 // First, since the chart types import each other
 import '../../../../lib/chart_types';
+import type { PointStatus } from '../../../../lib/common/point_status';
 import { Vec2 } from '../../../../lib/common/vector';
 import { GlobalState, ParaState } from '../../../../lib/state';
 import { LinePath, LineSection } from '../../../../lib/view/layers/data/chart_type/line_plot_view';
@@ -19,7 +20,7 @@ const configWith = ({ isSketched = false, isLowVision = false, isTactile = false
 }) as any;
 
 describe('the two halves of a line', () => {
-  const style = uncertainLine(configWith({}), 5, 60).style!;
+  const style = uncertainLine(configWith({}), 5, 60, 'projected').style!;
   const [start, middle, end] = [{ x: 10, y: 80 }, { x: 70, y: 50 }, { x: 130, y: 20 }];
   // Each stroke's path, as its points
   const strokes = (d: string) => d.split('M').slice(1).map(path => path.split(/[C ]/).map(pair => pair.split(',').map(Number)));
@@ -62,27 +63,27 @@ describe('an uncertain piece of a line', () => {
     ['in Sketchbook in low vision mode, only dashed', { isSketched: true, isLowVision: true }, false, true, undefined],
     ['in tactile mode, only dashed', { isTactile: true }, false, true, undefined],
   ])('is, %s', (_name, changes, isSketched, isDashed, width) => {
-    const { style, stroke } = uncertainLine(configWith(changes), 5, 60);
+    const { style, stroke } = uncertainLine(configWith(changes), 5, 60, 'projected');
     expect(!!style).toBe(isSketched);
     expect(!!stroke.dashes).toBe(isDashed);
     expect(stroke.width).toBe(width);
   });
 
   it('wobbles more than Sketchbook does, but only in Standard', () => {
-    const styleOf = (isSketched: boolean) => uncertainLine(configWith({ isSketched }), 5, 60).style!;
+    const styleOf = (isSketched: boolean) => uncertainLine(configWith({ isSketched }), 5, 60, 'projected').style!;
     expect(styleOf(false).wobble).toBeGreaterThan(config.sketching.wobble);
     expect(styleOf(true)).toMatchObject({ wobble: config.sketching.wobble, bend: config.sketching.bend });
   });
 
   it('is never thicker than the line', () => {
-    expect(uncertainLine(configWith({}), 1, 60).stroke.width).toBe(1);
+    expect(uncertainLine(configWith({}), 1, 60, 'projected').stroke.width).toBe(1);
   });
 });
 
-/** The legs of a line whose points have these statuses, as [is the left one uncertain, is the right one] */
-function legsOf(statuses: string[]): [boolean, boolean][] {
+/** The statuses of the lines to the left and right of points with these statuses */
+function legsOf(statuses: PointStatus[]): [PointStatus, PointStatus][] {
   const sections = statuses.map(status => Object.create(LineSection.prototype, {
-    _isUncertain: { value: status !== 'actual' },
+    _status: { value: status },
     _prev: { value: null, writable: true },
     _next: { value: null, writable: true },
   }));
@@ -90,18 +91,28 @@ function legsOf(statuses: string[]): [boolean, boolean][] {
     section._prev = sections[i - 1] ?? null;
     section._next = sections[i + 1] ?? null;
   });
-  return sections.map(section => [section._isUncertainLeg('left'), section._isUncertainLeg('right')]);
+  return sections.map(section => [section._legStatus('left'), section._legStatus('right')]);
 }
 
 describe('the uncertain part', () => {
-  it('starts at the last actual value', () => {
-    expect(legsOf(['actual', 'actual', 'estimated', 'projected']))
-      .toEqual([[false, false], [false, true], [true, true], [true, true]]);
+  it('starts at the last actual value, and is as uncertain as the less certain end', () => {
+    expect(legsOf(['actual', 'actual', 'estimated', 'projected'])).toEqual([
+      ['actual', 'actual'], ['actual', 'estimated'], ['estimated', 'projected'], ['projected', 'projected'],
+    ]);
   });
 
   it('is both sides of an uncertain value among actual ones, and none of a line without any', () => {
-    expect(legsOf(['actual', 'estimated', 'actual'])).toEqual([[false, true], [true, true], [true, false]]);
-    expect(legsOf(['actual', 'actual'])).toEqual([[false, false], [false, false]]);
+    expect(legsOf(['actual', 'estimated', 'actual']))
+      .toEqual([['actual', 'estimated'], ['estimated', 'estimated'], ['estimated', 'actual']]);
+    expect(legsOf(['actual', 'actual']).flat()).toEqual(Array(4).fill('actual'));
+  });
+
+  it('wobbles less for an estimate than a projection, but more than Sketchbook, in Standard only', () => {
+    const wobble = (status: 'estimated' | 'projected', isSketched = false) =>
+      uncertainLine(configWith({ isSketched }), 5, 60, status).style!.wobble;
+    expect(wobble('estimated')).toBeLessThan(wobble('projected'));
+    expect(wobble('estimated')).toBeGreaterThan(config.sketching.wobble);
+    expect(wobble('estimated', true)).toBe(wobble('projected', true));
   });
 });
 

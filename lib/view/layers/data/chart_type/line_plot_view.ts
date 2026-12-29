@@ -19,6 +19,7 @@ import { PathShape } from '../../../shape/path';
 import { Vec2 } from '../../../../common/vector';
 import { bboxOfBboxes, fixed } from '../../../../common/utils';
 
+import type { PointStatus } from '../../../../common/point_status';
 import { ConfigSetting, MarkerConfig } from '../../../../config/config_types';
 import { PointDatapointView, PointPlotView, PointSeriesView } from './point_plot_view';
 import { SeriesProperties, SettingsManager } from '../../../../state';
@@ -28,7 +29,7 @@ import { ref } from 'lit/directives/ref.js';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../../../popup_activation';
 import { sketchStyle } from '../../../sketch/sketch_style';
-import { uncertainLine } from '../../../sketch/uncertain_line';
+import { lineStatus, uncertainLine } from '../../../sketch/uncertain_line';
 
 /**
  * Class for drawing line charts.
@@ -307,20 +308,19 @@ export class LineSection extends PointDatapointView {
     return super._shapeStyleInfo(shapeIndex);
   }
 
-  // Whether the line to the point before, or after, is uncertain: this point
-  // is, or that one
-  protected _isUncertainLeg(side: 'left' | 'right'): boolean {
+  // The status of the line to the point before, or after
+  protected _legStatus(side: 'left' | 'right'): PointStatus {
     const neighbor = (side === 'left' ? this._prev : this._next) as LineSection | null;
-    return this._isUncertain || !!neighbor?._isUncertain;
+    return lineStatus(this._status, neighbor?._status ?? 'actual');
   }
 
   // How to draw the line to the point before, or after: sketched, dashed, or
   // both, or neither
   protected _legOptions(side: 'left' | 'right', points: Vec2[], name: string) {
     const config = this.paraview.paraState.config;
-    const isUncertain = this._isUncertainLeg(side);
-    const { style, stroke } = isUncertain
-      ? uncertainLine(config, this.chart.effectiveLineWidth, points[1].subtract(points[0]).length())
+    const status = this._legStatus(side);
+    const { style, stroke } = status !== 'actual'
+      ? uncertainLine(config, this.chart.effectiveLineWidth, points[1].subtract(points[0]).length(), status)
       : { style: sketchStyle(config), stroke: undefined };
     return {
       points,
@@ -328,7 +328,7 @@ export class LineSection extends PointDatapointView {
       // stretch wobbles more, so there the two halves are of the same line,
       // named for the point it starts from.
       sketch: !style ? undefined
-        : !isUncertain ? { style, key: `${this._id}/${name}` }
+        : status === 'actual' ? { style, key: `${this._id}/${name}` }
           : { style, key: `${this.seriesKey}/from/${side === 'left' ? this.index - 1 : this.index}`,
             half: side === 'left' ? 'second' as const : 'first' as const },
       lineStroke: stroke,
