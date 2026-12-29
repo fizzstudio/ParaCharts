@@ -664,8 +664,6 @@ const PER_CHART: RegExp[] = [
   // bubbleFacet)
   /Facet$/,
   /^type\.histogram\.bins$/,
-  // Which of its points are projections
-  /^chart\.projections$/,
   // Every chart type's own options (type.pie.annularThickness,
   // type.scatter.isShowTrendLine, …). They're the chart's design, set by
   // its author, not the user's preference; no mode sets any of them. (They

@@ -62,6 +62,7 @@ import { dyslexiaValues, dyslexiaWriteBack, DYSLEXIA_PATHS, DYSLEXIA_CROSSHAIR }
 import { lowVisionValues, isLowVisionOption } from './low_vision_mode';
 import { isKeptWithAnyStyle, isPerChartSetting, RESOLVED_PATHS, USER_STYLE_PREFIX, type StoredStyle } from './preference_manager';
 import { Colors } from '../common/colors';
+import { plottedFacets } from '../common/point_status';
 import { type NavNodeType } from '../view/layers/data/navigation';
 import { type ContrastWarning } from '../common/contrast';
 import { joinStrArray, preciseAdd, preciseMultiply } from '../common/utils';
@@ -2079,7 +2080,7 @@ export class ParaState extends BaseState {
 
   checkManifestFacets(manifest: Manifest): string[] {
     for (let dataset of manifest.jim.datasets) {
-      const facets = structuredClone(dataset.facets);
+      const facets = plottedFacets(structuredClone(dataset.facets), dataset.series[0]?.records);
       const dataType = dataset.representation.subtype;
       const findFacet = (facets: { [k: string]: Facet }, acceptableType: Array<"string" | "number" | "date" | "boolean">) => {
         let keys = Object.keys(facets);

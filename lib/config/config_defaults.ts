@@ -96,7 +96,6 @@ export const defaultConfig: Config = {
     chart: {
       type: "bar",
       style: "author",
-      projections: "",
       styleBasis: "standard",
       width: 600,
       height: 450,

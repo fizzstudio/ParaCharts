@@ -1,7 +1,8 @@
-// UNCERTAINTY: Standard charts whose projected values are sketched, and the
-// rest drawn plainly (chart.projections). In Sketchbook, where every bar is
-// sketched, the projected ones have dashed outlines; in low vision mode,
-// they have a pattern of diagonal lines, and dashed outlines.
+// UNCERTAINTY: Standard charts whose estimated and projected values are
+// sketched, and the rest drawn plainly. Each value's status is in the data
+// (lib/common/point_status.ts). In Sketchbook, where every bar is sketched,
+// these have dashed outlines; in low vision mode, they have a pattern of
+// diagonal lines, and dashed outlines.
 //
 // The data in uncertainty/, looked up on December 28, 2026:
 // - nfl-salary-cap: 2022 to 2026 are the league's.
@@ -43,7 +44,6 @@ export const SalaryCap: Story = {
   args: {
     filename: local('nfl-salary-cap'),
     manifestType: 'url',
-    config: { 'chart.projections': '2027' },
   },
 };
 
@@ -52,7 +52,6 @@ export const Temperature: Story = {
   args: {
     filename: local('global-temperature'),
     manifestType: 'url',
-    config: { 'chart.projections': '2026; 2027' },
   },
 };
 
@@ -61,6 +60,5 @@ export const MovieTickets: Story = {
   args: {
     filename: local('movie-tickets'),
     manifestType: 'url',
-    config: { 'chart.projections': '2026; 2027' },
   },
 };

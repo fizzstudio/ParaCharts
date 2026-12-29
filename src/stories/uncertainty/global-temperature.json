@@ -6,7 +6,7 @@
           "type": "chart",
           "subtype": "bar"
         },
-        "title": "Global warming since the late 1800s, with 2026 and 2027 projected",
+        "title": "Global warming since the late 1800s, with 2026 estimated and 2027 projected",
         "facets": {
           "x": {
             "label": "Year",
@@ -27,6 +27,15 @@
             "displayType": {
               "type": "axis"
             }
+          },
+          "status": {
+            "label": "Status",
+            "variableType": "dependent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "marking"
+            }
           }
         },
         "series": [
@@ -40,27 +49,33 @@
             "records": [
               {
                 "x": "2022",
-                "y": "1.15"
+                "y": "1.15",
+                "status": "actual"
               },
               {
                 "x": "2023",
-                "y": "1.45"
+                "y": "1.45",
+                "status": "actual"
               },
               {
                 "x": "2024",
-                "y": "1.55"
+                "y": "1.55",
+                "status": "actual"
               },
               {
                 "x": "2025",
-                "y": "1.44"
+                "y": "1.44",
+                "status": "actual"
               },
               {
                 "x": "2026",
-                "y": "1.5"
+                "y": "1.5",
+                "status": "estimated"
               },
               {
                 "x": "2027",
-                "y": "1.7"
+                "y": "1.7",
+                "status": "projected"
               }
             ]
           }

@@ -27,6 +27,15 @@
             "displayType": {
               "type": "axis"
             }
+          },
+          "status": {
+            "label": "Status",
+            "variableType": "dependent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "marking"
+            }
           }
         },
         "series": [
@@ -40,27 +49,33 @@
             "records": [
               {
                 "x": "2022",
-                "y": "208.2"
+                "y": "208.2",
+                "status": "actual"
               },
               {
                 "x": "2023",
-                "y": "224.8"
+                "y": "224.8",
+                "status": "actual"
               },
               {
                 "x": "2024",
-                "y": "255.4"
+                "y": "255.4",
+                "status": "actual"
               },
               {
                 "x": "2025",
-                "y": "279.2"
+                "y": "279.2",
+                "status": "actual"
               },
               {
                 "x": "2026",
-                "y": "301.2"
+                "y": "301.2",
+                "status": "actual"
               },
               {
                 "x": "2027",
-                "y": "320"
+                "y": "320",
+                "status": "projected"
               }
             ]
           }

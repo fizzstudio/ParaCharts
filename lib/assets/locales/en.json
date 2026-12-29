@@ -1101,9 +1101,15 @@
         },
         "messages": {
             "no_further": "Can't go further",
-            "projected": {
-                "point": "Projected value. {point}",
-                "cell": "{value} (projected)"
+            "status": {
+                "estimated": {
+                    "point": "Estimated value. {point}",
+                    "cell": "{value} (estimated)"
+                },
+                "projected": {
+                    "point": "Projected value. {point}",
+                    "cell": "{value} (projected)"
+                }
             },
             "no_selection": "No items selected.",
             "self_voicing_on": "Self-voicing enabled.",

@@ -22,11 +22,6 @@
             "parentView": "controlPanel.tabs.color.style",
             "keywords": ["style", "minimal", "sketchbook", "standard", "calm", "simple", "author", "as authored"]
         },
-        "projections": {
-            "description": "Which points are projections, such as forecasts and estimates, not actual values: their labels on the x-axis, as they are in the data, separated by semicolons ('2026; 2027'); '' for none. In every series, the point with that label is one. Popups, announcements, and the data table call them projected. On horizontal and vertical bar charts they're also sketched, or, where nothing is sketched (low vision mode and tactile mode), outlined with dashes. Set by the chart's author; not saved for the reader",
-            "type": "string",
-            "default": ""
-        },
         "styleBasis": {
             "description": "The built-in style the author's style is based on: 'standard', 'minimal', or 'sketchbook'. Set by a manifest's extensions.paracharts.style.basedOn, the page's CSS (--para-chart-style-basis), or the page's config; that style's values are then the basis under the author's settings. Not the reader's: the reader chooses with chart.style",
             "type": "'standard' | 'minimal' | 'sketchbook'",

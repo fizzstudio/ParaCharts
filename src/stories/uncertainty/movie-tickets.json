@@ -6,7 +6,7 @@
           "type": "chart",
           "subtype": "column"
         },
-        "title": "Movie ticket sales worldwide, with 2026 and 2027 projected",
+        "title": "Movie ticket sales worldwide, with 2026 estimated and 2027 projected",
         "facets": {
           "x": {
             "label": "Year",
@@ -27,6 +27,15 @@
             "displayType": {
               "type": "axis"
             }
+          },
+          "status": {
+            "label": "Status",
+            "variableType": "dependent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "marking"
+            }
           }
         },
         "series": [
@@ -40,27 +49,33 @@
             "records": [
               {
                 "x": "2022",
-                "y": "25.9"
+                "y": "25.9",
+                "status": "actual"
               },
               {
                 "x": "2023",
-                "y": "33.9"
+                "y": "33.9",
+                "status": "actual"
               },
               {
                 "x": "2024",
-                "y": "30"
+                "y": "30",
+                "status": "actual"
               },
               {
                 "x": "2025",
-                "y": "33.6"
+                "y": "33.6",
+                "status": "actual"
               },
               {
                 "x": "2026",
-                "y": "35.5"
+                "y": "35.5",
+                "status": "estimated"
               },
               {
                 "x": "2027",
-                "y": "34.9"
+                "y": "34.9",
+                "status": "projected"
               }
             ]
           }

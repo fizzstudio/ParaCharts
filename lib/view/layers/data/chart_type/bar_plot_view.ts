@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import type { SketchSide } from '../../../sketch/sketch';
-import { projectionStyle, sketchStyle } from '../../../sketch/sketch_style';
+import { uncertainStyle, sketchStyle } from '../../../sketch/sketch_style';
 import { formatBox } from '@fizz/chartsignal-internal';
 import { getLogger } from '@fizz/logger';
 import { type DataLayerContext } from '../../../view_context';
@@ -314,38 +314,38 @@ export class Bar extends PlaneDatapointView {
   }
 
   get classInfo() {
-    return { 'bar': true, 'projected': this._isProjected, 'dashed': this._isDashed, 'ruled': this._isRuled, ...super.classInfo };
+    return { 'bar': true, 'uncertain': this._isUncertain, 'dashed': this._isDashed, 'ruled': this._isRuled, ...super.classInfo };
   }
 
-  protected get _isProjected(): boolean {
-    return this.chart.chartInfo.isProjected(this.datapoint);
+  protected get _isUncertain(): boolean {
+    return this.chart.chartInfo.isUncertain(this.datapoint);
   }
 
-  // A projection in low vision mode has a pattern of straight lines, not a sketch
+  // An uncertain bar in low vision mode has a pattern of straight lines, not a sketch
   protected get _isRuled(): boolean {
     const { ui, chart } = this.paraview.paraState.config;
-    return this._isProjected && ui.isLowVisionModeEnabled && !chart.isTactileEnabled;
+    return this._isUncertain && ui.isLowVisionModeEnabled && !chart.isTactileEnabled;
   }
 
-  // How to sketch this bar, or null for a plain one: a projection is
-  // sketched even where the chart isn't
+  // How to sketch this bar, or null for a plain one: an estimated or
+  // projected one is sketched even where the chart isn't
   protected get _sketchStyle() {
     const config = this.paraview.paraState.config;
-    return this._isProjected ? projectionStyle(config) : sketchStyle(config);
+    return this._isUncertain ? uncertainStyle(config) : sketchStyle(config);
   }
 
-  // A label's color on the bar. A projection's bar isn't solid, so its labels
+  // A label's color on the bar. An uncertain bar isn't solid, so its labels
   // are the color of the chart's other text.
   protected get _labelFill(): string | undefined {
-    return this._isProjected ? 'var(--label-color)'
+    return this._isUncertain ? 'var(--label-color)'
       : this.paraview.paraState.colors.contrastValueAt(this._isStyleEnabled ? this.index : this.parent.index);
   }
 
-  // A projection's outline is dashed where a sketchy look doesn't set it
+  // An uncertain bar's outline is dashed where a sketchy look doesn't set it
   // apart: all the bars are sketched, or none can be
   protected get _isDashed(): boolean {
     const config = this.paraview.paraState.config;
-    return this._isProjected && (this._isRuled || !projectionStyle(config) || !!sketchStyle(config));
+    return this._isUncertain && (this._isRuled || !uncertainStyle(config) || !!sketchStyle(config));
   }
 
   get x() {

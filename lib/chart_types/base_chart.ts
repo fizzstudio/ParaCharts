@@ -24,7 +24,7 @@ import { AxisOrientation } from '../view/axis';
 import { NavMap, type NavNode, NavNodeType, DatapointNavNodeType, ChordNavNodeOptions } from '../view/layers/data/navigation';
 import { type ParaState, type SparkBrailleInfo, type SeriesPropertyManager, datapointIdToCursor, SettingsManager } from '../state';
 import { type ChartColorUse } from '../common/contrast';
-import { isProjectedLabel } from '../common/projections';
+import { pointStatus, withoutStatus } from '../common/point_status';
 import { Sonifier } from '../audio/sonifier';
 
 
@@ -139,29 +139,27 @@ export abstract class BaseChartInfo {
     return this._summarizer;
   }
 
-  /** Whether a point is a projection, such as a forecast, not an actual value (chart.projections) */
-  isProjected(datapoint: Datapoint): boolean {
-    const setting = this._paraState.config.chart.projections;
-    return !!setting
-      && isProjectedLabel(setting, datapoint.facetBox(this.model!.independentFacetKeys[0])?.raw);
+  /** Whether a point's value is estimated or projected, not actual (point_status.ts) */
+  isUncertain(datapoint: Datapoint): boolean {
+    return pointStatus(datapoint) !== 'actual';
   }
 
   /**
-   * A point in words, for popups and announcements: its label and value. A
-   * projection's says so first, since the rest can be long.
+   * A point in words, for popups and announcements: its label and value. If
+   * it's estimated or projected, that's said first, since the rest can be long.
    */
   datapointText(datapoint: Datapoint): string {
-    const point = this._summarizer.getDatapointSummary(datapoint, 'statusBar');
-    return this.isProjected(datapoint)
-      ? this._paraState.globalState.l10n.message('messages.projected.point', { point })
-      : point;
+    const status = pointStatus(datapoint);
+    const point = this._summarizer.getDatapointSummary(withoutStatus(datapoint), 'statusBar');
+    return status === 'actual' ? point
+      : this._paraState.globalState.l10n.message(`messages.status.${status}.point`, { point });
   }
 
-  /** A point's value as the data table shows it, which also says if it's a projection */
+  /** A point's value as the data table shows it, which also says if it's estimated or projected */
   cellText(datapoint: Datapoint, value: string): string {
-    return this.isProjected(datapoint)
-      ? this._paraState.globalState.l10n.message('messages.projected.cell', { value })
-      : value;
+    const status = pointStatus(datapoint);
+    return status === 'actual' ? value
+      : this._paraState.globalState.l10n.message(`messages.status.${status}.cell`, { value });
   }
 
   get conciseSummary(): HighlightedSummary {

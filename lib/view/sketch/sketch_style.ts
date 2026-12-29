@@ -49,12 +49,12 @@ const RULED = {
 } as const satisfies SketchStyle;
 
 /**
- * How to draw a point that's a projection (chart.projections), in any chart
- * style: sketched, or in low vision mode, with a plain pattern of diagonal
+ * How to draw a point that's estimated or projected (point_status.ts), in any
+ * chart style: sketched, or in low vision mode, with a plain pattern of diagonal
  * lines. Null in tactile mode. It's never a solid fill or none, so that it
  * looks different from a solid bar.
  */
-export function projectionStyle(config: Config): SketchStyle | null {
+export function uncertainStyle(config: Config): SketchStyle | null {
   if (config.chart.isTactileEnabled) return null;
   if (config.ui.isLowVisionModeEnabled) return RULED;
   const { fillStyle } = config.sketching;
