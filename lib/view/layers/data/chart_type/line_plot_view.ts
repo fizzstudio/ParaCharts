@@ -17,7 +17,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 import { styleMap, type StyleInfo } from 'lit/directives/style-map.js';
 import { PathShape } from '../../../shape/path';
 import { Vec2 } from '../../../../common/vector';
-import { bboxOfBboxes } from '../../../../common/utils';
+import { bboxOfBboxes, fixed } from '../../../../common/utils';
 
 import { ConfigSetting, MarkerConfig } from '../../../../config/config_types';
 import { PointDatapointView, PointPlotView, PointSeriesView } from './point_plot_view';
@@ -28,6 +28,7 @@ import { ref } from 'lit/directives/ref.js';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../../../popup_activation';
 import { sketchStyle } from '../../../sketch/sketch_style';
+import { uncertainLine } from '../../../sketch/uncertain_line';
 
 /**
  * Class for drawing line charts.
@@ -297,11 +298,41 @@ export class LineSection extends PointDatapointView {
         return {
           fill: this._parent.styleInfo.fill,
           stroke: this._parent.styleInfo.stroke,
-          strokeWidth: this._parent.styleInfo.strokeWidth
+          // An uncertain leg has a width of its own (uncertain_line.ts)
+          ...(this._shapes[shapeIndex] as LinePath).options.lineStroke?.width ? {}
+            : { strokeWidth: this._parent.styleInfo.strokeWidth }
         };
       }
     }
     return super._shapeStyleInfo(shapeIndex);
+  }
+
+  // Whether the line to the point before, or after, is uncertain: this point
+  // is, or that one
+  protected _isUncertainLeg(side: 'left' | 'right'): boolean {
+    const neighbor = (side === 'left' ? this._prev : this._next) as LineSection | null;
+    return this._isUncertain || !!neighbor?._isUncertain;
+  }
+
+  // How to draw the line to the point before, or after: sketched, dashed, or
+  // both, or neither
+  protected _legOptions(side: 'left' | 'right', points: Vec2[], name: string) {
+    const config = this.paraview.paraState.config;
+    const isUncertain = this._isUncertainLeg(side);
+    const { style, stroke } = isUncertain
+      ? uncertainLine(config, this.chart.effectiveLineWidth, points[1].subtract(points[0]).length())
+      : { style: sketchStyle(config), stroke: undefined };
+    return {
+      points,
+      // Each half wobbles on its own, but they all meet exactly. An uncertain
+      // stretch wobbles more, so there the two halves are of the same line,
+      // named for the point it starts from.
+      sketch: !style ? undefined
+        : !isUncertain ? { style, key: `${this._id}/${name}` }
+          : { style, key: `${this.seriesKey}/from/${side === 'left' ? this.index - 1 : this.index}`,
+            half: side === 'left' ? 'second' as const : 'first' as const },
+      lineStroke: stroke,
+    };
   }
 
   protected _createShapes() {
@@ -312,9 +343,6 @@ export class LineSection extends PointDatapointView {
     });
     this._shapes = [];
     const points = this._points;
-    // Sketched, each half wobbles on its own, but they all meet exactly
-    const style = sketchStyle(this.paraview.paraState.config);
-    const sketch = (leg: string) => style ? { style, key: `${this._id}/${leg}` } : undefined;
     if (points.length === 3) {
       const slices = [points.slice(0, -1), points.slice(1)];
       // XXX We can't do this until the series analysis completes!
@@ -329,15 +357,13 @@ export class LineSection extends PointDatapointView {
         new LinePath(this.paraview, {
           x: this._x,
           y: this._y,
-          points: slices[0],
-          sketch: sketch('left'),
+          ...this._legOptions('left', slices[0], 'left'),
           isClip: true
         }),
         new LinePath(this.paraview, {
           x: this._x,
           y: this._y,
-          points: slices[1],
-          sketch: sketch('right'),
+          ...this._legOptions('right', slices[1], 'right'),
           isClip: true
         })
       );
@@ -348,8 +374,7 @@ export class LineSection extends PointDatapointView {
         new LinePath(this.paraview, {
           x: this._x,
           y: this._y,
-          points: points,
-          sketch: sketch('only'),
+          ...this._legOptions(this._prevMidY !== undefined ? 'left' : 'right', points, 'only'),
           isClip: true
         })
       );
@@ -371,6 +396,7 @@ export class LinePath extends PathShape {
       return super.render();
     }
     const group = [] as ReturnType<typeof svg>[];
+    const stroke = this.options.lineStroke;
     const sortedHorizThresholds = this.paraview.paraState.thresholds.filter(t => t.orientation == 'horiz').sort((a, b) => b.clipHeight - a.clipHeight);
     const sortedVertThresholds = this.paraview.paraState.thresholds.filter(t => t.orientation == 'vert').sort((a, b) => a.clipWidth - b.clipWidth);
     for (let i = 0; i < (sortedHorizThresholds.length + 1) * (sortedVertThresholds.length + 1); i++) {
@@ -392,6 +418,10 @@ export class LinePath extends PathShape {
         class=${Object.keys(this._classInfo).length ? classMap(this._classInfo) : nothing}
         role=${this._role || nothing}
         d=${this._pathD}
+        stroke-width=${stroke?.width ?? nothing}
+        stroke-dasharray=${stroke?.dashes?.map(size => fixed`${size}`).join(' ') ?? nothing}
+        stroke-dashoffset=${stroke?.dashOffset === undefined ? nothing : fixed`${stroke.dashOffset}`}
+        stroke-linecap=${stroke?.cap ?? nothing}
         clip-path=${`url(#marker-clip-${i})`}
       ></path>`);
     }

@@ -9,7 +9,7 @@ import { usesVisitedHalo, showsVisitedHalo, HALO_SCALE } from '../visited_style'
 import { makeDatapointId } from '../../state';
 import { type MessageValues } from '../../l10n/l10n';
 import { Kept, type SketchPaths } from '../sketch/sketch_paths';
-import { sketchStyle, type SymbolSketch } from '../sketch/sketch_style';
+import { sketchStyle, uncertainStyle, type SymbolSketch } from '../sketch/sketch_style';
 import { Shape } from '../shape/shape';
 import { RectShape } from '../shape/rect';
 import { Label } from '../label';
@@ -354,9 +354,16 @@ export class DatapointView extends DataView {
     return this.colorIndex % this.paraview.paraState.colors.numSeriesColors;
   }
 
-  /** How to sketch this point's symbol, if the chart is sketched */
+  /** Whether this point's value is estimated or projected (point_status.ts) */
+  protected get _isUncertain(): boolean {
+    return this.chart.chartInfo.isUncertain(this.datapoint);
+  }
+
+  /** How to sketch this point's symbol, if it's uncertain or the chart is sketched */
   protected get _symbolSketch(): SymbolSketch | undefined {
-    const style = sketchStyle(this.paraview.paraState.config);
+    const config = this.paraview.paraState.config;
+    // Low vision mode's uncertain style is a pattern, too fine for a symbol
+    const style = this._isUncertain && !config.ui.isLowVisionModeEnabled ? uncertainStyle(config) : sketchStyle(config);
     return style ? { style, key: `${this._id}/symbol`, color: this._paletteIndex, kept: this._symbolPaths } : undefined;
   }
 
@@ -366,7 +373,9 @@ export class DatapointView extends DataView {
     // The series' symbol, with chart.symbolFill's fill if it sets one
     // (symbol_style.ts), at chart.symbolRadius's size (a radius in pixels,
     // as DataSymbol's baseSize, a multiple of its standard area)
-    const symbolType = symbolTypeWithFill(series.symbol, chart.symbolFill);
+    const ownType = symbolTypeWithFill(series.symbol, chart.symbolFill);
+    // An uncertain point's is hollow
+    const symbolType = this._isUncertain && ownType.endsWith('.solid') ? symbolTypeWithFill(ownType, 'outline') : ownType;
     // If datapoints are laid out again after the initial layout,
     // we need to replace the original shape and symbol
     this._symbol?.remove();

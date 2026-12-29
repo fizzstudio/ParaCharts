@@ -317,10 +317,6 @@ export class Bar extends PlaneDatapointView {
     return { 'bar': true, 'uncertain': this._isUncertain, 'dashed': this._isDashed, 'ruled': this._isRuled, ...super.classInfo };
   }
 
-  protected get _isUncertain(): boolean {
-    return this.chart.chartInfo.isUncertain(this.datapoint);
-  }
-
   // An uncertain bar in low vision mode has a pattern of straight lines, not a sketch
   protected get _isRuled(): boolean {
     const { ui, chart } = this.paraview.paraState.config;

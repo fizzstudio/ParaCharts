@@ -6,6 +6,9 @@ import type { SketchPoint, SketchStyle, StrayLimits } from './sketch';
 
 // About how far a hand goes between corrections, in pixels
 const REACH = 45;
+// The same in a line that's drawn in halves, an uncertain one
+// (uncertain_line.ts): a less steady hand, so that even a short one shows it
+const HALF_REACH = 18;
 // How far it strays by then, at a wobble of 1
 const STRAY = 0.9;
 // How much of its last stray is left
@@ -16,8 +19,17 @@ const DRIFT = 0.12;
 
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
-/** One stroke from `a` to `b`, as path data. It never strays past `limits`. */
-export function stroke(a: SketchPoint, b: SketchPoint, style: SketchStyle, random: () => number, limits: StrayLimits): string {
+/** Half of a line, for one that's drawn in two pieces */
+export type LineHalf = 'first' | 'second';
+
+/**
+ * One stroke from `a` to `b`, as path data. It never strays past `limits`.
+ * @param half - Only this half of it. With the same random numbers, the two
+ *   halves join smoothly, wherever the line has strayed to by then.
+ */
+export function stroke(
+  a: SketchPoint, b: SketchPoint, style: SketchStyle, random: () => number, limits: StrayLimits, half?: LineHalf,
+): string {
   const length = Math.hypot(b.x - a.x, b.y - a.y);
   const [dx, dy] = length ? [(b.x - a.x) / length, (b.y - a.y) / length] : [1, 0];
   const either = () => random() * 2 - 1;
@@ -27,7 +39,7 @@ export function stroke(a: SketchPoint, b: SketchPoint, style: SketchStyle, rando
 
   // Where the hand is at each correction: how far along the line, and how
   // far off it
-  const count = Math.max(2, Math.round(length / REACH));
+  const count = half ? 2 * Math.max(1, Math.round(length / HALF_REACH / 2)) : Math.max(2, Math.round(length / REACH));
   let off = 0;
   const joints = Array.from({ length: count + 1 }, (_, i) => {
     if (i === 0 || i === count) {
@@ -50,7 +62,9 @@ export function stroke(a: SketchPoint, b: SketchPoint, style: SketchStyle, rando
   };
   const at = (along: number, across: number) =>
     fixed`${a.x + dx * along - dy * across},${a.y + dy * along + dx * across}`;
-  return `M${at(joints[0].along, joints[0].off)}` + joints.slice(1).map((to, i) => {
+  const [first, last] = [half === 'second' ? count / 2 : 0, half === 'first' ? count / 2 : count];
+  return `M${at(joints[first].along, joints[first].off)}` + joints.slice(first + 1, last + 1).map((to, piece) => {
+    const i = first + piece;
     const from = joints[i];
     const third = (to.along - from.along) / 3;
     return `C${at(from.along + third, from.off + slopeAt(i) * third)}`

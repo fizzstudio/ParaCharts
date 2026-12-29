@@ -3,7 +3,7 @@ import { fixed } from '../../common/utils';
 import { type ViewContext } from '../view_context';
 import { Shape, type ShapeOptions } from './shape';
 import { Vec2 } from '../../common/vector';
-import { sketchLine } from '../sketch/sketch';
+import { sketchHalfLine, sketchLine } from '../sketch/sketch';
 import type { ShapeSketch } from '../sketch/sketch_style';
 
 import { svg, nothing } from 'lit';
@@ -11,11 +11,21 @@ import { StyleInfo, styleMap } from 'lit/directives/style-map.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { ref } from 'lit/directives/ref.js';
 
+/** How a path's line is drawn, where it's not as its group's is */
+export interface LineStroke {
+  width?: number;
+  /** The lengths of a dash and a gap */
+  dashes?: [number, number];
+  dashOffset?: number;
+  cap?: 'butt' | 'round';
+}
+
 export interface PathOptions extends ShapeOptions {
   points: Vec2[];
   pattern?: string;
   /** Draw it as if by hand: it wobbles between its points, but passes through them */
   sketch?: ShapeSketch;
+  lineStroke?: LineStroke;
 }
 
 export class PathShape extends Shape {
@@ -32,6 +42,7 @@ export class PathShape extends Shape {
     options.points = this._points.map(p => p.clone());
     options.pattern = this.options.pattern;
     options.sketch = this.options.sketch;
+    options.lineStroke = this.options.lineStroke;
     return options;
   }
 
@@ -100,7 +111,9 @@ export class PathShape extends Shape {
       const relPoints = this._points.map(p => p.add(this._loc));
       const sketch = this.options.sketch;
       if (sketch && relPoints.length > 1) {
-        this.pathStored = sketchLine(relPoints, sketch.style, sketch.key);
+        this.pathStored = sketch.half
+          ? sketchHalfLine(relPoints[0], relPoints[1], sketch.half, sketch.style, sketch.key)
+          : sketchLine(relPoints, sketch.style, sketch.key);
         return this.pathStored;
       }
       let d = fixed`M${relPoints[0].x},${relPoints[0].y}`;
@@ -120,6 +133,7 @@ export class PathShape extends Shape {
       }
     }
 
+    const stroke = this.options.lineStroke;
     return svg`
       <path
         ${this._ref ? ref(this._ref) : undefined}
@@ -128,6 +142,10 @@ export class PathShape extends Shape {
         class=${Object.keys(this._classInfo).length ? classMap(this._classInfo) : nothing}
         role=${this._role || nothing}
         d=${this._pathD}
+        stroke-width=${stroke?.width ?? nothing}
+        stroke-dasharray=${stroke?.dashes?.map(size => fixed`${size}`).join(' ') ?? nothing}
+        stroke-dashoffset=${stroke?.dashOffset === undefined ? nothing : fixed`${stroke.dashOffset}`}
+        stroke-linecap=${stroke?.cap ?? nothing}
         clip-path=${this._options.isClip ? 'url(#clip-path)' : nothing}
         @pointerenter=${this.options.pointerEnter ?? nothing}
         @pointerleave=${this.options.pointerLeave ?? nothing}

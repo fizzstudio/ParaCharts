@@ -4,6 +4,7 @@
 // the focus ring and other marks that should stay exact.
 
 import type { Config } from '../../config/config_types';
+import type { LineHalf } from './hand_line';
 import type { SketchSide, SketchStyle } from './sketch';
 import type { Kept, SketchPaths } from './sketch_paths';
 
@@ -15,6 +16,8 @@ export interface ShapeSketch {
   color?: number;
   /** The side that shows the value, on a bar */
   steady?: SketchSide;
+  /** Which half of a line it is, if both halves are to look like one line; their keys are the same */
+  half?: LineHalf;
 }
 
 /** A data symbol's `sketch` option */

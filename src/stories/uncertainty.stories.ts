@@ -2,7 +2,8 @@
 // sketched, and the rest drawn plainly. Each value's status is in the data
 // (lib/common/point_status.ts). In Sketchbook, where every bar is sketched,
 // these have dashed outlines; in low vision mode, they have a pattern of
-// diagonal lines, and dashed outlines.
+// diagonal lines, and dashed outlines. On a line chart, it's the line from
+// the last actual value on, and it's only dashed in low vision mode.
 //
 // The data in uncertainty/, looked up on December 28, 2026:
 // - nfl-salary-cap: 2022 to 2026 are the league's.
@@ -60,5 +61,15 @@ export const MovieTickets: Story = {
   args: {
     filename: local('movie-tickets'),
     manifestType: 'url',
+  },
+};
+
+/** The same data as the horizontal bars */
+export const TemperatureLine: Story = {
+  name: '4. Line: global temperature',
+  args: {
+    filename: local('global-temperature'),
+    manifestType: 'url',
+    forcecharttype: 'line',
   },
 };

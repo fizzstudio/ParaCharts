@@ -13,7 +13,7 @@
 // (https://github.com/jwilber/roughViz), whose look inspired this one.
 
 import { fixed } from '../../common/utils';
-import { stroke } from './hand_line';
+import { stroke, type LineHalf } from './hand_line';
 
 /** 'mixed' gives each color one of the others (MIXED_FILLS) */
 export type SketchFill = 'hatching' | 'crossHatch' | 'zigzag' | 'dots' | 'mixed' | 'solid' | 'none';
@@ -122,10 +122,22 @@ export function randomFor(key: string): () => number {
 
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
-function line(a: SketchPoint, b: SketchPoint, style: SketchStyle, key: string, limits: StrayLimits): string {
+function line(a: SketchPoint, b: SketchPoint, style: SketchStyle, key: string, limits: StrayLimits, half?: LineHalf): string {
   const random = randomFor(key);
-  const first = stroke(a, b, style, random, limits);
-  return style.isDoubleStroke ? first + stroke(a, b, style, random, limits) : first;
+  const first = stroke(a, b, style, random, limits, half);
+  return style.isDoubleStroke ? first + stroke(a, b, style, random, limits, half) : first;
+}
+
+/**
+ * Half of a line, from one point to another, that's drawn in two pieces. It
+ * passes exactly through the points at its ends, but not through its middle,
+ * where the halves join. Give both halves the same key.
+ * @param from - The half's start, and `to`, its end, if the line were straight
+ */
+export function sketchHalfLine(from: SketchPoint, to: SketchPoint, half: LineHalf, style: SketchStyle, key: string): string {
+  const beyond = (end: SketchPoint, middle: SketchPoint) => ({ x: 2 * middle.x - end.x, y: 2 * middle.y - end.y });
+  const [a, b] = half === 'first' ? [from, beyond(from, to)] : [beyond(to, from), to];
+  return line(a, b, style, key, { ends: 0, middle: Infinity }, half);
 }
 
 /**
