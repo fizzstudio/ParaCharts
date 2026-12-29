@@ -53,7 +53,7 @@ import { type CssSettingProblem } from './css_settings';
 // Minimal's values, the basis of the config when it's the chart style
 import { minimalTargets, minimalWriteBack, MINIMAL_PATHS } from './minimal_mode';
 import {
-  BASE_STYLES, BASE_STYLE_NAMES, baseStylePaths, baseStyleValues, isBaseStyle, isTableStyle, styleEditsKey,
+  BASE_STYLES, BASE_STYLE_NAMES, baseStylePaths, baseStyleValues, isBaseStyle, isTableStyle, readerWinsOver, styleEditsKey,
   type BaseStyle,
 } from './built_in_styles';
 // Whether the focus ring is hidden (isFocusRingHidden)
@@ -1002,18 +1002,18 @@ export class ParaState extends BaseState {
     // rather than chosen), goes into it; at its basis's value, out of it
     if (custom && this.preferences && (owner === 'custom' || (!owner && this.isEditingStyle
       && !NOT_STYLE_SETTINGS.test(path) && !isKeptWithAnyStyle(path) && !RESOLVED_PATHS.includes(path)))) {
-      const basis = SettingsManager.get(path, this._authoredConfig as unknown as ConfigGroup);
+      const basis = this._basisValue(path, this._authoredConfig as unknown as ConfigGroup, this._savedValues());
       this.preferences.setCustomStyleSetting(this._choiceInEffect, path, value === basis ? undefined : value);
       this._overlayValues.set(path, value);
       this._overlayOwners.set(path, 'custom');
       return true;
     }
     if (owner === 'builtIn') {
-      // Saved as the reader's change to this built-in style; at the style's
-      // own value, forgotten
+      // Saved as the reader's change to this built-in style; at the value
+      // it has without one, forgotten
       const name = this._styleEditsName;
       if (!this.preferences || name === undefined) return false;
-      const own = SettingsManager.get(path, this._authoredConfig as unknown as ConfigGroup);
+      const own = this._basisValue(path, this._authoredConfig as unknown as ConfigGroup, this._savedValues());
       this.preferences.saveStyleEdit(name, path, value === own ? undefined : value);
       this._overlayValues.set(path, value);
       return true;
@@ -1041,6 +1041,16 @@ export class ParaState extends BaseState {
     return true;
   }
 
+  // A setting's value from the built-in style in effect, or the one the style
+  // in effect is based on, without the reader's changes to the style: its own
+  // (in the authored config), or the reader's saved preference, for the few
+  // that win over it (readerWinsOver())
+  protected _basisValue(path: string, authored: ConfigGroup, savedValues: ReadonlyMap<string, ConfigSetting>,
+  ): ConfigSetting {
+    return readerWinsOver(this.styleBasis, path) && savedValues.has(path)
+      ? savedValues.get(path)! : SettingsManager.get(path, authored);
+  }
+
   /**
    * The values the author's style sets, by path, without the reader's
    * changes to it (`withEdits` false) or with them. For each setting the
@@ -1049,7 +1059,8 @@ export class ParaState extends BaseState {
    * (`savedValues`), which beats the author's as everywhere, else the
    * author's value. For each of its basis's settings the author didn't set
    * (Minimal's, say): the reader's change to this style, else the basis's
-   * (in the authored config), as under the basis itself.
+   * (in the authored config), as under the basis itself, or their saved
+   * preference where that wins there (readerWinsOver()).
    */
   protected _authorStyleValues(authored: ConfigGroup, savedValues: ReadonlyMap<string, ConfigSetting>,
     withEdits = true): Map<string, ConfigSetting> {
@@ -1060,7 +1071,7 @@ export class ParaState extends BaseState {
     const paths = new Set([...own, ...baseStylePaths(this._authorBasis)]);
     for (const path of paths) {
       values.set(path, path in edits ? edits[path]
-        : own.has(path) && savedValues.has(path) ? savedValues.get(path)!
+        : savedValues.has(path) && (own.has(path) || readerWinsOver(this._authorBasis, path)) ? savedValues.get(path)!
         : SettingsManager.get(path, authored));
     }
     return values;
@@ -1073,11 +1084,12 @@ export class ParaState extends BaseState {
     const values = new Map<string, ConfigSetting>();
     const style = this._customStyle(this._choiceInEffect);
     if (!style) return values;
+    const saved = this._savedValues();
     const paths = new Set([...Object.keys(style.settings),
       ...baseStylePaths(style.basis)]);
     for (const path of paths) {
       try {
-        values.set(path, path in style.settings ? style.settings[path] : SettingsManager.get(path, authored));
+        values.set(path, path in style.settings ? style.settings[path] : this._basisValue(path, authored, saved));
       } catch {
         // A setting for another chart type, say
       }
@@ -1088,12 +1100,13 @@ export class ParaState extends BaseState {
   // The values a built-in style from the table sets while it's the chart
   // style, by path: the reader's changes to it, else its own (in the
   // authored config). Their saved preferences don't show in it, as they
-  // don't in Minimal.
+  // don't in Minimal, except for their font (readerWinsOver()).
   protected _tableStyleValues(authored: ConfigGroup): Map<string, ConfigSetting> {
     const name = this._styleEditsName;
     const edits = name === undefined ? {} : this.preferences?.styleEdits(name) ?? {};
+    const saved = this._savedValues();
     return new Map([...baseStylePaths(this.styleBasis)]
-      .map(path => [path, path in edits ? edits[path] : SettingsManager.get(path, authored)]));
+      .map(path => [path, path in edits ? edits[path] : this._basisValue(path, authored, saved)]));
   }
 
   // The reader's saved preferences, by setting path
@@ -1304,8 +1317,10 @@ export class ParaState extends BaseState {
         found.set(path, { value, from: isChange ? 'change' : 'style' });
       }
     } else if (isTableStyle(choice)) {
+      const saved = this._savedValues();
       for (const [path, value] of this._tableStyleValues(authored)) {
-        found.set(path, { value, from: value === get(path, authored) ? 'style' : 'change' });
+        const basis = this._basisValue(path, authored, saved);
+        found.set(path, { value, from: value !== basis ? 'change' : value !== get(path, authored) ? 'preference' : 'style' });
       }
     } else if ((choice === 'author' || choice === 'asAuthored') && this._authorStyle) {
       // As authored: the author's own values; else with the reader's
@@ -1320,8 +1335,11 @@ export class ParaState extends BaseState {
       }
     } else if (this._customStyle(choice)) {
       // One of the reader's own: its settings, over its basis
+      const settings = this._customStyle(choice)!.settings;
       for (const [path, value] of this._customStyleValues(authored)) {
-        found.set(path, { value, from: 'style' });
+        // Not the style's: the reader's saved preference, winning over its basis
+        const isPreference = !(path in settings) && value !== get(path, authored);
+        found.set(path, { value, from: isPreference ? 'preference' : 'style' });
       }
     } else if (choice !== 'asAuthored') {
       // Standard: the reader's own, but not what's never part of a style

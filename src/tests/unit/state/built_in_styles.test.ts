@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import {
   BASE_STYLES, baseStylePaths, baseStyleValues, isBaseStyle, isTableStyle, styleEditsKey, styleOfEditsKey,
 } from '../../../../lib/state/built_in_styles';
+import { FONT_FAMILIES } from '../../../../lib/common/fonts';
 import { SettingsManager } from '../../../../lib/state/settings_manager';
 import { defaultConfig } from '../../../../lib/config/config_defaults';
 import type { ConfigGroup } from '../../../../lib/config/config_types';
@@ -24,6 +25,10 @@ describe('the built-in styles', () => {
   it('Sketchbook lists every setting in Sketching Options', () => {
     const all = Object.keys(SettingsManager.getAllSettings(defaults)).filter(path => path.startsWith('sketching.'));
     expect([...baseStylePaths('sketchbook')]).toEqual(expect.arrayContaining(all));
+  });
+
+  it('Sketchbook\'s font is one that\'s offered', () => {
+    expect(FONT_FAMILIES).toContain(baseStyleValues('sketchbook', defaults)['chart.fontFamily']);
   });
 
   it('all have names in the dropdown', () => {

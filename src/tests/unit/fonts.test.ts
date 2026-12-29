@@ -40,6 +40,18 @@ describe('fontStack', () => {
   });
 });
 
+describe('Indie Flower', () => {
+  it('is bundled, as a WOFF2 file, with its license', () => {
+    const assets = resolve(__dirname, '../../../lib/assets');
+    const font = readFileSync(resolve(assets, 'Indie-Flower-Regular.woff2'));
+    expect(font.toString('latin1', 0, 4)).toBe('wOF2');
+    expect(font.readUInt32BE(8)).toBe(font.length);
+    const license = readFileSync(resolve(assets, 'Indie-Flower-LICENSE.txt'), 'utf-8');
+    expect(license).toContain('Kimberly Geswein');
+    expect(license).toContain('SIL OPEN FONT LICENSE Version 1.1');
+  });
+});
+
 describe('primaryFamily', () => {
   it('returns the first family of the stack, unquoted', () => {
     expect(primaryFamily('Comic Sans')).toBe('Comic Sans MS');

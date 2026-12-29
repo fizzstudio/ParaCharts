@@ -61,6 +61,10 @@ import hyperFont from '../assets/Atkinson-Hyperlegible-Regular-102a.woff2';
 // Fonts' Inter, v21), under the SIL Open Font License, whose text is in
 // lib/assets/Inter-LICENSE.txt
 import interFont from '../assets/Inter-Latin-Variable.woff2';
+// Indie Flower, the Sketchbook style's font, by Kimberly Geswein (from Google
+// Fonts, compressed), under the SIL Open Font License, whose text is in
+// lib/assets/Indie-Flower-LICENSE.txt
+import indieFlowerFont from '../assets/Indie-Flower-Regular.woff2';
 // The toggle's icons: the Fizz logo (info-icon.svg, despite its name) and
 // the circle-i (info-icon-alt.svg)
 import cpanelIcon from '../assets/info-icon.svg';
@@ -410,6 +414,9 @@ export class ParaChart extends ParaComponent {
     // A variable font, so its weight range is declared: otherwise the browser
     // takes the file for weight 400 only, and chart.fontWeight 300 isn't light
     this._injectFontFace('Inter', interFont, '100 900');
+    // Its letters are small for its size, so it's drawn larger: at 120%, its
+    // capitals are about as tall as Atkinson Hyperlegible's
+    this._injectFontFace('Indie Flower', indieFlowerFont, undefined, '120%');
     this._styleManager = new StyleManager();
     this.shadowRoot!.adoptedStyleSheets = [
       ...this.shadowRoot!.adoptedStyleSheets,
@@ -723,8 +730,10 @@ export class ParaChart extends ParaComponent {
   ];
 
   // `weight`: the font-weight descriptor, for a variable font's range
-  // ('100 900'); left out, the face is the normal weight
-  protected _injectFontFace(family: string, url: string, weight?: string) {
+  // ('100 900'); left out, the face is the normal weight. `sizeAdjust`: how
+  // large to draw it at any font size, for one that looks small or large
+  // beside the others. (Safari before 17 ignores it.)
+  protected _injectFontFace(family: string, url: string, weight?: string, sizeAdjust?: string) {
     // @font-face rules don't work inside of shadow DOM stylesheets, so
     // we have to inject a rule into the document adopted stylesheets.
     // See https://github.com/mdn/interactive-examples/issues/887,
@@ -743,7 +752,8 @@ export class ParaChart extends ParaComponent {
       fontFaceSheet.replaceSync(`@font-face {
         font-family: "${family}";
         src: url("${url}") format('woff2');${weight ? `
-        font-weight: ${weight};` : ''}
+        font-weight: ${weight};` : ''}${sizeAdjust ? `
+        size-adjust: ${sizeAdjust};` : ''}
       }`);
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, fontFaceSheet];
     }

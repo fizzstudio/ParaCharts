@@ -872,7 +872,7 @@ export class ParaChart extends ParaComponent {
     // (undocumented)
     headless: boolean;
     // (undocumented)
-    protected _injectFontFace(family: string, url: string, weight?: string): void;
+    protected _injectFontFace(family: string, url: string, weight?: string, sizeAdjust?: string): void;
     // (undocumented)
     isControlPanelOpen: boolean;
     // (undocumented)

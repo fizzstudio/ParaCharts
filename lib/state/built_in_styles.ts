@@ -38,6 +38,9 @@ const STYLE_TABLE: Readonly<Record<TableStyle, Readonly<Record<string, ConfigSet
   // even where it's the same as the defaults, so that a change there is
   // kept with the style.
   sketchbook: {
+    // Handwriting. Dyslexia mode's font wins, and so do one the reader has
+    // chosen (readerWinsOver()) and that of a page based on this style.
+    'chart.fontFamily': 'Indie Flower',
     'sketching.isSketched': true,
     'sketching.wobble': 1,
     'sketching.bend': 1,
@@ -94,6 +97,16 @@ export function baseStyleValues(style: BaseStyle, config: ConfigGroup): Record<s
 export function baseStylePaths(style: BaseStyle): ReadonlySet<string> {
   if (style === 'minimal') return MINIMAL_PATHS;
   return TABLE_PATHS.get(style) ?? new Set();
+}
+
+/**
+ * Whether the reader's saved preference for `path` shows under a style based
+ * on `style`, in place of that style's value, where their other preferences
+ * wait for Standard: their font does, since they may need it to read. Not
+ * under Minimal, which has a font setting of its own.
+ */
+export function readerWinsOver(style: BaseStyle, path: string): boolean {
+  return isTableStyle(style) && path === 'chart.fontFamily';
 }
 
 const EDITS_PREFIX = 'built-in:';

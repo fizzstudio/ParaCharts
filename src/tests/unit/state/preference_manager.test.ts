@@ -1401,6 +1401,86 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
       expect(manager.load().styleEdits).toEqual({ '': { 'sketching.wobble': 3 } });
     });
 
+    it('is handwritten, except where the page, the reader, or Dyslexia mode says otherwise', () => {
+      const font = (state: ParaState) => state.config.chart.fontFamily;
+      let state = load();
+      choose(state, 'sketchbook');
+      expect(font(state)).toBe('Indie Flower');
+      state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = true; });
+      expect(font(state)).toBe(defaultConfig.ui.dyslexia.fontFamily);
+      state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = false; });
+      expect(font(state)).toBe('Indie Flower');
+      // The reader's font for Sketchbook, kept with it
+      state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; });
+      expect(font(load())).toBe('Verdana');
+      resetAll(state, []);
+      // The page's
+      state = load({ 'chart.styleBasis': 'sketchbook', 'chart.fontFamily': 'Georgia' });
+      expect(font(state)).toBe('Georgia');
+      // Chosen by the reader, the style's comes first, as its line width does
+      choose(state, 'sketchbook');
+      expect(font(state)).toBe('Indie Flower');
+      resetAll(state, []);
+      state = load();
+      state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; });
+      choose(state, 'sketchbook');
+      expect(font(state)).toBe('Verdana');
+    });
+
+    it('keeps the font the reader chose under Standard, until they choose another for it', () => {
+      const font = (state: ParaState) => state.config.chart.fontFamily;
+      const fontSetting = (state: ParaState) => state.styleSettings().find(s => s.path === 'chart.fontFamily');
+      const setFont = (state: ParaState, family: string) =>
+        state.updateConfig(draft => { draft.chart.fontFamily = family; });
+      let state = load();
+      setFont(state, 'Verdana');
+      choose(state, 'sketchbook');
+      state = load();
+      expect(font(state)).toBe('Verdana');
+      // Theirs, not the style's, so it isn't exported or copied with it
+      expect(fontSetting(state)).toMatchObject({ value: 'Verdana', from: 'preference' });
+      expect(state.styleDefinition()!.settings).toEqual({});
+      // Dyslexia mode still wins, and gives it back
+      state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = true; });
+      expect(font(state)).toBe(defaultConfig.ui.dyslexia.fontFamily);
+      state.updateConfig(draft => { draft.ui.isDyslexiaModeEnabled = false; });
+      expect(font(state)).toBe('Verdana');
+      // The handwriting, chosen for it, is remembered, though it's the style's own
+      setFont(state, 'Indie Flower');
+      expect(manager.load().styleEdits).toEqual({ [SKETCHBOOK]: { 'chart.fontFamily': 'Indie Flower' } });
+      state = load();
+      expect(font(state)).toBe('Indie Flower');
+      // Back to theirs, forgotten; and Standard has kept it throughout
+      setFont(state, 'Verdana');
+      expect(manager.load().styleEdits).toBeUndefined();
+      expect(font(state)).toBe('Verdana');
+      choose(state, 'author');
+      expect(font(state)).toBe('Verdana');
+    });
+
+    it('keeps the reader\'s font under the author\'s and the reader\'s own styles based on it', () => {
+      let state = load();
+      state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; });
+      state = load({ 'chart.styleBasis': 'sketchbook' });
+      expect(state.config.sketching.isSketched).toBe(true);
+      expect(state.config.chart.fontFamily).toBe('Verdana');
+      const key = state.newCustomStyle('Mine')!;
+      expect(state.config.chart.fontFamily).toBe('Verdana');
+      expect(manager.customStyles[key].settings).toEqual({});
+      state.updateConfig(draft => { draft.chart.fontFamily = 'Indie Flower'; });
+      expect(state.config.chart.fontFamily).toBe('Indie Flower');
+      expect(manager.customStyles[key].settings).toEqual({ 'chart.fontFamily': 'Indie Flower' });
+      expect(load({ 'chart.styleBasis': 'sketchbook' }).config.chart.fontFamily).toBe('Indie Flower');
+    });
+
+    it('goes back to handwriting with Reset all', () => {
+      const state = load({ 'chart.styleBasis': 'sketchbook' });
+      state.updateConfig(draft => { draft.chart.fontFamily = 'Verdana'; });
+      expect(state.config.chart.fontFamily).toBe('Verdana');
+      resetAll(state, []);
+      expect(state.config.chart.fontFamily).toBe('Indie Flower');
+    });
+
     it('is built as Standard in low vision and tactile modes, and comes back after', () => {
       const state = load();
       choose(state, 'sketchbook');

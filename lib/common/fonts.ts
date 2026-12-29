@@ -17,7 +17,7 @@
  */
 export const FONT_STACKS = {
   'Atkinson Hyperlegible': '"Atkinson Hyperlegible", sans-serif',
-  // Bundled, like Atkinson Hyperlegible (ParaChart injects both): the
+  // Bundled, like Atkinson Hyperlegible (ParaChart injects them): the
   // variable font, Latin only, every weight from 100 to 900; Minimal mode's
   // font
   'Inter': 'Inter, Helvetica, Arial, sans-serif',
@@ -30,6 +30,9 @@ export const FONT_STACKS = {
   'Georgia': 'Georgia, serif',
   'Courier': '"Courier New", Courier, monospace',
   'Comic Sans': '"Comic Sans MS", "Comic Sans", "Comic Neue", cursive',
+  // Bundled: handwriting, Sketchbook's font. Latin letters only, in one
+  // weight; symbols it doesn't have, such as ≤, come from the next in line.
+  'Indie Flower': '"Indie Flower", "Comic Sans MS", "Comic Sans", "Comic Neue", cursive',
 } as const satisfies Record<string, string>;
 
 export type FontFamilyName = keyof typeof FONT_STACKS;

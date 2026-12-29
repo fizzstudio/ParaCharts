@@ -48,7 +48,7 @@
             "default": "Atkinson Hyperlegible",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["Atkinson Hyperlegible", "Inter", "Arial", "Helvetica", "Verdana", "Tahoma", "Calibri", "Times New Roman", "Georgia", "Courier", "Comic Sans"]
+                "options": ["Atkinson Hyperlegible", "Inter", "Arial", "Helvetica", "Verdana", "Tahoma", "Calibri", "Times New Roman", "Georgia", "Courier", "Comic Sans", "Indie Flower"]
             },
             "panel": "chart",
             "parentView": "controlPanel.tabs.chart.text.dialog.caption",
