@@ -115,6 +115,10 @@ export class LineChartInfo extends PointChartInfo {
       && !!this._paraState.seriesAnalyses[this.model!.seriesKeys[0]];
   }
 
+  protected get _statusSwatch() {
+    return 'line' as const;
+  }
+
   protected _shouldDrawLegend(): boolean {
     const config = SettingsManager.getGroupLinkForInstance<LegendConfig>(
       'legend', this._paraState.config, `legend-${0}`) ?? this._paraState.config.legend;

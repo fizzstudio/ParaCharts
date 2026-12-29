@@ -263,6 +263,7 @@ export const defaultConfig: Config = {
         fill: "none",
       },
       isDrawLegend: true,
+      isDrawStatusLegend: true,
       isAlwaysDrawLegend: false,
       padding: 10,
       symbolLabelGap: 6,

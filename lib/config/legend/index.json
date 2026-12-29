@@ -12,6 +12,15 @@
             "parentView": "controlPanel.tabs.chart.legend",
             "keywords": ["chart", "legend"]
         },
+        "isDrawStatusLegend": {
+            "label": "cpanel.tabs.chart.legend_dialog.statuses",
+            "description": "Show what estimated and projected values look like in the legend, if the chart has any. Not when isDrawLegend is off",
+            "type": "boolean",
+            "default": true,
+            "control": "checkbox",
+            "parentView": "controlPanel.tabs.chart.legend",
+            "keywords": ["chart", "legend"]
+        },
         "isAlwaysDrawLegend": {
             "label": "cpanel.tabs.chart.legend_dialog.show",
             "description": "Draw legend",

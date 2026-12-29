@@ -25,6 +25,7 @@ import { CardinalDirection, ConfigSetting, LegendConfig } from '../config/config
 import { PlotLayerManager } from './layers';
 import { HorizAxis, LabelOverlapError, VertAxis, type AxisCoord } from './axis';
 import { Legend } from './legend';
+import { withStatuses } from './status_legend';
 import { DirectLabelStrip } from './direct_label_strip';
 import { type ParaView } from '../paraview';
 import { CloseXView } from './close_x';
@@ -809,15 +810,18 @@ export class DocumentView extends Container(View) {
     // (e.g. "Use direct legend" from the Legend dialog).
     this._paraState.resetLegendID();
     const tactile = this._paraState.config.chart.isTactileEnabled;
-    for (const item of this.paraview.paraState.chartInfo.legend()) {
+    const { chartInfo } = this.paraview.paraState;
+    const { position: usual } = SettingsManager.getGroupLinkForInstance<LegendConfig>('legend', this._paraState.config, 'legend-0');
+    for (const item of withStatuses(chartInfo.legend(), chartInfo.statusLegend(), usual)) {
       const position = (tactile && 'south') || item.position;
-      const items = item.items;
+      const { items, statuses } = item;
       if (position === 'east') {
         const eastLegend = new Legend(this.paraview, items,
           {
             orientation: 'vert',
             rowGap: 10,
-            position: 'east'
+            position: 'east',
+            statuses
           });
         eastLegend.padding = {
           top: 0,
@@ -835,7 +839,8 @@ export class DocumentView extends Container(View) {
           {
             orientation: 'vert',
             rowGap: 10,
-            position: 'west'
+            position: 'west',
+            statuses
           });
         westLegend.padding = {
           top: 0,
@@ -852,7 +857,8 @@ export class DocumentView extends Container(View) {
           orientation: 'horiz',
           wrapWidth: this._width,
           rowGap: 10,
-          position: 'south'
+          position: 'south',
+          statuses
         });
         southLegend.padding = {
           top: margin / 2,
@@ -868,7 +874,8 @@ export class DocumentView extends Container(View) {
           orientation: 'horiz',
           wrapWidth: this._width,
           rowGap: 10,
-          position: 'north'
+          position: 'north',
+          statuses
         });
         northLegend.padding = {
           top: 0,

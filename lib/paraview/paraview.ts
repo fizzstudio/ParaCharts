@@ -369,6 +369,9 @@ export class ParaView extends ParaComponent implements ViewContext {
       /* Series color rules. --series-color-light is a scoped helper var that
        * .symbol.lighten reads so it can vary per series without needing
        * a separate rule per series-N combination. */
+      /* The legend's swatches for estimated and projected values
+         (status_legend.ts), if they aren't in a series' color, below */
+      .status-swatch { fill: none; stroke: var(--label-color); }
       .series-0 { fill: var(--color-palette-series-0); stroke: var(--color-palette-series-0); --series-color-light: var(--color-palette-series-0-light); }
       .series-1 { fill: var(--color-palette-series-1); stroke: var(--color-palette-series-1); --series-color-light: var(--color-palette-series-1-light); }
       .series-2 { fill: var(--color-palette-series-2); stroke: var(--color-palette-series-2); --series-color-light: var(--color-palette-series-2-light); }
@@ -414,17 +417,17 @@ export class ParaView extends ParaComponent implements ViewContext {
       /* Even lines are on the chart's background color. Every class is needed,
          here and below, to stay that way while visited (.datapoint.visited,
          below), when the lines and outline change color. */
-      .datapoint.bar.uncertain.ruled .sketch > rect {
+      :is(.datapoint, .status-swatch).bar.uncertain.ruled .sketch > rect {
         opacity: 1;
         fill: var(--background-color);
         stroke-width: 0;
       }
       /* With the pattern palette, only the outline is different */
-      .datapoint.bar.uncertain.dashed > rect {
+      :is(.datapoint, .status-swatch).bar.uncertain.dashed > rect {
         stroke-width: 3;
         stroke-dasharray: 8 5;
       }
-      .datapoint.bar.uncertain.dotted > rect {
+      :is(.datapoint, .status-swatch).bar.uncertain.dotted > rect {
         stroke-width: 4;
         stroke-dasharray: 0 8;
         stroke-linecap: round;

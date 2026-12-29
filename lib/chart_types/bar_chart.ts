@@ -344,6 +344,14 @@ export class BarChartInfo extends PlaneChartInfo {
     return legendItems;
   }
 
+  protected get _statusSwatch() {
+    return 'bar' as const;
+  }
+
+  protected get _onlyColor() {
+    return this._paraState.config.type.bar.colorByDatapoint ? undefined : super._onlyColor;
+  }
+
   // With colorByDatapoint, each bar takes the palette color of its datapoint index
   // (see PlaneDatapointView.colorIndex)
   colorsInUse(): ChartColorUse[] {

@@ -1037,7 +1037,8 @@
                         "show": "always show legend",
                         "position": "legend position",
                         "item_order": "legend item order",
-                        "direct": "use direct legend"
+                        "direct": "use direct legend",
+                        "statuses": "show estimated and projected"
                     },
                     "marker_dialog": {
                         "title": "Marker Options",
@@ -1124,12 +1125,14 @@
                 "projected_to": ", projected to {last}.",
                 "projected_to_value": ", projected to be {value} in {last}.",
                 "estimated": {
+                    "label": "Estimated",
                     "point": "Estimated value. {point}",
                     "cell": "{value} (estimated)",
                     "mark": " (estimated)",
                     "sentence": "This chart estimates {values}."
                 },
                 "projected": {
+                    "label": "Projected",
                     "point": "Projected value. {point}",
                     "cell": "{value} (projected)",
                     "mark": " (projected)",

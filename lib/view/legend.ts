@@ -15,6 +15,7 @@ import { HIGHLIGHT_PADDING } from '../common';
 import { type CardinalDirection, type LegendConfig } from '../config/config_types';
 import { BubblePlotView } from './layers/data/chart_type/bubble_plot_view';
 import { ScatterPlotView } from './layers';
+import { clearOfItems, StatusSwatch, type StatusLegendItem } from './status_legend';
 
 const DEFAULT_WRAP_WIDTH = 100;
 const DEFAULT_SYMBOL_SCALE = 1;
@@ -50,6 +51,8 @@ export function legendSketch(item: LegendItem, style: SketchStyle | null, key: s
 export interface LegendItemsWithPosition {
   items: LegendItem[];
   position: CardinalDirection;
+  /** Shown after the items, as a group of their own */
+  statuses?: StatusLegendItem[];
 }
 
 export type LegendOrientation = 'horiz' | 'vert';
@@ -59,6 +62,7 @@ export interface LegendOptions {
   wrapWidth: number;
   rowGap: number;
   position?: CardinalDirection;
+  statuses: StatusLegendItem[];
 }
 
 const intersperse = (...arrays: any[][]) => {
@@ -80,6 +84,10 @@ export class Legend extends Container(View) {
   protected _grid!: SimpleGridLayout;
   protected symbols: View[] = [];
   protected labels: View[] = []
+  // The statuses' swatches and labels: in the grid's last rows, or if it goes
+  // across, in a grid of their own under it, unless there are no other items
+  protected _statusViews: View[] = [];
+  protected _statusGrid?: SimpleGridLayout;
 
   constructor(paraview: ViewContext,
     protected _items: LegendItem[],
@@ -168,65 +176,114 @@ export class Legend extends Container(View) {
         ? TACTILE_SYMBOL_LABEL_GAP_MULTIPLIER
         : DEFAULT_SYMBOL_LABEL_GAP_MULTIPLIER);
     const pairGap = this.paraview.paraState.config.legend.pairGap;
-    let labelsPerRow = labels.length;
+    const padding = hasLegendBox ? this.paraview.paraState.config.legend.padding : 0;
+    const statuses = this._options.statuses ?? [];
+    const statusSymbols = statuses.map(status => new StatusSwatch(this.paraview, status));
+    const statusLabels = statuses.map(({ label }) => new Label(this.paraview, {
+      text: label,
+      x: 0,
+      y: 0,
+      wrapWidth: this._options.wrapWidth ?? DEFAULT_WRAP_WIDTH,
+      classList: ['legend-label'],
+    }));
+    this._statusViews = intersperse(statusSymbols, statusLabels);
     if (this._options.orientation === 'vert') {
+      const rowGaps = this._options.rowGap
+        ? new Array<number>(labels.length + statuses.length + 1).fill(this._options.rowGap) : undefined;
+      if (rowGaps && labels.length && statuses.length) rowGaps[labels.length - 1] = this._groupGap;
       this._grid = new SimpleGridLayout(this.paraview, {
         numCols: 2,
         colGaps: symLabelGap,
         colAligns: ['center', 'start'],
-        rowGaps: this._options.rowGap ? new Array(labelsPerRow + 1).fill(this._options.rowGap) : undefined
+        rowGaps
       }, 'legend-grid');
-      this._grid.padding = hasLegendBox ? this.paraview.paraState.config.legend.padding : 0;
-      for (let i = 0; i < labelsPerRow; i++) {
-        this._grid.append(symbols[i]);
-        this._grid.append(labels[i]);
-      }
+      this._grid.padding = padding;
+      [...intersperse(symbols, labels), ...this._statusViews].forEach(view => this._grid.append(view));
     } else {
-      while (true) {
-        const colGaps = intersperse(
-          new Array(labelsPerRow).fill(symLabelGap),
-          new Array(labelsPerRow - 1).fill(pairGap));
-        const numRows = Math.ceil(this._items.length / labelsPerRow);
-        this._grid = new SimpleGridLayout(this.paraview, {
-          numCols: labelsPerRow * 2,
-          colGaps: colGaps,
-          rowGaps: new Array(numRows - 1).fill(this._options.rowGap)
-        }, 'legend-grid');
-        this._grid.padding = hasLegendBox ? this.paraview.paraState.config.legend.padding : 0;
-        for (let i = 0; i < this.symbols.length; i++) {
-          this._grid.append(symbols[i]);
-          this._grid.append(labels[i]);
-        }
-        this._grid.updateSize();
-        if (this._options.wrapWidth === undefined ||
-          this._grid.paddedWidth <= this._options.wrapWidth ||
-          labelsPerRow === 1) {
-          break;
-        }
-        labelsPerRow--;
-        // This is necessary to unset v.parent; it does have the side-effect
-        // of resizing the grid, which isn't really necessary
-        symbols.forEach(v => v.remove());
-        labels.forEach(v => v.remove());
+      this._grid = this._rowsAcross(symbols.length ? symbols : statusSymbols, labels.length ? labels : statusLabels, symLabelGap, pairGap, padding);
+      if (symbols.length && statuses.length) {
+        this._statusGrid = this._rowsAcross(statusSymbols, statusLabels, symLabelGap, pairGap, padding);
       }
-      this._grid.colAligns = intersperse(
-        new Array(labelsPerRow).fill('center'),
-        new Array(labelsPerRow).fill('start'));
     }
     this._grid.layoutViews();
     this.append(this._grid);
+    if (this._statusGrid) {
+      this._statusGrid.layoutViews();
+      this.append(this._statusGrid);
+      // Each centered, one above the other
+      const grids = [this._grid, this._statusGrid];
+      const width = Math.max(...grids.map(grid => grid.paddedWidth));
+      for (const grid of grids) grid.x = (width - grid.paddedWidth) / 2;
+      this._statusGrid.y = this._grid.paddedHeight - 2 * padding + this._groupGap;
+    }
     // this.prepend(new Rect(this._width, this._height, 'white'));
 
     if (hasLegendBox) {
       this.prepend(new RectShape(this.paraview, {
-        width: this._grid.width,
-        height: this._grid.height,
+        width: Math.max(this._grid.width, this._statusGrid?.width ?? 0),
+        height: this._statusGrid ? this._statusGrid.y + this._statusGrid.height : this._grid.height,
         fill: this.config.boxStyle.fill,
         stroke: this.config.boxStyle.outline,
         strokeWidth: this.config.boxStyle.outlineWidth
       }));
     }
     this.updateSize();
+  }
+
+  /** The space between the series and the statuses */
+  protected get _groupGap(): number {
+    return 2 * (this._options.rowGap ?? 0);
+  }
+
+  /** Symbols and their labels in as few rows as fit */
+  protected _rowsAcross(symbols: View[], labels: View[], symLabelGap: number, pairGap: number, padding: number): SimpleGridLayout {
+    let labelsPerRow = labels.length;
+    let grid: SimpleGridLayout;
+    while (true) {
+      const colGaps = intersperse(
+        new Array(labelsPerRow).fill(symLabelGap),
+        new Array(labelsPerRow - 1).fill(pairGap));
+      const numRows = Math.ceil(labels.length / labelsPerRow);
+      grid = new SimpleGridLayout(this.paraview, {
+        numCols: labelsPerRow * 2,
+        colGaps: colGaps,
+        rowGaps: new Array(numRows - 1).fill(this._options.rowGap)
+      }, 'legend-grid');
+      grid.padding = padding;
+      for (let i = 0; i < symbols.length; i++) {
+        grid.append(symbols[i]);
+        grid.append(labels[i]);
+      }
+      grid.updateSize();
+      if (this._options.wrapWidth === undefined ||
+        grid.paddedWidth <= this._options.wrapWidth ||
+        labelsPerRow === 1) {
+        break;
+      }
+      labelsPerRow--;
+      // This is necessary to unset v.parent; it does have the side-effect
+      // of resizing the grid, which isn't really necessary
+      symbols.forEach(v => v.remove());
+      labels.forEach(v => v.remove());
+    }
+    grid.colAligns = intersperse(
+      new Array(labelsPerRow).fill('center'),
+      new Array(labelsPerRow).fill('start'));
+    return grid;
+  }
+
+  // Once the items are next to their data, move the statuses out of their way
+  protected _clearStatuses(room: number) {
+    if (!this._statusViews.length || !this._items.length) return;
+    const extent = (views: View[]) => ({ top: Math.min(...views.map(v => v.top)), bottom: Math.max(...views.map(v => v.bottom)) });
+    const items = extent([...this.symbols, ...this.labels]);
+    if (this._statusGrid) {
+      this._statusGrid.y = Math.max(this._statusGrid.y, items.bottom + this._groupGap);
+      return;
+    }
+    const statuses = extent(this._statusViews);
+    const move = clearOfItems(items, statuses.bottom - statuses.top, room, this._groupGap) - statuses.top;
+    this._statusViews.forEach(view => { view.y += move; });
   }
 
   protected pointerEnterActions(item: LegendItem) {
@@ -312,7 +369,10 @@ export class Legend extends Container(View) {
   }
 
   computeSize(): [number, number] {
-    return [this._grid?.paddedWidth ?? 0, this._grid?.paddedHeight ?? 0];
+    const width = this._grid?.paddedWidth ?? 0;
+    return this._statusGrid
+      ? [Math.max(width, this._statusGrid.paddedWidth), this._statusGrid.y + this._statusGrid.paddedHeight]
+      : [width, this._grid?.paddedHeight ?? 0];
   }
 
   makeDirect(dir: CardinalDirection) {
@@ -400,6 +460,7 @@ export class Legend extends Container(View) {
         }
       }
     }
+    this._clearStatuses(dataLayer.height);
   }
 
   renderHighlight(type: 'fg' | 'bg') {

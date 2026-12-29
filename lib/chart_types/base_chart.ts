@@ -20,11 +20,12 @@ import { ConfigSetting, DeepReadonly, LegendConfig, PlaneDirection } from '../co
 import { ConfigGroup, Direction, HorizDirection } from '../config/config_types';
 import { ParaView } from '../paraview/paraview';
 import { LegendItemsWithPosition, type LegendItem } from '../view/legend';
+import type { StatusLegendItem, StatusSwatchKind } from '../view/status_legend';
 import { AxisOrientation } from '../view/axis';
 import { NavMap, type NavNode, NavNodeType, DatapointNavNodeType, ChordNavNodeOptions } from '../view/layers/data/navigation';
 import { type ParaState, type SparkBrailleInfo, type SeriesPropertyManager, datapointIdToCursor, SettingsManager } from '../state';
 import { type ChartColorUse } from '../common/contrast';
-import { pointStatus, withoutStatus } from '../common/point_status';
+import { pointStatus, withoutStatus, uncertainStatuses } from '../common/point_status';
 import { Sonifier } from '../audio/sonifier';
 
 
@@ -311,7 +312,39 @@ export abstract class BaseChartInfo {
    * checkbox.
    */
   isLegendDrawn(): boolean {
-    return this._shouldDrawLegend();
+    return this._shouldDrawLegend() || this.statusLegend().length > 0;
+  }
+
+  /**
+   * What the legend shows for a status: a bar, or a piece of a line. Undefined
+   * for charts that draw estimated and projected values like any others.
+   */
+  protected get _statusSwatch(): StatusSwatchKind | undefined {
+    return undefined;
+  }
+
+  /** The palette's color for the whole chart, or undefined if it has several */
+  protected get _onlyColor(): number | undefined {
+    const [series, ...others] = this.model!.series;
+    return others.length ? undefined : this._paraState.seriesProperties!.properties(series.key).colorIndex;
+  }
+
+  /** Whether the chart has estimated or projected values, and draws them differently */
+  get hasStatuses(): boolean {
+    return !!this._statusSwatch && uncertainStatuses(this.model!.series).length > 0;
+  }
+
+  /** The legend's estimated and projected values (view/status_legend.ts), if they're to be shown */
+  statusLegend(): StatusLegendItem[] {
+    const kind = this._statusSwatch;
+    const { isDrawLegend, isDrawStatusLegend } = this._paraState.config.legend;
+    if (!kind || !isDrawLegend || !isDrawStatusLegend) return [];
+    return uncertainStatuses(this.model!.series).map(status => ({
+      status,
+      kind,
+      label: this._descriptionWords.message(`messages.status.${status}.label`),
+      colorIndex: this._onlyColor,
+    }));
   }
 
   /**

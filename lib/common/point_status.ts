@@ -42,6 +42,12 @@ export function pointStatus(datapoint: Datapoint): PointStatus {
   return isPointStatus(value) ? value : 'observed';
 }
 
+/** Which of estimated and projected any of these series' values are, in that order */
+export function uncertainStatuses(allSeries: readonly { datapoints: readonly Datapoint[] }[]): UncertainStatus[] {
+  const found = new Set(allSeries.flatMap(({ datapoints }) => datapoints.map(pointStatus)));
+  return (['estimated', 'projected'] as const).filter(status => found.has(status));
+}
+
 /** How many projected points in a row come right before this one: 0 for the first, and for one that isn't projected */
 export function projectionStep(datapoints: readonly Datapoint[], index: number): number {
   let first = index;

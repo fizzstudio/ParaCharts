@@ -730,6 +730,8 @@ export interface HighlightConfig extends ConfigGroup {
 export interface LegendConfig extends ConfigGroup {
   /** Draw chart legend. The master switch: when off, no legend is drawn, whatever isAlwaysDrawLegend says */
   isDrawLegend: boolean;
+  /** Show what estimated and projected values look like in the legend, if the chart has any. Not when isDrawLegend is off */
+  isDrawStatusLegend: boolean;
   /** Draw legend */
   isAlwaysDrawLegend: boolean;
   /** Internal padding within legend box */

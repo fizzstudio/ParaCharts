@@ -107,15 +107,25 @@ export class LegendSettingsDialog extends SettingControlContainer {
         .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
       >
         <!-- The master switch (legend.isDrawLegend, "Show legend") first, then
-             direct labels, then the per-legend settings, including "Always
+             estimated and projected values, if the chart has any, then direct labels, then the per-legend settings, including "Always
              show legend" (isAlwaysDrawLegend). The Chart tab's Show legend
              drives both; here they're separate. The Chart tab inserts the
              master switch's control. -->
         ${this._paraState.settingControls.info('legend.isDrawLegend')?.render()}
+        ${this._hasStatuses ? this._paraState.settingControls.info('legend.isDrawStatusLegend')?.render() : ''}
         ${this._renderDirectLabels()}
         ${this._paraState.settingControls.getContent('controlPanel.tabs.chart.legend.dialog')}
       </fizz-dialog>
     `;
+    }
+
+    protected get _hasStatuses(): boolean {
+        try {
+            return this._paraState.chartInfo.hasStatuses;
+        } catch {
+            // No chart yet
+            return false;
+        }
     }
 
     // A checkbox for chart.hasDirectLabels. Its checked state is what the
@@ -170,7 +180,7 @@ export class LegendSettingsDialog extends SettingControlContainer {
 
     protected _resetToDefaults() {
       // The master switch and direct labels, then the per-legend settings
-      resetSettings(this._paraState, ['legend.isDrawLegend', 'chart.hasDirectLabels']);
+      resetSettings(this._paraState, ['legend.isDrawLegend', 'legend.isDrawStatusLegend', 'chart.hasDirectLabels']);
       resetViews(this._paraState, ['controlPanel.tabs.chart.legend.dialog']);
     }
 

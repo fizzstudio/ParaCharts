@@ -398,8 +398,8 @@ export class SimpleGridLayout extends Layout {
     const strokeColor = color ?? 'red';
     const pairGap = this.paraview.paraState.config.legend.pairGap;
     const rowGap = this.rowGaps[minY] ?? 10
-    const x = this._vRules[minX] + this.colGaps.slice(0, minX).reduce((a, b) => a + b, 0) - pairGap / 2;
-    const y = this._hRules[minY] + this.rowGaps.slice(0, minY).reduce((a, b) => a + b, 0) -  rowGap / 2;
+    const x = this.left + this._vRules[minX] + this.colGaps.slice(0, minX).reduce((a, b) => a + b, 0) - pairGap / 2;
+    const y = this.top + this._hRules[minY] + this.rowGaps.slice(0, minY).reduce((a, b) => a + b, 0) -  rowGap / 2;
     const width = this._vRules[maxX + 1] - this._vRules[minX] + pairGap + 5;
     const height = this._hRules[maxY + 1] - this._hRules[minY] + rowGap;
     const highlight = new RectShape(this.paraview, {

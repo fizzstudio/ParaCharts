@@ -202,7 +202,7 @@ export abstract class DataLayer extends PlotLayer {
       }
     }
     // Any legend setting, including the master switch, rebuilds the legend
-    if (['legend.isDrawLegend', 'legend.isAlwaysDrawLegend', 'legend.useDirectLegends', 'legend.itemOrder', 'legend.position'].includes(path)) {
+    if (['legend.isDrawLegend', 'legend.isDrawStatusLegend', 'legend.isAlwaysDrawLegend', 'legend.useDirectLegends', 'legend.itemOrder', 'legend.position'].includes(path)) {
       this.paraview.paraState.createChartInfo();
       this.paraview.paraState.resetLegendID();
       this.paraview.paraState.resetMarkerID();

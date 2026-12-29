@@ -141,8 +141,10 @@ export class ChartPanel extends ControlPanelTabPanel {
 
   connectedCallback() {
     super.connectedCallback();
-    // The legend's master switch; the Legend dialog renders its control
+    // The legend's master switch, and its estimated and projected values; the
+    // Legend dialog renders their controls
     this._paraState.settingControls.insert('legend.isDrawLegend');
+    this._paraState.settingControls.insert('legend.isDrawStatusLegend');
     // Dyslexia mode, first (it was on the Controls tab)
     this._paraState.settingControls.insert('ui.isDyslexiaModeEnabled');
     // Low vision mode, under it (its dialog inserts no controls)

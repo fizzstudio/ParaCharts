@@ -4,6 +4,7 @@ import { NavMap } from '../view/layers';
 import { ParaState } from '../state';
 import { ConfigSetting, Direction, PlaneDirection } from '../config/config_types';
 import { LegendItemsWithPosition } from '../view/legend';
+import type { StatusLegendItem } from '../view/status_legend';
 
 export class ComboChartInfo extends BarChartInfo {
   protected _otherNavMap!: NavMap;
@@ -107,5 +108,19 @@ export class ComboChartInfo extends BarChartInfo {
 
   legend(): LegendItemsWithPosition[] {
     return [...super.legend(), ...this._paraState.comboChartInfo!.legend()];
+  }
+
+  get hasStatuses(): boolean {
+    return super.hasStatuses || this._paraState.comboChartInfo!.hasStatuses;
+  }
+
+  // Each status once, as a bar if any bars have it. Bars and lines have
+  // different colors, so they're in neither.
+  statusLegend(): StatusLegendItem[] {
+    const [bars, lines] = [super.statusLegend(), this._paraState.comboChartInfo!.statusLegend()];
+    return (['estimated', 'projected'] as const)
+      .map(status => [...bars, ...lines].find(item => item.status === status))
+      .filter(item => item !== undefined)
+      .map(item => ({ ...item, colorIndex: undefined }));
   }
 }
