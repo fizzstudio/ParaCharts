@@ -1,0 +1,76 @@
+{
+  "jim": {
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "bar"
+        },
+        "title": "Global warming since the late 1800s, with 2026 and 2027 projected",
+        "facets": {
+          "x": {
+            "label": "Year",
+            "variableType": "independent",
+            "measure": "interval",
+            "datatype": "date",
+            "units": "year",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "y": {
+            "label": "Degrees Celsius above the 1850 to 1900 average",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "units": "degree",
+            "displayType": {
+              "type": "axis"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Degrees Celsius above the 1850 to 1900 average",
+            "topic": {
+              "baseQuantity": "temperature",
+              "baseKind": "dimensioned",
+              "locale": "the world"
+            },
+            "records": [
+              {
+                "x": "2022",
+                "y": "1.15"
+              },
+              {
+                "x": "2023",
+                "y": "1.45"
+              },
+              {
+                "x": "2024",
+                "y": "1.55"
+              },
+              {
+                "x": "2025",
+                "y": "1.44"
+              },
+              {
+                "x": "2026",
+                "y": "1.5"
+              },
+              {
+                "x": "2027",
+                "y": "1.7"
+              }
+            ]
+          }
+        ],
+        "topic": {
+          "baseQuantity": "temperature",
+          "baseKind": "dimensioned",
+          "locale": "the world"
+        }
+      }
+    ]
+  }
+}

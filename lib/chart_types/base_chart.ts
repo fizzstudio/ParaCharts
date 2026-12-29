@@ -24,6 +24,7 @@ import { AxisOrientation } from '../view/axis';
 import { NavMap, type NavNode, NavNodeType, DatapointNavNodeType, ChordNavNodeOptions } from '../view/layers/data/navigation';
 import { type ParaState, type SparkBrailleInfo, type SeriesPropertyManager, datapointIdToCursor, SettingsManager } from '../state';
 import { type ChartColorUse } from '../common/contrast';
+import { isProjectedLabel } from '../common/projections';
 import { Sonifier } from '../audio/sonifier';
 
 
@@ -136,6 +137,31 @@ export abstract class BaseChartInfo {
 
   get summarizer(): ExtendedSummarizer {
     return this._summarizer;
+  }
+
+  /** Whether a point is a projection, such as a forecast, not an actual value (chart.projections) */
+  isProjected(datapoint: Datapoint): boolean {
+    const setting = this._paraState.config.chart.projections;
+    return !!setting
+      && isProjectedLabel(setting, datapoint.facetBox(this.model!.independentFacetKeys[0])?.raw);
+  }
+
+  /**
+   * A point in words, for popups and announcements: its label and value. A
+   * projection's says so first, since the rest can be long.
+   */
+  datapointText(datapoint: Datapoint): string {
+    const point = this._summarizer.getDatapointSummary(datapoint, 'statusBar');
+    return this.isProjected(datapoint)
+      ? this._paraState.globalState.l10n.message('messages.projected.point', { point })
+      : point;
+  }
+
+  /** A point's value as the data table shows it, which also says if it's a projection */
+  cellText(datapoint: Datapoint, value: string): string {
+    return this.isProjected(datapoint)
+      ? this._paraState.globalState.l10n.message('messages.projected.cell', { value })
+      : value;
   }
 
   get conciseSummary(): HighlightedSummary {
@@ -701,7 +727,7 @@ export abstract class BaseChartInfo {
       //   ever been visited before this point
       const seriesPreviouslyVisited = this._paraState.everVisitedSeries(cursor.options.seriesKey);
       const datapoint = this.model!.atKeyAndIndex(cursor.options.seriesKey, cursor.options.index)!;
-      const announcements = [this._summarizer.getDatapointSummary(datapoint, 'statusBar')];
+      const announcements = [this.datapointText(datapoint)];
       const annotations = datapoint.annotations;
       if (annotations.length > 0) {
         const annotationsText = annotations.filter((a) => 'text' in a).map((a) => a.text).join(', ');

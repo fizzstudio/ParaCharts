@@ -405,6 +405,17 @@ export class ParaView extends ParaComponent implements ViewContext {
       .bar {
         stroke-width: 0;
       }
+      /* A projection (chart.projections) where every bar is sketched: its
+         outline is dashed */
+      .bar.dashed .sketch-outline { stroke-dasharray: 8 5; }
+      /* And where none is, in low vision and tactile modes: hollow, with a
+         dashed outline. Every class is needed, to stay hollow while visited
+         (.datapoint.visited, below), when the outline changes color. */
+      .datapoint.bar.projected.dashed > rect {
+        fill: var(--background-color);
+        stroke-width: 3;
+        stroke-dasharray: 8 5;
+      }
       .data-line {
         fill: none;
         /*stroke-width: 3px;*/

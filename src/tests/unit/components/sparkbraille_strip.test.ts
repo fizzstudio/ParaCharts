@@ -233,7 +233,7 @@ describe('pressing a cell', () => {
     vi.spyOn(paraState, 'model', 'get').mockReturnValue(model);
     vi.spyOn(paraState, 'chartInfo', 'get').mockReturnValue({
       storeDidChange: async () => {},
-      summarizer: { getDatapointSummary: (point: any) => `value ${point.facetValueAsNumber('y')}` }
+      datapointText: (point: any) => `value ${point.facetValueAsNumber('y')}`
     });
     const announce = vi.spyOn(paraState, 'announce').mockImplementation(() => {});
     // The library makes its own keys from the manifest's

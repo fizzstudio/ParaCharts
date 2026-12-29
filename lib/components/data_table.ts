@@ -220,7 +220,7 @@ export class DataTable extends ParaComponent {
                       class="${(isVisited ? 'visited' : '') + (isSelected ? ' selected' : '')}"
                       @click=${() => this._onClick(cell, i, j)}
                     >
-                      ${cell.y}
+                      ${this._paraState.chartInfo.cellText(cell.datapoint, cell.y)}
                     </td>
                   `;})}
               </tr>

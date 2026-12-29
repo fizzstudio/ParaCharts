@@ -35,6 +35,17 @@ export function sketchStyle(config: Config): SketchStyle | null {
     : null;
 }
 
+/**
+ * How to sketch a point that's a projection (chart.projections), in any
+ * chart style, or null for not at all, in the modes above. It's never a solid
+ * fill or none, so that it looks different from a solid bar.
+ */
+export function projectionStyle(config: Config): SketchStyle | null {
+  if (config.ui.isLowVisionModeEnabled || config.chart.isTactileEnabled) return null;
+  const { fillStyle } = config.sketching;
+  return { ...config.sketching, fillStyle: fillStyle === 'solid' || fillStyle === 'none' ? 'hatching' : fillStyle };
+}
+
 /** How to sketch this chart's axis lines, tick marks, and gridlines, or null for not at all */
 export function axisSketchStyle(config: Config): SketchStyle | null {
   const style = sketchStyle(config);

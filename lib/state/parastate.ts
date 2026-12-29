@@ -2839,8 +2839,8 @@ export class ParaState extends BaseState {
   }
 
   highlightDatapoint(seriesKey: string, index: number, creator: 'User' | 'ParaCharts' = 'ParaCharts') {
-    const highlightText = this.chartInfo ? this.chartInfo.summarizer.getDatapointSummary(this.model!.series.filter(s =>
-      s.key == seriesKey)[0].datapoints[index], 'statusBar') : '';
+    const highlightText = this.chartInfo ? this.chartInfo.datapointText(this.model!.series.filter(s =>
+      s.key == seriesKey)[0].datapoints[index]) : '';
     this.annotatePoint(highlightText, seriesKey, index, 0, true, creator);
   }
 

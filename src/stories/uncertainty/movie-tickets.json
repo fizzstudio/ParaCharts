@@ -1,0 +1,76 @@
+{
+  "jim": {
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column"
+        },
+        "title": "Movie ticket sales worldwide, with 2026 and 2027 projected",
+        "facets": {
+          "x": {
+            "label": "Year",
+            "variableType": "independent",
+            "measure": "interval",
+            "datatype": "date",
+            "units": "year",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "y": {
+            "label": "Ticket sales (billions of dollars)",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "units": "billion dollars",
+            "displayType": {
+              "type": "axis"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Ticket sales (billions of dollars)",
+            "topic": {
+              "baseQuantity": "box office",
+              "baseKind": "dimensioned",
+              "locale": "the world"
+            },
+            "records": [
+              {
+                "x": "2022",
+                "y": "25.9"
+              },
+              {
+                "x": "2023",
+                "y": "33.9"
+              },
+              {
+                "x": "2024",
+                "y": "30"
+              },
+              {
+                "x": "2025",
+                "y": "33.6"
+              },
+              {
+                "x": "2026",
+                "y": "35.5"
+              },
+              {
+                "x": "2027",
+                "y": "34.9"
+              }
+            ]
+          }
+        ],
+        "topic": {
+          "baseQuantity": "box office",
+          "baseKind": "dimensioned",
+          "locale": "the world"
+        }
+      }
+    ]
+  }
+}

@@ -66,7 +66,12 @@ const preview: Preview = {
             'Scatter Charts',
             'Histograms',
             'Heat Maps'
-          ]
+          ],
+          // Any other groups, then these
+          '*',
+          'Sketchbook',
+          'Uncertainty',
+          'Specialized Charts'
         ],
         method: 'alphabetical'
       },

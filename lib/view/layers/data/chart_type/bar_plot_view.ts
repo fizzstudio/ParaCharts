@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import type { SketchSide } from '../../../sketch/sketch';
-import { sketchStyle } from '../../../sketch/sketch_style';
+import { projectionStyle, sketchStyle } from '../../../sketch/sketch_style';
 import { formatBox } from '@fizz/chartsignal-internal';
 import { getLogger } from '@fizz/logger';
 import { type DataLayerContext } from '../../../view_context';
@@ -314,7 +314,32 @@ export class Bar extends PlaneDatapointView {
   }
 
   get classInfo() {
-    return { 'bar': true, ...super.classInfo };
+    return { 'bar': true, 'projected': this._isProjected, 'dashed': this._isDashed, ...super.classInfo };
+  }
+
+  protected get _isProjected(): boolean {
+    return this.chart.chartInfo.isProjected(this.datapoint);
+  }
+
+  // How to sketch this bar, or null for a plain one: a projection is
+  // sketched even where the chart isn't
+  protected get _sketchStyle() {
+    const config = this.paraview.paraState.config;
+    return this._isProjected ? projectionStyle(config) : sketchStyle(config);
+  }
+
+  // A label's color on the bar. A projection's bar isn't solid, so its labels
+  // are the color of the chart's other text.
+  protected get _labelFill(): string | undefined {
+    return this._isProjected ? 'var(--label-color)'
+      : this.paraview.paraState.colors.contrastValueAt(this._isStyleEnabled ? this.index : this.parent.index);
+  }
+
+  // A projection's outline is dashed where sketching doesn't set it apart:
+  // all the bars are sketched, or none can be
+  protected get _isDashed(): boolean {
+    const config = this.paraview.paraState.config;
+    return this._isProjected && (!projectionStyle(config) || !!sketchStyle(config));
   }
 
   get x() {
@@ -449,7 +474,7 @@ export class Bar extends PlaneDatapointView {
       this.append(this._recordLabel);
       this._recordLabel.styleInfo = {
         stroke: 'none',
-        fill: this.paraview.paraState.colors.contrastValueAt(this._isStyleEnabled ? this.index : this.parent.index)
+        fill: this._labelFill
       };
       if (this.chart.isHorizontal) {
         this._recordLabel.left = this.chart.width - this._recordLabel.width - chartInfo.config.stackLabelGap;
@@ -471,9 +496,7 @@ export class Bar extends PlaneDatapointView {
       this.append(this._dataLabel);
       this._dataLabel.styleInfo = {
         stroke: 'none',
-        fill: this.paraview.paraState.colors.contrastValueAt(this._isStyleEnabled
-          ? this.index
-          : this.parent.index)
+        fill: this._labelFill
       };
       if (this.chart.isHorizontal) {
         this._dataLabel.centerY = this.centerY;
@@ -529,7 +552,7 @@ export class Bar extends PlaneDatapointView {
 
   protected _createShapes() {
     const isPattern = this.paraview.paraState.colors.palette.isPattern;
-    const style = sketchStyle(this.paraview.paraState.config);
+    const style = this._sketchStyle;
     this._shapes.forEach(shape => {
       shape.remove();
     });

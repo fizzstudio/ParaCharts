@@ -1,0 +1,76 @@
+{
+  "jim": {
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column"
+        },
+        "title": "NFL salary cap per team, with 2027 projected",
+        "facets": {
+          "x": {
+            "label": "Year",
+            "variableType": "independent",
+            "measure": "interval",
+            "datatype": "date",
+            "units": "year",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "y": {
+            "label": "Salary cap (millions of dollars)",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "units": "million dollars",
+            "displayType": {
+              "type": "axis"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Salary cap (millions of dollars)",
+            "topic": {
+              "baseQuantity": "salary cap",
+              "baseKind": "dimensioned",
+              "locale": "the NFL"
+            },
+            "records": [
+              {
+                "x": "2022",
+                "y": "208.2"
+              },
+              {
+                "x": "2023",
+                "y": "224.8"
+              },
+              {
+                "x": "2024",
+                "y": "255.4"
+              },
+              {
+                "x": "2025",
+                "y": "279.2"
+              },
+              {
+                "x": "2026",
+                "y": "301.2"
+              },
+              {
+                "x": "2027",
+                "y": "320"
+              }
+            ]
+          }
+        ],
+        "topic": {
+          "baseQuantity": "salary cap",
+          "baseKind": "dimensioned",
+          "locale": "the NFL"
+        }
+      }
+    ]
+  }
+}

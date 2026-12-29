@@ -543,7 +543,7 @@ export class DatapointView extends DataView {
     // navigation never announced it either. Kept here, commented out, in
     // case it's wanted back as an option:
     // let datapointText = `${this.index + 1}/${this.series.datapoints.length}: ${this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar')}`;
-    let datapointText = this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar');
+    let datapointText = this.chart.chartInfo.datapointText(this.datapoint);
     if (this.paraview.paraState.model!.multi) {
       // A colon after the series name, now that the position no longer
       // separates the two ("Toyota: 2005, 41,000"), as the chord popup
