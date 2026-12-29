@@ -28,6 +28,7 @@ import { classMap } from 'lit/directives/class-map.js';
 import { ref } from 'lit/directives/ref.js';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../../../popup_activation';
+import type { LineHalf } from '../../../sketch/hand_line';
 import { sketchStyle } from '../../../sketch/sketch_style';
 import { lineStatus, uncertainLine } from '../../../sketch/uncertain_line';
 
@@ -310,17 +311,22 @@ export class LineSection extends PointDatapointView {
 
   // The status of the line to the point before, or after
   protected _legStatus(side: 'left' | 'right'): PointStatus {
-    const neighbor = (side === 'left' ? this._prev : this._next) as LineSection | null;
-    return lineStatus(this._status, neighbor?._status ?? 'actual');
+    return lineStatus(this._status, this._neighbor(side)?._status ?? 'observed');
   }
 
-  // How to draw the line to the point before, or after: sketched, dashed, or
-  // both, or neither
+  protected _neighbor(side: 'left' | 'right') {
+    return (side === 'left' ? this._prev : this._next) as LineSection | null;
+  }
+
+  // How to draw the line to the point before, or after
   protected _legOptions(side: 'left' | 'right', points: Vec2[], name: string) {
     const config = this.paraview.paraState.config;
     const status = this._legStatus(side);
-    const { style, stroke } = status !== 'actual'
-      ? uncertainLine(config, this.chart.effectiveLineWidth, points[1].subtract(points[0]).length(), status)
+    const half: LineHalf = side === 'left' ? 'second' : 'first';
+    const { style, stroke } = status !== 'observed'
+      ? uncertainLine(config, this.chart.effectiveLineWidth, points[1].subtract(points[0]).length(), status, half,
+        // The later point's, so that both halves are the same
+        Math.max(this._projectionStep, this._neighbor(side)?._projectionStep ?? 0))
       : { style: sketchStyle(config), stroke: undefined };
     return {
       points,
@@ -328,9 +334,9 @@ export class LineSection extends PointDatapointView {
       // stretch wobbles more, so there the two halves are of the same line,
       // named for the point it starts from.
       sketch: !style ? undefined
-        : status === 'actual' ? { style, key: `${this._id}/${name}` }
+        : status === 'observed' ? { style, key: `${this._id}/${name}` }
           : { style, key: `${this.seriesKey}/from/${side === 'left' ? this.index - 1 : this.index}`,
-            half: side === 'left' ? 'second' as const : 'first' as const },
+            half },
       lineStroke: stroke,
     };
   }

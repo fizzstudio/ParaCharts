@@ -264,7 +264,7 @@ const OUTLINE: Draft[] = [
       all_series: 'When a reader moves to all the lines, or other series, together',
       venn_other: 'In a Venn diagram, in place of a circle with no name',
     }),
-    messages('Estimated and projected values', 'messages.status', 'When a reader moves to a value that\'s an estimate or a forecast; or, with {value}, in the data table'),
+    messages('Estimated and projected values', 'messages.status', 'When a reader moves to a value that\'s an estimate or a forecast; or, with {value}, in the data table; or, with whole sentences, at the end of the chart\'s description'),
     messages('Thresholds', 'messages.threshold', 'In a data point\'s popup, on a chart with markers'),
     messages('Asking about a point', 'messages.explore', 'When a reader asks what they\'re on (Q)', {
       percent_of_chart: 'In a pie or donut chart',

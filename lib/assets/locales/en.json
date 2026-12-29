@@ -1102,13 +1102,26 @@
         "messages": {
             "no_further": "Can't go further",
             "status": {
+                "in_series": "{series}: {sentence}",
                 "estimated": {
                     "point": "Estimated value. {point}",
-                    "cell": "{value} (estimated)"
+                    "cell": "{value} (estimated)",
+                    "summary": {
+                        "one": "The value for {labels} is estimated.",
+                        "other": "The values for {labels} are estimated."
+                    },
+                    "range": "The values from {first} to {last} are estimated.",
+                    "some": "{some} of the {all} values are estimated."
                 },
                 "projected": {
                     "point": "Projected value. {point}",
-                    "cell": "{value} (projected)"
+                    "cell": "{value} (projected)",
+                    "summary": {
+                        "one": "The value for {labels} is projected.",
+                        "other": "The values for {labels} are projected."
+                    },
+                    "range": "The values from {first} to {last} are projected.",
+                    "some": "{some} of the {all} values are projected."
                 }
             },
             "no_selection": "No items selected.",

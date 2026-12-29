@@ -1,9 +1,8 @@
-// UNCERTAINTY: Standard charts whose estimated and projected values are
-// sketched, and the rest drawn plainly. Each value's status is in the data
-// (lib/common/point_status.ts). In Sketchbook, where every bar is sketched,
-// these have dashed outlines; in low vision mode, they have a pattern of
-// diagonal lines, and dashed outlines. On a line chart, it's the line from
-// the last actual value on, and it's only dashed in low vision mode.
+// UNCERTAINTY: charts with estimated and projected values, whose status is in
+// the data (lib/common/point_status.ts). Estimates have even diagonal lines
+// and dashes, and projections are sketched, or in styles and modes where that
+// wouldn't set them apart, dotted. Later projections are sketchier. See lib/view/sketch/uncertain_bar.ts and
+// uncertain_line.ts.
 //
 // The data in uncertainty/, looked up on December 28, 2026:
 // - nfl-salary-cap: 2022 to 2026 are the league's.
@@ -25,6 +24,10 @@
 //   https://www.koimoi.com/box-office/2025-global-box-office-ends-at-33-55-billion-how-does-it-compare-to-2023-2024-2026-projections/
 //   https://www.screendaily.com/news/global-box-office-predicted-to-dip-slightly-in-2027/5223539.article
 //   https://gower.st/articles/forecast-2027-gower-street-announces-34-9-billion-early-global-box-office-estimate/
+// - video-games (looked up on December 29, 2026): Newzoo's 2026 report. 2026 to
+//   2029 are its forecasts, made during 2026. 2023 and 2024 are worked out from
+//   the growth it gives (9.1% in 2025, and 6.3% a year from 2023 to 2026).
+//   https://gamedevreports.substack.com/p/newzoo-the-gaming-market-in-2026-934
 import { Chart, type ChartProps } from './Chart';
 
 import type { Meta, StoryObj } from '@storybook/web-components';
@@ -69,6 +72,25 @@ export const TemperatureLine: Story = {
   name: '4. Line: global temperature',
   args: {
     filename: local('global-temperature'),
+    manifestType: 'url',
+    forcecharttype: 'line',
+  },
+};
+
+/** Several projections in a row, each sketchier than the one before */
+export const VideoGames: Story = {
+  name: '5. Vertical bars: video game sales',
+  args: {
+    filename: local('video-games'),
+    manifestType: 'url',
+  },
+};
+
+/** The same data as the vertical bars */
+export const VideoGamesLine: Story = {
+  name: '6. Line: video game sales',
+  args: {
+    filename: local('video-games'),
     manifestType: 'url',
     forcecharttype: 'line',
   },

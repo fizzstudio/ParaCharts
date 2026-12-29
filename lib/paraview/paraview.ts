@@ -405,24 +405,29 @@ export class ParaView extends ParaComponent implements ViewContext {
       .bar {
         stroke-width: 0;
       }
-      /* An estimated or projected bar (point_status.ts) where every bar is
-         sketched: its outline is dashed */
-      .bar.dashed .sketch-outline { stroke-dasharray: 8 5; }
-      /* In low vision mode, it's a pattern of diagonal lines, on the chart's
-         background color, with a thicker outline. Every class is needed, here
-         and below, to stay that way while visited (.datapoint.visited,
+      /* Estimated and projected bars (uncertain_bar.ts). A dot is a dash of no
+         length, with round ends. */
+      .bar.dashed .sketch-outline { stroke-width: 2; stroke-dasharray: 8 5; }
+      .bar.dotted .sketch-outline { stroke-width: 2.5; stroke-dasharray: 0 5; }
+      .bar.dashed.bold-outline .sketch-outline { stroke-width: 3; }
+      .bar.dotted.bold-outline .sketch-outline { stroke-width: 4; stroke-dasharray: 0 8; }
+      /* Even lines are on the chart's background color. Every class is needed,
+         here and below, to stay that way while visited (.datapoint.visited,
          below), when the lines and outline change color. */
       .datapoint.bar.uncertain.ruled .sketch > rect {
         opacity: 1;
         fill: var(--background-color);
         stroke-width: 0;
       }
-      .bar.ruled .sketch-outline { stroke-width: 3; }
-      /* In tactile mode, it's hollow, with a dashed outline */
+      /* With the pattern palette, only the outline is different */
       .datapoint.bar.uncertain.dashed > rect {
-        fill: var(--background-color);
         stroke-width: 3;
         stroke-dasharray: 8 5;
+      }
+      .datapoint.bar.uncertain.dotted > rect {
+        stroke-width: 4;
+        stroke-dasharray: 0 8;
+        stroke-linecap: round;
       }
       .data-line {
         fill: none;

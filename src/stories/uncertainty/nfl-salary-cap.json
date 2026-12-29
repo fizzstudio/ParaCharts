@@ -50,27 +50,27 @@
               {
                 "x": "2022",
                 "y": "208.2",
-                "status": "actual"
+                "status": "observed"
               },
               {
                 "x": "2023",
                 "y": "224.8",
-                "status": "actual"
+                "status": "observed"
               },
               {
                 "x": "2024",
                 "y": "255.4",
-                "status": "actual"
+                "status": "observed"
               },
               {
                 "x": "2025",
                 "y": "279.2",
-                "status": "actual"
+                "status": "observed"
               },
               {
                 "x": "2026",
                 "y": "301.2",
-                "status": "actual"
+                "status": "observed"
               },
               {
                 "x": "2027",

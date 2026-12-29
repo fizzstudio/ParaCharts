@@ -30,7 +30,9 @@ import { Sonifier } from '../audio/sonifier';
 
 import { executeParaActions, parseActions } from '../paraactions/paraactions';
 import { populateNavMap } from '../navigation/nav_map_builder';
-import { type DescriptionLanguage, LANGUAGE_SETTINGS } from '../l10n/languages';
+import { Localization } from '../l10n/l10n';
+import { type ControlsLanguage, type DescriptionLanguage, LANGUAGE_SETTINGS } from '../l10n/languages';
+import { withStatusSentences } from './status_sentences';
 
 export const ORIENTATION_SENTENCES = [
   '$.datasets[0].axes.dependent',
@@ -101,11 +103,18 @@ export abstract class BaseChartInfo {
     this._createSummarizer();
   }
 
+  // Our own words that are part of a description, or joined to one, so in the
+  // descriptions' language, not the controls'
+  protected get _descriptionWords(): Localization {
+    return new Localization(() => this._descriptionLanguage as ControlsLanguage);
+  }
+
   // LANGUAGE OPTIONS: descriptions in the language in effect (was always
   // 'en'); rebuilt when the language settings change (noticePosted)
   protected _createSummarizer(): void {
     this._descriptionLanguage = this._paraState.languages.descriptions;
-    this._summarizer = extendedSummarizerFromModelAndLang(this.model!, this._descriptionLanguage);
+    this._summarizer = withStatusSentences(
+      extendedSummarizerFromModelAndLang(this.model!, this._descriptionLanguage), this.model!, this._descriptionWords);
   }
 
   // Called in ParaState.setManifest() immediately after chartInfo creation
@@ -139,11 +148,6 @@ export abstract class BaseChartInfo {
     return this._summarizer;
   }
 
-  /** Whether a point's value is estimated or projected, not actual (point_status.ts) */
-  isUncertain(datapoint: Datapoint): boolean {
-    return pointStatus(datapoint) !== 'actual';
-  }
-
   /**
    * A point in words, for popups and announcements: its label and value. If
    * it's estimated or projected, that's said first, since the rest can be long.
@@ -151,14 +155,14 @@ export abstract class BaseChartInfo {
   datapointText(datapoint: Datapoint): string {
     const status = pointStatus(datapoint);
     const point = this._summarizer.getDatapointSummary(withoutStatus(datapoint), 'statusBar');
-    return status === 'actual' ? point
-      : this._paraState.globalState.l10n.message(`messages.status.${status}.point`, { point });
+    return status === 'observed' ? point
+      : this._descriptionWords.message(`messages.status.${status}.point`, { point });
   }
 
   /** A point's value as the data table shows it, which also says if it's estimated or projected */
   cellText(datapoint: Datapoint, value: string): string {
     const status = pointStatus(datapoint);
-    return status === 'actual' ? value
+    return status === 'observed' ? value
       : this._paraState.globalState.l10n.message(`messages.status.${status}.cell`, { value });
   }
 

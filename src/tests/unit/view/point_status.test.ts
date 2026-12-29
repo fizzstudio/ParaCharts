@@ -7,12 +7,14 @@ import { extendedSummarizerFromModelAndLang, modelFromInlineManifest } from '@fi
 // First, since the chart types import each other
 import '../../../../lib/chart_types';
 import { BaseChartInfo } from '../../../../lib/chart_types/base_chart';
-import { plottedFacets, pointStatus, withoutStatus } from '../../../../lib/common/point_status';
+import { plottedFacets, pointStatus, projectionStep, withoutStatus } from '../../../../lib/common/point_status';
 import { Localization } from '../../../../lib/l10n/l10n';
 import { GlobalState, ParaState } from '../../../../lib/state';
 import { Bar } from '../../../../lib/view/layers/data/chart_type/bar_plot_view';
 import { sketchHatch } from '../../../../lib/view/sketch/sketch';
-import { uncertainStyle, sketchStyle } from '../../../../lib/view/sketch/sketch_style';
+import { projectedStyle } from '../../../../lib/view/sketch/projected_style';
+import { sketchStyle } from '../../../../lib/view/sketch/sketch_style';
+import { uncertainBar } from '../../../../lib/view/sketch/uncertain_bar';
 import * as stories from '../../../stories/uncertainty.stories';
 
 const { config } = new ParaState(new GlobalState({}));
@@ -34,6 +36,7 @@ const modelOf = (address: string) => modelFromInlineManifest(manifestOf(address)
 function infoFor(model: ReturnType<typeof modelOf>) {
   return Object.assign(Object.create(BaseChartInfo.prototype), {
     _paraState: { config: configWith({}), globalState: { l10n: new Localization(() => 'en') }, model },
+    _descriptionLanguage: 'en',
     _summarizer: extendedSummarizerFromModelAndLang(model, 'en'),
   }) as BaseChartInfo;
 }
@@ -51,24 +54,24 @@ function withStatus(change: (record: Record<string, string>) => void) {
 describe('a point\'s status', () => {
   it('is in its data', () => {
     expect(pointsOf(tickets).map(pointStatus))
-      .toEqual(['actual', 'actual', 'actual', 'actual', 'estimated', 'projected']);
+      .toEqual(['observed', 'observed', 'observed', 'observed', 'estimated', 'projected']);
   });
 
-  it('is actual if the data has no statuses, or a facet of its own with that name', () => {
+  it('is observed if the data has no statuses, or a facet of its own with that name', () => {
     const manifest = manifestOf('nfl-salary-cap.json');
     delete manifest.jim.datasets[0].facets.status;
     manifest.jim.datasets[0].series[0].records.forEach((record: Record<string, string>) => { delete record.status; });
-    expect(pointsOf(modelFromInlineManifest(manifest)).map(pointStatus)).toEqual(Array(6).fill('actual'));
+    expect(pointsOf(modelFromInlineManifest(manifest)).map(pointStatus)).toEqual(Array(6).fill('observed'));
 
     const [point] = pointsOf(withStatus(record => { record.status = 'married'; }));
-    expect(pointStatus(point)).toBe('actual');
+    expect(pointStatus(point)).toBe('observed');
     // Theirs is still read out
     expect(withoutStatus(point)).toBe(point);
   });
 
   it('isn\'t plotted, but a facet of the data\'s own with that name can be', () => {
     const facets = { x: 1, y: 2, status: 3 };
-    expect(plottedFacets(facets, [{ x: '2022', y: '1', status: 'actual' }])).toEqual({ x: 1, y: 2 });
+    expect(plottedFacets(facets, [{ x: '2022', y: '1', status: 'observed' }])).toEqual({ x: 1, y: 2 });
     expect(plottedFacets(facets, [{ x: '2022', y: '1', status: 'married' }])).toEqual(facets);
     expect(plottedFacets(facets, undefined)).toEqual(facets);
   });
@@ -91,23 +94,22 @@ describe('what\'s said about a point', () => {
     expect(cell(tickets, -2)).toBe('35 (estimated)');
   });
 
-  it('doesn\'t say that a value is actual', () => {
+  it('doesn\'t say that a value is observed', () => {
     expect(text(cap, 1)).toBe('2023, 225.');
     expect(cell(cap, 1)).toBe('35');
   });
 });
 
-describe('how an uncertain value is drawn', () => {
-  it.each(['solid', 'none'])('is hatched, even if the fill is %s', (fillStyle) => {
-    expect(uncertainStyle(configWith({ fillStyle }))!.fillStyle).toBe('hatching');
+describe('how an estimated or projected bar is drawn', () => {
+  const fillOf = (status: 'estimated' | 'projected', changes: Changes) => uncertainBar(configWith(changes), status).style.fillStyle;
+
+  it.each(['solid', 'none'])('is hatched if it\'s projected, even if the fill is %s', (fillStyle) => {
+    expect(fillOf('projected', { fillStyle })).toBe('hatching');
+    expect(fillOf('projected', { fillStyle: 'dots' })).toBe('dots');
   });
 
-  it('keeps any other fill', () => {
-    expect(uncertainStyle(configWith({ fillStyle: 'dots' }))!.fillStyle).toBe('dots');
-  });
-
-  it('is the first pattern\'s diagonal lines in low vision mode, straight and even, whatever the sketching settings', () => {
-    const style = uncertainStyle(configWith({ isLowVision: true, isSketched: true, fillStyle: 'dots' }))!;
+  it('is the first pattern\'s diagonal lines if it\'s estimated, straight and even, whatever the sketching settings', () => {
+    const { style } = uncertainBar(configWith({ isSketched: true, fillStyle: 'dots' }), 'estimated');
     expect(style).toMatchObject({ wobble: 0, bend: 0, isDoubleStroke: false, fillStyle: 'hatching' });
     // Each line's start, and how far it is from the one before
     const { d } = sketchHatch({ x: 0, y: 0, width: 60, height: 60 }, style, 'bar');
@@ -121,37 +123,74 @@ describe('how an uncertain value is drawn', () => {
     sums.slice(1).forEach((sum, i) => expect(Math.abs(sum - sums[i])).toBeCloseTo(6, 0));
   });
 
-  it('is only patterned in low vision mode, not in tactile mode', () => {
-    expect(uncertainStyle(configWith({ isLowVision: true, isTactile: true }))).toBeNull();
+  it.each(['hatching', 'crossHatch', 'zigzag', 'dots', 'mixed', 'solid', 'none'])(
+    'has a fill of its own if it\'s projected in Sketchbook: %s', (fillStyle) => {
+      expect(fillOf('projected', { isSketched: true, fillStyle })).not.toBe(fillStyle);
+    });
+
+  // [its case, the settings, a projected bar's outline, whether its lines are ruled]
+  it.each<[string, Changes, string, boolean]>([
+    ['Standard', {}, 'plain', false],
+    ['Sketchbook', { isSketched: true }, 'dotted', false],
+    ['low vision mode', { isLowVision: true }, 'dotted', true],
+    ['tactile mode', { isTactile: true }, 'dotted', true],
+    ['Sketchbook in low vision mode', { isSketched: true, isLowVision: true }, 'dotted', true],
+  ])('is told apart from the others in %s', (_name, changes, outline, isRuled) => {
+    const bar = (status: string) => Object.create(Bar.prototype, {
+      paraview: { value: { paraState: { config: configWith(changes) } } },
+      _status: { value: status },
+      _projectionStep: { value: 0 },
+    });
+    const { _treatment: estimated, _sketchStyle } = bar('estimated');
+    expect(estimated).toMatchObject({ outline: 'dashed', isRuled: true });
+    expect(_sketchStyle).toBe(estimated.style);
+    const projected = bar('projected')._treatment;
+    expect(projected).toMatchObject({ outline, isRuled });
+    expect(projected.style).not.toEqual(estimated.style);
+    // An observed one is drawn as the chart is
+    expect(bar('observed')._treatment).toBeUndefined();
+    expect(bar('observed')._sketchStyle).toEqual(sketchStyle(configWith(changes)));
+  });
+});
+
+describe('later projections', () => {
+  const stepsOf = (points: typeof cap.series[0]['datapoints']) => points.map((_, i) => projectionStep(points, i));
+
+  it('are counted from the first one in a row', () => {
+    expect(stepsOf(pointsOf(modelOf('video-games.json')))).toEqual([0, 0, 0, 0, 1, 2, 3]);
+    // Estimated ones don't count, and a new row starts again
+    const statuses = ['projected', 'projected', 'observed', 'estimated', 'projected', 'projected'];
+    expect(stepsOf(pointsOf(withStatus(record => { record.status = statuses.shift()!; })))).toEqual([0, 1, 0, 0, 0, 1]);
   });
 
-  // [its case, the settings, is an uncertain bar sketched, is it dashed, is another bar sketched]
-  it.each<[string, Changes, boolean, boolean, boolean]>([
-    ['in Standard, sketched', {}, true, false, false],
-    ['in Sketchbook, sketched, with dashes', { isSketched: true }, true, true, true],
-    ['in low vision mode, patterned, with dashes', { isLowVision: true }, true, true, false],
-    ['in tactile mode, only dashed', { isTactile: true }, false, true, false],
-    ['in Sketchbook in low vision mode, patterned, with dashes', { isSketched: true, isLowVision: true }, true, true, false],
-  ])('is, %s', (_name, changes, isSketched, isDashed, isOtherSketched) => {
-    const bar = (isUncertain: boolean) => Object.create(Bar.prototype, {
-      paraview: { value: { paraState: { config: configWith(changes) } } },
-      chart: { value: { chartInfo: { isUncertain: () => isUncertain } } },
-      datapoint: { value: {} },
+  it('wobble and bend more and more, for the first few, from the least they can or the reader\'s own settings', () => {
+    const { sketching } = configWith({});
+    const wobbles = [0, 1, 2, 3, 4].map(step => projectedStyle(sketching, { wobble: 2, bend: 1 }, step));
+    expect(wobbles[0]).toMatchObject({ wobble: 2, bend: 1 });
+    wobbles.slice(1).forEach((style, i) => {
+      expect(style.wobble).toBeGreaterThan(wobbles[i].wobble);
+      expect(style.bend).toBeGreaterThan(wobbles[i].bend);
     });
-    expect(!!bar(true)._sketchStyle).toBe(isSketched);
-    expect(bar(true)._isDashed).toBe(isDashed);
-    expect(!!bar(false)._sketchStyle).toBe(isOtherSketched);
-    expect(bar(false)._isDashed).toBe(false);
-    expect(!!sketchStyle(configWith(changes))).toBe(isOtherSketched);
+    expect(projectedStyle(sketching, { wobble: 2, bend: 1 }, 20)).toEqual(wobbles[4]);
+    expect(projectedStyle({ ...sketching, wobble: 5 }, { wobble: 2, bend: 1 }, 0).wobble).toBe(5);
+  });
+
+  it('are sketchier bars, except where bars are ruled', () => {
+    const wobble = (changes: Changes, step: number) => uncertainBar(configWith(changes), 'projected', step).style.wobble;
+    expect(wobble({}, 0)).toBeGreaterThan(config.sketching.wobble);
+    for (const changes of [{}, { isSketched: true }]) expect(wobble(changes, 1)).toBeGreaterThan(wobble(changes, 0));
+    for (const changes of [{ isLowVision: true }, { isTactile: true }]) expect(wobble(changes, 3)).toBe(0);
   });
 });
 
 describe('the stories', () => {
-  it.each(Object.entries(charts))('%s has six years, the last one projected', (_key, { args }) => {
+  it.each(Object.entries(charts))('%s has at least three observed years, then the rest, up to a projected one', (_key, { args }) => {
     const points = pointsOf(modelOf(args!.filename!));
-    expect(points).toHaveLength(6);
-    expect(pointStatus(points.at(-1)!)).toBe('projected');
-    expect(points.slice(0, 4).map(pointStatus)).toEqual(Array(4).fill('actual'));
+    const statuses = points.map(pointStatus);
+    const kinds = ['observed', 'estimated', 'projected'];
+    expect(statuses).toEqual([...statuses].sort((a, b) => kinds.indexOf(a) - kinds.indexOf(b)));
+    expect(statuses.slice(0, 3)).toEqual(Array(3).fill('observed'));
+    expect(statuses.at(-1)).toBe('projected');
     for (const point of points) expect(point.facetValueAsNumber('y')).toBeGreaterThan(0);
   });
 });

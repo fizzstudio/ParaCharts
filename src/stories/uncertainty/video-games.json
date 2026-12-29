@@ -1,0 +1,96 @@
+{
+  "jim": {
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column"
+        },
+        "title": "Video game sales worldwide, with 2026 to 2029 projected",
+        "facets": {
+          "x": {
+            "label": "Year",
+            "variableType": "independent",
+            "measure": "interval",
+            "datatype": "date",
+            "units": "year",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "y": {
+            "label": "Sales (billions of dollars)",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "units": "billion dollars",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "status": {
+            "label": "Status",
+            "variableType": "dependent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "marking"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Sales (billions of dollars)",
+            "topic": {
+              "baseQuantity": "video game sales",
+              "baseKind": "dimensioned",
+              "locale": "the world"
+            },
+            "records": [
+              {
+                "x": "2023",
+                "y": "178",
+                "status": "observed"
+              },
+              {
+                "x": "2024",
+                "y": "184.8",
+                "status": "observed"
+              },
+              {
+                "x": "2025",
+                "y": "201.6",
+                "status": "observed"
+              },
+              {
+                "x": "2026",
+                "y": "213.9",
+                "status": "projected"
+              },
+              {
+                "x": "2027",
+                "y": "225",
+                "status": "projected"
+              },
+              {
+                "x": "2028",
+                "y": "234.4",
+                "status": "projected"
+              },
+              {
+                "x": "2029",
+                "y": "242.8",
+                "status": "projected"
+              }
+            ]
+          }
+        ],
+        "topic": {
+          "baseQuantity": "video game sales",
+          "baseKind": "dimensioned",
+          "locale": "the world"
+        }
+      }
+    ]
+  }
+}

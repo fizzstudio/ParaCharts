@@ -124,8 +124,10 @@ const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit,
 
 function line(a: SketchPoint, b: SketchPoint, style: SketchStyle, key: string, limits: StrayLimits, half?: LineHalf): string {
   const random = randomFor(key);
-  const first = stroke(a, b, style, random, limits, half);
-  return style.isDoubleStroke ? first + stroke(a, b, style, random, limits, half) : first;
+  if (!style.isDoubleStroke) return stroke(a, b, style, random, limits, half);
+  // A line in halves is a projected one (uncertain_line.ts), and has to look
+  // sketchy every time, so its two strokes go to different sides
+  return stroke(a, b, style, random, limits, half, half && 1) + stroke(a, b, style, random, limits, half, half && -1);
 }
 
 /**

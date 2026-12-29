@@ -15,7 +15,8 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import type { SketchSide } from '../../../sketch/sketch';
-import { uncertainStyle, sketchStyle } from '../../../sketch/sketch_style';
+import { sketchStyle } from '../../../sketch/sketch_style';
+import { uncertainBar } from '../../../sketch/uncertain_bar';
 import { formatBox } from '@fizz/chartsignal-internal';
 import { getLogger } from '@fizz/logger';
 import { type DataLayerContext } from '../../../view_context';
@@ -314,20 +315,28 @@ export class Bar extends PlaneDatapointView {
   }
 
   get classInfo() {
-    return { 'bar': true, 'uncertain': this._isUncertain, 'dashed': this._isDashed, 'ruled': this._isRuled, ...super.classInfo };
+    const treatment = this._treatment;
+    const { ui } = this.paraview.paraState.config;
+    return {
+      'bar': true,
+      'uncertain': !!treatment,
+      'dashed': treatment?.outline === 'dashed',
+      // The pattern palette's bars have their own patterns, not a sketch
+      'dotted': treatment?.outline === 'dotted' || (this._status === 'projected' && !!this.paraview.paraState.colors.palette.isPattern),
+      'ruled': !!treatment?.isRuled,
+      'bold-outline': !!treatment && ui.isLowVisionModeEnabled,
+      ...super.classInfo
+    };
   }
 
-  // An uncertain bar in low vision mode has a pattern of straight lines, not a sketch
-  protected get _isRuled(): boolean {
-    const { ui, chart } = this.paraview.paraState.config;
-    return this._isUncertain && ui.isLowVisionModeEnabled && !chart.isTactileEnabled;
+  /** How to draw this bar, if its value is estimated or projected */
+  protected get _treatment() {
+    return this._status === 'observed' ? undefined : uncertainBar(this.paraview.paraState.config, this._status, this._projectionStep);
   }
 
-  // How to sketch this bar, or null for a plain one: an estimated or
-  // projected one is sketched even where the chart isn't
+  // How to sketch this bar, or null for a plain one
   protected get _sketchStyle() {
-    const config = this.paraview.paraState.config;
-    return this._isUncertain ? uncertainStyle(config) : sketchStyle(config);
+    return this._treatment?.style ?? sketchStyle(this.paraview.paraState.config);
   }
 
   // A label's color on the bar. An uncertain bar isn't solid, so its labels
@@ -335,13 +344,6 @@ export class Bar extends PlaneDatapointView {
   protected get _labelFill(): string | undefined {
     return this._isUncertain ? 'var(--label-color)'
       : this.paraview.paraState.colors.contrastValueAt(this._isStyleEnabled ? this.index : this.parent.index);
-  }
-
-  // An uncertain bar's outline is dashed where a sketchy look doesn't set it
-  // apart: all the bars are sketched, or none can be
-  protected get _isDashed(): boolean {
-    const config = this.paraview.paraState.config;
-    return this._isUncertain && (this._isRuled || !uncertainStyle(config) || !!sketchStyle(config));
   }
 
   get x() {
@@ -566,7 +568,7 @@ export class Bar extends PlaneDatapointView {
       height: this._height,
       isPattern: isPattern ? true : false,
       // Ruled lines all go the same way, whatever the color
-      sketch: style ? { style, key: this._id, color: this._isRuled ? 0 : this._paletteIndex, steady: this._valueSide } : undefined,
+      sketch: style ? { style, key: this._id, color: this._treatment?.isRuled ? 0 : this._paletteIndex, steady: this._valueSide } : undefined,
       pointerEnter: (e) => {
         this.shouldAddHoverPopup() ? this.addDatapointPopup() : undefined;
       },

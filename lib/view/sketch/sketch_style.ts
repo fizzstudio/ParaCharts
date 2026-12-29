@@ -38,32 +38,6 @@ export function sketchStyle(config: Config): SketchStyle | null {
     : null;
 }
 
-// Straight, even diagonal lines: the same as the pattern palette's first
-// pattern, 'diagonal' (colors.ts), whose tiles are 6 pixels wide. That one's
-// colors are fixed; these lines are in the bar's own color, and change with it
-// when it's visited.
-const RULED = {
-  wobble: 0,
-  bend: 0,
-  isDoubleStroke: false,
-  fillStyle: 'hatching',
-  hatchGap: 6 / Math.SQRT2,
-  hatchWidth: 1.4,
-} as const satisfies SketchStyle;
-
-/**
- * How to draw a point that's estimated or projected (point_status.ts), in any
- * chart style: sketched, or in low vision mode, with a plain pattern of diagonal
- * lines. Null in tactile mode. It's never a solid fill or none, so that it
- * looks different from a solid bar.
- */
-export function uncertainStyle(config: Config): SketchStyle | null {
-  if (config.chart.isTactileEnabled) return null;
-  if (config.ui.isLowVisionModeEnabled) return RULED;
-  const { fillStyle } = config.sketching;
-  return { ...config.sketching, fillStyle: fillStyle === 'solid' || fillStyle === 'none' ? 'hatching' : fillStyle };
-}
-
 /** How to sketch this chart's axis lines, tick marks, and gridlines, or null for not at all */
 export function axisSketchStyle(config: Config): SketchStyle | null {
   const style = sketchStyle(config);

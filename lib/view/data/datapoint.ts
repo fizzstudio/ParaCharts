@@ -3,14 +3,14 @@ import { type ClassInfo, classMap } from 'lit/directives/class-map.js';
 import { type StyleInfo } from 'lit/directives/style-map.js';
 import { Datapoint } from '@fizz/chartsignal-internal';
 import { DataSymbol } from '../symbol';
-import { pointStatus, type PointStatus } from '../../common/point_status';
+import { pointStatus, projectionStep, type PointStatus } from '../../common/point_status';
 import { symbolTypeWithFill, symbolScaleForRadius } from '../symbol_style';
 // How the visited point is marked: the color change, or a halo
 import { usesVisitedHalo, showsVisitedHalo, HALO_SCALE } from '../visited_style';
 import { makeDatapointId } from '../../state';
 import { type MessageValues } from '../../l10n/l10n';
 import { Kept, type SketchPaths } from '../sketch/sketch_paths';
-import { sketchStyle, uncertainStyle, type SymbolSketch } from '../sketch/sketch_style';
+import { sketchStyle, type SymbolSketch } from '../sketch/sketch_style';
 import { Shape } from '../shape/shape';
 import { RectShape } from '../shape/rect';
 import { Label } from '../label';
@@ -359,16 +359,21 @@ export class DatapointView extends DataView {
     return pointStatus(this.datapoint);
   }
 
-  /** Whether this point's value is estimated or projected (point_status.ts) */
-  protected get _isUncertain(): boolean {
-    return this.chart.chartInfo.isUncertain(this.datapoint);
+  /** How many projections in a row come right before this one: later ones are sketchier (projected_style.ts) */
+  protected get _projectionStep(): number {
+    return projectionStep(this.series.datapoints, this.index);
   }
 
-  /** How to sketch this point's symbol, if it's uncertain or the chart is sketched */
+  /** Whether this point's value is estimated or projected (point_status.ts) */
+  protected get _isUncertain(): boolean {
+    return this._status !== 'observed';
+  }
+
+  /** How to sketch this point's symbol: if the chart is sketched, or the point is projected, where shapes can be */
   protected get _symbolSketch(): SymbolSketch | undefined {
     const config = this.paraview.paraState.config;
-    // Low vision mode's uncertain style is a pattern, too fine for a symbol
-    const style = this._isUncertain && !config.ui.isLowVisionModeEnabled ? uncertainStyle(config) : sketchStyle(config);
+    const canSketch = !config.ui.isLowVisionModeEnabled && !config.chart.isTactileEnabled;
+    const style = this._status === 'projected' && canSketch ? config.sketching : sketchStyle(config);
     return style ? { style, key: `${this._id}/symbol`, color: this._paletteIndex, kept: this._symbolPaths } : undefined;
   }
 

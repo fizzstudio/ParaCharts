@@ -26,16 +26,20 @@ export type LineHalf = 'first' | 'second';
  * One stroke from `a` to `b`, as path data. It never strays past `limits`.
  * @param half - Only this half of it. With the same random numbers, the two
  *   halves join smoothly, wherever the line has strayed to by then.
+ * @param side - Which side to drift to, so that two strokes don't cover each other
  */
 export function stroke(
   a: SketchPoint, b: SketchPoint, style: SketchStyle, random: () => number, limits: StrayLimits, half?: LineHalf,
+  side?: 1 | -1,
 ): string {
   const length = Math.hypot(b.x - a.x, b.y - a.y);
   const [dx, dy] = length ? [(b.x - a.x) / length, (b.y - a.y) / length] : [1, 0];
   const either = () => random() * 2 - 1;
 
   const stray = Math.min(style.wobble * STRAY, length / 12);
-  const drift = clamp(either() * style.wobble * style.bend * DRIFT * Math.sqrt(length), length / 10);
+  // To the side it's given, or either one by chance
+  const lean = side ? side * (0.25 + random() * 0.35) : either();
+  const drift = clamp(lean * style.wobble * style.bend * DRIFT * Math.sqrt(length), length / 10);
 
   // Where the hand is at each correction: how far along the line, and how
   // far off it
