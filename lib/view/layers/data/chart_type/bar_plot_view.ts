@@ -314,11 +314,17 @@ export class Bar extends PlaneDatapointView {
   }
 
   get classInfo() {
-    return { 'bar': true, 'projected': this._isProjected, 'dashed': this._isDashed, ...super.classInfo };
+    return { 'bar': true, 'projected': this._isProjected, 'dashed': this._isDashed, 'ruled': this._isRuled, ...super.classInfo };
   }
 
   protected get _isProjected(): boolean {
     return this.chart.chartInfo.isProjected(this.datapoint);
+  }
+
+  // A projection in low vision mode has a pattern of straight lines, not a sketch
+  protected get _isRuled(): boolean {
+    const { ui, chart } = this.paraview.paraState.config;
+    return this._isProjected && ui.isLowVisionModeEnabled && !chart.isTactileEnabled;
   }
 
   // How to sketch this bar, or null for a plain one: a projection is
@@ -335,11 +341,11 @@ export class Bar extends PlaneDatapointView {
       : this.paraview.paraState.colors.contrastValueAt(this._isStyleEnabled ? this.index : this.parent.index);
   }
 
-  // A projection's outline is dashed where sketching doesn't set it apart:
-  // all the bars are sketched, or none can be
+  // A projection's outline is dashed where a sketchy look doesn't set it
+  // apart: all the bars are sketched, or none can be
   protected get _isDashed(): boolean {
     const config = this.paraview.paraState.config;
-    return this._isProjected && (!projectionStyle(config) || !!sketchStyle(config));
+    return this._isProjected && (this._isRuled || !projectionStyle(config) || !!sketchStyle(config));
   }
 
   get x() {
@@ -563,7 +569,8 @@ export class Bar extends PlaneDatapointView {
       width: this._width,
       height: this._height,
       isPattern: isPattern ? true : false,
-      sketch: style ? { style, key: this._id, color: this._paletteIndex, steady: this._valueSide } : undefined,
+      // Ruled lines all go the same way, whatever the color
+      sketch: style ? { style, key: this._id, color: this._isRuled ? 0 : this._paletteIndex, steady: this._valueSide } : undefined,
       pointerEnter: (e) => {
         this.shouldAddHoverPopup() ? this.addDatapointPopup() : undefined;
       },

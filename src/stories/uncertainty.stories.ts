@@ -1,7 +1,7 @@
 // UNCERTAINTY: Standard charts whose projected values are sketched, and the
 // rest drawn plainly (chart.projections). In Sketchbook, where every bar is
 // sketched, the projected ones have dashed outlines; in low vision mode,
-// they're hollow, with dashed outlines.
+// they have a pattern of diagonal lines, and dashed outlines.
 //
 // The data in uncertainty/, looked up on December 28, 2026:
 // - nfl-salary-cap: 2022 to 2026 are the league's.

@@ -12,6 +12,7 @@ import { Localization } from '../../../../lib/l10n/l10n';
 import { GlobalState, ParaState } from '../../../../lib/state';
 import { isPerChartSetting } from '../../../../lib/state/preference_manager';
 import { Bar } from '../../../../lib/view/layers/data/chart_type/bar_plot_view';
+import { sketchHatch } from '../../../../lib/view/sketch/sketch';
 import { projectionStyle, sketchStyle } from '../../../../lib/view/sketch/sketch_style';
 import * as stories from '../../../stories/uncertainty.stories';
 
@@ -80,13 +81,32 @@ describe('how a projection is drawn', () => {
     expect(projectionStyle(configWith({ fillStyle: 'dots' }))!.fillStyle).toBe('dots');
   });
 
+  it('is the first pattern\'s diagonal lines in low vision mode, straight and even, whatever the sketching settings', () => {
+    const style = projectionStyle(configWith({ isLowVision: true, isSketched: true, fillStyle: 'dots' }))!;
+    expect(style).toMatchObject({ wobble: 0, bend: 0, isDoubleStroke: false, fillStyle: 'hatching' });
+    // Each line's start, and how far it is from the one before
+    const { d } = sketchHatch({ x: 0, y: 0, width: 60, height: 60 }, style, 'bar');
+    const lines = d.split('M').slice(1).map(line => line.match(/-?[\d.]+/g)!.map(Number));
+    // Going up to the right at 45 degrees, x + y is the same all along a line
+    const sums = lines.map(([x, y, ...rest]) => {
+      expect(rest.at(-2)! + rest.at(-1)!).toBeCloseTo(x + y, 0);
+      return x + y;
+    });
+    expect(sums.length).toBeGreaterThan(10);
+    sums.slice(1).forEach((sum, i) => expect(Math.abs(sum - sums[i])).toBeCloseTo(6, 0));
+  });
+
+  it('is only patterned in low vision mode, not in tactile mode', () => {
+    expect(projectionStyle(configWith({ isLowVision: true, isTactile: true }))).toBeNull();
+  });
+
   // [its case, the settings, is a projection sketched, is it dashed, is another bar sketched]
   it.each<[string, Changes, boolean, boolean, boolean]>([
     ['in Standard, sketched', {}, true, false, false],
     ['in Sketchbook, sketched, with dashes', { isSketched: true }, true, true, true],
-    ['in low vision mode, only dashed', { isLowVision: true }, false, true, false],
+    ['in low vision mode, patterned, with dashes', { isLowVision: true }, true, true, false],
     ['in tactile mode, only dashed', { isTactile: true }, false, true, false],
-    ['in Sketchbook in low vision mode, only dashed', { isSketched: true, isLowVision: true }, false, true, false],
+    ['in Sketchbook in low vision mode, patterned, with dashes', { isSketched: true, isLowVision: true }, true, true, false],
   ])('is, %s', (_name, changes, isSketched, isDashed, isOtherSketched) => {
     const bar = (isProjected: boolean) => Object.create(Bar.prototype, {
       paraview: { value: { paraState: { config: configWith(changes) } } },
