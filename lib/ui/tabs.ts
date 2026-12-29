@@ -95,7 +95,8 @@ export class TabPanel extends LitElement {
  * Its children are `fizz-tab-panel` elements. On first open, FizzTabs reads
  * their labels and icons, moves their content into its own tab panels, and
  * removes the panel elements; then it fires `ready`. It also fires `open` and
- * `close` when the toggle is used.
+ * `close` when the toggle is used. The toggle emits `toggle-pointer-enter`,
+ * `toggle-pointer-leave`, and `toggle-click` events with its button in `detail`.
  * @public
  */
 @customElement('fizz-tabs')
@@ -401,11 +402,32 @@ export class FizzTabs extends LitElement {
   // replaces the button on every toggle. Move focus to the new button so it isn't
   // dropped to the page body.
   protected async _onToggleClick() {
+    this._dispatchToggleEvent('toggle-click');
     this.open = !this.open;
     this.dispatchEvent(new CustomEvent(
       this.open ? 'open' : 'close', {bubbles: true, composed: true}));
     await this.updateComplete;
     this._toggleRef.value?.focus();
+  }
+
+  protected _dispatchToggleEvent(
+    type: 'toggle-pointer-enter' | 'toggle-pointer-leave' | 'toggle-click'
+  ) {
+    const toggle = this._toggleRef.value;
+    if (!toggle) throw new Error('toggle button is not rendered');
+    this.dispatchEvent(new CustomEvent<HTMLButtonElement>(type, {
+      detail: toggle,
+      bubbles: true,
+      composed: true
+    }));
+  }
+
+  protected _onTogglePointerEnter() {
+    this._dispatchToggleEvent('toggle-pointer-enter');
+  }
+
+  protected _onTogglePointerLeave() {
+    this._dispatchToggleEvent('toggle-pointer-leave');
   }
 
   /** Indices of the tabs that aren't hidden, in order. */
@@ -537,6 +559,8 @@ export class FizzTabs extends LitElement {
         ${ref(this._toggleRef)}
         class="toggle"
         @click=${this._onToggleClick}
+        @pointerenter=${this._onTogglePointerEnter}
+        @pointerleave=${this._onTogglePointerLeave}
         aria-label=${this.openButtonAriaLabel}
         aria-expanded=${this.open}
         aria-controls=${this.open ? 'tablist tabpanels' : nothing}

@@ -3237,9 +3237,22 @@ export class ParaState extends BaseState {
 
   }
 
-  addThresholdAnnotation(orientation: 'vert' | 'horiz', align: number){
-   this.visitedDatapoints;
-
+  addThresholdAnnotation(orientation: 'vert' | 'horiz', align: number, text: string,
+   isTemporary: boolean = false, creator: 'User' | 'ParaCharts' = 'User') {
+    const id = `marker-${align}-${this.model?.nextAnnotID()}`;
+    const annot = {
+      type: 'axis-annotation',
+      kind: 'threshold',
+      text: text,
+      id: id,
+      value: align,
+      axis: orientation == 'horiz' ? 'y' : 'x',
+      temporary: isTemporary,
+      relationship: 'marker',
+      creator
+    };
+    this._selectedAnnotations.push(id);
+    this.model!.addAnnotation(annot);
   }
 
   async showMDRAnnotations() {

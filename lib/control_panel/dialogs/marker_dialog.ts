@@ -249,11 +249,19 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                             <div>
                 <button
                     @click=${() => {
-                    this.addMarker('horiz')
+                    this.addMarker('horiz');
                 }
                 }
                     >
                     ${this._globalState.l10n.localize('cpanel.tabs.annotations.add_horizontal_marker')}
+                </button>
+                <button
+                    @click=${() => {
+                    this.addMarker('vert');
+                }
+                }
+                    >
+                    ${this._globalState.l10n.localize('cpanel.tabs.annotations.add_vertical_marker')}
                 </button>
             </div>
                 <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
@@ -335,8 +343,16 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         }
         const targetPointID = Array.from(visited)[0];
         const { seriesKey, index } = datapointIdToCursor(targetPointID);
-        //this.para
-        //this._paraState.addThresholdAnnotation(orientation)
+        const dp = this._paraState.model?.series.find(s => s.key == seriesKey)![index]!;
+        let align = 0;
+        if (orientation == 'vert'){
+            align = dp.facetValueNumericized('x')!;
+        }
+        else if (orientation == 'horiz'){
+            align = dp.facetValueNumericized('y')!;
+        }
+        this._paraState.addThresholdAnnotation(orientation, align, '', false, "User");
+        this._paraState.refreshParaView();
     }
 
 

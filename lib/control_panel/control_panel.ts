@@ -249,9 +249,8 @@ export class ParaControlPanel extends ParaComponent {
     for (const dialog of [TextDialog, CaptionDialog, VoicesDialog, GuideOptionsDialog, ChartStyleDialog]) {
       dialog.registerControls(this._paraState);
     }
-    // (The toggle's hover popup listeners were added here, by a polling
-    // loop; they're bindings on <fizz-tabs> in render() now. See
-    // _toggleIn() for why.)
+    // The toggle's hover popup listens for semantic events from <fizz-tabs>;
+    // FizzTabs binds directly to the button so re-renders don't lose handlers.
   }
 
   noticePosted(key: string, value: any, count: number) {
@@ -281,46 +280,24 @@ export class ParaControlPanel extends ParaComponent {
   //   (showPanel() and the like), which replaces the button too, with no
   //   click to re-add anything.
   //
-  // So instead of listeners on whichever button exists, render() binds
-  // pointerover, pointerout, and click once on <fizz-tabs> itself. Those
-  // events bubble and are composed, so they reach <fizz-tabs> from inside its
-  // shadow DOM; _toggleIn() checks whether one started on the toggle. That
-  // works for every button the tabs ever render, with nothing to find, add,
-  // or remove. (pointerover/pointerout stand in for pointerenter/
-  // pointerleave, which don't bubble; the toggle has no child elements, so
-  // over and out fire only on entering and leaving it.)
-
-  /** The open/close toggle, if this event started on it. */
-  protected _toggleIn(event: Event): HTMLElement | undefined {
-    const tabsShadow = this._tabsRef.value?.shadowRoot;
-    return event.composedPath().find((el): el is HTMLElement =>
-      el instanceof HTMLElement
-      // Only <fizz-tabs>' own toggle, not a button with that class in a panel
-      && el.getRootNode() === tabsShadow
-      && el.localName === 'button' && el.classList.contains('toggle'));
-  }
-
-  protected _onTabsPointerOver(event: PointerEvent) {
-    const toggle = this._toggleIn(event);
-    if (!toggle) return;
+  // FizzTabs handles pointerenter/pointerleave on the toggle itself and
+  // re-emits events with that button in detail. This avoids relying on
+  // composedPath() to expose the shadow-DOM target.
+  protected _onTogglePointerEnter(event: CustomEvent<HTMLButtonElement>) {
     if (this._paraState.config.chart.isShowPopups
       // Popups on hover? (one shared check: popup_activation.ts)
       && popupsOn(this._paraState.config, 'onHover')
       && !this._paraState.config.ui.isTourGuideEnabled) {
-      this.addPopup(this._panelOpen, toggle);
+      this.addPopup(this._panelOpen, event.detail);
     }
   }
 
-  protected _onTabsPointerOut(event: PointerEvent) {
-    if (this._toggleIn(event)) {
-      this.paraChart.paraView.paraState.removePopup(this.id);
-    }
+  protected _onTogglePointerLeave() {
+    this.paraChart.paraView.paraState.removePopup('controlPanelIcon');
   }
 
-  protected _onTabsClick(event: MouseEvent) {
-    if (this._toggleIn(event)) {
-      this.paraChart.paraView.paraState.removePopup(this.id);
-    }
+  protected _onToggleClick() {
+    this.paraChart.paraView.paraState.removePopup('controlPanelIcon');
   }
 
   disconnectedCallback(): void {
@@ -690,9 +667,9 @@ export class ParaControlPanel extends ParaComponent {
           .tabListAriaLabel=${this._globalState.l10n.localize('cpanel.panel.tabs')}
           .openButtonAriaLabel=${this._globalState.l10n.localize('cpanel.panel.name')}
           style="--tab-text-transform: capitalize"
-          @pointerover=${(event: PointerEvent) => this._onTabsPointerOver(event)}
-          @pointerout=${(event: PointerEvent) => this._onTabsPointerOut(event)}
-          @click=${(event: MouseEvent) => this._onTabsClick(event)}
+          @toggle-pointer-enter=${(event: CustomEvent<HTMLButtonElement>) => this._onTogglePointerEnter(event)}
+          @toggle-pointer-leave=${() => this._onTogglePointerLeave()}
+          @toggle-click=${() => this._onToggleClick()}
           @keydown=${(event: KeyboardEvent) => {
         // Keys typed into a text field (an annotation's textarea, a width
         // box...) or used to operate a slider or dropdown aren't chart

@@ -1000,6 +1000,8 @@ export interface PopupConfig extends ConfigGroup {
     borderRadius: number;
     downPadding: number;
     fontSize: string;
+    hoverActivationCutoff: boolean;
+    hoverActivationRadius: number;
     leftPadding: number;
     margin: number;
     maxWidth: number;

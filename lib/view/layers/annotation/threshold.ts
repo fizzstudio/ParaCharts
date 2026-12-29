@@ -96,6 +96,7 @@ export class Threshold extends View {
                     let newPos = ((this.slider.centerX / this.dataLayer.width)) * (interval.end - interval.start) + interval.start;
                     newPos = Math.floor(newPos * 100) / 100
                     this.align = newPos;
+                    this.paraview.paraState.model!.editAnnotationValue(this.annotID, newPos);
                     this._createShapes(this.orientation, this.align);
                     this._createLabel()
                     return;

@@ -1,6 +1,6 @@
 // TOGGLE POPUP: the Control Panel's open/close toggle shows its hover popup,
 // and removes it on leaving or clicking, whichever toggle button the tabs
-// are showing (ParaControlPanel._toggleIn() and the bindings on <fizz-tabs>).
+// are showing (the semantic toggle events emitted by <fizz-tabs>).
 //
 // Why: the listeners used to be added to the toggle button itself, found by
 // polling every 100 ms (which never stopped for a panel removed before it
@@ -8,8 +8,8 @@
 // closes, and the re-adding after a click happened before the new button
 // existed, so the new button had no listeners; opening the tabs by setting
 // `tabs.open` (as the panel does) replaced it with nothing re-added (found
-// in review, 2026-12-20). Now the events are caught on <fizz-tabs> and
-// checked for having started on the toggle.
+// in review, 2026-12-20). Now <fizz-tabs> binds directly to the button and
+// re-emits semantic events, without relying on the shadow-DOM event path.
 //
 // How: a real chart with its Control Panel; pointer and click events sent
 // from the toggle inside <fizz-tabs>' shadow DOM, before and after the
@@ -55,15 +55,10 @@ async function chartWithPanel() {
 }
 
 const toggleOf = (tabs: LitElement) => tabs.shadowRoot!.querySelector('button.toggle') as HTMLButtonElement;
-// As a browser does when the pointer enters or leaves an element: the
-// bubbling over/out event and the non-bubbling enter/leave one (the old
-// code listened for the second kind, the new for the first)
 function enter(target: Element) {
-  target.dispatchEvent(new Event('pointerover', { bubbles: true, composed: true }));
   target.dispatchEvent(new Event('pointerenter'));
 }
 function leave(target: Element) {
-  target.dispatchEvent(new Event('pointerout', { bubbles: true, composed: true }));
   target.dispatchEvent(new Event('pointerleave'));
 }
 

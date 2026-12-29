@@ -919,9 +919,16 @@ export class PopupSettingsDialog extends ParaComponent {
           <section>
             <!-- The look, with the text's size and the popup's width; then
                  where it sits and its padding -->
-            ${this._renderSettings(['popup.shape', 'popup.activation', 'popup.opacity',
+            ${this._renderSettings([
+            'popup.shape', 'popup.activation', 'popup.opacity',
             'popup.backgroundColor', 'popup.borderRadius', 'popup.fontSize', 'popup.maxWidth',
-            'popup.hoverActivationCutoff', 'popup.hoverActivationRadius'])}
+            ...(['onHover', 'all'].includes(this._paraState.config.popup.activation)
+                ? ['popup.hoverActivationCutoff']
+                : []),
+            ...(['onHover', 'all'].includes(this._paraState.config.popup.activation) && this._paraState.config.popup.hoverActivationCutoff === true
+                ? ['popup.hoverActivationRadius']
+                : [])
+        ])}
           </section>
           <section>
             ${this._renderSettings(['popup.margin'])}
