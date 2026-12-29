@@ -1104,31 +1104,49 @@
             "no_further": "Can't go further",
             "status": {
                 "in_series": "{series}: {sentence}",
-                "scope": "This describes {first} to {last}, where every value is observed.",
-                "scope_gaps": "This describes only the observed values.",
+                "projected_to": ", projected to {last}.",
+                "projected_to_value": ", projected to be {value} in {last}.",
                 "estimated": {
                     "point": "Estimated value. {point}",
                     "cell": "{value} (estimated)",
+                    "mark": " (estimated)",
                     "summary": {
                         "one": "The value for {labels} is estimated.",
                         "other": "The values for {labels} are estimated."
                     },
                     "range": "The values from {first} to {last} are estimated.",
-                    "some": "{some} of the {all} values are estimated.",
-                    "value": "The estimated value for {label} is {value}.",
-                    "value_range": "The estimated values run from {first_value} for {first} to {last_value} for {last}."
+                    "series_summary": {
+                        "one": "The value for {series} in {labels} is estimated.",
+                        "other": "The values for {series} in {labels} are estimated."
+                    },
+                    "series_range": "The values for {series} from {first} to {last} are estimated.",
+                    "some": "{some} of the {all} values are estimated."
                 },
                 "projected": {
                     "point": "Projected value. {point}",
                     "cell": "{value} (projected)",
+                    "mark": " (projected)",
                     "summary": {
                         "one": "The value for {labels} is projected.",
                         "other": "The values for {labels} are projected."
                     },
                     "range": "The values from {first} to {last} are projected.",
-                    "some": "{some} of the {all} values are projected.",
-                    "value": "The projected value for {label} is {value}.",
-                    "value_range": "The projected values run from {first_value} for {first} to {last_value} for {last}."
+                    "summary_rising": {
+                        "one": "The value for {labels} is projected, and continues the rising trend.",
+                        "other": "The values for {labels} are projected, and continue the rising trend."
+                    },
+                    "range_rising": "The values from {first} to {last} are projected, and continue the rising trend.",
+                    "summary_falling": {
+                        "one": "The value for {labels} is projected, and continues the falling trend.",
+                        "other": "The values for {labels} are projected, and continue the falling trend."
+                    },
+                    "range_falling": "The values from {first} to {last} are projected, and continue the falling trend.",
+                    "series_summary": {
+                        "one": "The value for {series} in {labels} is projected.",
+                        "other": "The values for {series} in {labels} are projected."
+                    },
+                    "series_range": "The values for {series} from {first} to {last} are projected.",
+                    "some": "{some} of the {all} values are projected."
                 }
             },
             "no_selection": "No items selected.",

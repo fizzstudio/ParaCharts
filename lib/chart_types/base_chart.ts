@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { Logger, getLogger } from '@fizz/logger';
-import { ChartType, Facet, Datapoint, clusterObject, Highlight, formatBox, ExtendedSummarizer, HighlightedSummary, extendedSummarizerFromModelAndLang, type Series } from '@fizz/chartsignal-internal';
+import { ChartType, Facet, Datapoint, clusterObject, Highlight, formatBox, ExtendedSummarizer, HighlightedSummary, type Series } from '@fizz/chartsignal-internal';
 import { ConfigSetting, DeepReadonly, LegendConfig, PlaneDirection } from '../config/config_types';
 import { ConfigGroup, Direction, HorizDirection } from '../config/config_types';
 import { ParaView } from '../paraview/paraview';
@@ -32,7 +32,7 @@ import { executeParaActions, parseActions } from '../paraactions/paraactions';
 import { populateNavMap } from '../navigation/nav_map_builder';
 import { Localization } from '../l10n/l10n';
 import { type ControlsLanguage, type DescriptionLanguage, LANGUAGE_SETTINGS } from '../l10n/languages';
-import { withStatusSentences } from './status_sentences';
+import { summarizerFor } from './status_sentences';
 
 export const ORIENTATION_SENTENCES = [
   '$.datasets[0].axes.dependent',
@@ -113,8 +113,7 @@ export abstract class BaseChartInfo {
   // 'en'); rebuilt when the language settings change (noticePosted)
   protected _createSummarizer(): void {
     this._descriptionLanguage = this._paraState.languages.descriptions;
-    this._summarizer = withStatusSentences(
-      extendedSummarizerFromModelAndLang(this.model!, this._descriptionLanguage), this.model!, this._descriptionWords);
+    this._summarizer = summarizerFor(this.model!, this._descriptionWords, this._descriptionLanguage);
   }
 
   // Called in ParaState.setManifest() immediately after chartInfo creation
