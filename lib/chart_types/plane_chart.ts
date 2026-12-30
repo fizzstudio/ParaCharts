@@ -26,6 +26,7 @@ import { type TypePlaneConfig, type HorizDirection } from '../config/config_type
 import { Bezier, loopParaviewRefresh } from '../common';
 import { computeLabels } from '../common';
 import { NOTE_LENGTH } from '../audio/sonifier';
+import { isCrossed } from '../audio/threshold_names';
 import { type AxisOrientation } from '../view/axis/axis';
 
 // Soni Constants
@@ -407,6 +408,23 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
     return this._sonifier.playDatapoints(datapoints);
   }
 
+  protected _namesCrossed(from: Datapoint, to: Datapoint) {
+    if (from.seriesKey !== to.seriesKey) return [];
+    const valueKey = this.model!.dependentFacetKeys[0];
+    const valueOf = (point: Datapoint) => point.facetValueAsNumber(valueKey);
+    // The horizontal axis can have categories, so where a vertical threshold's
+    // line is
+    const xOf = (point: Datapoint) => this._paraView.documentView?.chartLayers.dataLayer
+      .datapointView(point.seriesKey, point.datapointIndex)?.centerX;
+    return this._paraState.thresholds.filter(threshold => {
+      if (threshold.linePattern !== 'morse') return false;
+      const [at, before, after] = threshold.orientation === 'horiz'
+        ? [threshold.align, valueOf(from), valueOf(to)]
+        : [threshold.clipWidth, xOf(from), xOf(to)];
+      return typeof before === 'number' && typeof after === 'number' && isCrossed(at, before, after);
+    });
+  }
+
   playDir(dir: HorizDirection) {
     if (this._navMap!.cursor!.type !== this._datapointNavNodeType) {
       return;
@@ -417,6 +435,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
       const next = cursor!.peekNode(dir, 1);
       if (next && next.type === this._datapointNavNodeType) {
         this.playDatapoints([next.datapoints[0] as PlaneDatapoint]);
+        this._thresholdNames?.passed(this._namesCrossed(cursor!.datapoints[0], next.datapoints[0]));
         cursor = next;
       } else {
         this.clearPlay();

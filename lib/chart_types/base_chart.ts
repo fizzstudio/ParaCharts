@@ -27,6 +27,7 @@ import { type ParaState, type SparkBrailleInfo, type SeriesPropertyManager, data
 import { type ChartColorUse } from '../common/contrast';
 import { pointStatus, withoutStatus, uncertainStatuses } from '../common/point_status';
 import { Sonifier } from '../audio/sonifier';
+import { ThresholdNames, type NamedThreshold } from '../audio/threshold_names';
 
 
 import { executeParaActions, parseActions } from '../paraactions/paraactions';
@@ -70,6 +71,9 @@ export abstract class BaseChartInfo {
   protected _descriptionLanguage: DescriptionLanguage = 'en';
   protected _chordPrevSeriesKey = '';
   protected _sonifier!: Sonifier;
+  protected _thresholdNames?: ThresholdNames;
+  /** The last single point the reader moved to, to tell whether the next one is across a threshold */
+  protected _lastPoint?: Datapoint;
   protected _soniInterval: ReturnType<typeof setTimeout> | null = null;
   protected _soniRiffInterval: ReturnType<typeof setTimeout> | null = null;
   protected _paraView!: ParaView;
@@ -87,6 +91,9 @@ export abstract class BaseChartInfo {
   setParaView(paraView: ParaView) {
     this._paraView = paraView;
     this._sonifier = new Sonifier(this, this._paraState, this._paraView, this.model!);
+    this._thresholdNames = new ThresholdNames(
+      lengths => this._sonifier.playBeeps(lengths),
+      () => this._paraView.ariaLiveRegion?.voicing.isSpeaking ?? false);
   }
 
   protected _addSettingControls() {
@@ -729,7 +736,18 @@ export abstract class BaseChartInfo {
   didNavToNode(cursor: NavNode) {
   }
 
+  /** The thresholds whose names play, between two points of a series. Overridden by PlaneChartInfo. */
+  protected _namesCrossed(_from: Datapoint, _to: Datapoint): NamedThreshold[] {
+    return [];
+  }
+
+  /** Stop playing a threshold's name: on any key press */
+  stopNames() {
+    this._thresholdNames?.stop();
+  }
+
   async navRunDidEnd(cursor: NavNode, quiet = false) {
+    this.stopNames();
     //const seriesKey = cursor.options.seriesKey ?? '';
     if (cursor.isNodeType('top')) {
       if (!quiet) {
@@ -780,8 +798,15 @@ export abstract class BaseChartInfo {
       if (!quiet) {
         this._paraState.announce(announcements);
       }
+      const from = this._lastPoint;
+      this._lastPoint = datapoint;
       if (this._paraState.config.sonification.isSonificationEnabled) { // && !isNewComponentFocus) {
-        await this.playDatapoints([datapoint]);
+        const note = this.playDatapoints([datapoint]);
+        if (from && !quiet) {
+          // Not waited for: it can take seconds
+          void this._thresholdNames?.crossed(this._namesCrossed(from, datapoint), note);
+        }
+        await note;
       }
       this._paraState.sparkBrailleInfo = this._sparkBrailleInfo();
 
@@ -883,6 +908,7 @@ export abstract class BaseChartInfo {
   clearPlay() {
     clearInterval(this._soniInterval!);
     clearInterval(this._soniRiffInterval!);
+    this.stopNames();
     // stop self-voicing of current passage
     //todo().controller.voice.shutUp();
   }

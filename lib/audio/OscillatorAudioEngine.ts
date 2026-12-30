@@ -37,6 +37,11 @@ const C4 = C3 * 2;
 // const E4 = E3 * 2;
 const G4 = G3 * 2;
 const G5 = G4 * 2;
+// Beeps, as in Morse code: a plain tone at the pitch it's usually heard at,
+// quieter than the data's notes. The fade is in seconds.
+const BEEP_HERTZ = 600;
+const BEEP_GAIN = 0.3;
+const BEEP_FADE = 0.005;
 
 /**
  * An audio engine which uses oscillators to create sound.
@@ -446,6 +451,45 @@ export class OscillatorAudioEngine implements AudioEngine {
    */
     private _playThreshold(panning: number, duration: number) {
     }
+
+  /**
+   * Play a series of beeps, all the same note, as Morse code is.
+   * @param lengths - the lengths of the beeps and the silences between them, in turn, in seconds
+   * @returns a function that stops them
+   */
+  playBeeps(lengths: readonly number[]): () => void {
+    const beep = this._audioContext.createOscillator();
+    beep.frequency.value = BEEP_HERTZ;
+    const gain = this._audioContext.createGain();
+    beep.connect(gain);
+    gain.connect(this._masterCompressor);
+    // It sounds all along, silently between the beeps. Short fades, since a
+    // sudden start or stop clicks.
+    const start = this._audioContext.currentTime + BEEP_FADE;
+    gain.gain.setValueAtTime(0, 0);
+    let t = start;
+    lengths.forEach((length, i) => {
+      if (i % 2 === 0) {
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(BEEP_GAIN, t + BEEP_FADE);
+        gain.gain.setValueAtTime(BEEP_GAIN, t + length - BEEP_FADE);
+        gain.gain.linearRampToValueAtTime(0, t + length);
+      }
+      t += length;
+    });
+    beep.onended = () => {
+      beep.disconnect();
+      gain.disconnect();
+    };
+    beep.start(start);
+    beep.stop(t + BEEP_FADE);
+    return () => {
+      const now = this._audioContext.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0, now, BEEP_FADE);
+      beep.stop(now + BEEP_FADE * 5);
+    };
+  }
 }
 
 /**

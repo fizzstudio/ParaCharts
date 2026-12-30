@@ -4,7 +4,7 @@
 // Lengths go by the line's width, so that a pattern keeps its look on a
 // thicker line. They're as they look, with round ends (rounded()).
 
-import { morseLengths, type MorseGaps } from '../common/morse';
+import { morseInitial, morseLengths, type MorseGaps } from '../common/morse';
 import type { MarkerConfig } from '../config/config_types';
 import type { LineStroke } from './shape/path';
 import { dotsFor } from './sketch/uncertain_line';
@@ -37,10 +37,7 @@ function rounded(lengths: readonly number[], width: number): LineStroke {
  * A dot is at least as long as the line is thick.
  */
 function morseMarks(text: string, length: number, width: number): number[] | undefined {
-  const characters = [...text.normalize('NFC')];
-  // The first that has a code: a name can start with a quotation mark that doesn't
-  const first = characters.find(character => morseLengths(character).length) ?? '';
-  for (const spelled of [text, first]) {
+  for (const spelled of [text, morseInitial(text)]) {
     const lengths = morseLengths(spelled, GAPS);
     if (!lengths.length) return undefined;
     // The last time through has no gap after it

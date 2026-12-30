@@ -1,5 +1,5 @@
 // MORSE CODE, as the lengths of marks and gaps, for a line's dashes
-// (view/line_pattern.ts).
+// (view/line_pattern.ts), and for sound (audio/threshold_names.ts).
 //
 // Lengths are in units: a dot is 1, a dash is 3, and the gap between the marks
 // of a letter is 1. Those between letters and words are 3 and 7 in proper Morse
@@ -49,4 +49,9 @@ export function morseLengths(text: string, gaps = PROPER): number[] {
     });
   });
   return lengths;
+}
+
+/** The first character of a text that has a code, for where the whole text is too long: "M" for "“Maximum” cows" */
+export function morseInitial(text: string): string {
+  return [...text.normalize('NFC')].find(character => morseLengths(character).length) ?? '';
 }

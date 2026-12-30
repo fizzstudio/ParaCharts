@@ -72,4 +72,12 @@ export interface AudioEngine {
     panning?: number,
     duration?: number
   ): void;
+
+  /**
+   * Play a series of beeps, all the same note, as Morse code is.
+   * Not all engines may implement this method, so you should always check before calling it.
+   * @param lengths - the lengths of the beeps and the silences between them, in turn, in seconds
+   * @returns a function that stops them
+   */
+  playBeeps?(lengths: readonly number[]): () => void;
 }

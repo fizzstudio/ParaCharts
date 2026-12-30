@@ -9,6 +9,8 @@ export class ParaViewController {
     if (this._paraState.config.chart.isStatic) {
       return;
     }
+    // Any key at all, even one that does nothing else
+    this._paraState.chartInfo?.stopNames();
     // Digits and punctuation by their position, letters by the letter typed,
     // other keys by name (see key_combo.ts)
     const keyId = keyIdFromEvent(event);

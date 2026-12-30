@@ -310,4 +310,16 @@ export class Sonifier {
     this._audioEngine.playNotification!(notificationType, 0, duration);
     return new Promise(resolve => setTimeout(resolve, duration * 1000));
   }
+
+  /**
+   * Play beeps, one of the notification sounds.
+   * @param lengths - the lengths of the beeps and the silences between them, in turn, in seconds
+   * @returns a function that stops them
+   */
+  playBeeps(lengths: readonly number[]): () => void {
+    const silent = () => {};
+    if (!this._paraState.config.sonification.isNotificationEnabled) return silent;
+    this._checkAudioEngine();
+    return this._audioEngine?.playBeeps?.(lengths) ?? silent;
+  }
 }

@@ -137,10 +137,13 @@ export class Threshold extends View {
     }
 
     /** Its line's pattern, which is set for each threshold (Marker Options) */
+    get linePattern() {
+        return SettingsManager.getGroupLinkForInstance<MarkerConfig>(
+            'marker', this.paraview.paraState.config, this.annotID).linePattern;
+    }
+
     protected _lineStroke(length: number) {
-        const { linePattern } = SettingsManager.getGroupLinkForInstance<MarkerConfig>(
-            'marker', this.paraview.paraState.config, this.annotID);
-        return patternStroke(linePattern, length, LINE_WIDTH, this.name);
+        return patternStroke(this.linePattern, length, LINE_WIDTH, this.name);
     }
 
     /** Draw its line again, with the pattern it has now */
