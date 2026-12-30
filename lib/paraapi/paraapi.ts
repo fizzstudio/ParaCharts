@@ -28,6 +28,7 @@ import { ActionArgumentMap, AvailableActions } from '../state/action_map';
 import explainers from '../explainers';
 import { type ConfigGroupMetadata, type ConfigGroupSettingsMetadata, configMetadata } from '../config/config_metadata';
 import { type BrailleTranslationProvider } from '../braille/braille_translation_provider';
+import type { QueryOperation } from '../query';
 import { getAnnotationCreator } from '../state/annotation_context';
 import { ParaAPIUI } from './ui';
 
@@ -115,9 +116,14 @@ export class ParaAPI {
       stopPlay() {
         chartInfo().clearPlay();
       },
-      /** Query datapoints. */
-      queryData() {
-        chartInfo().queryData();
+      /**
+       * Open the list of what can be asked about where the reader is. With an
+       * `operation` ('compare', 'describe', or 'source'), answer that at once instead.
+       */
+      queryData(args?: ActionArgumentMap) {
+        if (args?.operation || !paraView.openQueryMenu()) {
+          chartInfo().queryData(args?.operation as QueryOperation['id'] | undefined);
+        }
       },
       /** Toggle sonification mode. */
       toggleSonificationMode() {

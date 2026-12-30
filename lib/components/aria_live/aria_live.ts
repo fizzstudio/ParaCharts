@@ -22,6 +22,8 @@ export class AriaLive extends ParaComponent {
   protected _voicing!: Voicing;
   protected _ariaLiveRef = createRef<HTMLElement>();
   protected _history: readonly string[] = [];
+  // Said since the last announcement, as a menu's name
+  protected _saidOtherwise?: string;
   protected _historyDialogRef = createRef<AriaLiveHistoryDialog>();
 
   get voicing() {
@@ -45,6 +47,7 @@ export class AriaLive extends ParaComponent {
 
   protected willUpdate(changedProperties: PropertyValues) {
     if (changedProperties.has('announcement')) {
+      this._saidOtherwise = undefined;
       // Before the first render there's no bridge yet (it's made in
       // firstUpdated), so an announcement made while the chart loads is
       // held in this.announcement and delivered by firstUpdated, instead of
@@ -108,7 +111,16 @@ export class AriaLive extends ParaComponent {
 
   // Undefined before the first render, when there's no bridge yet
   get lastAnnouncement() {
-    return this._srb?.lastCreatedElement?.textContent;
+    return this._saidOtherwise ?? this._srb?.lastCreatedElement?.textContent;
+  }
+
+  /**
+   * Keep something for the reader to repeat, and in the history, without
+   * announcing it: the screen reader has it already, as the name of a menu
+   */
+  noteSaid(text: string) {
+    this._saidOtherwise = text;
+    this._setHistory([...this._history, text]);
   }
 
   replay() {

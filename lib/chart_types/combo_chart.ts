@@ -1,4 +1,5 @@
 import { ChartType, Facet, PlaneModel } from '@fizz/chartsignal-internal';
+import type { BaseChartInfo } from './base_chart';
 import { BarChartInfo } from './bar_chart';
 import { NavMap } from '../view/layers';
 import { ParaState } from '../state';
@@ -98,12 +99,8 @@ export class ComboChartInfo extends BarChartInfo {
     }
   }
 
-  queryData() {
-    if (this._paraState.currentDataset) {
-      this._paraState.comboChartInfo!.queryData();
-    } else {
-      super.queryData();
-    }
+  get queriedChart(): BaseChartInfo {
+    return this._paraState.currentDataset ? this._paraState.comboChartInfo! : this;
   }
 
   legend(): LegendItemsWithPosition[] {

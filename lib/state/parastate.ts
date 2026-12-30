@@ -31,7 +31,8 @@ import {
   SequenceAnnotation,
   AxisAnnotation,
   Jimerator,
-  hasInlineData
+  hasInlineData,
+  strToId
 } from '@fizz/chartsignal-internal';
 
 import { BaseState, SettingObserver } from './base_state';
@@ -471,6 +472,35 @@ export class ParaState extends BaseState {
 
   get manifest() {
     return this._manifest;
+  }
+
+  /**
+   * The manifest as the author wrote it (the chart changes its own copy), with
+   * the records filled in if they were loaded from a file, so that its
+   * provenance can say where they came from.
+   */
+  get manifestWithRecords(): unknown {
+    const { originalManifest, model } = this;
+    if (this._withRecords?.originalManifest !== originalManifest || this._withRecords?.model !== model) {
+      this._withRecords = { originalManifest, model, manifest: this._fillRecords() };
+    }
+    return this._withRecords!.manifest;
+  }
+
+  // Kept until either changes, since it's asked for about every datapoint
+  private _withRecords?: { originalManifest: Manifest | null; model: Model | null; manifest: unknown };
+
+  private _fillRecords(): unknown {
+    const { originalManifest, model } = this;
+    const [dataset, ...others] = originalManifest?.jim.datasets ?? [];
+    if (!model || !dataset || dataset.series.every(({ records }) => records)) return originalManifest;
+    const series = dataset.series.map(each => each.records ? each : {
+      ...each,
+      // The model's keys are made from the manifest's: "industry" from "Industry"
+      records: model.series.find(({ key }) => key === strToId(each.key))?.datapoints.map(point =>
+        Object.fromEntries(Object.keys(dataset.facets).map(key => [key, point.facetBox(key)?.raw]))),
+    });
+    return { ...originalManifest, jim: { ...originalManifest!.jim, datasets: [{ ...dataset, series }, ...others] } };
   }
 
   get originalManifest() {
@@ -3216,6 +3246,12 @@ export class ParaState extends BaseState {
 
   wasSelectedSeries(seriesKey: string) {
     return this._datapointSetHasSeries(seriesKey, this._prevSelectedDatapoints);
+  }
+
+  /** Select these, in place of any others */
+  selectDatapoints(ids: Iterable<string>) {
+    this._prevSelectedDatapoints = this._selectedDatapoints;
+    this._selectedDatapoints = new Set(ids);
   }
 
   clearSelected() {

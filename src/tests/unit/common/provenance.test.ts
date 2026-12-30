@@ -35,7 +35,7 @@ const at = (year: string) => `${R}[?(@.x=='${year}')]`;
 describe('sourceDetails', () => {
   it('says when no source is given, with no details to show', () => {
     for (const manifest of [chart(), chart([], []), {}, null, { jim: { sources: 'x', provenance: 3 } }]) {
-      expect(sourceDetails(manifest, words)).toEqual({ summary: 'Source not given', groups: [] });
+      expect(sourceDetails(manifest, words)).toEqual({ summary: 'Source not given', groups: [], origins: [], isMistaken: false });
     }
   });
   it('is about everything, if there\'s no path', () => {
@@ -236,8 +236,8 @@ describe('sourceDetails', () => {
   });
   it('says how much the values are trusted, why, and who says so', () => {
     const confidenceFor = (confidence: unknown) => sourceDetails(chart([{ method: 'published', confidence }]), words).groups[0].items[0].confidence;
-    expect(confidenceFor({ level: 'very-low', reason: 'It\'s a guess.', by: { name: 'Ada' } })).toEqual({ text: 'Very low confidence, according to Ada', reason: 'It\'s a guess.' });
-    expect(confidenceFor({ level: 'high' })).toEqual({ text: 'High confidence' });
+    expect(confidenceFor({ level: 'very-low', reason: 'It\'s a guess.', by: { name: 'Ada' } })).toEqual({ text: 'Very low confidence, according to Ada', reason: 'It\'s a guess.', isLow: true });
+    expect(confidenceFor({ level: 'high' })).toEqual({ text: 'High confidence', isLow: false });
     // Nobody has said, or it isn't a level we know
     for (const confidence of [undefined, 'low', { level: 'so-so' }, { reason: 'Why' }]) expect(confidenceFor(confidence)).toBeUndefined();
   });
@@ -278,7 +278,7 @@ describe('our manifests', () => {
   });
   it('say that one year\'s ticket sales are less certain', () => {
     const item = detailsOf('uncertainty/movie-tickets').groups.flatMap(({ items }) => items).find(({ values }) => values === '2024');
-    expect(item!.confidence).toEqual({ text: 'Low confidence', reason: expect.stringMatching(/^No other source was found/) });
+    expect(item!.confidence).toEqual({ text: 'Low confidence', reason: expect.stringMatching(/^No other source was found/), isLow: true });
     // The quote shows that it's as published
     expect(item!.method).toBeUndefined();
   });

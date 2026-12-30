@@ -16,7 +16,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { ChartType, type PlaneDatapoint, Datapoint, formatBox, formatXYDatapointX } from '@fizz/chartsignal-internal';
 import { BaseChartInfo, RiffOrder } from './base_chart';
-import { type ParaState, datapointIdToCursor, describeSelections, getDatapointMinMax, SettingsManager } from '../state';
+import { type ParaState, SettingsManager } from '../state';
 import { HorizDirection, LegendConfig } from '../config/config_types';
 import { type NavNode } from '../view/layers/data/navigation'
 import { LegendItemsWithPosition } from '../view/legend';
@@ -143,78 +143,29 @@ export class PastryChartInfo extends BaseChartInfo {
     }
   }
 
-  // What the chart says when it's asked about where the reader is. The text is
-  // in the language files (lib/assets/locales), under messages.explore and
-  // messages.compare, so it can be translated. #1427 is about moving these
-  // methods to ChartSignal's summarizer.
-  // focused view: e.options!.focus
-  // all visited datapoint views: e.options!.visited
-  queryData(): void {
-    const l10n = this._paraState.globalState.l10n;
-    const msgArray: string[] = [];
+  get arePointsInOrder(): boolean {
+    return false;
+  }
 
-    const queriedNode = this._navMap!.cursor!;
+  get areValuesShares(): boolean {
+    return true;
+  }
 
-    if (queriedNode.isNodeType('top')) {
-      msgArray.push(l10n.message('messages.explore.chart', { title: this._paraState.title }));
-    } else if (queriedNode.isNodeType('series')) {
-      const seriesKey = queriedNode.options.seriesKey;
-      const series = this._paraState.model!.atKey(seriesKey)!;
-      const datapointCount = series.length;
-      const seriesLabel = series.getLabel();
-      msgArray.push(l10n.countMessage('messages.explore.series', datapointCount, { series: seriesLabel }));
-    } else if (queriedNode.isNodeType('datapoint')) {
-
-      const selectedDatapoints = this._paraState.selectedDatapoints;
-      //const visitedDatapoint = queriedNode.datapointViews[0];
-      const seriesKey = queriedNode.options.seriesKey;
-      const index = queriedNode.options.index;
-      const datapoint = this._paraState.model!.atKey(seriesKey)!.datapoints[index];
-      const datapointView = this._paraView.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
-      if (selectedDatapoints.size) {
-        // if there are selected datapoints, compare the current datapoint against each of those
-        // const selectedDatapointViews = selectedDatapoints.map((cursor) => cursor.datapointView);
-        const selectedDatapointViews = Array.from(selectedDatapoints, (id) => {
-          const cursor = datapointIdToCursor(id);
-          // XXX also yuck
-          return this._paraView.documentView!.chartLayers.dataLayer.datapointView(cursor.seriesKey, cursor.index)!;
-        });
-        const selectionMsgArray = describeSelections(
-          l10n,
-          datapointView,
-          selectedDatapointViews
-        );
-        msgArray.push(...selectionMsgArray);
-      } else {
-        // If no selected datapoints, compare the current datapoint to previous and next datapoints in this series
-        const series = this._paraState.model!.atKey(seriesKey)!;
-        // KNOWN ISSUE: `percent` gets the x value, which is the slice's or
-        // item's name, not a percentage. It was that way before the text moved
-        // to the language files.
-        msgArray.push(l10n.message('messages.explore.percent_of_chart', {
-          percent: formatXYDatapointX(datapoint, 'raw'),
-          index: queriedNode.options.index + 1,
-          count: series.length,
-        }));
-        if (this._paraState.model!.multi) {
-          msgArray.push(l10n.message('messages.explore.percent_of_series', {
-            series: series.getLabel(),
-            percent: formatXYDatapointX(datapoint, 'raw'),
-            index: queriedNode.options.index + 1,
-            count: series.length,
-          }));
-        }
-      }
-      // also add the high or low indicators
-      const minMaxMsgArray = getDatapointMinMax(
-        l10n,
-        this._paraState.model!,
-        datapoint.facetValueAsNumber('y')!,
-        seriesKey
-      );
-      msgArray.push(...minMaxMsgArray);
-    }
-    this._paraState.announce(msgArray);
+  protected _describePoint(point: Datapoint): string[] {
+    const { l10n } = this._paraState.globalState;
+    const series = this.model!.atKey(point.seriesKey)!;
+    const values = {
+      // KNOWN ISSUE: `percent` gets the x value, which is the slice's or
+      // item's name, not a percentage. It was that way before the text moved
+      // to the language files.
+      percent: formatXYDatapointX(point as PlaneDatapoint, 'raw'),
+      index: point.datapointIndex + 1,
+      count: series.length,
+    };
+    return [
+      l10n.message('messages.explore.percent_of_chart', values),
+      ...this.model!.multi ? [l10n.message('messages.explore.percent_of_series', { series: series.getLabel(), ...values })] : [],
+    ];
   }
 
 }

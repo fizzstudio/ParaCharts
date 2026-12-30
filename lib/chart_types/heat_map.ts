@@ -1,4 +1,4 @@
-import { type ChartType, type Datapoint, enumerate } from "@fizz/chartsignal-internal";
+import { type ChartType, type Datapoint, enumerate, formatBox } from "@fizz/chartsignal-internal";
 import { PlaneChartInfo } from './plane_chart';
 import { SettingsManager, type ParaState } from '../state';
 import { LegendItemsWithPosition } from '../view/legend';
@@ -130,5 +130,27 @@ export class HeatMapInfo extends PlaneChartInfo {
   // (see HeatmapTileView.fillColor); check the base color
   colorsInUse(): ChartColorUse[] {
     return [this._paletteColorUse(0, this._colorUseText('heat_map_cells'))];
+  }
+
+  // How many are in each cell
+  get measureKey(): string {
+    return 'z';
+  }
+
+  get arePointsInOrder(): boolean {
+    return false;
+  }
+
+  shortText(point: Datapoint): string {
+    return ['x', 'y', 'z'].map(key => formatBox(point.facetBox(key)!, 'raw')).join(', ');
+  }
+
+  // Each is a count of records, not a record of its own
+  placeOf(): undefined {
+    return undefined;
+  }
+
+  protected _describePoint(point: Datapoint): string[] {
+    return this._describeNamedValues(point, ['x', 'y', 'z']);
   }
 }

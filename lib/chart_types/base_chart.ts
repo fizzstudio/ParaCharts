@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { Logger, getLogger } from '@fizz/logger';
-import { ChartType, Facet, Datapoint, clusterObject, Highlight, formatBox, ExtendedSummarizer, HighlightedSummary, type Series, type ThresholdAnnotation } from '@fizz/chartsignal-internal';
+import { ChartType, Facet, Datapoint, clusterObject, Highlight, formatBox, ExtendedSummarizer, HighlightedSummary, type Series, type ThresholdAnnotation, formatXYDatapoint, type PlaneDatapoint, type Manifest, strToId } from '@fizz/chartsignal-internal';
 import { ConfigSetting, DeepReadonly, LegendConfig, PlaneDirection } from '../config/config_types';
 import { ConfigGroup, Direction, HorizDirection } from '../config/config_types';
 import { ParaView } from '../paraview/paraview';
@@ -23,7 +23,9 @@ import { LegendItemsWithPosition, type LegendItem } from '../view/legend';
 import type { StatusLegendItem, StatusSwatchKind } from '../view/status_legend';
 import { AxisOrientation } from '../view/axis';
 import { NavMap, type NavNode, NavNodeType, DatapointNavNodeType, ChordNavNodeOptions } from '../view/layers/data/navigation';
-import { type ParaState, type SparkBrailleInfo, type SeriesPropertyManager, datapointIdToCursor, SettingsManager } from '../state';
+import { type ParaState, type SparkBrailleInfo, type SeriesPropertyManager, datapointIdToCursor, makeDatapointId, SettingsManager } from '../state';
+import type { Place } from '../common/json_path';
+import { isSamePoint, operationsFor, type QueryChart, type QueryOperation, type QueryTarget } from '../query';
 import { type ChartColorUse } from '../common/contrast';
 import { pointStatus, withoutStatus, uncertainStatuses } from '../common/point_status';
 import { Sonifier } from '../audio/sonifier';
@@ -670,11 +672,135 @@ export abstract class BaseChartInfo {
     this._paraState.postNotice('clearSelection', null);
   }
 
-  // NOTE: This should be overriden in subclasses
-  queryData(): void {
-    const queryType = this._navMap!.cursor!.type;
-    this._paraState.announce(
-      `[ParaChart/Internal] Error: DataLayer.queryData should be overriden. Query Type: ${queryType}`);
+  // WHAT THE READER CAN ASK ABOUT WHERE THEY ARE (lib/query/operations.ts). A
+  // chart type overrides only what differs in it.
+
+  /** The chart that the reader is in, which in a combo chart can be its other one */
+  get queriedChart(): BaseChartInfo {
+    return this;
+  }
+
+  /** Answer a question about where the reader is: the usual one, unless told which */
+  queryData(operation?: QueryOperation['id']): void {
+    const chart = this.queriedChart;
+    const target = chart.queryTarget;
+    const operations = operationsFor(target, chart);
+    chart.answerQuery(operations.find(({ id }) => id === operation) ?? operations[0], target);
+  }
+
+  answerQuery(operation: QueryOperation, target: QueryTarget): void {
+    this._paraState.announce(operation.answer(target, this, this._paraState.globalState.l10n));
+    this.noticeQuery(operation, target);
+  }
+
+  /** Tell the page, and the chart's plugins, what was asked */
+  noticeQuery(operation: QueryOperation, target: QueryTarget): void {
+    this._paraState.postNotice('query', { operation: operation.id, kind: target.kind,
+      datapoints: [...target.points, ...target.selected].map(({ seriesKey, datapointIndex }) => makeDatapointId(seriesKey, datapointIndex)) });
+  }
+
+  get queryTarget(): QueryTarget {
+    const cursor = this._navMap!.cursor!;
+    const points = cursor.isNodeType('top') ? [] : cursor.datapoints;
+    const selected = [...this._paraState.selectedDatapoints].map(id => {
+      const { seriesKey, index } = datapointIdToCursor(id);
+      return this.model!.atKeyAndIndex(seriesKey, index);
+    }).filter(point => point !== null);
+    // If the reader is on the only one that's selected, there's nothing to
+    // compare it with, so it's as if none were
+    const isOnlyItself = selected.length === 1 && points.length === 1 && isSamePoint(selected[0], points[0]);
+    return { kind: cursor.type, points, selected: isOnlyItself ? [] : selected };
+  }
+
+  get measureKey(): string | null {
+    return this.model!.dependentFacetKeys[0];
+  }
+
+  get arePointsInOrder(): boolean {
+    return true;
+  }
+
+  get hasExtremes(): boolean {
+    return true;
+  }
+
+  get areValuesShares(): boolean {
+    return false;
+  }
+
+  get sourceManifest(): unknown {
+    return this._paraState.manifestWithRecords;
+  }
+
+  placeOf(point: Datapoint): Place | undefined {
+    const dataset = this._paraState.currentDataset;
+    const jim = (this.sourceManifest as Manifest | null)?.jim;
+    const series = jim?.datasets[dataset]?.series ?? [];
+    // The model's keys are made from the manifest's: "industry" from "Industry"
+    const index = series.findIndex(({ key }) => strToId(key) === point.seriesKey);
+    const record = series[index]?.records?.[point.datapointIndex];
+    // Only if it's the same record, since some charts work out points of their
+    // own, and new data can arrive: better no source than the wrong one
+    const isSame = record && Object.entries(record).every(([key, value]) => {
+      const box = point.facetBox(key);
+      return !box || String(value) === box.raw;
+    });
+    return isSame ? ['jim', 'datasets', dataset, 'series', index, 'records', point.datapointIndex] : undefined;
+  }
+
+  nameOf(point: Datapoint): string {
+    const box = point.facetBox(this.model!.independentFacetKeys[0]);
+    return box ? formatBox(box, 'raw') : `${point.datapointIndex + 1}`;
+  }
+
+  shortText(point: Datapoint): string {
+    return formatXYDatapoint(point as PlaneDatapoint, 'raw');
+  }
+
+  describeTarget({ kind, points }: QueryTarget): string[] {
+    const { l10n } = this._paraState.globalState;
+    const seriesOf = (point: Datapoint) => this.model!.atKey(point.seriesKey)!.getLabel();
+    switch (kind) {
+      case 'top':
+        return [l10n.message('messages.explore.chart', { title: this._paraState.title })];
+      case 'series':
+        return [l10n.countMessage('messages.explore.series', points.length, { series: seriesOf(points[0]) })];
+      case 'datapoint':
+      case 'scatterpoint':
+        return this._describePoint(points[0]);
+      // Every series at one place
+      case 'chord':
+      case 'stack':
+      case 'candlestick':
+        return points.map(point => l10n.message('messages.explore.in_series', { series: seriesOf(point), point: this.shortText(point) }));
+      case 'sequence':
+        return [l10n.countMessage('messages.explore.sequence', points.length, {
+          series: seriesOf(points[0]), first: this.shortText(points[0]), last: this.shortText(points.at(-1)!) })];
+      default:
+        return [l10n.countMessage('messages.explore.points', points.length)];
+    }
+  }
+
+  protected _describePoint(point: Datapoint): string[] {
+    const series = this.model!.atKey(point.seriesKey)!;
+    return [this._paraState.globalState.l10n.message('messages.explore.datapoint', {
+      series: series.getLabel(), point: this.shortText(point), index: point.datapointIndex + 1, count: series.length,
+    })];
+  }
+
+  /**
+   * For charts whose points have several numbers, which mean little without
+   * their names: "Life ladder: 2.4, Generosity: 0.42"
+   */
+  protected _describeNamedValues(point: Datapoint, facetKeys: readonly string[]): string[] {
+    const { l10n } = this._paraState.globalState;
+    const series = this.model!.atKey(point.seriesKey)!;
+    const values = facetKeys.map(key => l10n.message('messages.explore.named_value', {
+      name: this.model!.getFacet(key)!.label, value: formatBox(point.facetBox(key)!, 'raw') }));
+    return [l10n.message('messages.explore.datapoint_values', {
+      series: series.getLabel(), values: new Intl.ListFormat(l10n.language, { type: 'unit' }).format(values),
+      index: point.datapointIndex + 1, count: series.length,
+    })];
   }
 
   navFirst() {

@@ -21,15 +21,19 @@ import { classMap } from 'lit/directives/class-map.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { Unsubscribe } from '@lit-app/state';
 import { Logger, getLogger } from '@fizz/logger';
-import { type ChartType, isPastryType, strToId } from '@fizz/chartsignal-internal';
+import { type ChartType, type Datapoint, isPastryType, strToId } from '@fizz/chartsignal-internal';
 import { PointerEventManager } from './pointermanager';
 import { type ParaChart } from '../parachart/parachart';
-import { ParaComponent, type AriaLive } from '../components';
+import { ParaComponent, type AriaLive, type QueryMenu } from '../components';
+import type { SourcesDialog } from '../control_panel/dialogs';
+import type { SourceGroup } from '../common/provenance';
+import type { BaseChartInfo } from '../chart_types';
+import { operationsFor, queryHeading, type QueryOperation, type QueryTarget } from '../query';
 import { voicingSwitchMessage } from '../components/aria_live/reader_presence';
 import { HoverSpeech } from '../components/aria_live/hover_speech';
 import { readerIsAt } from '../components/aria_live/reader_presence';
 import { hostedVoices, hostedStatusNews, type HostedVoiceStatus } from '../speech/hosted_voice';
-import { type HotkeyEvent } from '../state';
+import { type HotkeyEvent, makeDatapointId } from '../state';
 import { AvailableActions } from '../state/action_map';
 import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
@@ -85,6 +89,9 @@ export class ParaView extends ParaComponent implements ViewContext {
   @property() contrastLevel: number = 1;
   @property({ type: Boolean }) disableFocus = false;
   protected _ariaLiveRegionRef = createRef<AriaLive>();
+  protected _queryMenuRef = createRef<QueryMenu>();
+  protected _sourcesDialogRef = createRef<SourcesDialog>();
+  @state() protected _sourceGroups: readonly SourceGroup[] = [];
   // HOVER SPEECH (interim): speaks hover popups through self-voicing
   // (hover_speech.ts; checked after each update, in updated())
   // READY ANNOUNCEMENT: the downloaded voices' last status, and the
@@ -159,6 +166,14 @@ export class ParaView extends ParaComponent implements ViewContext {
         all: initial;
         color: var(--chart-text-color);
         text-decoration: none;
+      }
+      /* What the query list is placed in */
+      #chart-area {
+        position: relative;
+      }
+      /* Its text is HTML, so it doesn't get the chart's font from svg.canvas */
+      para-sources-dialog {
+        font-family: var(--chart-font-family);
       }
       #frame {
         fill: var(--background-color);
@@ -631,6 +646,72 @@ export class ParaView extends ParaComponent implements ViewContext {
       this._jimReadyResolver = resolve;
       this._jimReadyRejector = reject;
     });
+  }
+
+  // Self-voicing for the query list. Not an announcement, which a screen reader
+  // would say too, after saying the item itself.
+  protected _speakInMenu = (text: string) => {
+    const voicing = this._ariaLiveRegionRef.value?.voicing;
+    if (!text) voicing?.shutUp();
+    else if (this._paraState.config.ui.voicing.isEnabled) void voicing?.speak(text, []);
+  };
+
+  /**
+   * Open the list of what can be asked about where the reader is. Returns false
+   * if there's nothing to choose between, or no place for a list.
+   */
+  openQueryMenu(): boolean {
+    const menu = this._queryMenuRef.value;
+    const chart = this._paraState.chartInfo?.queriedChart;
+    if (!menu || !chart || this.disableFocus || this._paraState.config.chart.isStatic) return false;
+    const target = chart.queryTarget;
+    const operations = operationsFor(target, chart);
+    if (operations.length < 2) return false;
+    const { l10n } = this._globalState;
+    void menu.show(queryHeading(target, chart, l10n), operations.map(operation => ({
+      label: l10n.localize(`messages.query.operations.${operation.id}`),
+      choose: () => this._answerQuery(chart, operation, target),
+    })), this._boxOf(target));
+    return true;
+  }
+
+  // If there's something to do after an answer, the answer is the heading of a
+  // second list, so it's said as that list opens, and not announced as well
+  protected _answerQuery(chart: BaseChartInfo, operation: QueryOperation, target: QueryTarget) {
+    const { l10n } = this._globalState;
+    const next = operation.next?.(target, chart, l10n) ?? [];
+    if (!next.length) {
+      chart.answerQuery(operation, target);
+      return;
+    }
+    const answer = operation.answer(target, chart, l10n).join('\r\n');
+    this.ariaLiveRegion.noteSaid(answer);
+    chart.noticeQuery(operation, target);
+    void this._queryMenuRef.value!.show(answer, next.map(({ label, url, details, select }) => ({
+      label, url,
+      choose: details ? () => void this._showSources(details) : select ? () => this._selectFromQuery(select) : undefined,
+    })), this._boxOf(target));
+  }
+
+  protected async _showSources(groups: SourceGroup[]) {
+    this._sourceGroups = groups;
+    await this.updateComplete;
+    await this._sourcesDialogRef.value!.show();
+    this._focusChart();
+  }
+
+  protected _selectFromQuery(points: Datapoint[]) {
+    this._paraState.selectDatapoints(points.map(({ seriesKey, datapointIndex }) => makeDatapointId(seriesKey, datapointIndex)));
+    this._paraState.announce(this._globalState.l10n.countMessage('messages.select.total', points.length, { count: `${points.length}` }));
+  }
+
+  protected _focusChart = () => this._rootRef.value?.focus({ preventScroll: true });
+
+  /** Where the only datapoint that a query is about is on the screen */
+  protected _boxOf({ points }: QueryTarget): DOMRect | undefined {
+    if (points.length !== 1) return undefined;
+    const view = this._documentView?.chartLayers.dataLayer.datapointView(points[0].seriesKey, points[0].datapointIndex);
+    return view ? this._rootRef.value?.querySelector(`#${CSS.escape(view.id)}`)?.getBoundingClientRect() : undefined;
   }
 
   registerView(view: View) {
@@ -1749,7 +1830,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     xmlns=${SVGNS}
       <rect x="0" y="0" width="1" height="1" fill="none" stroke="none" />
     </svg>
-    <div ${ref(this._containerRef)} @fullscreenchange=${() => this._onFullscreenChange()}>
+    <div id="chart-area" ${ref(this._containerRef)} @fullscreenchange=${() => this._onFullscreenChange()}>
     <svg
         role="application"
         tabindex=${this.disableFocus ? -1 : 0}
@@ -1835,6 +1916,17 @@ export class ParaView extends ParaComponent implements ViewContext {
         .globalState=${this._globalState}
         .announcement=${this._paraState.announcement}
       ></para-aria-live-region>
+      <para-query-menu
+        ${ref(this._queryMenuRef)}
+        .globalState=${this._globalState}
+        .speak=${this._speakInMenu}
+        .returnFocus=${this._focusChart}
+      ></para-query-menu>
+      <para-sources-dialog
+        ${ref(this._sourcesDialogRef)}
+        .globalState=${this._globalState}
+        .groups=${this._sourceGroups}
+      ></para-sources-dialog>
       <div
         ${ref(this._fileSavePlaceholderRef)}
         hidden

@@ -18,7 +18,8 @@ export interface AvailableActions {
   playRight(): void;
   playLeft(): void;
   stopPlay(): void;
-  queryData(): void;
+  /** Opens the list of what can be asked, or answers at once if told which `operation` */
+  queryData(args?: ActionArgumentMap): void;
   toggleSonificationMode(): void;
   toggleTrendNavigationMode(): void;
   toggleAnnouncementMode(): void;

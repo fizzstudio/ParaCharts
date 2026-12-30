@@ -750,7 +750,7 @@
                         "series": "move to the previous or next data series",
                         "select": "select current data point",
                         "extend_selection": "add current data point to selection",
-                        "query": "get more information about this data point or series, and compare selected data points",
+                        "query": "ask about this data point or series, or compare selected data points",
                         "sonification": "toggle sonification on or off",
                         "self_voicing": "toggle self-voicing on or off",
                         "low_vision": "low vision mode",
@@ -1233,12 +1233,52 @@
                     "other": "{series}. {count} datapoints"
                 },
                 "datapoint": "{series} {point}. Datapoint {index} of {count}.",
+                "datapoint_values": "{series}. {values}. Datapoint {index} of {count}.",
+                "named_value": "{name}: {value}",
+                "in_series": "{series} {point}",
+                "sequence": {
+                    "one": "{series}, from {first} to {last}. {count} datapoint",
+                    "other": "{series}, from {first} to {last}. {count} datapoints"
+                },
+                "points": {
+                    "one": "{count} datapoint",
+                    "other": "{count} datapoints"
+                },
                 "percent_of_chart": "{percent}% of total amount in chart. Datapoint {index} of {count}.",
                 "percent_of_series": "{percent}% of total amount in series: {series}. Datapoint {index} of {count}.",
                 "series_low": "Series low",
                 "series_and_chart_low": "Series low and chart low",
                 "series_high": "Series high",
                 "series_and_chart_high": "Series high and chart high"
+            },
+            "query": {
+                "about_chart": "Ask about this chart",
+                "about_series": "Ask about {series}",
+                "about_point": "Ask about {point}",
+                "point_in_series": "{series}, {label}",
+                "about_point_and_selected": {
+                    "one": "Ask about {point} and {count} selected datapoint",
+                    "other": "Ask about {point} and {count} selected datapoints"
+                },
+                "about_points": {
+                    "one": "Ask about {count} datapoint",
+                    "other": "Ask about these {count} datapoints"
+                },
+                "operations": {
+                    "compare": "Compare",
+                    "describe": "Describe",
+                    "source": "Source"
+                },
+                "source": {
+                    "from": "From {sources}",
+                    "whole_chart": "For the whole chart: {summary}",
+                    "open": "Open {source}",
+                    "details": "Open Source Details",
+                    "select": {
+                        "one": "Select the {count} datapoint from {source}",
+                        "other": "Select the {count} datapoints from {source}"
+                    }
+                }
             },
             "compare": {
                 "selected": "Comparison to selected datapoints",

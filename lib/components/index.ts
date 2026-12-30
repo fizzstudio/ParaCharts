@@ -12,3 +12,4 @@ export * from './paracomponent';
 export * from './aria_live';
 export * from './dialog';
 export * from './settings';
+export * from './query_menu';

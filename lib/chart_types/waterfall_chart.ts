@@ -14,7 +14,7 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
-import { ChartType, type Datapoint, type PlaneDatapoint, formatXYDatapointX } from '@fizz/chartsignal-internal';
+import { ChartType, type Datapoint, type PlaneDatapoint, formatXYDatapointX, formatXYDatapoint } from '@fizz/chartsignal-internal';
 import { type ParaState } from '../state';
 import { type DeepReadonly, TypeWaterfallConfig } from '../config/config_types';
 import { NavNode } from '../view/layers';
@@ -154,5 +154,19 @@ export class WaterfallChartInfo extends PlaneChartInfo {
       );
       await this._sonifier.playSoniPoints([soniPoints[1]]);
     }
+  }
+
+  // Each value is a change already, and the first and last are totals, so a
+  // change between them, or the highest, would mean something else
+  get arePointsInOrder(): boolean {
+    return false;
+  }
+
+  get hasExtremes(): boolean {
+    return false;
+  }
+
+  shortText(point: Datapoint): string {
+    return formatXYDatapoint(point as PlaneDatapoint, 'value');
   }
 }

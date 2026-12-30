@@ -14,9 +14,10 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
-import { ChartType, type Datapoint, type PlaneDatapoint, formatXYDatapointX } from '@fizz/chartsignal-internal';
+import { ChartType, type Datapoint, type PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { BaseChartInfo, RiffOrder } from './base_chart';
-import { type ParaState, datapointIdToCursor, describeSelections, getDatapointMinMax } from '../state';
+import { type ParaState } from '../state';
+import type { QueryTarget } from '../query';
 import { directions, type HorizDirection, type Direction } from '../config/config_types';
 import { NavLayer, NavNode, type VennPartNavNodeOptions } from '../view/layers/data/navigation';
 
@@ -219,78 +220,20 @@ export class VennDiagramInfo extends BaseChartInfo {
     };
   }
 
-  // What the chart says when it's asked about where the reader is. The text is
-  // in the language files (lib/assets/locales), under messages.explore and
-  // messages.compare, so it can be translated. #1427 is about moving these
-  // methods to ChartSignal's summarizer.
-  queryData(): void {
-    const l10n = this._paraState.globalState.l10n;
-    const msgArray: string[] = [];
-
-    const queriedNode = this._navMap!.cursor!;
-
-    if (queriedNode.isNodeType('top')) {
-      msgArray.push(l10n.message('messages.explore.chart', { title: this._paraState.title }));
-    } else if (queriedNode.isNodeType('venn-part')) {
-      msgArray.push(
-        this._describeVennPart(
-          queriedNode.options.seriesKey,
-          queriedNode.options.part,
-          queriedNode.options.otherSeriesKey,
-        )
-      );
-    } else if (queriedNode.isNodeType('series')) {
-      const seriesKey = queriedNode.options.seriesKey;
-      const series = this._paraState.model!.atKey(seriesKey)!;
-      const datapointCount = series.length;
-      const seriesLabel = series.getLabel();
-      msgArray.push(l10n.countMessage('messages.explore.series', datapointCount, { series: seriesLabel }));
-    } else if (queriedNode.isNodeType('datapoint')) {
-
-      const selectedDatapoints = this._paraState.selectedDatapoints;
-      const seriesKey = queriedNode.options.seriesKey;
-      const index = queriedNode.options.index;
-      const datapoint = this._paraState.model!.atKey(seriesKey)!.datapoints[index];
-      const datapointView = this._paraView.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
-      if (selectedDatapoints.size) {
-        const selectedDatapointViews = Array.from(selectedDatapoints, (id) => {
-          const cursor = datapointIdToCursor(id);
-          return this._paraView.documentView!.chartLayers.dataLayer.datapointView(cursor.seriesKey, cursor.index)!;
-        });
-        const selectionMsgArray = describeSelections(
-          l10n,
-          datapointView,
-          selectedDatapointViews
-        );
-        msgArray.push(...selectionMsgArray);
-      } else {
-        const series = this._paraState.model!.atKey(seriesKey)!;
-        // KNOWN ISSUE: `percent` gets the x value, which is the slice's or
-        // item's name, not a percentage. It was that way before the text moved
-        // to the language files.
-        msgArray.push(l10n.message('messages.explore.percent_of_chart', {
-          percent: formatXYDatapointX(datapoint, 'raw'),
-          index: queriedNode.options.index + 1,
-          count: series.length,
-        }));
-        if (this._paraState.model!.multi) {
-          msgArray.push(l10n.message('messages.explore.percent_of_series', {
-            series: series.getLabel(),
-            percent: formatXYDatapointX(datapoint, 'raw'),
-            index: queriedNode.options.index + 1,
-            count: series.length,
-          }));
-        }
-      }
-      const minMaxMsgArray = getDatapointMinMax(
-        l10n,
-        this._paraState.model!,
-        datapoint.facetValueAsNumber('y')!,
-        seriesKey
-      );
-      msgArray.push(...minMaxMsgArray);
-    }
-    this._paraState.announce(msgArray);
+  // Its values are whether each item is in a circle, so there's nothing to compare
+  get measureKey(): null {
+    return null;
   }
 
+  describeTarget(target: QueryTarget): string[] {
+    const cursor = this._navMap!.cursor!;
+    if (cursor.isNodeType('venn-part')) {
+      return [this._describeVennPart(cursor.options.seriesKey, cursor.options.part, cursor.options.otherSeriesKey)];
+    }
+    return super.describeTarget(target);
+  }
+
+  protected _describePoint(point: Datapoint): string[] {
+    return this._describeNamedValues(point, this.model!.facetKeys);
+  }
 }

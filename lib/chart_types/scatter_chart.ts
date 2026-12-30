@@ -157,4 +157,12 @@ export class ScatterChartInfo extends PointChartInfo {
     }
     return clustering.map((c, i) => this._paletteColorUse(i, `cluster ${i + 1}`));
   }
+
+  get arePointsInOrder(): boolean {
+    return false;
+  }
+
+  protected _describePoint(point: Datapoint): string[] {
+    return this._describeNamedValues(point, ['x', 'y']);
+  }
 }

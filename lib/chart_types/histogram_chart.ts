@@ -1,4 +1,4 @@
-import { type ChartType, enumerate } from "@fizz/chartsignal-internal";
+import { type ChartType, enumerate, type Datapoint } from "@fizz/chartsignal-internal";
 import { PlaneChartInfo } from './plane_chart';
 import { SettingsManager, type ParaState } from '../state';
 import { DeepReadonly, LegendConfig, type TypeHistogramConfig } from "../config/config_types";
@@ -148,4 +148,12 @@ export class HistogramChartInfo extends PlaneChartInfo {
     return legendItems;
   }
 
+  // Each is a count of records, not a record of its own
+  placeOf(): undefined {
+    return undefined;
+  }
+
+  protected _describePoint(point: Datapoint): string[] {
+    return this._describeNamedValues(point, this.model!.facetKeys);
+  }
 }

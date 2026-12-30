@@ -301,25 +301,8 @@ export class DataPanel extends ControlPanelTabPanel {
     this._sparkBrailleRef.value!.focus();
   }
 
-  /**
-   * The manifest as the author wrote it (the chart changes its own copy), with
-   * the records filled in if they were loaded from a file, so that its
-   * provenance can say where they came from.
-   */
-  protected get _manifestWithRecords(): unknown {
-    const { originalManifest, model } = this._paraState;
-    const [dataset, ...others] = originalManifest?.jim.datasets ?? [];
-    if (!model || !dataset || dataset.series.every(({ records }) => records)) return originalManifest;
-    const series = dataset.series.map(each => each.records ? each : {
-      ...each,
-      records: model.series.find(({ key }) => key === each.key)?.datapoints.map(point =>
-        Object.fromEntries(Object.keys(dataset.facets).map(key => [key, point.facetBox(key)?.raw]))),
-    });
-    return { ...originalManifest, jim: { ...originalManifest!.jim, datasets: [{ ...dataset, series }, ...others] } };
-  }
-
   render() {
-    const source = sourceDetails(this._manifestWithRecords, this._globalState.l10n);
+    const source = sourceDetails(this._paraState.manifestWithRecords, this._globalState.l10n);
     return html`
       <div
         id="data-page"

@@ -57,7 +57,7 @@ export interface SourceItem {
   method?: string;
   notes: string[];
   /** How much they're trusted ("Low confidence"), and why */
-  confidence?: { text: string; reason?: string };
+  confidence?: { text: string; reason?: string; isLow: boolean };
   /** The source's own words, linked to where they are on its page */
   quotes: { text: string; url?: string }[];
 }
@@ -71,11 +71,24 @@ export interface SourceGroup {
   items: SourceItem[];
 }
 
+/** Where some of the values came from, for the query list's Source (query/source.ts) */
+export interface SourceOrigin extends SourceItem {
+  /** Whether the manifest says where they came from: a source, or a way that needs none, such as collected */
+  isSaid: boolean;
+  /** The records that they're in, as places in the manifest */
+  records: Place[];
+  sources: { name: string; title?: string; url?: string; quotes: SourceItem['quotes'] }[];
+}
+
 export interface SourceDetails {
   /** For the Data tab: "NFL.com, and 3 others". Only sources that something came from, not all that are listed. */
   summary: string;
   /** For the dialog: empty if the manifest says nothing about its sources */
   groups: SourceGroup[];
+  /** Each origin that some of the values have, once, however many sources it cites */
+  origins: SourceOrigin[];
+  /** Whether part of the source information has a mistake in it, so some of this may be wrong */
+  isMistaken: boolean;
 }
 
 /** One value in the data: a record's value for one facet */
@@ -272,6 +285,7 @@ function confidenceIn(confidence: unknown, words: Localization): SourceItem['con
   return {
     text: by ? words.message(`${TEXT}.confidence.by`, { confidence: text, name: by }) : text,
     reason: labelText(confidence.reason, words),
+    isLow: level.endsWith('low'),
   };
 }
 
@@ -286,16 +300,22 @@ function annotationText(annotation: Data, words: Localization): string {
 /**
  * What to tell the reader about where the chart's data came from. The manifest
  * is as the author wrote it, except that a dataset loaded from a file needs its
- * records filled in, for paths to select them.
+ * records filled in, for paths to select them. With `only`, it's just about the
+ * values in those records, and not about annotations.
  */
-export function sourceDetails(manifest: unknown, words: Localization): SourceDetails {
+export function sourceDetails(manifest: unknown, words: Localization, only?: readonly Place[]): SourceDetails {
   const jim = isData(manifest) && isData(manifest.jim) ? manifest.jim : {};
   const sources = listOf(jim.sources);
   const statements = listOf(jim.provenance);
-  if (!sources.length && !statements.length) return { summary: words.localize(`${TEXT}.unsaid`), groups: [] };
+  if (!sources.length && !statements.length) {
+    return { summary: words.localize(`${TEXT}.unsaid`), groups: [], origins: [], isMistaken: false };
+  }
 
-  const values = valuesIn(jim);
-  const annotations = listOf(jim.annotations);
+  const recordOf = ({ place }: Value) => place.slice(0, -1);
+  const included = only && new Set(only.map(keyOf));
+  const values = valuesIn(jim).filter(value => !included || included.has(keyOf(recordOf(value))));
+  const recordsOfValues = (some: Value[]) => [...new Map(some.map(value => [keyOf(recordOf(value)), recordOf(value)])).values()];
+  const annotations = only ? [] : listOf(jim.annotations);
   const { statementsFor, unmatched } = matchStatements(manifest as Data, statements);
   // What the same statements apply to is listed together
   const together = new Map<string, { indices: number[]; values: Value[]; annotations: Data[] }>();
@@ -317,6 +337,7 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
   const itemsFrom = new Map<Data, SourceItem[]>();
   const withoutSource: SourceItem[] = [];
   const withoutOrigin: SourceItem[] = [];
+  const origins: SourceOrigin[] = [];
   // Even if its path is wrong, and nothing shows which values it's about
   let isSomeInvented = unmatched.some(({ method }) => method === 'invented');
   let isSomeUnsaid = unsaid.length > 0;
@@ -359,17 +380,26 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
       const quote = selector.type === 'text-quote' ? textOf(selector.match) : undefined;
       cited.set(source, [...cited.get(source) ?? [], ...quote ? [quote] : []]);
     }
+    const citedSources = [...cited].map(([source, quotes]) => {
+      const url = webPage(source.url);
+      return { name: nameOf(source), title: textOf(source.title), url, quotes: quotes.map(text => ({ text, url: url && linkToWords(url, text) })) };
+    });
+    if (some.length) {
+      origins.push({ ...item, records: recordsOfValues(some), sources: citedSources,
+        isSaid: cited.size > 0 || (!!method && method !== 'published'),
+        method: method === 'published' && cited.size ? undefined : item.method });
+    }
     if (!cited.size) {
       (saysOrigin(statement) ? withoutSource : withoutOrigin).push(item);
       if (some.length && (!method || method === 'published')) isSomeUnsaid = true;
       else if (some.length && method && method !== 'invented') ownMethods.add(method);
     }
-    for (const [source, quotes] of cited) {
-      const url = webPage(source.url);
+    for (const [i, source] of [...cited.keys()].entries()) {
+      const { quotes } = citedSources[i];
       itemsFrom.set(source, [...itemsFrom.get(source) ?? [], {
         ...item,
         method: method === 'published' && quotes.length ? undefined : item.method,
-        quotes: quotes.map(text => ({ text, url: url && linkToWords(url, text) })),
+        quotes,
       }]);
       const name = nameOf(source);
       valueCounts.set(name, (valueCounts.get(name) ?? 0) + some.length);
@@ -397,6 +427,9 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
     };
   });
   if (withoutSource.length) groups.push({ heading: words.localize(`${TEXT}.no_source`), facts: [], items: withoutSource });
+  if (unsaid.length) {
+    origins.push({ values: valuesText(unsaid, jim, values, words), isSaid: false, records: recordsOfValues(unsaid), notes: [], quotes: [], sources: [] });
+  }
   if (unsaid.length || withoutOrigin.length) {
     groups.push({
       heading: words.localize(`${TEXT}.unsaid`),
@@ -414,7 +447,7 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
   // published the most of the values comes first.
   const names = [...new Set(shown.filter(source => itemsFrom.has(source)).map(nameOf))].filter(name => name)
     .sort((a, b) => (valueCounts.get(b) ?? 0) - (valueCounts.get(a) ?? 0));
-  return { summary: summaryText({ names, isSomeInvented, isSomeUnsaid, ownMethods: [...ownMethods] }, words), groups };
+  return { summary: summaryText({ names, isSomeInvented, isSomeUnsaid, ownMethods: [...ownMethods] }, words), groups, origins, isMistaken };
 }
 
 /**

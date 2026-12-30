@@ -1,4 +1,4 @@
-import { formatBox } from "@fizz/chartsignal-internal";
+import { formatBox, type Datapoint } from "@fizz/chartsignal-internal";
 import { datapointIdToCursor, SettingsManager } from "../state";
 import { PointChartInfo } from "./point_chart";
 import { LegendItem, LegendItemsWithPosition } from "../view/legend";
@@ -136,5 +136,18 @@ export class BubbleChartInfo extends PointChartInfo {
 
     protected _createVerticalNavLinks(): void {
 
+    }
+
+    // Its model has the data's own facets too, so say which three are shown
+    get measureKey(): string {
+        return 'y';
+    }
+
+    get arePointsInOrder(): boolean {
+        return false;
+    }
+
+    protected _describePoint(point: Datapoint): string[] {
+        return this._describeNamedValues(point, ['label', 'x', 'y', 'z'].filter(key => point.facetBox(key)));
     }
 }
