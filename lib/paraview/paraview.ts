@@ -464,7 +464,6 @@ export class ParaView extends ParaComponent implements ViewContext {
       /* Its dashes are its own (line_pattern.ts): CSS would override them.
          It's in front of the data, but the pointer still reaches the data. */
       .threshold-line {
-        stroke-opacity: 0.8;
         pointer-events: none;
       }
       .candlestick.bullish {

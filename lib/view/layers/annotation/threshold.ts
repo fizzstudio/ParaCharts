@@ -12,12 +12,15 @@ import { ViewContext } from "../../view_context";
 import { PlanePlotView } from "../data";
 
 const LINE_WIDTH = 3;
+// How far the edge around the line goes past it, on each side
+const EDGE = 2;
 
 export class Threshold extends View {
     clipHeight = -1;
     clipWidth = -1;
     protected label?: Label;
     protected line?: PathShape;
+    protected edge?: PathShape;
     protected slider?: CircleShape;
     constructor(paraview: ViewContext, public orientation: 'horiz' | 'vert', public align: number, public annotID: string, public text?: string) {
         super(paraview);
@@ -155,6 +158,24 @@ export class Threshold extends View {
         return patternStroke(this.linePattern, length, LINE_WIDTH, this.name);
     }
 
+    /**
+     * The line, with an edge around each of its dashes, so that it shows on
+     * bars of any color. The edge is the same line, wider, in the background's
+     * color. Both colors are the chart's, so they swap in dark mode.
+     */
+    protected _drawLine(points: Vec2[], length: number) {
+        const lineStroke = this._lineStroke(length);
+        const path = (stroke: string, strokeWidth: number) => {
+            const shape = new PathShape(this.paraview, { points, stroke, strokeWidth, lineStroke });
+            shape.classInfo = { 'threshold-line': true };
+            return shape;
+        };
+        this.line = path('var(--label-color)', LINE_WIDTH);
+        this.edge = path('var(--background-color)', LINE_WIDTH + 2 * EDGE);
+        this.prepend(this.line);
+        this.prepend(this.edge);
+    }
+
     /** Draw its line again, with the pattern it has now */
     redrawLine() {
         this._createShapes(this.orientation, this.align);
@@ -163,10 +184,9 @@ export class Threshold extends View {
     _createShapes(type: 'horiz' | 'vert', align: number) {
         let height = 0;
         let width = 0;
-        if (this.line) {
-            this.line.remove();
-            this.line = undefined;
-        }
+        this.line?.remove();
+        this.edge?.remove();
+        this.line = this.edge = undefined;
         if (type == 'horiz') {
             if (this.chartInfo.yRangeInfo) {
                 let int = this.chartInfo.yRangeInfo.interval;
@@ -175,18 +195,7 @@ export class Threshold extends View {
             else {
                 return;
             }
-            let points = []
-            points.push(new Vec2(0, height))
-            points.push(new Vec2(this.dataLayer.width, height))
-            let line = new PathShape(this.paraview, {
-                points: points,
-                stroke: 'black',
-                strokeWidth: LINE_WIDTH,
-                lineStroke: this._lineStroke(this.dataLayer.width),
-            })
-            this.line = line;
-            this.prepend(line);
-            line.classInfo = { "threshold-line": true }
+            this._drawLine([new Vec2(0, height), new Vec2(this.dataLayer.width, height)], this.dataLayer.width);
             this.clipHeight = height
         }
         else if (type == 'vert') {
@@ -208,18 +217,7 @@ export class Threshold extends View {
             else {
                 return;
             }
-            let points = []
-            points.push(new Vec2(width, 0))
-            points.push(new Vec2(width, this.dataLayer.height))
-            let line = new PathShape(this.paraview, {
-                points: points,
-                stroke: 'black',
-                strokeWidth: LINE_WIDTH,
-                lineStroke: this._lineStroke(this.dataLayer.height),
-            })
-            this.line = line;
-            this.prepend(line);
-            line.classInfo = { "threshold-line": true }
+            this._drawLine([new Vec2(width, 0), new Vec2(width, this.dataLayer.height)], this.dataLayer.height);
             this.clipWidth = width;
         }
     }

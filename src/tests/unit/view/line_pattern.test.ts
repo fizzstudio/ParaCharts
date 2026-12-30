@@ -98,8 +98,8 @@ function threshold(id: string, text?: string) {
   const dataLayer = { width: 600, height: 300 };
   const chartInfo = { yRangeInfo: { interval: { start: 0, end: 100 } } };
   const line = Object.create(Threshold.prototype, {
-    paraview: { value: { paraState } }, annotID: { value: id }, align: { value: 40, writable: true }, text: { value: text },
-    dataLayer: { value: dataLayer }, chartInfo: { value: chartInfo },
+    paraview: { value: { paraState }, configurable: true }, annotID: { value: id }, align: { value: 40, writable: true }, text: { value: text },
+    dataLayer: { value: dataLayer }, chartInfo: { value: chartInfo, configurable: true },
   }) as Threshold;
   return { globalState, paraState, line };
 }
@@ -120,6 +120,28 @@ describe("a threshold's line", () => {
     const { paraState, line } = threshold('one');
     paraState.updateConfig(draft => { draft.marker.linePattern = 'morse'; }, false, 'one');
     expect(strokeOf(line)).toEqual(patternStroke('morse', 600, WIDTH, '40'));
+  });
+});
+
+describe("the edge around a threshold's line", () => {
+  it.each(['horiz', 'vert'] as const)('is the same line, wider and under it, in the background color (%s)', orientation => {
+    const { paraState, line } = threshold('one', 'Target');
+    paraState.updateConfig(draft => { draft.marker.linePattern = 'morse'; }, false, 'one');
+    // What drawing it needs of a chart
+    const children: any[] = [];
+    const nothing = () => {};
+    Object.defineProperties(line, {
+      paraview: { value: { paraState: Object.create(paraState, { model: { value: { allFacetValues: () => [] } } }), requestUpdate: nothing, registerView: nothing, unregisterView: nothing } },
+      chartInfo: { value: { yRangeInfo: { interval: { start: 0, end: 100 } }, xRangeInfo: { interval: { start: 0, end: 100 } } } },
+      prepend: { value: (child: any) => children.unshift(child) },
+    });
+    line._createShapes(orientation, 40);
+    expect(children.map(({ stroke }) => stroke)).toEqual(['var(--background-color)', 'var(--label-color)']);
+    const [edge, inner] = children;
+    expect(edge.strokeWidth).toBe(inner.strokeWidth + 4);
+    expect(edge.points).toEqual(inner.points);
+    expect(edge.options.lineStroke).toEqual(inner.options.lineStroke);
+    expect(inner.options.lineStroke.dashes).toBeDefined();
   });
 });
 
