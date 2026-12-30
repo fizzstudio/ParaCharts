@@ -309,6 +309,12 @@ export class ParaState extends BaseState {
   @property() frontSeries = '';
   @property() frontDatapoints: Datapoint[] = [];
   @property() pointerCoords: Point = { x: 0, y: 0 }
+  /**
+   * The pointer that's dragging something in the chart now, if any. Its
+   * capture has to be left alone until it lets go (PointerEventManager's
+   * handleMove() explains). Nothing is drawn from it, so it isn't a property.
+   */
+  dragPointerId: number | null = null;
   // GRIDLINE HOVER: the ids of the gridlines hovered now (the pointer on
   // one, or on its tick label), drawn at their hover width
   // (grid.horizStrokeWidth, grid.vertStrokeWidth). Replaced, never changed

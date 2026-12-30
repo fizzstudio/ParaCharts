@@ -1,0 +1,212 @@
+// MOVING A THRESHOLD: by dragging its handle, or by typing its value in
+// Marker Options (threshold.ts, marker_dialog.ts).
+//
+// Why: the reader kept dropping it. The chart released the handle's pointer
+// capture on the first move, the handle was removed when the pointer got more
+// than 10 pixels away, and a redraw could replace its element. A vertical one
+// also went back to where it was when the chart was rebuilt.
+//
+// How: real thresholds, handles, and pointer handling, on a stand-in for the
+// chart: a plot 600 by 300, with both axes from 0 to 100 unless it has
+// categories. What a browser does with a captured pointer is checked only by
+// which calls it gets.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../../../../lib/control_panel/dialogs/marker_dialog';
+import { MarkerSettingsDialog } from '../../../../lib/control_panel/dialogs/marker_dialog';
+import { PointerEventManager } from '../../../../lib/paraview/pointermanager';
+import { GlobalState } from '../../../../lib/state';
+import { Label } from '../../../../lib/view/label';
+import { Threshold } from '../../../../lib/view/layers/annotation/threshold';
+
+// happy-dom doesn't lay text out, so every label is the same size
+beforeEach(() => { (SVGElement.prototype as any).getBBox = () => new DOMRect(0, -12, 70, 16); });
+afterEach(() => {
+  delete (SVGElement.prototype as any).getBBox;
+  document.body.replaceChildren();
+});
+
+function chartWith(orientation: 'horiz' | 'vert', categories?: string[]) {
+  const globalState = new GlobalState({});
+  globalState.init();
+  globalState.createParaState();
+  const { paraState } = globalState;
+  const editAnnotationValue = vi.fn();
+  Object.defineProperty(paraState, 'model', { value: {
+    editAnnotationValue, independentFacetKeys: ['x'], allFacetValues: () => (categories ?? []).map(raw => ({ raw })),
+  } });
+  const interval = { start: 0, end: 100 };
+  const nothing = () => {};
+  const createDialogContent = vi.fn();
+  const paraview = {
+    paraState, root: document.createElementNS('http://www.w3.org/2000/svg', 'svg'), requestUpdate: nothing, registerView: nothing, unregisterView: nothing, updatePlotGridlineHover: nothing,
+    paraChart: { controlPanel: { annotationPanel: { markerDialogRef: { value: { createDialogContent } } } } },
+    documentView: {
+      padding: { left: 0, top: 0 },
+      pointerMove: () => threshold.pointerMove(),
+      // Ticks 100 pixels apart
+      xAxis: {
+        tickStrip: { ruleXs: categories?.map((_, i) => i * 100) },
+        tickLabelTiers: [{ options: { content: { labels: categories ?? [] } }, children: categories ?? [], _tickLabelX: (i: number) => i * 100 }],
+      },
+      chartLayers: {
+        x: 0, y: 0,
+        dataLayer: { width: 600, height: 300, datapointViews: [], chartInfo: { yRangeInfo: { interval }, xRangeInfo: categories ? undefined : { interval } } },
+      },
+    },
+  } as any;
+  const threshold = new Threshold(paraview, orientation, categories ? Number(categories[0]) : 50, 'one', 'Target');
+  const manager = new PointerEventManager(paraview);
+  // Where the pointer is, in the plot
+  (manager as any)._localCoords = ({ x, y }: { x: number, y: number }) => ({ x, y });
+  const element = { setPointerCapture: vi.fn(), releasePointerCapture: vi.fn() };
+  const event = (x: number, y: number) => ({ x, y, pointerId: 1, target: element, currentTarget: element }) as any;
+  const handle = () => (threshold as any).slider;
+  return {
+    globalState, paraState, threshold, element, handle, editAnnotationValue, createDialogContent, manager,
+    // As in the page: the handle gets each event first, and then the chart
+    press: (x: number, y: number) => { manager.handleStart(event(x, y)); handle()._startDrag(event(x, y)); },
+    move: (x: number, y: number) => { handle()?._drag(event(x, y)); manager.handleMove(event(x, y)); },
+    release: (x: number, y: number) => { handle()._endDrag(event(x, y)); manager.handleEnd(event(x, y)); },
+  };
+}
+
+describe('dragging a threshold', () => {
+  it('follows the pointer however fast it goes, and stops at the edges of the plot', () => {
+    const { threshold, press, move, handle, release } = chartWith('horiz');
+    move(300, 152);
+    const held = handle();
+    press(300, 152);
+    // 90 pixels in one move
+    move(300, 60);
+    expect(threshold.align).toBe(80);
+    expect(held.centerY).toBe(60);
+    move(900, -500);
+    expect(threshold.align).toBe(100);
+    move(300, 1000);
+    expect(threshold.align).toBe(0);
+    expect(handle()).toBe(held);
+    release(300, 1000);
+    move(300, 60);
+    expect(threshold.align).toBe(0);
+    expect(handle()).toBeUndefined();
+  });
+
+  it('keeps the pointer captured until it lets go, and the chart releases it otherwise', () => {
+    const { element, press, move, release, paraState, createDialogContent } = chartWith('horiz');
+    move(300, 152);
+    expect(element.releasePointerCapture).toHaveBeenCalledTimes(1);
+    press(300, 152);
+    expect(element.setPointerCapture).toHaveBeenCalledExactlyOnceWith(1);
+    move(300, 60);
+    move(300, 20);
+    expect(element.releasePointerCapture).toHaveBeenCalledTimes(1);
+    release(300, 20);
+    expect(paraState.dragPointerId).toBeNull();
+    expect(createDialogContent).toHaveBeenCalledOnce();
+    element.releasePointerCapture.mockClear();
+    move(300, 200);
+    expect(element.releasePointerCapture).toHaveBeenCalledOnce();
+  });
+
+  it('forgets the drag if the view it was in is gone when the pointer lets go', () => {
+    const { manager, press, move, paraState } = chartWith('horiz');
+    move(300, 152);
+    press(300, 152);
+    manager.handleEnd({ pointerId: 1 } as any);
+    expect(paraState.dragPointerId).toBeNull();
+  });
+
+  it.each(['horiz', 'vert'] as const)('keeps the handle last, so that its element stays the same (%s)', orientation => {
+    const { threshold, press, move, handle } = chartWith(orientation);
+    move(300, 150);
+    press(300, 150);
+    const places = () => threshold.children.map(child => child === handle() ? 'handle' : child instanceof Label ? 'label' : 'line');
+    expect(places()).toEqual(['line', 'line', 'label', 'handle']);
+    move(120, 60);
+    expect(places()).toEqual(['line', 'line', 'label', 'handle']);
+  });
+
+  it.each([['horiz', 80], ['vert', 20]] as const)('saves the new value (%s)', (orientation, value) => {
+    const { press, move, editAnnotationValue } = chartWith(orientation);
+    move(300, 150);
+    press(300, 150);
+    move(120, 60);
+    expect(editAnnotationValue).toHaveBeenLastCalledWith('one', value);
+  });
+
+  it('goes to the nearest category', () => {
+    const { threshold, press, move, editAnnotationValue } = chartWith('vert', ['2000', '2005', '2010']);
+    move(0, 10);
+    press(0, 10);
+    move(120, 10);
+    expect(threshold.align).toBe(2005);
+    expect(editAnnotationValue).toHaveBeenLastCalledWith('one', 2005);
+  });
+});
+
+describe('the values it can have', () => {
+  it('are in its axis\'s range, in steps that fit it', () => {
+    const { threshold } = chartWith('horiz');
+    expect(threshold.valueRange).toEqual({ min: 0, max: 100, step: 1 });
+    Object.assign(threshold.chartInfo.yRangeInfo!.interval, { end: 0.5 });
+    expect(threshold.valueRange!.step).toBe(0.001);
+  });
+
+  it('are categories that are numbers, one step apart', () => {
+    expect(chartWith('vert', ['2000', '2005', '2010']).threshold.valueRange).toEqual({ min: 2000, max: 2010, step: 5 });
+    expect(chartWith('vert', ['North', 'South']).threshold.valueRange).toBeUndefined();
+  });
+});
+
+describe('its value in Marker Options', () => {
+  async function dialogFor(chart: ReturnType<typeof chartWith>) {
+    MarkerSettingsDialog.registerControls(chart.paraState);
+    chart.paraState.thresholds.push(chart.threshold);
+    const dialog = document.createElement('para-marker-settings-dialog') as MarkerSettingsDialog;
+    dialog.globalState = chart.globalState;
+    dialog.createDialogContent();
+    document.body.append(dialog);
+    await dialog.updateComplete;
+    const field = () => dialog.shadowRoot!.querySelector<HTMLInputElement>('.marker-value input')!;
+    const type = async (text: string) => {
+      field().value = text;
+      field().dispatchEvent(new Event('change'));
+      await dialog.updateComplete;
+    };
+    return { dialog, field, type };
+  }
+
+  it('is shown, with a label, and moves the threshold when it is changed', async () => {
+    const chart = chartWith('horiz');
+    const { dialog, field, type } = await dialogFor(chart);
+    expect(field().closest('label')!.textContent!.trim()).toBe('Value of Target');
+    expect([field().value, field().min, field().max]).toEqual(['50', '0', '100']);
+    await type('32.125');
+    expect(chart.threshold.align).toBe(32.125);
+    expect(chart.editAnnotationValue).toHaveBeenLastCalledWith('one', 32.125);
+    expect(dialog.shadowRoot!.textContent).toContain('Above Target: 32.125');
+  });
+
+  it('shows what it became if it is out of range or empty', async () => {
+    const chart = chartWith('horiz');
+    const { field, type } = await dialogFor(chart);
+    await type('500');
+    expect([chart.threshold.align, field().value]).toEqual([100, '100']);
+    await type('500');
+    expect(field().value).toBe('100');
+    await type('');
+    expect([chart.threshold.align, field().value]).toEqual([100, '100']);
+  });
+
+  it('is up to date after a drag', async () => {
+    const chart = chartWith('horiz');
+    const { dialog, field } = await dialogFor(chart);
+    chart.createDialogContent.mockImplementation(() => dialog.createDialogContent());
+    chart.move(300, 150);
+    chart.press(300, 150);
+    chart.move(300, 60);
+    chart.release(300, 60);
+    await dialog.updateComplete;
+    expect(field().value).toBe('80');
+  });
+});

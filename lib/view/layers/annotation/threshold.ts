@@ -14,6 +14,10 @@ import { PlanePlotView } from "../data";
 const LINE_WIDTH = 3;
 // How far the edge around the line goes past it, on each side
 const EDGE = 2;
+// How close to the line the pointer has to be for its handle to show
+const NEAR = 10;
+
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 export class Threshold extends View {
     clipHeight = -1;
@@ -37,101 +41,144 @@ export class Threshold extends View {
         return this.paraview.documentView!.chartLayers.dataLayer as PlanePlotView;
     }
 
+    /**
+     * Its handle: shown while the pointer is near the line, and dragged to
+     * move it. Called for every move of the pointer in the chart.
+     *
+     * HELD, IT FOLLOWS THE POINTER, however far that is from the line. The
+     * check for being near is only for showing and hiding it. It used to
+     * apply while held too, so a quick move, which can be more than 10 pixels
+     * from one event to the next, removed the handle and dropped the line.
+     */
     pointerMove(): void {
-        const coords = this.paraview.paraState.pointerCoords
-        if (!this.slider?.isHeld) {
-            this.slider?.remove();
-            this.slider = undefined;
+        if (this.slider?.isHeld) {
+            this._followPointer();
+            return;
         }
-        if (this.orientation == 'horiz') {
-            if (coords.y > (this.clipHeight - 10) && coords.y < (this.clipHeight + 10)) {
-                if (this.slider?.isHeld) {
-                    const interval = (this.chartInfo as PlaneChartInfo).yRangeInfo?.interval;
-                    if (!interval) {
-                        return;
-                    }
-                    let newPos = (1 - (this.slider.centerY / this.dataLayer.height)) * (interval.end - interval.start) + interval.start;
-                    newPos = Math.floor(newPos * 100) / 100
-                    this.align = newPos;
-                    this.paraview.paraState.model!.editAnnotationValue(this.annotID, newPos);
-                    this._createShapes(this.orientation, this.align);
-                    this._createLabel()
-                    return;
-                }
-                const sliderShape = new CircleShape(this.paraview, {
-                    r: 10,
-                    x: this.dataLayer.width + 15,
-                    y: this.clipHeight,
-                    stroke: 'blue',
-                    fill: 'white',
-                    strokeWidth: 3,
-                })
-                sliderShape.isDraggable = true;
-                sliderShape.dragSettings = {
-                    lockX: true, yBounds: { start: 0, end: this.dataLayer.height },
-                    afterDragFunction: () => (this.paraview as ParaView).paraChart.controlPanel.annotationPanel.markerDialogRef.value?.createDialogContent()
-                }
-                this.slider = sliderShape
-                this.append(this.slider)
-            }
-            else {
-                if (this.slider) {
-                    this.slider?.remove();
-                    this.slider = undefined
-                }
-                this.paraview.requestUpdate();
-            }
+        this.slider?.remove();
+        this.slider = undefined;
+        const coords = this.paraview.paraState.pointerCoords;
+        const isHoriz = this.orientation === 'horiz';
+        const distance = isHoriz ? coords.y - this.clipHeight : coords.x - this.clipWidth;
+        if (Math.abs(distance) >= NEAR) {
+            this.paraview.requestUpdate();
+            return;
         }
-        else if (this.orientation == 'vert') {
-            if (coords.x > (this.clipWidth - 10) && coords.x < (this.clipWidth + 10)) {
-                if (this.slider?.isHeld) {
-                    const interval = (this.chartInfo as PlaneChartInfo).xRangeInfo?.interval;
-                    if (!interval) {
-                        let xAxis = (this.paraview.documentView?.xAxis! as HorizAxis);
-                        // One tick position per label, label k at position
-                        // k (horizTickIndices(), tick_indices.ts). This added
-                        // its own 0 when the origin had no tick, and with the
-                        // origin's tick drawn, snapped one label off.
-                        const labelCount = xAxis.tickLabelTierValues[0].labels.length;
-                        const xVals = (xAxis.tickStrip as HorizTickStrip).ruleXs.slice(0, labelCount);
-                        const xDiff = xVals.map(x => Math.abs(x - this.paraview.paraState.pointerCoords.x));
-                        const nearest = xAxis.tickLabelTierValues[0].labels[xDiff.indexOf(Math.min(...xDiff))];
-                        this.align = Number(nearest);
-                        this._createShapes(this.orientation, this.align);
-                        this._createLabel();
-                        return;
-                    }
-                    let newPos = ((this.slider.centerX / this.dataLayer.width)) * (interval.end - interval.start) + interval.start;
-                    newPos = Math.floor(newPos * 100) / 100
-                    this.align = newPos;
-                    this._createShapes(this.orientation, this.align);
-                    this._createLabel()
-                    return;
-                }
-                const sliderShape = new CircleShape(this.paraview, {
-                    r: 10,
-                    x: this.clipWidth,
-                    y: 10,
-                    stroke: 'blue',
-                    fill: 'white',
-                    strokeWidth: 3,
-                })
-                sliderShape.isDraggable = true;
-                sliderShape.dragSettings = {
-                    lockY: true, xBounds: { start: 0, end: this.dataLayer.width },
-                    afterDragFunction: () => (this.paraview as ParaView).paraChart.controlPanel.annotationPanel.markerDialogRef.value?.createDialogContent()
-                }
-                this.slider = sliderShape
-                this.append(this.slider)
-            }
-            else {
-                if (this.slider) {
-                    this.slider?.remove();
-                    this.slider = undefined
-                }
-                this.paraview.requestUpdate();
-            }
+        this.slider = new CircleShape(this.paraview, {
+            r: 10,
+            x: isHoriz ? this.dataLayer.width + 15 : this.clipWidth,
+            y: isHoriz ? this.clipHeight : 10,
+            stroke: 'blue',
+            fill: 'white',
+            strokeWidth: 3,
+        });
+        this.slider.classInfo = { 'threshold-handle': true };
+        this.slider.isDraggable = true;
+        this.slider.dragSettings = {
+            ...(isHoriz
+                ? { lockX: true, yBounds: { start: 0, end: this.dataLayer.height } }
+                : { lockY: true, xBounds: { start: 0, end: this.dataLayer.width } }),
+            afterDragFunction: () => (this.paraview as ParaView).paraChart.controlPanel.annotationPanel.markerDialogRef.value?.createDialogContent(),
+        };
+        this.append(this.slider);
+    }
+
+    /**
+     * Move the handle and the line to the pointer, no farther than the plot's
+     * edges. This goes by where the pointer is now, not by the handle's own
+     * position: the handle hears of a move before the chart has worked out
+     * the pointer's new coordinates, so by itself it's always a move behind.
+     */
+    protected _followPointer() {
+        const coords = this.paraview.paraState.pointerCoords;
+        const { width, height } = this.dataLayer;
+        if (this.orientation === 'horiz') {
+            const y = clamp(coords.y, 0, height);
+            this.slider!.centerY = y;
+            this._moveToFraction(1 - y / height);
+        } else {
+            const x = clamp(coords.x, 0, width);
+            this.slider!.centerX = x;
+            this._moveToFraction(x / width);
         }
+    }
+
+    /** Move it to a place on its axis, from 0 (the start) to 1 (the end) */
+    protected _moveToFraction(fraction: number) {
+        const interval = this._interval;
+        if (interval) {
+            const value = interval.start + fraction * (interval.end - interval.start);
+            this.moveTo(Math.floor(value * 100) / 100);
+        } else if (this.orientation === 'vert') {
+            // An axis of categories: the one whose tick is nearest
+            const xAxis = this.paraview.documentView!.xAxis as HorizAxis;
+            // One tick position per category, category k at position k
+            // (horizTickIndices(), tick_indices.ts). This once added its own
+            // 0 when the origin had no tick, and with the origin's tick
+            // drawn, snapped one category off.
+            const categories = this._categories;
+            const distances = (xAxis.tickStrip as HorizTickStrip).ruleXs.slice(0, categories.length)
+                .map(x => Math.abs(x - fraction * this.dataLayer.width));
+            this.moveTo(categories[distances.indexOf(Math.min(...distances))]);
+        }
+    }
+
+    /** The range of its axis, if that's numeric */
+    protected get _interval() {
+        const { yRangeInfo, xRangeInfo } = this.chartInfo;
+        return (this.orientation === 'horiz' ? yRangeInfo : xRangeInfo)?.interval;
+    }
+
+    /**
+     * For a vertical one on an axis of categories, such as years: their
+     * values, in order. A threshold's value is a number, so it can only be at
+     * a category that's one too; the others are NaN here.
+     */
+    protected get _categories(): number[] {
+        const model = this.paraview.paraState.model!;
+        return model.allFacetValues(model.independentFacetKeys[0])!.map(box => Number(box.raw));
+    }
+
+    /**
+     * The values it can have, for the number field in Marker Options: its
+     * axis's range, in steps of about a hundredth of it (1 for 0 to 100). On
+     * an axis of categories, a step is the smallest distance between two, so
+     * that the arrow keys go from one to the next. None if it can't be moved.
+     */
+    get valueRange(): { min: number, max: number, step: number } | undefined {
+        const interval = this._interval;
+        if (interval) {
+            const step = Number(`1e${Math.floor(Math.log10((interval.end - interval.start) / 100))}`);
+            return { min: interval.start, max: interval.end, step };
+        }
+        if (this.orientation === 'horiz') return undefined;
+        const values = this._categories.filter(Number.isFinite).sort((a, b) => a - b);
+        const gaps = values.slice(1).map((value, i) => value - values[i]).filter(gap => gap > 0);
+        return gaps.length ? { min: values[0], max: values.at(-1)!, step: Math.min(...gaps) } : undefined;
+    }
+
+    /**
+     * Move it to this value, or the nearest it can have. Every way to move it
+     * comes through here (dragging, and the number field in Marker Options),
+     * so that each does all of it.
+     *
+     * IT'S SAVED IN THE MODEL TOO: thresholds are made again from the model's
+     * annotations each time the chart is rebuilt, such as for a new size.
+     * Dragging a vertical one didn't save it, so it went back to where it was.
+     */
+    moveTo(value: number) {
+        const range = this.valueRange;
+        if (!Number.isFinite(value) || !range) return;
+        let align = clamp(value, range.min, range.max);
+        if (!this._interval) {
+            align = this._categories.filter(Number.isFinite)
+                .reduce((best, each) => Math.abs(each - align) < Math.abs(best - align) ? each : best);
+        }
+        this.align = align;
+        this.paraview.paraState.model!.editAnnotationValue(this.annotID, align);
+        this._createShapes(this.orientation, align);
+        this._createLabel();
+        this.paraview.requestUpdate();
     }
 
     /** What it's called: its text, or its value if it has none */
@@ -246,8 +293,7 @@ export class Threshold extends View {
             })
             label.classInfo = { "popup-text": true };
             label.x -= (label.width / 2);
-            this.append(label);
-            this.label = label;
+            this._addLabel(label);
             if (checkIntersect(label)) {
                 label.x = 5 + (label.width / 2);
             }
@@ -278,9 +324,19 @@ export class Threshold extends View {
                 y: 0 - 5
             })
             label.classInfo = { "popup-text": true };
-            this.append(label)
-            this.label = label;
+            this._addLabel(label);
         }
+    }
+
+    /**
+     * Add its label BEFORE the handle, never after. Its shapes are matched up
+     * with the page's elements by position, so with the two swapped, the
+     * handle would get a new element in the middle of a drag, and the browser
+     * would release the pointer that the old one had captured.
+     */
+    protected _addLabel(label: Label) {
+        this.insert(label, this.slider?.index ?? this.children.length);
+        this.label = label;
     }
 
     highlightPoints() {

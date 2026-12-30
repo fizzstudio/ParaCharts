@@ -1048,12 +1048,22 @@ export class View extends BaseView {
     this.children.forEach(c => c.pointerMove())
   }
 
+  // DRAGGING. While a view is held, it captures the pointer: the browser
+  // sends it every move, wherever the pointer goes, even outside the chart.
+  // Two things can undo that, so anything draggable has to avoid both:
+  // - PointerEventManager releases the capture of every pointer that moves in
+  //   the chart, except the one in paraState.dragPointerId, set here.
+  // - The browser releases it if the captured element leaves the page. Views
+  //   are drawn in order and matched up by position, so a sibling added or
+  //   removed before this one makes Lit replace its element (Threshold's
+  //   _createLabel() is careful about this).
   protected _startDrag(e: PointerEvent) {
     if (!this._isDraggable) {
       return;
     }
     this._dragPointerId = e.pointerId;
     this._isHeld = true;
+    this.paraview.paraState.dragPointerId = e.pointerId;
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
   }
 
@@ -1087,6 +1097,7 @@ export class View extends BaseView {
     (e.currentTarget as Element).releasePointerCapture(e.pointerId);
     this._dragPointerId = null;
     this._isHeld = false;
+    this.paraview.paraState.dragPointerId = null;
     if (this.dragSettings?.afterDragFunction) {
       this.dragSettings?.afterDragFunction();
     }

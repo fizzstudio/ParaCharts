@@ -1050,6 +1050,7 @@
                         "title": "Marker Options",
                         "line_pattern": "line pattern",
                         "line_pattern_of": "Line pattern of {marker}",
+                        "value_of": "Value of {marker}",
                         "play_name": "play name",
                         "play_name_of": "Play name of {marker}",
                         "while_right": "while right of it",

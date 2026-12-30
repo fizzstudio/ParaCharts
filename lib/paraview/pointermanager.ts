@@ -88,6 +88,12 @@ export class PointerEventManager {
   handleCancel(event: PointerEvent) {
     // Note: `handleCancel` is not currently used, but will be when we add marquee dragging
     const id = event.pointerId;
+    // The dragged view clears this itself when it's let go
+    // (BaseView._endDrag()), but it doesn't hear about it if the chart was
+    // rebuilt during the drag and the view is gone.
+    if (this._paraView.paraState.dragPointerId === id) {
+      this._paraView.paraState.dragPointerId = null;
+    }
     const index = this._touchArray.findIndex((item) => item.id === id);
     if (index >= 0) {
       this._touchArray.splice(index, 1);
@@ -107,7 +113,13 @@ export class PointerEventManager {
     // To avoid "implicit pointer capture", where the event listener element prevents the event target
     // from changing to a another element, even a child element, se must explicitly release the pointer
     //  after every `pointermove` event handling
-    target.releasePointerCapture(event.pointerId);
+    // EXCEPT DURING A DRAG: a view being dragged (a threshold's handle)
+    // captured the pointer on purpose, to follow it wherever it goes. This
+    // used to release that too, on the first move, so the reader kept
+    // dropping the threshold.
+    if (this._paraView.paraState.dragPointerId !== event.pointerId) {
+      target.releasePointerCapture(event.pointerId);
+    }
 
     this._coords = this._localCoords(event);
     // The pointer is the input in use now (for popup.activation 'all')

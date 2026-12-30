@@ -7,6 +7,7 @@ import * as ui from '../../ui';
 
 import { html, css, svg, TemplateResult } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import { ref, createRef } from 'lit/directives/ref.js';
 import { Threshold } from '../../view/layers/annotation/threshold';
 import { type ParaState } from '../../state';
@@ -38,6 +39,9 @@ export class MarkerSettingsDialog extends SettingControlContainer {
       gap: 0.5rem;
       margin-bottom: 1rem;
     }
+    .marker-value input {
+      width: 6em;
+    }
   `];
 
     createDialogContent() {
@@ -49,6 +53,8 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         // too. Now the labels are always rebuilt from scratch: exactly one
         // empty-state label, or one group label per marker.
         this.settingGroupLabels = [];
+        // Also called after a threshold is dragged: its value here is new
+        this.requestUpdate();
         if (!this._paraState.thresholds.length) {
             this.settingGroupLabels.push(html`${this._globalState.l10n.localize('cpanel.tabs.chart.marker_dialog.no_markers')}`)
             return;
@@ -222,8 +228,8 @@ export class MarkerSettingsDialog extends SettingControlContainer {
     }
 
     /**
-     * Each threshold's line pattern, and if that's Morse code, when it plays
-     * its name. Not shown for one region alone, opened by clicking it.
+     * Each threshold's value and line pattern, and if that's Morse code, when
+     * it plays its name. Not shown for one region alone, opened by clicking it.
      */
     protected _renderLines() {
         if (this.tempMarkerIndex !== undefined || !this._paraState.thresholds.length) return '';
@@ -241,11 +247,43 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         return html`
             <div class="marker-lines" @select=${() => this.requestUpdate()}>
                 ${this._paraState.thresholds.map(threshold => [
+                    this._renderValue(threshold),
                     control(LINE_PATTERN, 'line_pattern_of', threshold),
                     threshold.linePattern === 'morse'
                         ? control(PLAY_NAME, 'play_name_of', threshold, threshold.orientation === 'vert' ? sides : {}) : '',
                 ])}
             </div>`;
+    }
+
+    /**
+     * A threshold's value, in the data's own numbers: the way to move it
+     * without dragging, from the keyboard or with a screen reader, and to an
+     * exact value.
+     *
+     * It isn't a setting: the value is part of the chart's annotations, so
+     * "Reset to Defaults" leaves it alone.
+     */
+    protected _renderValue(threshold: Threshold) {
+        const range = threshold.valueRange;
+        if (!range) return '';
+        // live(): a value that isn't accepted as typed (too high, or not a
+        // category) shows as what it became, even if that's what it was.
+        // Selecting its text is a `select` event too, and the list around it
+        // would draw it again, losing what's being typed; so that stops here.
+        return html`
+            <label class="marker-value" @select=${(e: Event) => e.stopPropagation()}>
+                ${this._globalState.l10n.message('cpanel.tabs.chart.marker_dialog.value_of', { marker: threshold.name })}
+                <input type="number" min=${range.min} max=${range.max} step=${range.step}
+                    .value=${live(String(threshold.align))}
+                    @change=${(e: Event) => this._setValue(threshold, (e.target as HTMLInputElement).valueAsNumber)}>
+            </label>`;
+    }
+
+    /** Move a threshold to the value typed. An empty field changes nothing, and shows the value again. */
+    protected _setValue(threshold: Threshold, value: number) {
+        threshold.moveTo(value);
+        // The regions are named by their thresholds' values ("Above Target: 32")
+        this.createDialogContent();
     }
 
     render() {

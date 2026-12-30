@@ -466,6 +466,11 @@ export class ParaView extends ParaComponent implements ViewContext {
       .threshold-line {
         pointer-events: none;
       }
+      /* Dragging it by touch moves the threshold. Otherwise the browser
+         takes the touch over to scroll the page, and cancels the drag. */
+      .threshold-handle {
+        touch-action: none;
+      }
       .candlestick.bullish {
         stroke: var(--color-palette-series-2);
         fill: var(--color-palette-series-2);
