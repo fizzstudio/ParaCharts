@@ -1,16 +1,23 @@
 // THRESHOLDS THAT PLAY THEIR NAMES: a threshold whose line is in Morse code
-// (marker.linePattern) also plays it, when the reader moves to a point on its
-// other side:
+// (marker.linePattern) also plays it. When is a setting (marker.playName):
+//
+// - crossing: the reader moves to a point on its other side.
+// - above, or below: the reader moves to any point on that side, so that
+//   silence means the other one. A vertical threshold's are its right and left.
+//
+// What it plays:
 //
 // - The first time, its whole name, once any speech is over.
 // - After that, only its first letter. It's short, so it plays right after the
 //   point's note, without waiting for speech.
-// - While the chart plays through its points, only the first letter too.
+// - While the chart plays through its points, only the first letter too, and
+//   only on the way in to a side, since the points can be too close together.
 //
 // The next key press or move stops it. Only our own speech can be waited for:
 // a page can't tell when a screen reader is speaking.
 
 import { morseInitial, morseLengths } from '../common/morse';
+import type { MarkerConfig } from '../config/config_types';
 
 /** A dot's length, in seconds: 20 words a minute, a common speed */
 const DOT = 0.06;
@@ -32,6 +39,17 @@ export interface NamedThreshold {
  */
 export function isCrossed(threshold: number, from: number, to: number): boolean {
   return from !== threshold && Math.sign(from - threshold) !== Math.sign(to - threshold);
+}
+
+/**
+ * Whether a threshold plays its name when the reader moves to a value.
+ * @param from - The value before it in the same series, if there was one
+ * @param isEntering - Only on the way in to a side, not at each value there
+ */
+export function isPlayed(when: MarkerConfig['playName'], threshold: number, from: number | undefined, to: number, isEntering = false): boolean {
+  if (when === 'crossing') return from !== undefined && isCrossed(threshold, from, to);
+  const isOnSide = (value: number) => when === 'above' ? value > threshold : value < threshold;
+  return isOnSide(to) && !(isEntering && from !== undefined && isOnSide(from));
 }
 
 /** The beeps that spell a threshold's name, in dots; only its first letter if that's asked for, or it's too long */
@@ -59,8 +77,8 @@ export class ThresholdNames {
     this._stopBeeps = undefined;
   }
 
-  /** The reader has moved to a point across these thresholds. `note` is over when the point's note is. */
-  async crossed(thresholds: readonly NamedThreshold[], note: Promise<void>): Promise<void> {
+  /** The reader has moved to a point where these thresholds play. `note` is over when the point's note is. */
+  async reached(thresholds: readonly NamedThreshold[], note: Promise<void>): Promise<void> {
     this.stop();
     if (!thresholds.length) return;
     const run = this._run;
@@ -75,7 +93,7 @@ export class ThresholdNames {
     thresholds.forEach(({ annotID }) => this._heard.add(annotID));
   }
 
-  /** The chart has crossed these thresholds while playing through its points */
+  /** The chart has come to a point where these thresholds play, while playing through its points */
   passed(thresholds: readonly NamedThreshold[]) {
     if (!thresholds.length) return;
     this.stop();

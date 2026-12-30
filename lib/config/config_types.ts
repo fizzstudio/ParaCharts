@@ -772,6 +772,8 @@ export interface LegendBoxstyleConfig extends ConfigGroup {
 export interface MarkerConfig extends ConfigGroup {
   /** The pattern of a threshold's line: 'solid', 'dashed', 'dotted', 'dashDot', or 'morse', which spells the threshold's name in Morse code */
   linePattern: 'solid' | 'dashed' | 'dotted' | 'dashDot' | 'morse';
+  /** When a threshold whose line is in Morse code plays its name, with sonification on: 'crossing', when the reader moves across it; 'above', at each point above it, or to the right of a vertical one; or 'below', at each point below it, or to the left */
+  playName: 'crossing' | 'above' | 'below';
   /** Make highlighted region dashed */
   isMakeThresholdHighlightDashed: boolean;
   /** Highlight points */

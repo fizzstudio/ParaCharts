@@ -13,9 +13,10 @@ import { type ParaState } from '../../state';
 import { type MessageValues } from '../../l10n/l10n';
 import { listenForPageNotices } from '../../common/page_notices';
 
-// Each threshold's own setting. The others here are for the regions between
-// them, so they're in a view of their own.
+// Each threshold's own settings. The others here are for the regions between
+// them, so these are in a view of their own.
 const LINE_PATTERN = 'marker.linePattern';
+const PLAY_NAME = 'marker.playName';
 const LINES_VIEW = 'controlPanel.tabs.chart.marker.lines';
 
 /**
@@ -54,6 +55,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         }
         for (const { annotID } of this._paraState.thresholds) {
             this._paraState.settingControls.insert(LINE_PATTERN, { instanceID: annotID });
+            this._paraState.settingControls.insert(PLAY_NAME, { instanceID: annotID });
         }
         if (['line', 'stepline'].includes(this._paraState.type)) {
             this.numSettings = 4;
@@ -219,15 +221,30 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         this._stopPageNotices = undefined;
     }
 
-    /** Each threshold's line pattern. Not shown for one region alone, opened by clicking it. */
+    /**
+     * Each threshold's line pattern, and if that's Morse code, when it plays
+     * its name. Not shown for one region alone, opened by clicking it.
+     */
     protected _renderLines() {
         if (this.tempMarkerIndex !== undefined || !this._paraState.thresholds.length) return '';
+        const { l10n } = this._globalState;
+        const text = 'cpanel.tabs.chart.marker_dialog.';
+        const control = (key: string, label: string, { annotID, name }: Threshold, options = {}) =>
+            this._paraState.settingControls.info(`${key}::${annotID}`)?.render({
+                labelText: l10n.message(`${text}${label}`, { marker: name }), ...options,
+            });
+        // A vertical one has nothing above or below it
+        const sides = {
+            options: [l10n.localizeChoice('when crossed'), l10n.localize(`${text}while_right`), l10n.localize(`${text}while_left`)],
+        };
+        // A new pattern can show or hide the choice after it
         return html`
-            <div class="marker-lines">
-                ${this._paraState.thresholds.map(threshold =>
-                    this._paraState.settingControls.info(`${LINE_PATTERN}::${threshold.annotID}`)?.render({
-                        labelText: this._globalState.l10n.message('cpanel.tabs.chart.marker_dialog.line_pattern_of', { marker: threshold.name }),
-                    }))}
+            <div class="marker-lines" @select=${() => this.requestUpdate()}>
+                ${this._paraState.thresholds.map(threshold => [
+                    control(LINE_PATTERN, 'line_pattern_of', threshold),
+                    threshold.linePattern === 'morse'
+                        ? control(PLAY_NAME, 'play_name_of', threshold, threshold.orientation === 'vert' ? sides : {}) : '',
+                ])}
             </div>`;
     }
 
@@ -346,6 +363,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
     protected _resetToDefaults() {
       resetViews(this._paraState, [LINES_VIEW, 'controlPanel.tabs.chart.marker.dialog']);
       resetSettings(this._paraState, ['controlPanel.isShowAllAnnotations']);
+      this.requestUpdate();
     }
 
     /**

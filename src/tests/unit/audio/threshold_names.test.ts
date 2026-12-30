@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../../lib/chart_types';
 import { OscillatorAudioEngine } from '../../../../lib/audio';
 import { Sonifier } from '../../../../lib/audio/sonifier';
-import { isCrossed, ThresholdNames } from '../../../../lib/audio/threshold_names';
+import { isCrossed, isPlayed, ThresholdNames } from '../../../../lib/audio/threshold_names';
 import { BaseChartInfo } from '../../../../lib/chart_types/base_chart';
 import { PlaneChartInfo } from '../../../../lib/chart_types/plane_chart';
 import { morseLengths } from '../../../../lib/common/morse';
@@ -41,31 +41,50 @@ describe('isCrossed', () => {
   });
 });
 
-describe('a threshold that is crossed', () => {
+describe('isPlayed', () => {
+  const at = (when: 'crossing' | 'above' | 'below', isEntering = false) => {
+    const values = [30, 33, 35, 32, 31, 36];
+    return values.filter((value, i) => isPlayed(when, 32, values[i - 1], value, isEntering));
+  };
+
+  it('is at crossings, or at every value on one side, the first included', () => {
+    expect(at('crossing')).toEqual([33, 32, 36]);
+    expect(at('above')).toEqual([33, 35, 36]);
+    // Not on the line itself
+    expect(at('below')).toEqual([30, 31]);
+  });
+
+  it('can be only on the way in to a side', () => {
+    expect(at('above', true)).toEqual([33, 36]);
+    expect(at('below', true)).toEqual([30, 31]);
+  });
+});
+
+describe('a threshold that is reached', () => {
   it('plays its whole name the first time, then its first letter', async () => {
     const { player, played } = names();
-    await player.crossed([TARGET], DONE);
-    await player.crossed([TARGET], DONE);
-    await player.crossed([LIMIT], DONE);
+    await player.reached([TARGET], DONE);
+    await player.reached([TARGET], DONE);
+    await player.reached([LIMIT], DONE);
     expect(played).toEqual([morseLengths('Target'), morseLengths('t'), morseLengths('Limit')]);
   });
 
   it('plays nothing if none is crossed, or its name cannot be spelled', async () => {
     const { player, played } = names();
-    await player.crossed([], DONE);
-    await player.crossed([{ annotID: 'x', name: '目標' }], DONE);
+    await player.reached([], DONE);
+    await player.reached([{ annotID: 'x', name: '目標' }], DONE);
     expect(played).toEqual([]);
   });
 
   it('plays one name after another if several are crossed', async () => {
     const { player, played } = names();
-    await player.crossed([TARGET, LIMIT], DONE);
+    await player.reached([TARGET, LIMIT], DONE);
     expect(played).toEqual([morseLengths('Target Limit')]);
   });
 
   it('plays only the first letter of a very long name', async () => {
     const { player, played } = names();
-    await player.crossed([{ annotID: 'cows', name: '“Maximum allowed” cows' }], DONE);
+    await player.reached([{ annotID: 'cows', name: '“Maximum allowed” cows' }], DONE);
     expect(played).toEqual([morseLengths('m')]);
   });
 
@@ -73,7 +92,7 @@ describe('a threshold that is crossed', () => {
     let speaking = true;
     const { player, played } = names({ isSpeaking: () => speaking });
     let endNote = () => {};
-    void player.crossed([TARGET], new Promise(resolve => { endNote = resolve; }));
+    void player.reached([TARGET], new Promise(resolve => { endNote = resolve; }));
     await vi.advanceTimersByTimeAsync(1000);
     expect(played).toHaveLength(0);
     endNote();
@@ -83,30 +102,30 @@ describe('a threshold that is crossed', () => {
     await vi.advanceTimersByTimeAsync(200);
     expect(played).toEqual([morseLengths('Target')]);
     speaking = true;
-    await player.crossed([TARGET], DONE);
+    await player.reached([TARGET], DONE);
     expect(played[1]).toEqual(morseLengths('t'));
   });
 
   it('is stopped by another move, and if it had not started, plays its whole name the next time', async () => {
     let speaking = true;
     const { player, played, stopped } = names({ isSpeaking: () => speaking });
-    void player.crossed([TARGET], DONE);
+    void player.reached([TARGET], DONE);
     await vi.advanceTimersByTimeAsync(300);
     player.stop();
     speaking = false;
     await vi.advanceTimersByTimeAsync(1000);
     expect(played).toHaveLength(0);
-    await player.crossed([TARGET], DONE);
+    await player.reached([TARGET], DONE);
     expect(played).toEqual([morseLengths('Target')]);
     expect(stopped).not.toHaveBeenCalled();
-    await player.crossed([], DONE);
+    await player.reached([], DONE);
     expect(stopped).toHaveBeenCalledTimes(1);
   });
 
   it('plays only its first letter while the chart plays, and still its whole name when the reader crosses it', async () => {
     const { player, played } = names();
     player.passed([TARGET]);
-    await player.crossed([TARGET], DONE);
+    await player.reached([TARGET], DONE);
     expect(played).toEqual([morseLengths('t'), morseLengths('Target')]);
   });
 });
@@ -118,11 +137,11 @@ const point = (index: number, seriesKey = 'Sales') => ({
 }) as any;
 
 /** A chart whose dependent facet is called "sales", with its thresholds */
-function chart({ thresholds = [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'morse' }] as any[], isSonified = true } = {}) {
+function chart({ thresholds = [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'morse', playName: 'crossing' }] as any[], isSonified = true } = {}) {
   const cursorAt = (index: number, seriesKey = 'Sales') => ({
     options: { seriesKey, index }, isNodeType: (type: string) => type === 'datapoint',
   }) as any;
-  const thresholdNames = { stop: vi.fn(), crossed: vi.fn(async () => {}), passed: vi.fn() };
+  const thresholdNames = { stop: vi.fn(), reached: vi.fn(async () => {}), passed: vi.fn() };
   const info = Object.assign(Object.create(PlaneChartInfo.prototype), {
     _thresholdNames: thresholdNames,
     _paraState: {
@@ -138,7 +157,7 @@ function chart({ thresholds = [{ ...TARGET, orientation: 'horiz', align: 32, lin
     model: { value: { dependentFacetKeys: ['sales'], atKeyAndIndex: (key: string, index: number) => point(index, key) } },
     navDatapointType: { value: 'datapoint' },
   });
-  const crossedAt = () => thresholdNames.crossed.mock.calls.map(([crossed]: any) => crossed.map((each: any) => each.name));
+  const crossedAt = () => thresholdNames.reached.mock.calls.map(([crossed]: any) => crossed.map((each: any) => each.name));
   return { info, thresholdNames, crossedAt, go: (index: number, { quiet = false, series = 'Sales' } = {}) =>
     BaseChartInfo.prototype.navRunDidEnd.call(info, cursorAt(index, series), quiet) };
 }
@@ -147,31 +166,41 @@ describe('moving through a chart', () => {
   it('crosses a threshold between two points of a series, whatever its facets are called', async () => {
     const { go, crossedAt } = chart();
     for (const index of [0, 1, 3, 2]) await go(index);
-    // Not for the first point, which wasn't moved to from another
-    expect(crossedAt()).toEqual([['Target'], [], ['Target']]);
+    // Not at the first point, which wasn't moved to from another
+    expect(crossedAt()).toEqual([[], ['Target'], [], ['Target']]);
   });
 
   it('crosses a vertical threshold by where its line is', async () => {
-    const { go, crossedAt } = chart({ thresholds: [{ ...TARGET, orientation: 'vert', align: 2023, clipWidth: 150, linePattern: 'morse' }] });
+    const { go, crossedAt } = chart({ thresholds: [{ ...TARGET, orientation: 'vert', align: 2023, clipWidth: 150, linePattern: 'morse', playName: 'crossing' }] });
     for (const index of [0, 1, 2]) await go(index);
-    expect(crossedAt()).toEqual([[], ['Target']]);
+    expect(crossedAt()).toEqual([[], [], ['Target']]);
+  });
+
+  it('plays at every point above a threshold, or right of it, in any series, if that is chosen', async () => {
+    const above = chart({ thresholds: [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'morse', playName: 'above' }] });
+    for (const index of [1, 3, 2]) await above.go(index);
+    await above.go(3, { series: 'Other' });
+    expect(above.crossedAt()).toEqual([['Target'], ['Target'], [], ['Target']]);
+    const right = chart({ thresholds: [{ ...TARGET, orientation: 'vert', align: 2023, clipWidth: 150, linePattern: 'morse', playName: 'above' }] });
+    for (const index of [1, 2, 3]) await right.go(index);
+    expect(right.crossedAt()).toEqual([[], ['Target'], ['Target']]);
   });
 
   it('plays nothing for other patterns, another series, or a quiet move, or with sonification off', async () => {
-    const dashed = chart({ thresholds: [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'dashed' }] });
+    const dashed = chart({ thresholds: [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'dashed', playName: 'above' }] });
     await dashed.go(0);
     await dashed.go(1);
-    expect(dashed.crossedAt()).toEqual([[]]);
+    expect(dashed.crossedAt()).toEqual([[], []]);
     const { go, crossedAt } = chart();
     await go(0);
     await go(1, { series: 'Other' });
-    expect(crossedAt()).toEqual([[]]);
+    expect(crossedAt()).toEqual([[], []]);
     await go(2, { series: 'Other', quiet: true });
-    expect(crossedAt()).toHaveLength(1);
+    expect(crossedAt()).toHaveLength(2);
     const silent = chart({ isSonified: false });
     await silent.go(0);
     await silent.go(1);
-    expect(silent.thresholdNames.crossed).not.toHaveBeenCalled();
+    expect(silent.thresholdNames.reached).not.toHaveBeenCalled();
   });
 
   it('stops a name on any key press, even one that does nothing', () => {

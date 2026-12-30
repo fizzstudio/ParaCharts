@@ -136,10 +136,19 @@ export class Threshold extends View {
         return this.text ?? String(this.align);
     }
 
-    /** Its line's pattern, which is set for each threshold (Marker Options) */
+    /** Its own settings (Marker Options) */
+    protected get _settings() {
+        return SettingsManager.getGroupLinkForInstance<MarkerConfig>('marker', this.paraview.paraState.config, this.annotID);
+    }
+
+    /** Its line's pattern */
     get linePattern() {
-        return SettingsManager.getGroupLinkForInstance<MarkerConfig>(
-            'marker', this.paraview.paraState.config, this.annotID).linePattern;
+        return this._settings.linePattern;
+    }
+
+    /** When it plays its name, if its line is in Morse code */
+    get playName() {
+        return this._settings.playName;
     }
 
     protected _lineStroke(length: number) {

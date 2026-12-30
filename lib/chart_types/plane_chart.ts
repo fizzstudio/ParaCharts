@@ -26,7 +26,7 @@ import { type TypePlaneConfig, type HorizDirection } from '../config/config_type
 import { Bezier, loopParaviewRefresh } from '../common';
 import { computeLabels } from '../common';
 import { NOTE_LENGTH } from '../audio/sonifier';
-import { isCrossed } from '../audio/threshold_names';
+import { isPlayed } from '../audio/threshold_names';
 import { type AxisOrientation } from '../view/axis/axis';
 
 // Soni Constants
@@ -408,8 +408,9 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
     return this._sonifier.playDatapoints(datapoints);
   }
 
-  protected _namesCrossed(from: Datapoint, to: Datapoint) {
-    if (from.seriesKey !== to.seriesKey) return [];
+  protected _namesAt(to: Datapoint, from?: Datapoint, isEntering = false) {
+    // Going to another series isn't crossing a threshold
+    const before = from?.seriesKey === to.seriesKey ? from : undefined;
     const valueKey = this.model!.dependentFacetKeys[0];
     const valueOf = (point: Datapoint) => point.facetValueAsNumber(valueKey);
     // The horizontal axis can have categories, so where a vertical threshold's
@@ -418,10 +419,10 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
       .datapointView(point.seriesKey, point.datapointIndex)?.centerX;
     return this._paraState.thresholds.filter(threshold => {
       if (threshold.linePattern !== 'morse') return false;
-      const [at, before, after] = threshold.orientation === 'horiz'
-        ? [threshold.align, valueOf(from), valueOf(to)]
-        : [threshold.clipWidth, xOf(from), xOf(to)];
-      return typeof before === 'number' && typeof after === 'number' && isCrossed(at, before, after);
+      const [at, placeOf] = threshold.orientation === 'horiz' ? [threshold.align, valueOf] : [threshold.clipWidth, xOf];
+      const place = placeOf(to);
+      return typeof place === 'number'
+        && isPlayed(threshold.playName, at, (before && placeOf(before)) ?? undefined, place, isEntering);
     });
   }
 
@@ -435,7 +436,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
       const next = cursor!.peekNode(dir, 1);
       if (next && next.type === this._datapointNavNodeType) {
         this.playDatapoints([next.datapoints[0] as PlaneDatapoint]);
-        this._thresholdNames?.passed(this._namesCrossed(cursor!.datapoints[0], next.datapoints[0]));
+        this._thresholdNames?.passed(this._namesAt(next.datapoints[0], cursor!.datapoints[0], true));
         cursor = next;
       } else {
         this.clearPlay();

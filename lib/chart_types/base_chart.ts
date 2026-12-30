@@ -736,8 +736,8 @@ export abstract class BaseChartInfo {
   didNavToNode(cursor: NavNode) {
   }
 
-  /** The thresholds whose names play, between two points of a series. Overridden by PlaneChartInfo. */
-  protected _namesCrossed(_from: Datapoint, _to: Datapoint): NamedThreshold[] {
+  /** The thresholds that play their names at a point, coming from another. Overridden by PlaneChartInfo. */
+  protected _namesAt(_to: Datapoint, _from?: Datapoint, _isEntering = false): NamedThreshold[] {
     return [];
   }
 
@@ -802,9 +802,9 @@ export abstract class BaseChartInfo {
       this._lastPoint = datapoint;
       if (this._paraState.config.sonification.isSonificationEnabled) { // && !isNewComponentFocus) {
         const note = this.playDatapoints([datapoint]);
-        if (from && !quiet) {
+        if (!quiet) {
           // Not waited for: it can take seconds
-          void this._thresholdNames?.crossed(this._namesCrossed(from, datapoint), note);
+          void this._thresholdNames?.reached(this._namesAt(datapoint, from), note);
         }
         await note;
       }

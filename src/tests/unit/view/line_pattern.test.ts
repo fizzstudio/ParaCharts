@@ -137,6 +137,15 @@ describe('Marker Options', () => {
     await dialog.updateComplete;
     const lines = () => [...dialog.shadowRoot!.querySelectorAll('.marker-lines > *')].map(control => (control as any).label);
     expect(lines()).toEqual(['Line pattern of High', 'Line pattern of 5']);
+    // One in Morse code also has when to play its name
+    Object.assign(paraState.thresholds[0], { linePattern: 'morse' });
+    Object.assign(paraState.thresholds[1], { linePattern: 'morse', orientation: 'vert' });
+    dialog.shadowRoot!.querySelector('.marker-lines')!.dispatchEvent(new CustomEvent('select'));
+    await dialog.updateComplete;
+    expect(lines()).toEqual(['Line pattern of High', 'Play name of High', 'Line pattern of 5', 'Play name of 5']);
+    const choices = [...dialog.shadowRoot!.querySelectorAll('.marker-lines > *')].map(control => (control as any).info.options.options);
+    expect(choices[1]).toEqual(['when crossed', 'while above', 'while below']);
+    expect(choices[3]).toEqual(['when crossed', 'while right of it', 'while left of it']);
     dialog.tempMarkerIndex = 0;
     dialog.requestUpdate();
     await dialog.updateComplete;

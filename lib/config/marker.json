@@ -14,6 +14,18 @@
             },
             "parentView": "controlPanel.tabs.chart.marker.lines"
         },
+        "playName": {
+            "label": "cpanel.tabs.chart.marker_dialog.play_name",
+            "description": "When a threshold whose line is in Morse code plays its name, with sonification on: 'crossing', when the reader moves across it; 'above', at each point above it, or to the right of a vertical one; or 'below', at each point below it, or to the left",
+            "type": "'crossing' | 'above' | 'below'",
+            "default": "above",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": ["when crossed", "while above", "while below"],
+                "values": ["crossing", "above", "below"]
+            },
+            "parentView": "controlPanel.tabs.chart.marker.lines"
+        },
         "isMakeThresholdHighlightDashed": {
             "label": "cpanel.tabs.chart.marker_dialog.highlight_dashed",
             "description": "Make highlighted region dashed",

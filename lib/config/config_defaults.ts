@@ -276,6 +276,7 @@ export const defaultConfig: Config = {
     },
     marker: {
       linePattern: "dashed",
+      playName: "above",
       isMakeThresholdHighlightDashed: false,
       isChangeThresholdHighlightColor: false,
       highlightColor: "#FF0000",
