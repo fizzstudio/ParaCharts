@@ -199,6 +199,8 @@
                         "title": "Source Details",
                         "invented": "Made up",
                         "partly_invented": "Partly made up, and partly from {sources}",
+                        "invented_others_unsaid": "Partly made up; other values have no source given",
+                        "some_unsaid": "{sources}; some values have no source given",
                         "and_others": {
                             "one": "{name}, and {count} other",
                             "other": "{name}, and {count} others"
@@ -228,6 +230,7 @@
                         "some_values": "{some} of the {all} values",
                         "range": "{first} to {last}",
                         "in_series": "{series} ({labels})",
+                        "of_measure": "{measure}: {labels}",
                         "and_series": "{first}; {rest}",
                         "threshold_named": "{name} threshold",
                         "threshold": "Threshold",
@@ -235,7 +238,7 @@
                         "no_source": "No source",
                         "unsaid": "Source not given",
                         "unmatched": "Some sources may be wrong",
-                        "unmatched_note": "Part of this chart's source information doesn't match its data, so some values may be listed with the wrong source, or with none."
+                        "unmatched_note": "Part of this chart's source information has a mistake in it, so some values may be listed with the wrong source, or with none."
                     },
                     "save_data": "save data",
                     "save_chart": "save chart",

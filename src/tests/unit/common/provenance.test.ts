@@ -72,7 +72,8 @@ describe('sourceDetails', () => {
     const low = { level: 'low', reason: 'Why' };
     const review = { json: at('2026'), confidence: low, note: 'Reviewed.' };
     const { summary, groups } = sourceDetails(chart([{ ...from('a'), note: 'First.' }, review], sources), words);
-    expect(summary).toBe('A, and 1 other');
+    // Nothing's from B, which is only listed
+    expect(summary).toBe('A');
     expect(groups.map(({ heading }) => heading)).toEqual(['A', 'B']);
     expect(groups[0].items).toMatchObject([
       { values: '2022 to 2025', notes: ['First.'], confidence: undefined, quotes: [{ text: 'Q' }] },
@@ -94,7 +95,7 @@ describe('sourceDetails', () => {
     const sources = [{ id: 'a', title: 'A' }];
     const general = { method: 'published', sources: ['a'] };
     // A number for a string, a misspelling, more JSONPath than we read, not a path, no path, and one of two
-    for (const json of [`${R}[?(@.x==2026)]`, '$.jim.dataset[0]', `${R}[?(@.x>'2025')]`, 3, [], [at('2025'), at('2062')]]) {
+    for (const json of [`${R}[?(@.x==2026)]`, '$.jim.dataset[0]', `${R}[?(@.x>'2025')]`, 3, [], [at('2025'), at('2062')], `${R}[?(@.y==01)]`, `${R}[?(@.x=='\\A')]`]) {
       const { summary, groups } = sourceDetails(chart([general, { json, method: 'invented' }], sources), words);
       expect(groups[0], `${json}`).toMatchObject({ heading: 'Some sources may be wrong', facts: [expect.any(String)], items: [] });
       // It still says that something's made up
@@ -114,6 +115,66 @@ describe('sourceDetails', () => {
     const sources = [{ id: 'a', publisher: { name: 'A' } }, { id: 'b', publisher: { name: 'B' } }];
     const provenance = [{ sources: ['b'], method: 'published' }, { json: at('2022'), sources: ['a'], method: 'published' }];
     expect(sourceDetails(chart(provenance, sources), words).summary).toBe('B, and 1 other');
+  });
+  it('credits only the sources that something came from', () => {
+    const sources = [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Beta' }];
+    const from = (id: string, json?: string) => ({ json, method: 'published', sources: [id] });
+    const invented = (json?: string) => ({ json, method: 'invented' });
+    const summaryOf = (...provenance: unknown[]) => sourceDetails(chart(provenance, sources), words).summary;
+    // Replaced completely
+    expect(summaryOf(from('a'), invented())).toBe('Made up');
+    expect(summaryOf(from('a'), from('b'))).toBe('Beta');
+    // Listed, but never cited
+    expect(summaryOf()).toBe('Source not given');
+    expect(summaryOf(from('a'), invented(at('2026')))).toBe('Partly made up, and partly from Alpha');
+  });
+  it('says when some values have no source given', () => {
+    const sources = [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Beta' }];
+    const from = (id: string, year: string) => ({ json: at(year), method: 'published', sources: [id] });
+    const invented = { json: at('2026'), method: 'invented' };
+    const summaryOf = (...provenance: unknown[]) => sourceDetails(chart(provenance, sources), words).summary;
+    expect(summaryOf(from('a', '2022'), from('b', '2023'))).toBe('Alpha, and 1 other; some values have no source given');
+    expect(summaryOf(invented)).toBe('Partly made up; other values have no source given');
+    expect(summaryOf(from('a', '2022'), invented)).toBe('Partly made up, and partly from Alpha; some values have no source given');
+    // Only rated, or published by nobody says who
+    expect(summaryOf(from('a', '2022'), { json: `${R}[1:]`, confidence: { level: 'low' } })).toBe('Alpha; some values have no source given');
+    expect(summaryOf(from('a', '2022'), { json: `${R}[1:]`, method: 'published' })).toBe('Alpha; some values have no source given');
+    // It's known where these came from
+    expect(summaryOf(from('a', '2022'), { json: `${R}[1:]`, method: 'collected' })).toBe('Alpha');
+  });
+  it('warns about a source that isn\'t listed, and credits nobody for it', () => {
+    const detailsFor = (...provenance: unknown[]) => sourceDetails(chart(provenance, [{ id: 'a', title: 'Alpha' }]), words);
+    const missing = detailsFor({ method: 'published', sources: ['b'] });
+    expect(missing.summary).toBe('Source not given');
+    expect(missing.groups.map(({ heading }) => heading)).toEqual(['Some sources may be wrong', 'Alpha', 'No source']);
+    expect(detailsFor({ method: 'published', sources: ['a', 'b'] }).groups[0].heading).toBe('Some sources may be wrong');
+    expect(detailsFor({ method: 'published', sources: ['b'] }, { method: 'published', sources: ['a'] }).groups.map(({ heading }) => heading)).toEqual(['Alpha']);
+  });
+  it('names the measures, if they aren\'t from the same place as the others in their records', () => {
+    const sources = [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Beta' }];
+    const listed = (json: string | string[], { years = YEARS, keys = ['Park'], measure = 'interval' } = {}) => {
+      const manifest = chart([{ method: 'published', sources: ['a'] }, { json, method: 'published', sources: ['b'] }], sources, keys, measure);
+      const [dataset] = manifest.jim.datasets as any[];
+      Object.assign(dataset.facets, { z: { variableType: 'dependent', label: { en: 'Size' } } });
+      dataset.series.forEach((series: any) => { series.records = years.map(x => ({ x, y: '1', z: '2' })); });
+      return sourceDetails(manifest, words).groups.map(({ items }) => items.map(({ values }) => values).join());
+    };
+    expect(listed(`${R}[*].z`)).toEqual(['y', 'Size']);
+    expect(listed(`${R}[0:3].z`)).toEqual(['y: 2022 to 2026; Size: 2025 and 2026', 'Size: 2022 to 2024']);
+    expect(listed(`$.jim.datasets[0].series[1].records[0:3].z`, { keys: ['Park', 'Harbor'] })[1]).toBe('Harbor (Size: 2022 to 2024)');
+    // Both measures of each record, so there's nothing to tell apart
+    expect(listed(`${R}[0:3]`)).toEqual(['2025 and 2026', '2022 to 2024']);
+    const many = Array.from({ length: 30 }, (_, i) => `Place ${i}`);
+    expect(listed(`${R}[0:20].z`, { years: many, measure: 'nominal' })[1]).toBe('Size: 20 of the 30 values');
+  });
+  it('says which measure has no source given', () => {
+    const manifest = chart([{ json: `${R}[*].z`, method: 'invented' }]);
+    const [dataset] = manifest.jim.datasets as any[];
+    Object.assign(dataset.facets, { z: { variableType: 'dependent' } });
+    dataset.series[0].records.forEach((record: any) => { record.z = '2'; });
+    const { summary, groups } = sourceDetails(manifest, words);
+    expect(summary).toBe('Partly made up; other values have no source given');
+    expect(groups.at(-1)).toMatchObject({ heading: 'Source not given', facts: ['y'] });
   });
   it('says how much the values are trusted, why, and who says so', () => {
     const confidenceFor = (confidence: unknown) => sourceDetails(chart([{ method: 'published', confidence }]), words).groups[0].items[0].confidence;

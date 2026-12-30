@@ -72,7 +72,7 @@ export interface SourceGroup {
 }
 
 export interface SourceDetails {
-  /** For the Data tab: "NFL.com, and 3 others" */
+  /** For the Data tab: "NFL.com, and 3 others". Only sources that something came from, not all that are listed. */
   summary: string;
   /** For the dialog: empty if the manifest says nothing about its sources */
   groups: SourceGroup[];
@@ -84,6 +84,8 @@ interface Value {
   dataset: number;
   series: number;
   record: number;
+  /** The key of the facet it's a value for: "sales" */
+  facet: string;
 }
 
 // READING THE DATA: anything that isn't what it should be is left out
@@ -144,7 +146,7 @@ function valuesIn(jim: Data): Value[] {
     return seriesOf(dataset).flatMap((series, s) => recordsOf(series).flatMap((record, r) =>
       // A value's status isn't a value itself
       measured.filter(key => Object.hasOwn(record, key) && !isPointStatus(textOf(record[key])))
-        .map(key => ({ place: ['jim', 'datasets', d, 'series', s, 'records', r, key], dataset: d, series: s, record: r }))));
+        .map(key => ({ place: ['jim', 'datasets', d, 'series', s, 'records', r, key], dataset: d, series: s, record: r, facet: key }))));
   });
 }
 
@@ -186,13 +188,33 @@ function matchStatements(manifest: Data, statements: Data[]) {
   return { statementsFor, unmatched };
 }
 
-/** These values in words: "2022 to 2024", or "Harbor (2026); Station (2025 and 2026)" */
-function valuesText(values: Value[], jim: Data, total: number, words: Localization): string {
-  if (values.length === total) return words.localize(`${TEXT}.all_values`);
+/**
+ * These values in words, out of all of the chart's: "2022 to 2024", or "Harbor
+ * (2026); Station (2025 and 2026)". If they're only some of the measures in
+ * their records, those are named, since others can be from another source:
+ * "Size", or "Size: 2022 to 2024".
+ */
+function valuesText(values: Value[], jim: Data, everything: readonly Value[], words: Localization): string {
+  if (values.length === everything.length) return words.localize(`${TEXT}.all_values`);
   const list = new Intl.ListFormat(words.language, { type: 'conjunction' });
+  const joined = (first: string, rest: string) => words.message(`${TEXT}.and_series`, { first, rest });
   let listed = 0;
 
-  const labelsOf = (some: Value[]): string => {
+  const recordKey = ({ dataset, series, record }: Value) => `${dataset} ${series} ${record}`;
+  const measureKey = ({ dataset, facet }: Value) => `${dataset} ${facet}`;
+  const measureName = ({ dataset, facet }: Value) => {
+    const facets = datasetsOf(jim)[dataset].facets as Data;
+    return labelText((facets[facet] as Data).label, words) ?? facet;
+  };
+  const records = new Set(values.map(recordKey));
+  // Some records' other measures aren't among these values
+  const isSplit = everything.filter(value => records.has(recordKey(value))).length > values.length;
+  const measures = new Map(values.map(value => [measureKey(value), measureName(value)]));
+  const measureNames = list.format(new Set(measures.values()));
+  const ofMeasures = isSplit ? everything.filter(value => measures.has(measureKey(value))) : everything;
+  if (isSplit && ofMeasures.length === values.length) return measureNames;
+
+  const recordsText = (some: Value[]): string => {
     const dataset = datasetsOf(jim)[some[0].dataset];
     const facets = isData(dataset.facets) ? dataset.facets : {};
     const [labelKey, facet] = Object.entries(facets).find(([, each]) => isData(each) && each.variableType === 'independent') ?? [];
@@ -213,13 +235,23 @@ function valuesText(values: Value[], jim: Data, total: number, words: Localizati
     return list.format(parts);
   };
 
+  const labelsOf = (some: Value[]): string => isSplit
+    ? [...new Set(some.map(({ facet }) => facet))].map(facet => {
+      const ofFacet = some.filter(value => value.facet === facet);
+      return words.message(`${TEXT}.of_measure`, { measure: measureName(ofFacet[0]), labels: recordsText(ofFacet) });
+    }).reduce(joined)
+    : recordsText(some);
+
   const bySeries = new Map<string, Value[]>();
   for (const value of values) {
     const key = `${value.dataset} ${value.series}`;
     bySeries.set(key, [...bySeries.get(key) ?? [], value]);
   }
   const groups = [...bySeries.values()].map(some => ({ some, labels: labelsOf(some) }));
-  if (listed > MOST_LISTED) return words.message(`${TEXT}.some_values`, { some: `${values.length}`, all: `${total}` });
+  if (listed > MOST_LISTED) {
+    const count = words.message(`${TEXT}.some_values`, { some: `${values.length}`, all: `${ofMeasures.length}` });
+    return isSplit ? words.message(`${TEXT}.of_measure`, { measure: measureNames, labels: count }) : count;
+  }
   const seriesCount = datasetsOf(jim).reduce((count, dataset) => count + seriesOf(dataset).length, 0);
   // The same for every series, so there's no need to name them
   if (groups.length === seriesCount && groups.every(({ labels }) => labels === groups[0].labels)) return groups[0].labels;
@@ -227,7 +259,7 @@ function valuesText(values: Value[], jim: Data, total: number, words: Localizati
     series: labelText(seriesOf(datasetsOf(jim)[dataset])[series].label, words)
       ?? textOf(seriesOf(datasetsOf(jim)[dataset])[series].key) ?? `${series + 1}`,
     labels,
-  })).reduce((first, rest) => words.message(`${TEXT}.and_series`, { first, rest }));
+  })).reduce(joined);
 }
 
 /** How much these values are trusted, in words */
@@ -287,9 +319,12 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
   const withoutOrigin: SourceItem[] = [];
   // Even if its path is wrong, and nothing shows which values it's about
   let isSomeInvented = unmatched.some(({ method }) => method === 'invented');
+  let isSomeUnsaid = unsaid.length > 0;
+  // A path that's wrong, or a source that isn't listed
+  let isMistaken = unmatched.length > 0;
   for (const { indices, values: some, annotations: someAnnotations } of inOrder) {
     const about = [
-      ...some.length ? [valuesText(some, jim, values.length, words)] : [],
+      ...some.length ? [valuesText(some, jim, values, words)] : [],
       ...someAnnotations.map(annotation => annotationText(annotation, words)),
     ];
     // The first says where they came from, if any does, and the others add to it
@@ -314,12 +349,19 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
     const cited = new Map<Data, string[]>();
     for (const citation of all(statement.sources)) {
       const source = sourceById.get(textOf(isData(citation) ? citation.source : citation));
-      if (!source) continue;
+      if (!source) {
+        isMistaken = true;
+        continue;
+      }
       const selector = isData(citation) && isData(citation.selector) ? citation.selector : {};
       const quote = selector.type === 'text-quote' ? textOf(selector.match) : undefined;
       cited.set(source, [...cited.get(source) ?? [], ...quote ? [quote] : []]);
     }
-    if (!cited.size) (saysOrigin(statement) ? withoutSource : withoutOrigin).push(item);
+    if (!cited.size) {
+      (saysOrigin(statement) ? withoutSource : withoutOrigin).push(item);
+      // The other methods say where they came from without a source, such as "collected"
+      if (some.length && (!method || method === 'published')) isSomeUnsaid = true;
+    }
     for (const [source, quotes] of cited) {
       const url = webPage(source.url);
       itemsFrom.set(source, [...itemsFrom.get(source) ?? [], {
@@ -356,21 +398,25 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
   if (unsaid.length || withoutOrigin.length) {
     groups.push({
       heading: words.localize(`${TEXT}.unsaid`),
-      facts: unsaid.length ? [valuesText(unsaid, jim, values.length, words)] : [],
+      facts: unsaid.length ? [valuesText(unsaid, jim, values, words)] : [],
       items: withoutOrigin,
     });
   }
   // First, since it's about everything below it
-  if (unmatched.length) {
+  if (isMistaken) {
     groups.unshift({ heading: words.localize(`${TEXT}.unmatched`), facts: [words.localize(`${TEXT}.unmatched_note`)], items: [] });
   }
 
-  // Whoever published the most of the values comes first
-  const names = [...new Set(shown.map(nameOf))].filter(name => name)
+  // Only the sources that something came from: a source can be listed with
+  // nothing from it, such as when a later statement says otherwise. Whoever
+  // published the most of the values comes first.
+  const names = [...new Set(shown.filter(source => itemsFrom.has(source)).map(nameOf))].filter(name => name)
     .sort((a, b) => (valueCounts.get(b) ?? 0) - (valueCounts.get(a) ?? 0));
-  const invented = words.localize(`${TEXT}.invented`);
-  if (!names.length) return { summary: isSomeInvented ? invented : words.localize(`${TEXT}.unsaid`), groups };
+  if (!names.length) {
+    return { summary: words.localize(`${TEXT}.${!isSomeInvented ? 'unsaid' : isSomeUnsaid ? 'invented_others_unsaid' : 'invented'}`), groups };
+  }
   const named = names.length === 1 ? names[0]
     : words.countMessage(`${TEXT}.and_others`, names.length - 1, { name: names[0] });
-  return { summary: isSomeInvented ? words.message(`${TEXT}.partly_invented`, { sources: named }) : named, groups };
+  const summary = isSomeInvented ? words.message(`${TEXT}.partly_invented`, { sources: named }) : named;
+  return { summary: isSomeUnsaid ? words.message(`${TEXT}.some_unsaid`, { sources: summary }) : summary, groups };
 }

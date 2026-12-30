@@ -20,6 +20,10 @@
 // isn't the same as one that selects nothing: see placesAt().
 //
 // Values in a manifest's records are strings, so compare them with strings.
+//
+// Quoted text and numbers are as in RFC 9535: `'\u0041'` is 'A', and `01` isn't
+// a number. One that's written wrong makes the path one that can't be read, and
+// isn't guessed at: a guess could select the wrong record, with no warning.
 
 type Literal = string | number | boolean | null;
 
@@ -34,20 +38,24 @@ type Step =
 export type Place = readonly (string | number)[];
 
 const NAME = String.raw`[\p{L}_][\p{L}\p{N}_-]*`;
-const QUOTED = String.raw`'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"`;
+const ESCAPE = String.raw`\\(?:[bfnrt/\\]|u[\da-fA-F]{4})`;
+const QUOTED = String.raw`'(?:[^'\\]|\\'|${ESCAPE})*'|"(?:[^"\\]|\\"|${ESCAPE})*"`;
+const INTEGER = String.raw`0|-?[1-9]\d*`;
 const MEMBER = String.raw`\.${NAME}|\[(?:${QUOTED})\]`;
-const LITERAL = String.raw`${QUOTED}|-?\d+(?:\.\d+)?|true|false|null`;
+const LITERAL = String.raw`${QUOTED}|-?(?:0|[1-9]\d*)(?:\.\d+)?|true|false|null`;
 const TEST = String.raw`@((?:${MEMBER})+)\s*==\s*(${LITERAL})`;
 
 // Each is tried at the start of what's left of the path
 const at = (pattern: string) => new RegExp(`^(?:${pattern})`, 'u');
 const ALL = at(String.raw`\.\*|\[\*\]`);
 const ONE_MEMBER = at(MEMBER);
-const INDEX = at(String.raw`\[(-?\d+)\]`);
-const SLICE = at(String.raw`\[(-?\d+)?:(-?\d+)?\]`);
+const INDEX = at(String.raw`\[(${INTEGER})\]`);
+const SLICE = at(String.raw`\[(${INTEGER})?:(${INTEGER})?\]`);
 const FILTER = at(String.raw`\[\?\s*(?:\(\s*${TEST}\s*\)|${TEST})\s*\]`);
 
-const unquoted = (text: string) => text.slice(1, -1).replace(/\\(.)/gu, '$1');
+const CONTROLS: Record<string, string> = { b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
+const unquoted = (text: string) => text.slice(1, -1).replace(/\\(?:u([\da-fA-F]{4})|(.))/gu,
+  (_, code: string | undefined, character: string) => code ? String.fromCharCode(parseInt(code, 16)) : CONTROLS[character] ?? character);
 const nameIn = (member: string) => member.startsWith('.') ? member.slice(1) : unquoted(member.slice(1, -1));
 
 function literal(text: string): Literal {

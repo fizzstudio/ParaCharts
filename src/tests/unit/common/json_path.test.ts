@@ -40,6 +40,19 @@ describe('placesAt', () => {
   it('compares strings with strings only', () => {
     expect(recordsAt('[?(@.x==2026)]')).toEqual([]);
   });
+  it('reads escapes as JSON does, and numbers', () => {
+    const values = ['A', 'u0041', "it's", 'back\\slash', 'say "hi"', 'tab\t', '😀', 0, 0.1, -1.5, 1];
+    const selected = (literal: string) => placesAt(values.map(x => ({ x })), `$[?(@.x==${literal})]`)?.map(([i]) => values[i as number]);
+    const R = String.raw;
+    for (const [literal, value] of [[R`'\u0041'`, 'A'], ["'u0041'", 'u0041'], [R`'it\'s'`, "it's"], [`"it's"`, "it's"], [R`'back\\slash'`, 'back\\slash'],
+      [R`"say \"hi\""`, 'say "hi"'], [R`'tab\t'`, 'tab\t'], [R`'\uD83D\uDE00'`, '😀'], ['0', 0], ['0.1', 0.1], ['-1.5', -1.5]] as const) {
+      expect(selected(literal), literal).toEqual([value]);
+    }
+    expect(placesAt({ A: 1, u0041: 2 }, R`$['\u0041']`)).toEqual([['A']]);
+    // Not as JSON writes them, so not guessed at
+    for (const literal of ['01', '-01', '00', '1.', '.5', R`'\x41'`, R`'\A'`, R`'\u41'`, R`'\'`]) expect(selected(literal), literal).toBeUndefined();
+    for (const path of ['$[01]', '$[-0]', '$[01:2]', R`$['\A']`]) expect(placesAt(values, path), path).toBeUndefined();
+  });
   it('goes on after a filter', () => {
     expect(placesAt(document, `$.jim.datasets[0].series[?(@.key=='B')].records[?(@.x=='2027')].y`))
       .toEqual([['jim', 'datasets', 0, 'series', 1, 'records', 1, 'y']]);
