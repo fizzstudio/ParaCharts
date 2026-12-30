@@ -96,7 +96,7 @@ const OUTLINE: Draft[] = [
       text('annotations.show_all_annotations'),
       text('annotations.marker_settings',
         dialog('chart.marker_dialog.title',
-          ...settings('chart.marker.dialog'), ...everything('chart.marker_dialog'))),
+          ...settings('chart.marker.lines'), ...settings('chart.marker.dialog'), ...everything('chart.marker_dialog'))),
       text('annotations.advanced',
         dialog('annotations.line_break_title',
           ...texts('annotations', 'add_line_breaks remove_line_breaks show_annotations')))),

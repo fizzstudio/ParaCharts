@@ -195,7 +195,9 @@ export class SettingControlManager extends State {
         return html`
           <${tag}
             .value=${value}
-            .label=${this._paraState.globalState.l10n.localize(
+            .label=${(optionsOverride?.labelText as string | undefined) ?? this._paraState.globalState.l10n.localize(
+              // optionsOverride.labelText is a label with a name in it
+              // ("Line pattern of Sales target")
               // optionsOverride.labelKey shows a different label in one place
               // (e.g. "Captions" on the Audio tab for
               // controlPanel.isCaptionVisible, "Caption visible" elsewhere)

@@ -770,6 +770,8 @@ export interface LegendBoxstyleConfig extends ConfigGroup {
  * @public
  */
 export interface MarkerConfig extends ConfigGroup {
+  /** The pattern of a threshold's line: 'solid', 'dashed', 'dotted', 'dashDot', or 'morse', which spells the threshold's name in Morse code */
+  linePattern: 'solid' | 'dashed' | 'dotted' | 'dashDot' | 'morse';
   /** Make highlighted region dashed */
   isMakeThresholdHighlightDashed: boolean;
   /** Highlight points */

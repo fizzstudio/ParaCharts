@@ -275,6 +275,7 @@ export const defaultConfig: Config = {
       useDirectLegends: false,
     },
     marker: {
+      linePattern: "dashed",
       isMakeThresholdHighlightDashed: false,
       isChangeThresholdHighlightColor: false,
       highlightColor: "#FF0000",

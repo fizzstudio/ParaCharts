@@ -461,13 +461,9 @@ export class ParaView extends ParaComponent implements ViewContext {
         stroke-dasharray: 12 12;
         stroke-opacity: 0.8;
       }
-      .threshold-line{
-      stroke-dasharray: 12 12;
-      stroke-opacity: 0.8;
-      }
-      .threshold-line{
-      stroke-dasharray: 12 12;
-      stroke-opacity: 0.8;
+      /* Its dashes are its own (line_pattern.ts): CSS would override them */
+      .threshold-line {
+        stroke-opacity: 0.8;
       }
       .candlestick.bullish {
         stroke: var(--color-palette-series-2);

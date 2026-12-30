@@ -5,8 +5,13 @@ import { HorizAxis, HorizTickStrip } from "../../axis";
 import { View } from "../../base_view";
 import { Label } from "../../label";
 import { CircleShape, PathShape } from "../../shape";
+import { patternStroke } from "../../line_pattern";
+import { SettingsManager } from "../../../state/settings_manager";
+import { type MarkerConfig } from "../../../config/config_types";
 import { ViewContext } from "../../view_context";
 import { PlanePlotView } from "../data";
+
+const LINE_WIDTH = 3;
 
 export class Threshold extends View {
     clipHeight = -1;
@@ -126,6 +131,23 @@ export class Threshold extends View {
         }
     }
 
+    /** What it's called: its text, or its value if it has none */
+    get name(): string {
+        return this.text ?? String(this.align);
+    }
+
+    /** Its line's pattern, which is set for each threshold (Marker Options) */
+    protected _lineStroke(length: number) {
+        const { linePattern } = SettingsManager.getGroupLinkForInstance<MarkerConfig>(
+            'marker', this.paraview.paraState.config, this.annotID);
+        return patternStroke(linePattern, length, LINE_WIDTH, this.name);
+    }
+
+    /** Draw its line again, with the pattern it has now */
+    redrawLine() {
+        this._createShapes(this.orientation, this.align);
+    }
+
     _createShapes(type: 'horiz' | 'vert', align: number) {
         let height = 0;
         let width = 0;
@@ -147,7 +169,8 @@ export class Threshold extends View {
             let line = new PathShape(this.paraview, {
                 points: points,
                 stroke: 'black',
-                strokeWidth: 3
+                strokeWidth: LINE_WIDTH,
+                lineStroke: this._lineStroke(this.dataLayer.width),
             })
             this.line = line;
             this.prepend(line);
@@ -179,7 +202,8 @@ export class Threshold extends View {
             let line = new PathShape(this.paraview, {
                 points: points,
                 stroke: 'black',
-                strokeWidth: 3
+                strokeWidth: LINE_WIDTH,
+                lineStroke: this._lineStroke(this.dataLayer.height),
             })
             this.line = line;
             this.prepend(line);
@@ -189,7 +213,7 @@ export class Threshold extends View {
     }
 
     _createLabel() {
-        const text = this.text ?? String(this.align)
+        const text = this.name;
         this.label?.remove();
         const checkIntersect = (label: Label) => {
             const dpViews = this.paraview.documentView!.chartLayers.dataLayer.datapointViews;

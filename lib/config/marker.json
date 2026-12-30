@@ -2,6 +2,18 @@
     "description": "Marker/threshold styling.",
     "family": "marker",
     "settings": {
+        "linePattern": {
+            "label": "cpanel.tabs.chart.marker_dialog.line_pattern",
+            "description": "The pattern of a threshold's line: 'solid', 'dashed', 'dotted', 'dashDot', or 'morse', which spells the threshold's name in Morse code",
+            "type": "'solid' | 'dashed' | 'dotted' | 'dashDot' | 'morse'",
+            "default": "dashed",
+            "control": "dropdown",
+            "controlOptions": {
+                "options": ["solid", "dashed", "dotted", "dash-dot", "Morse code"],
+                "values": ["solid", "dashed", "dotted", "dashDot", "morse"]
+            },
+            "parentView": "controlPanel.tabs.chart.marker.lines"
+        },
         "isMakeThresholdHighlightDashed": {
             "label": "cpanel.tabs.chart.marker_dialog.highlight_dashed",
             "description": "Make highlighted region dashed",

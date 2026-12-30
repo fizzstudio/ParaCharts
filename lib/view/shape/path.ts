@@ -14,8 +14,8 @@ import { ref } from 'lit/directives/ref.js';
 /** How a path's line is drawn, where it's not as its group's is */
 export interface LineStroke {
   width?: number;
-  /** The lengths of a dash and a gap */
-  dashes?: [number, number];
+  /** The lengths of the dashes and the gaps, in turn */
+  dashes?: number[];
   dashOffset?: number;
   cap?: 'butt' | 'round';
 }

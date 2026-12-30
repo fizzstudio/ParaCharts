@@ -13,7 +13,10 @@ import { type ParaState } from '../../state';
 import { type MessageValues } from '../../l10n/l10n';
 import { listenForPageNotices } from '../../common/page_notices';
 
-
+// Each threshold's own setting. The others here are for the regions between
+// them, so they're in a view of their own.
+const LINE_PATTERN = 'marker.linePattern';
+const LINES_VIEW = 'controlPanel.tabs.chart.marker.lines';
 
 /**
  * @public
@@ -29,6 +32,11 @@ export class MarkerSettingsDialog extends SettingControlContainer {
     fizz-dialog {
       --item-gap: 1rem;
     }
+    .marker-lines {
+      display: grid;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
   `];
 
     createDialogContent() {
@@ -43,6 +51,9 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         if (!this._paraState.thresholds.length) {
             this.settingGroupLabels.push(html`${this._globalState.l10n.localize('cpanel.tabs.chart.marker_dialog.no_markers')}`)
             return;
+        }
+        for (const { annotID } of this._paraState.thresholds) {
+            this._paraState.settingControls.insert(LINE_PATTERN, { instanceID: annotID });
         }
         if (['line', 'stepline'].includes(this._paraState.type)) {
             this.numSettings = 4;
@@ -208,6 +219,18 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         this._stopPageNotices = undefined;
     }
 
+    /** Each threshold's line pattern. Not shown for one region alone, opened by clicking it. */
+    protected _renderLines() {
+        if (this.tempMarkerIndex !== undefined || !this._paraState.thresholds.length) return '';
+        return html`
+            <div class="marker-lines">
+                ${this._paraState.thresholds.map(threshold =>
+                    this._paraState.settingControls.info(`${LINE_PATTERN}::${threshold.annotID}`)?.render({
+                        labelText: this._globalState.l10n.message('cpanel.tabs.chart.marker_dialog.line_pattern_of', { marker: threshold.name }),
+                    }))}
+            </div>`;
+    }
+
     render() {
         const showAllAnnotationsInfo = this._paraState.settingControls.info('controlPanel.isShowAllAnnotations');
         if (!showAllAnnotationsInfo) {
@@ -246,6 +269,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                 .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
             >
                 <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
+                ${this._renderLines()}
                 ${content}
             </fizz-dialog>
         `;
@@ -299,6 +323,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
                 .buttons=${[resetButton(this._globalState.l10n.localize('cpanel.dialogs.reset'), () => this._resetToDefaults()), { tag: 'ok', text: this._okText }]}
             >
                 <div style="margin-bottom:1rem">${showAllAnnotationsControl}</div>
+                ${this._renderLines()}
                 <table style="width:100%; border-collapse:collapse;">
                     ${Array.from({ length: rows }).map((_, r) => {
             const rowCells = cells.slice(r * cols, r * cols + cols);
@@ -319,7 +344,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
     }
 
     protected _resetToDefaults() {
-      resetViews(this._paraState, ['controlPanel.tabs.chart.marker.dialog']);
+      resetViews(this._paraState, [LINES_VIEW, 'controlPanel.tabs.chart.marker.dialog']);
       resetSettings(this._paraState, ['controlPanel.isShowAllAnnotations']);
     }
 

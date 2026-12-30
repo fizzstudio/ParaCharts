@@ -215,6 +215,10 @@ export abstract class DataLayer extends PlotLayer {
       "marker.highlightUnderLine"].includes(path)) {
       this.paraview.requestUpdate();
     }
+    if (path === 'marker.linePattern') {
+      this.paraview.paraState.thresholds.forEach(threshold => threshold.redrawLine());
+      this.paraview.requestUpdate();
+    }
     super.settingDidChange(path, oldValue, newValue);
   }
 
