@@ -82,6 +82,8 @@ export abstract class PlanePlotView extends DataLayer {
   }
 
   pointerMove() {
+    // No popups or crosshair while something is dragged (BaseView._startDrag())
+    if (this.paraview.paraState.dragPointerId !== null) return;
     const coords = this.paraview.paraState.pointerCoords;
     const type = this.paraview.paraState.type;
     // Hover also runs when only the crosshair is on, so it can show without

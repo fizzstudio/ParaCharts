@@ -228,8 +228,13 @@ function modelUntil(model: PlaneModel, end: number): PlaneModel {
   const [dataset, ...others] = manifest.jim.datasets;
   return planeModelFromExternalData(
     Object.fromEntries(model.series.map(({ originalKey, rawData }) => [originalKey, rawData.slice(0, end)])) as AllSeriesData,
-    // Annotations may be of points it doesn't have
-    { ...manifest, jim: { ...manifest.jim, datasets: [{ ...dataset, annotations: undefined }, ...others] } } as typeof manifest);
+    // WITHOUT THE CHART'S ANNOTATIONS. They may be of points it doesn't have,
+    // and making a model gives each one in its manifest a new `id`, from its
+    // value now. They're the same objects as the chart's own model has, which
+    // finds them by the `id` they had at first. So once a threshold had been
+    // dragged, writing a description changed its `id`, and the chart couldn't
+    // save, or show, any move after that.
+    { ...manifest, jim: { ...manifest.jim, annotations: undefined, datasets: [dataset, ...others] } } as typeof manifest);
 }
 
 /** How to write a number with this unit, by ChartSignal's rules: percentages are in the data as fractions, and currencies as codes */

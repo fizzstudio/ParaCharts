@@ -3389,7 +3389,7 @@ export class ParaState extends BaseState {
         const message = l10n.message('messages.trend.detected', {
           count: String(sequences.length), sequences: sequences.join(', '),
         });
-        this.model?.removeAnnotation("trend-analysis-annotation")
+        this._removeTrendAnnotation();
         const annot = {
           type: 'trend',
           id: `trend-analysis-annotation`,
@@ -3410,6 +3410,20 @@ export class ParaState extends BaseState {
           draft.controlPanel.isMDRAnnotationsVisible = false;
         });
       }
+    }
+  }
+
+  /**
+   * Remove the note about trends, if there is one. ONLY IF THERE IS: given an
+   * id that isn't in the manifest, ChartSignal's removeAnnotation() removes
+   * the manifest's last annotation instead (findIndex() gives -1, and
+   * splice(-1, 1) is the last). So showing trends the first time took the
+   * author's last threshold out of the manifest, and it couldn't be moved.
+   */
+  protected _removeTrendAnnotation() {
+    const id = 'trend-analysis-annotation';
+    if (this.model?.manifest.jim.annotations?.some(annotation => (annotation as { id?: string }).id === id)) {
+      this.model.removeAnnotation(id);
     }
   }
 
@@ -3442,7 +3456,7 @@ export class ParaState extends BaseState {
       this.removeModelLineBreaks(seriesAnalysis!.sequences, seriesKey);
       this.removeModelTrendLines(seriesAnalysis!.sequences, seriesKey);
     }
-    this.model?.removeAnnotation("trend-analysis-annotation")
+    this._removeTrendAnnotation();
   }
 
   protected _getUrlAnnotations() {

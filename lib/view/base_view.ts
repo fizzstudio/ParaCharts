@@ -1064,6 +1064,9 @@ export class View extends BaseView {
     this._dragPointerId = e.pointerId;
     this._isHeld = true;
     this.paraview.paraState.dragPointerId = e.pointerId;
+    // Popups would cover where it's going. The one showing now goes, and
+    // each chart's pointerMove() adds none until the drag is over.
+    this.paraview.paraState.clearHoverPopups();
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
   }
 

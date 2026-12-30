@@ -10,13 +10,21 @@
 // chart: a plot 600 by 300, with both axes from 0 to 100 unless it has
 // categories. What a browser does with a captured pointer is checked only by
 // which calls it gets.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { modelFromInlineManifest } from '@fizz/chartsignal-internal';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../../../lib/control_panel/dialogs/marker_dialog';
 import { MarkerSettingsDialog } from '../../../../lib/control_panel/dialogs/marker_dialog';
 import { PointerEventManager } from '../../../../lib/paraview/pointermanager';
-import { GlobalState } from '../../../../lib/state';
+import { summarizerFor } from '../../../../lib/chart_types/status_sentences';
+import { Localization } from '../../../../lib/l10n/l10n';
+import { GlobalState, ParaState } from '../../../../lib/state';
 import { Label } from '../../../../lib/view/label';
 import { Threshold } from '../../../../lib/view/layers/annotation/threshold';
+import { CandlestickPlotView } from '../../../../lib/view/layers/data/chart_type/candlestick_plot_view';
+import { LinePlotView } from '../../../../lib/view/layers/data/chart_type/line_plot_view';
+import { PlanePlotView } from '../../../../lib/view/layers/data/chart_type/plane_plot_view';
 
 // happy-dom doesn't lay text out, so every label is the same size
 beforeEach(() => { (SVGElement.prototype as any).getBBox = () => new DOMRect(0, -12, 70, 16); });
@@ -141,6 +149,74 @@ describe('dragging a threshold', () => {
     move(120, 10);
     expect(threshold.align).toBe(2005);
     expect(editAnnotationValue).toHaveBeenLastCalledWith('one', 2005);
+  });
+});
+
+describe('popups while dragging', () => {
+  it('go when the drag starts', () => {
+    const { paraState, press, move } = chartWith('horiz');
+    const clear = vi.spyOn(paraState, 'clearHoverPopups');
+    move(300, 152);
+    expect(clear).not.toHaveBeenCalled();
+    press(300, 152);
+    expect(clear).toHaveBeenCalledOnce();
+  });
+
+  it.each([LinePlotView, CandlestickPlotView, PlanePlotView])('are not added until it is over (%o)', ({ prototype }) => {
+    const { paraState } = chartWith('horiz');
+    paraState.updateConfig(draft => {
+      draft.chart.isShowPopups = true;
+      draft.popup.activation = 'onHover';
+      draft.crosshair.isShown = true;
+      draft.crosshair.target = 'closestDatapoint';
+    });
+    paraState.pointerCoords = { x: 10, y: 10 };
+    const point = { x: 10, y: 10, cousins: [], addDatapointPopup: vi.fn() };
+    const makeCrosshairsLocked = vi.fn();
+    const view = Object.create(prototype, {
+      paraview: { value: { paraState } }, width: { value: 600 }, height: { value: 300 }, datapointViews: { value: [point] },
+      removeDatapointPopup: { value: () => {} }, makeCrosshairsLocked: { value: makeCrosshairsLocked },
+    });
+    paraState.dragPointerId = 1;
+    view.pointerMove();
+    expect(point.addDatapointPopup).not.toHaveBeenCalled();
+    expect(makeCrosshairsLocked).not.toHaveBeenCalled();
+    paraState.dragPointerId = null;
+    view.pointerMove();
+    expect(makeCrosshairsLocked).toHaveBeenCalled();
+  });
+});
+
+// With ChartSignal's own model, since the bugs were in how it's used
+describe('a threshold that has been moved', () => {
+  function movedTo29() {
+    const model = modelFromInlineManifest(JSON.parse(readFileSync(
+      resolve(__dirname, '../../../stories/thresholds/movie-tickets-target.json'), 'utf8')));
+    const [{ id }] = model.allThresholdAnnotations;
+    model.editAnnotationValue(id, 29);
+    return { model, id, saved: () => (model.manifest.jim.annotations as any)[0]?.target.marker.selector.value };
+  }
+
+  it('can be moved again after the chart is described', async () => {
+    const { model, id, saved } = movedTo29();
+    const { text } = await summarizerFor(model, new Localization(() => 'en'), 'en').getChartSummaryHighlighted();
+    // The part that makes a second model, of only the known values
+    expect(text).toContain('projected');
+    model.editAnnotationValue(id, 28);
+    expect(saved()).toBe(28);
+  });
+
+  it('can be moved again after there was no note about trends to remove', () => {
+    const { model, id, saved } = movedTo29();
+    const removeTrendAnnotation = () => (ParaState.prototype as any)._removeTrendAnnotation.call({ model });
+    removeTrendAnnotation();
+    model.editAnnotationValue(id, 28);
+    expect(saved()).toBe(28);
+    // One that is there still goes
+    (model.manifest.jim.annotations as any[]).push({ id: 'trend-analysis-annotation' });
+    removeTrendAnnotation();
+    expect(model.manifest.jim.annotations).toHaveLength(1);
+    expect(saved()).toBe(28);
   });
 });
 

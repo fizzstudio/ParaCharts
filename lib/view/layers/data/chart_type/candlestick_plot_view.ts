@@ -62,6 +62,8 @@ export class CandlestickPlotView extends PointPlotView {
   }
 
   pointerMove(): void {
+    // No popups or crosshair while something is dragged (BaseView._startDrag())
+    if (this.paraview.paraState.dragPointerId !== null) return;
     const coords = this.paraview.paraState.pointerCoords;
     if (this.paraview.paraState.config.chart.isShowPopups
       // Popups on hover? (one shared check: popup_activation.ts)
