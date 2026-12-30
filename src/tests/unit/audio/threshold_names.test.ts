@@ -137,13 +137,14 @@ const point = (index: number, seriesKey = 'Sales') => ({
 }) as any;
 
 /** A chart whose dependent facet is called "sales", with its thresholds */
-function chart({ thresholds = [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'morse', playWhen: 'crossing' }] as any[], isSonified = true } = {}) {
+function chart({ thresholds = [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'morse', playWhen: 'crossing' }] as any[], isSonified = true, type = 'line', stacking = 'standard' } = {}) {
   const cursorAt = (index: number, seriesKey = 'Sales') => ({
     options: { seriesKey, index }, isNodeType: (type: string) => type === 'datapoint',
   }) as any;
   const thresholdNames = { stop: vi.fn(), reached: vi.fn(async () => {}), passed: vi.fn() };
   const info = Object.assign(Object.create(PlaneChartInfo.prototype), {
     _thresholdNames: thresholdNames,
+    _type: type,
     _paraState: {
       thresholds, config: { sonification: { isSonificationEnabled: isSonified } },
       everVisitedSeries: () => true, wasVisitedSeries: () => true, announce: () => {},
@@ -154,7 +155,8 @@ function chart({ thresholds = [{ ...TARGET, orientation: 'horiz', align: 32, lin
     datapointText: () => '', playDatapoints: async () => {}, _sparkBrailleInfo: () => null,
   });
   Object.defineProperties(info, {
-    model: { value: { dependentFacetKeys: ['sales'], atKeyAndIndex: (key: string, index: number) => point(index, key) } },
+    config: { value: { stacking } },
+    model: { value: { multi: true, allThresholdAnnotations: [], dependentFacetKeys: ['sales'], atKeyAndIndex: (key: string, index: number) => point(index, key) } },
     navDatapointType: { value: 'datapoint' },
   });
   const crossedAt = () => thresholdNames.reached.mock.calls.map(([crossed]: any) => crossed.map((each: any) => each.name));
@@ -200,6 +202,32 @@ describe('moving through a chart', () => {
     const right = chart({ thresholds: [{ ...TARGET, orientation: 'vert', align: 2023, clipWidth: 150, linePattern: 'morse', playWhen: 'above' }] });
     for (const index of [1, 2, 3]) await right.go(index);
     expect(right.crossedAt()).toEqual([[], ['Target'], ['Target']]);
+  });
+
+  it('plays no horizontal threshold where a value isn\'t drawn at its place on the axis, such as in a stacked bar, but still plays a vertical one', async () => {
+    const thresholds = (playWhen: string) => [
+      { ...TARGET, orientation: 'horiz', align: 32, linePattern: 'morse', playWhen },
+      { ...LIMIT, orientation: 'vert', align: 2023, clipWidth: 50, linePattern: 'morse', playWhen },
+    ];
+    const heard = async (playWhen: string, options: { type: string; stacking?: string }) => {
+      const { go, crossedAt } = chart({ thresholds: thresholds(playWhen), ...options });
+      await go(0);
+      await go(1);
+      return crossedAt()[1];
+    };
+    for (const playWhen of ['crossing', 'above']) {
+      for (const type of ['column', 'bar', 'waterfall', 'histogram']) expect(await heard(playWhen, { type }), type).toEqual(['Limit']);
+      expect(await heard(playWhen, { type: 'column', stacking: 'none' })).toEqual(['Target', 'Limit']);
+      for (const type of ['line', 'candlestick']) expect(await heard(playWhen, { type }), type).toEqual(['Target', 'Limit']);
+    }
+  });
+
+  it('plays none for the lines of a combo chart, which have an axis of their own', async () => {
+    const { info, go, crossedAt } = chart();
+    info._paraState.comboChartInfo = info;
+    await go(0);
+    await go(1);
+    expect(crossedAt()).toEqual([[], []]);
   });
 
   it('plays nothing for other patterns, another series, or a quiet move, or with sonification off', async () => {

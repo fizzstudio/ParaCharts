@@ -150,8 +150,8 @@ describe('Marker Options', () => {
     const { globalState, paraState } = threshold('one');
     MarkerSettingsDialog.registerControls(paraState);
     paraState.thresholds.push(
-      { orientation: 'horiz', align: 10, text: 'High', name: 'High', annotID: 'high' } as any,
-      { orientation: 'horiz', align: 5, name: '5', annotID: 'low' } as any);
+      { valueChoices: [], orientation: 'horiz', align: 10, text: 'High', name: 'High', annotID: 'high' } as any,
+      { valueChoices: [], orientation: 'horiz', align: 5, name: '5', annotID: 'low' } as any);
     const dialog = document.createElement('para-marker-settings-dialog') as MarkerSettingsDialog;
     dialog.globalState = globalState;
     dialog.createDialogContent();

@@ -740,6 +740,15 @@ export abstract class BaseChartInfo {
   didNavToNode(cursor: NavNode) {
   }
 
+  /**
+   * Whether each value is drawn at its own place on the axis, so that it's
+   * above or below a horizontal threshold where the reader sees it. Overridden
+   * by PlaneChartInfo.
+   */
+  get areValuesOnAxis(): boolean {
+    return false;
+  }
+
   /** The thresholds that descriptions and announcements compare the values with. Overridden by PlaneChartInfo. */
   protected get _describedThresholds(): readonly ThresholdAnnotation[] {
     return [];

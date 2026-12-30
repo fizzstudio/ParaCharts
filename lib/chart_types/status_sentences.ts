@@ -215,9 +215,8 @@ export function withMarks(summary: HighlightedSummary, model: Model, words: Loca
   return { text, html, highlights };
 }
 
-/** Where the projected values start, if every series ends in them, there are others first, and the chart is over time */
-function projectedStart(model: Model): number | undefined {
-  const { series } = model;
+/** Where these series' projected values start, if each ends in them, there are others first, and the chart is over time */
+function projectedStart(model: Model, series: readonly Series[] = model.series): number | undefined {
   const isProjected = (index: number) => series.some(({ datapoints }) => datapoints[index] && pointStatus(datapoints[index]) === 'projected');
   const { length } = series[0];
   if (!isOverTime(model) || series.some(each => each.length !== length || pointStatus(each.datapoints[length - 1]) !== 'projected')) return undefined;
@@ -296,8 +295,12 @@ export function summarizerFor(
 
   /** The trend that the projected values carry on, in the chart or one series */
   const trendOf = async (seriesKey?: string): Promise<Direction | undefined> => {
+    // One series goes by where its own projections start. By the chart's, which
+    // can be earlier, a fall after a long rise was said to continue the rise.
+    const described = seriesKey ? [model.atKey(seriesKey)!] : model.series;
+    const start = projectedStart(model, described);
     // A sentence about them all can't say it if there are others before that
-    const isOneRun = !model.series.some(({ datapoints }) => datapoints.slice(0, start).some(point => pointStatus(point) === 'projected'));
+    const isOneRun = !described.some(({ datapoints }) => datapoints.slice(0, start).some(point => pointStatus(point) === 'projected'));
     const line = start === undefined || !isOneRun ? undefined : describedLine(model, seriesKey);
     if (!line) return undefined;
     const analysis = await (seriesKey || !model.multi ? trending.getSeriesAnalysis(seriesKey ?? model.series[0].key) : trending.getSummedAnalysis());

@@ -579,7 +579,8 @@ export class DatapointView extends DataView {
       };
       const horizTs = this.paraview.paraState.thresholds.filter(t => t.orientation == 'horiz');
       const vertTs = this.paraview.paraState.thresholds.filter(t => t.orientation == 'vert');
-      if (horizTs.length > 0) {
+      // Not in a stacked chart, say, where the value isn't what's next to the line
+      if (horizTs.length > 0 && this.chart.chartInfo.areValuesOnAxis) {
         const yVal = this.datapoint.facetValueAsNumber('y')!;
         const aboveT = horizTs.filter(t => t.align > yVal);
         const belowT = horizTs.filter(t => t.align < yVal);

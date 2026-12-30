@@ -409,16 +409,23 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
   }
 
   /**
-   * Those across the values, in charts that draw each value at its place on
-   * the axis. In the others, a value isn't what's next to the line: a segment
-   * of a stacked bar starts where the last one ends, a waterfall's steps add
-   * up, and a histogram's bars are counts.
+   * Not in these, where a value isn't what's next to the line: a segment of a
+   * stacked bar starts where the last one ends, a waterfall's steps add up, a
+   * histogram's bars are counts, and a combo chart's lines have their own axis.
+   *
+   * Popups, announcements, descriptions, and Morse code names all go by this,
+   * so that they agree.
    */
+  get areValuesOnAxis(): boolean {
+    if ((this._paraState.comboChartInfo as BaseChartInfo | null) === this || ['waterfall', 'histogram', 'heatmap'].includes(this._type)) return false;
+    return !['column', 'bar', 'lollipop', 'combo'].includes(this._type)
+      || !this.model!.multi || (this.config as { stacking?: string }).stacking === 'none';
+  }
+
+  /** Those across the values. Not yet in candlestick and combo charts, which have more to say about each point. */
   protected get _describedThresholds(): readonly ThresholdAnnotation[] {
-    const drawsValues = ['line', 'stepline', 'scatter', 'bubble'].includes(this._type)
-      || (['column', 'bar', 'lollipop'].includes(this._type)
-        && (!this.model!.multi || (this.config as { stacking?: string }).stacking === 'none'));
-    return drawsValues ? this.model!.allThresholdAnnotations.filter(({ axis }) => axis === 'y') : [];
+    return this.areValuesOnAxis && !['candlestick', 'combo'].includes(this._type)
+      ? this.model!.allThresholdAnnotations.filter(({ axis }) => axis === 'y') : [];
   }
 
   protected _namesAt(to: Datapoint, from?: Datapoint, isEntering = false) {
@@ -432,6 +439,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
       .datapointView(point.seriesKey, point.datapointIndex)?.centerX;
     return this._paraState.thresholds.filter(threshold => {
       if (threshold.linePattern !== 'morse') return false;
+      if (threshold.orientation === 'horiz' && !this.areValuesOnAxis) return false;
       const [at, placeOf] = threshold.orientation === 'horiz' ? [threshold.align, valueOf] : [threshold.clipWidth, xOf];
       const place = placeOf(to);
       return typeof place === 'number'

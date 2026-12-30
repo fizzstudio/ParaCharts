@@ -155,6 +155,29 @@ describe('dragging a threshold', () => {
   });
 });
 
+describe('dragging on an axis with a small, large, or odd range', () => {
+  it.each([
+    [0, 0.005, [0, 0.00125, 0.0025, 0.005]],
+    [0, 1, [0, 0.25, 0.5, 1]],
+    [-0.3, 0.3, [-0.3, -0.15, 0, 0.3]],
+    [0, 4e9, [0, 1e9, 2e9, 4e9]],
+  ])('from %d to %d goes to the ends, a quarter, and the middle', (start, end, values) => {
+    const { threshold, press, move } = chartWith('horiz');
+    Object.assign(threshold.chartInfo.yRangeInfo!.interval, { start, end });
+    move(300, 150);
+    press(300, 150);
+    expect([300, 225, 150, 0].map(y => { move(300, y); return threshold.align; })).toEqual(values);
+  });
+
+  it('gives a short number, not every digit', () => {
+    const { threshold, press, move } = chartWith('horiz');
+    move(300, 150);
+    press(300, 150);
+    move(300, 200);
+    expect(threshold.align).toBe(33.3);
+  });
+});
+
 describe('the description', () => {
   it('is updated once after a drag, not during it, and after its value is typed or put back', () => {
     const { threshold, press, move, release, refreshDescriptions } = chartWith('horiz');
@@ -297,9 +320,12 @@ describe('the values it can have', () => {
     expect(threshold.valueRange!.step).toBe(0.001);
   });
 
-  it('are categories that are numbers, one step apart', () => {
-    expect(chartWith('vert', ['2000', '2005', '2010']).threshold.valueRange).toEqual({ min: 2000, max: 2010, step: 5 });
-    expect(chartWith('vert', ['North', 'South']).threshold.valueRange).toBeUndefined();
+  it('are categories that are numbers, in order, once each', () => {
+    expect(chartWith('vert', ['2010', '2000', '2001', '2001']).threshold.valueChoices).toEqual([2000, 2001, 2010]);
+    expect(chartWith('vert', ['2000', '2001']).threshold.valueRange).toBeUndefined();
+    // Nowhere to move it
+    for (const categories of [['North', 'South'], ['2000']]) expect(chartWith('vert', categories).threshold.valueChoices).toEqual([]);
+    expect(chartWith('horiz').threshold.valueChoices).toEqual([]);
   });
 });
 
@@ -364,6 +390,29 @@ describe('its value in Marker Options', () => {
     again.resetValue();
     expect(again.align).toBe(140);
     expect(chart.editAnnotationValue).toHaveBeenLastCalledWith('one', 140);
+  });
+
+  it('is a list on an axis of categories, so that uneven ones can all be reached', async () => {
+    const chart = chartWith('vert', ['2001', '2000', '2010']);
+    const { dialog } = await dialogFor(chart);
+    const list = () => dialog.shadowRoot!.querySelector<HTMLSelectElement>('.marker-value select')!;
+    const options = () => [...list().options].map(({ value }) => value);
+    expect(list().closest('label')!.textContent).toContain('Value of Target');
+    expect([list().value, options()]).toEqual(['2001', ['2000', '2001', '2010']]);
+    for (const year of ['2010', '2001', '2000']) {
+      list().value = year;
+      list().dispatchEvent(new Event('change'));
+      await dialog.updateComplete;
+      expect([chart.threshold.align, list().value]).toEqual([Number(year), year]);
+    }
+    (dialog as any)._resetToDefaults();
+    await dialog.updateComplete;
+    expect(list().value).toBe('2001');
+    // An author's value between two of them is shown as it is
+    chart.threshold.align = 2004;
+    dialog.requestUpdate();
+    await dialog.updateComplete;
+    expect([list().value, options()]).toEqual(['2004', ['2000', '2001', '2004', '2010']]);
   });
 
   it('is up to date after a drag', async () => {
