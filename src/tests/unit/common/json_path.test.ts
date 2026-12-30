@@ -8,7 +8,7 @@ const records = [
 const document = { jim: { datasets: [{ series: [{ key: 'A', records }, { key: 'B', records: records.slice(1) }] }] } };
 const R = '$.jim.datasets[0].series[0].records';
 /** The positions of the records of the first series that are selected */
-const recordsAt = (step: string) => placesAt(document, `${R}${step}`).map(place => place[6]);
+const recordsAt = (step: string) => placesAt(document, `${R}${step}`)!.map(place => place[6]);
 
 describe('placesAt', () => {
   it('selects the whole document, and what a property leads to', () => {
@@ -44,9 +44,9 @@ describe('placesAt', () => {
     expect(placesAt(document, `$.jim.datasets[0].series[?(@.key=='B')].records[?(@.x=='2027')].y`))
       .toEqual([['jim', 'datasets', 0, 'series', 1, 'records', 1, 'y']]);
   });
-  it('selects nothing for a path that it doesn\'t read, and runs none of it', () => {
+  it('says when it can\'t read a path, and runs none of it', () => {
     for (const path of ['', 'jim', '$..records', '$.jim[', '$.jim.datasets[?(@.length>0)]', '$.jim.datasets[(@.length-1)]',
-      `$.jim.datasets[?(@.constructor.constructor('throw 1')())]`]) expect(placesAt(document, path)).toEqual([]);
+      `$.jim.datasets[?(@.constructor.constructor('throw 1')())]`]) expect(placesAt(document, path), path).toBeUndefined();
   });
   it('doesn\'t find what every object inherits', () => {
     expect(placesAt(document, '$.constructor')).toEqual([]);

@@ -66,6 +66,50 @@ describe('sourceDetails', () => {
     const { groups } = sourceDetails(chart([{ json: at('2022'), method: 'invented' }]), words);
     expect(groups.at(-1)).toMatchObject({ heading: 'Source not given', facts: ['2023 to 2026'] });
   });
+  it('adds a later statement to the source, unless it says where the values came from', () => {
+    const sources = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }];
+    const from = (id: string) => ({ method: 'published', sources: [{ source: id, selector: { type: 'text-quote', match: 'Q' } }] });
+    const low = { level: 'low', reason: 'Why' };
+    const review = { json: at('2026'), confidence: low, note: 'Reviewed.' };
+    const { summary, groups } = sourceDetails(chart([{ ...from('a'), note: 'First.' }, review], sources), words);
+    expect(summary).toBe('A, and 1 other');
+    expect(groups.map(({ heading }) => heading)).toEqual(['A', 'B']);
+    expect(groups[0].items).toMatchObject([
+      { values: '2022 to 2025', notes: ['First.'], confidence: undefined, quotes: [{ text: 'Q' }] },
+      { values: '2026', notes: ['First.', 'Reviewed.'], confidence: { text: 'Low confidence', reason: 'Why' }, quotes: [{ text: 'Q' }] },
+    ]);
+    // A new source replaces what was said about the old one
+    const replaced = sourceDetails(chart([from('a'), review, { json: at('2026'), ...from('b') }], sources), words);
+    expect(replaced.groups[1]).toMatchObject({ heading: 'B', items: [{ values: '2026', notes: [], confidence: undefined }] });
+    // The last confidence is the one that counts
+    const again = sourceDetails(chart([from('a'), { confidence: low }, { confidence: { level: 'high' } }], sources), words);
+    expect(again.groups[0].items).toMatchObject([{ values: 'All values', confidence: { text: 'High confidence' } }]);
+  });
+  it('doesn\'t take confidence for a source', () => {
+    const { summary, groups } = sourceDetails(chart([{ json: at('2022'), confidence: { level: 'low' } }]), words);
+    expect(summary).toBe('Source not given');
+    expect(groups).toMatchObject([{ heading: 'Source not given', facts: ['2023 to 2026'], items: [{ values: '2022', confidence: { text: 'Low confidence' } }] }]);
+  });
+  it('warns that a path is wrong, since its values are listed with another source', () => {
+    const sources = [{ id: 'a', title: 'A' }];
+    const general = { method: 'published', sources: ['a'] };
+    // A number for a string, a misspelling, more JSONPath than we read, not a path, no path, and one of two
+    for (const json of [`${R}[?(@.x==2026)]`, '$.jim.dataset[0]', `${R}[?(@.x>'2025')]`, 3, [], [at('2025'), at('2062')]]) {
+      const { summary, groups } = sourceDetails(chart([general, { json, method: 'invented' }], sources), words);
+      expect(groups[0], `${json}`).toMatchObject({ heading: 'Some sources may be wrong', facts: [expect.any(String)], items: [] });
+      // It still says that something's made up
+      expect(summary, `${json}`).toBe('Partly made up, and partly from A');
+    }
+  });
+  it('doesn\'t warn about a path to records that aren\'t loaded, unless it can\'t be read', () => {
+    const headingsFor = (json: string) => {
+      const manifest = chart([{ json, method: 'published' }]);
+      manifest.jim.datasets[0].series.forEach(series => { delete (series as { records?: unknown }).records; });
+      return sourceDetails(manifest, words).groups.map(({ heading }) => heading);
+    };
+    expect(headingsFor(at('2022'))).toEqual([]);
+    expect(headingsFor('$..records')).toEqual(['Some sources may be wrong']);
+  });
   it('names whoever published the most, and counts the others', () => {
     const sources = [{ id: 'a', publisher: { name: 'A' } }, { id: 'b', publisher: { name: 'B' } }];
     const provenance = [{ sources: ['b'], method: 'published' }, { json: at('2022'), sources: ['a'], method: 'published' }];
@@ -130,6 +174,7 @@ describe('our manifests', () => {
 
     it('accounts for every value', () => {
       expect(detailsOf(name).groups.map(({ heading }) => heading)).not.toContain('Source not given');
+      expect(detailsOf(name).groups.map(({ heading }) => heading)).not.toContain('Some sources may be wrong');
     });
     it('has only paths that select something, and sources that are listed', () => {
       const ids = sources.map(({ id }: { id: string }) => id);
@@ -146,7 +191,7 @@ describe('our manifests', () => {
     it('quotes each published value', () => {
       for (const { json, method, sources: cited } of provenance) {
         if (method !== 'published') continue;
-        const places = [json].flat().filter(path => !path.endsWith('[*]')).flatMap(path => placesAt(manifest, path));
+        const places = [json].flat().filter(path => !path.endsWith('[*]')).flatMap(path => placesAt(manifest, path) ?? []);
         const quotes = cited.map((each: any) => each.selector.match).join(' ').replace(/(\d),(\d{3})/g, '$1$2');
         const numbers = (quotes.match(/\d+(\.\d+)?/g) ?? []).map(Number);
         for (const place of places) {

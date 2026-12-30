@@ -16,7 +16,8 @@
 //
 // Nothing else, on purpose. A path is data, from whoever wrote the manifest, so
 // it's only ever compared with, and never run as code, as some JSONPath
-// libraries do with filters. A path with anything else in it selects nothing.
+// libraries do with filters. A path with anything else in it can't be read, which
+// isn't the same as one that selects nothing: see placesAt().
 //
 // Values in a manifest's records are strings, so compare them with strings.
 
@@ -101,10 +102,10 @@ function keysFor(step: Step, value: unknown): (string | number)[] {
   }
 }
 
-/** Every place in the document that the path selects: none if it isn't a path that this reads */
-export function placesAt(document: unknown, path: string): Place[] {
+/** Every place in the document that the path selects, or undefined if it isn't a path that this reads */
+export function placesAt(document: unknown, path: string): Place[] | undefined {
   const steps = stepsOf(path);
-  if (!steps) return [];
+  if (!steps) return undefined;
   let found: { place: Place; value: unknown }[] = [{ place: [], value: document }];
   for (const step of steps) {
     found = found.flatMap(({ place, value }) =>

@@ -12,8 +12,14 @@
 // - `json` is a JSONPath, or a list of them, as in JIM's `bindings`. What it
 //   selects, and everything inside that, is what the statement is about. With no
 //   path, it's about everything.
-// - THE LAST STATEMENT THAT APPLIES to a value wins, so a general one can come
-//   first, then its exceptions.
+// - THE LAST STATEMENT THAT SAYS WHERE A VALUE CAME FROM wins, so a general one
+//   can come first, then its exceptions. It has a `method`, `sources`, or
+//   `derivation`, and replaces everything said before it, confidence included.
+//   A later statement with none of those, such as a reviewer's `confidence` or
+//   `note`, adds to it instead.
+// - A PATH THAT CAN'T BE READ, OR THAT SELECTS NOTHING, is a mistake that could
+//   give a value the wrong source: if it's for an exception, the general
+//   statement still applies. So the dialog says that there is one.
 // - `method` is how the values were obtained: published, derived (worked out
 //   from other figures), chosen, collected, or invented.
 // - `confidence` is how much someone trusts these values: a level, from very-low
@@ -60,7 +66,7 @@ export interface SourceItem {
 export interface SourceGroup {
   heading: string;
   url?: string;
-  /** Who published it, and when; or which values have no source given */
+  /** Who published it, and when; which values have no source given; or what's wrong */
   facts: string[];
   items: SourceItem[];
 }
@@ -144,24 +150,40 @@ function valuesIn(jim: Data): Value[] {
 
 const keyOf = (place: Place) => JSON.stringify(place);
 
-/** For a place, the last statement about it, or about anything it's in; undefined if there's none */
-function lastStatementFor(manifest: Data, statements: Data[]): (place: Place) => number | undefined {
-  const lastAt = new Map<string, number>();
+/** Whether a statement says where values came from, rather than adding to what's said about them */
+const saysOrigin = ({ method, sources, derivation }: Data) => [method, sources, derivation].some(each => each !== undefined);
+
+/**
+ * Which statements apply to a place, by their positions in the list: the last
+ * one about it, or about anything it's in, that says where it came from, then
+ * any later ones that add to that. `unmatched` has the statements with a path
+ * that can't be read, or that selects nothing.
+ */
+function matchStatements(manifest: Data, statements: Data[]) {
+  const about = new Map<string, number[]>();
+  const unmatched: Data[] = [];
+  // Without the records, such as before their file is loaded, a path that
+  // selects nothing may still be right
+  const hasRecords = datasetsOf(isData(manifest.jim) ? manifest.jim : {})
+    .every(dataset => seriesOf(dataset).every(({ records }) => Array.isArray(records)));
   statements.forEach((statement, index) => {
     const paths = statement.json === undefined ? ['$'] : all(statement.json);
-    for (const path of paths) {
-      if (typeof path !== 'string') continue;
-      for (const place of placesAt(manifest, path)) lastAt.set(keyOf(place), index);
+    const found = paths.map(path => typeof path === 'string' ? placesAt(manifest, path) : undefined);
+    if (!found.length || found.some(places => !places || (!places.length && hasRecords))) unmatched.push(statement);
+    for (const place of found.flatMap(places => places ?? [])) {
+      const key = keyOf(place);
+      about.set(key, [...about.get(key) ?? [], index]);
     }
   });
-  return place => {
-    let last: number | undefined;
+  const statementsFor = (place: Place): number[] => {
+    const indices = new Set<number>();
     for (let length = 0; length <= place.length; length++) {
-      const index = lastAt.get(keyOf(place.slice(0, length)));
-      if (index !== undefined && (last === undefined || index > last)) last = index;
+      for (const index of about.get(keyOf(place.slice(0, length))) ?? []) indices.add(index);
     }
-    return last;
+    const inOrder = [...indices].sort((a, b) => a - b);
+    return inOrder.slice(Math.max(0, inOrder.findLastIndex(index => saysOrigin(statements[index]))));
   };
+  return { statementsFor, unmatched };
 }
 
 /** These values in words: "2022 to 2024", or "Harbor (2026); Station (2025 and 2026)" */
@@ -242,31 +264,37 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
 
   const values = valuesIn(jim);
   const annotations = listOf(jim.annotations);
-  const lastFor = lastStatementFor(manifest as Data, statements);
-  const valuesFrom = statements.map((): Value[] => []);
-  const unsaid: Value[] = [];
-  for (const value of values) {
-    const index = lastFor(value.place);
-    (index === undefined ? unsaid : valuesFrom[index]).push(value);
-  }
-  const annotationsFrom = statements.map((): Data[] => []);
-  annotations.forEach((annotation, i) => {
-    const index = lastFor(['jim', 'annotations', i]);
-    if (index !== undefined) annotationsFrom[index].push(annotation);
-  });
+  const { statementsFor, unmatched } = matchStatements(manifest as Data, statements);
+  // What the same statements apply to is listed together
+  const together = new Map<string, { indices: number[]; values: Value[]; annotations: Data[] }>();
+  const togetherWith = (place: Place) => {
+    const indices = statementsFor(place);
+    const key = indices.join();
+    if (!together.has(key)) together.set(key, { indices, values: [], annotations: [] });
+    return together.get(key)!;
+  };
+  for (const value of values) togetherWith(value.place).values.push(value);
+  annotations.forEach((annotation, i) => togetherWith(['jim', 'annotations', i]).annotations.push(annotation));
+  const unsaid = together.get('')?.values ?? [];
+  together.delete('');
+  // In the order of the statements that say where they came from
+  const inOrder = [...together.values()].sort(({ indices: a }, { indices: b }) => a[0] - b[0] || a.length - b.length);
 
   const sourceById = new Map(sources.map(source => [textOf(source.id), source]));
   const valueCounts = new Map<string, number>();
   const itemsFrom = new Map<Data, SourceItem[]>();
   const withoutSource: SourceItem[] = [];
-  let isSomeInvented = false;
-  statements.forEach((statement, index) => {
+  const withoutOrigin: SourceItem[] = [];
+  // Even if its path is wrong, and nothing shows which values it's about
+  let isSomeInvented = unmatched.some(({ method }) => method === 'invented');
+  for (const { indices, values: some, annotations: someAnnotations } of inOrder) {
     const about = [
-      ...valuesFrom[index].length ? [valuesText(valuesFrom[index], jim, values.length, words)] : [],
-      ...annotationsFrom[index].map(annotation => annotationText(annotation, words)),
+      ...some.length ? [valuesText(some, jim, values.length, words)] : [],
+      ...someAnnotations.map(annotation => annotationText(annotation, words)),
     ];
-    // Later statements replaced it, or its path selects nothing
-    if (!about.length) return;
+    // The first says where they came from, if any does, and the others add to it
+    const applied = indices.map(index => statements[index]);
+    const [statement] = applied;
     const method = METHODS.find(each => each === statement.method);
     if (method === 'invented') isSomeInvented = true;
     const which = about.reduce((first, rest) => words.message(`${TEXT}.and_series`, { first, rest }));
@@ -276,10 +304,10 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
       method: method && words.localize(`${TEXT}.methods.${method}`),
       notes: [
         ...formula ? [words.message(`${TEXT}.formula`, { formula })] : [],
-        ...[isData(statement.derivation) ? statement.derivation.note : undefined, statement.note]
+        ...[isData(statement.derivation) ? statement.derivation.note : undefined, ...applied.map(({ note }) => note)]
           .map(note => labelText(note, words)).filter(note => note !== undefined),
       ],
-      confidence: confidenceIn(statement.confidence, words),
+      confidence: confidenceIn(applied.findLast(({ confidence }) => confidence !== undefined)?.confidence, words),
       quotes: [],
     };
 
@@ -291,7 +319,7 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
       const quote = selector.type === 'text-quote' ? textOf(selector.match) : undefined;
       cited.set(source, [...cited.get(source) ?? [], ...quote ? [quote] : []]);
     }
-    if (!cited.size) withoutSource.push(item);
+    if (!cited.size) (saysOrigin(statement) ? withoutSource : withoutOrigin).push(item);
     for (const [source, quotes] of cited) {
       const url = webPage(source.url);
       itemsFrom.set(source, [...itemsFrom.get(source) ?? [], {
@@ -300,9 +328,9 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
         quotes: quotes.map(text => ({ text, url: url && linkToWords(url, text) })),
       }]);
       const name = nameOf(source);
-      valueCounts.set(name, (valueCounts.get(name) ?? 0) + valuesFrom[index].length);
+      valueCounts.set(name, (valueCounts.get(name) ?? 0) + some.length);
     }
-  });
+  }
 
   // A source that's only where another got its figures is named with that one
   const primaries = new Set(sources.map(source => textOf(source.primarySource)).filter(id => id !== undefined));
@@ -325,10 +353,16 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
     };
   });
   if (withoutSource.length) groups.push({ heading: words.localize(`${TEXT}.no_source`), facts: [], items: withoutSource });
-  if (unsaid.length) {
+  if (unsaid.length || withoutOrigin.length) {
     groups.push({
-      heading: words.localize(`${TEXT}.unsaid`), facts: [valuesText(unsaid, jim, values.length, words)], items: [],
+      heading: words.localize(`${TEXT}.unsaid`),
+      facts: unsaid.length ? [valuesText(unsaid, jim, values.length, words)] : [],
+      items: withoutOrigin,
     });
+  }
+  // First, since it's about everything below it
+  if (unmatched.length) {
+    groups.unshift({ heading: words.localize(`${TEXT}.unmatched`), facts: [words.localize(`${TEXT}.unmatched_note`)], items: [] });
   }
 
   // Whoever published the most of the values comes first

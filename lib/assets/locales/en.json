@@ -233,7 +233,9 @@
                         "threshold": "Threshold",
                         "annotation": "Annotation",
                         "no_source": "No source",
-                        "unsaid": "Source not given"
+                        "unsaid": "Source not given",
+                        "unmatched": "Some sources may be wrong",
+                        "unmatched_note": "Part of this chart's source information doesn't match its data, so some values may be listed with the wrong source, or with none."
                     },
                     "save_data": "save data",
                     "save_chart": "save chart",
