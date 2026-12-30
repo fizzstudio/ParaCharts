@@ -20,6 +20,7 @@ import { PointerEventManager } from '../../../../lib/paraview/pointermanager';
 import { summarizerFor } from '../../../../lib/chart_types/status_sentences';
 import { Localization } from '../../../../lib/l10n/l10n';
 import { GlobalState, ParaState } from '../../../../lib/state';
+import { SettingsManager } from '../../../../lib/state/settings_manager';
 import { Label } from '../../../../lib/view/label';
 import { Threshold } from '../../../../lib/view/layers/annotation/threshold';
 import { CandlestickPlotView } from '../../../../lib/view/layers/data/chart_type/candlestick_plot_view';
@@ -42,6 +43,8 @@ function chartWith(orientation: 'horiz' | 'vert', categories?: string[]) {
   Object.defineProperty(paraState, 'model', { value: {
     editAnnotationValue, independentFacetKeys: ['x'], allFacetValues: () => (categories ?? []).map(raw => ({ raw })),
   } });
+  const refreshDescriptions = vi.fn();
+  Object.defineProperty(paraState, 'chartInfo', { value: { refreshDescriptions }, configurable: true });
   const interval = { start: 0, end: 100 };
   const nothing = () => {};
   const createDialogContent = vi.fn();
@@ -70,7 +73,7 @@ function chartWith(orientation: 'horiz' | 'vert', categories?: string[]) {
   const event = (x: number, y: number) => ({ x, y, pointerId: 1, target: element, currentTarget: element }) as any;
   const handle = () => (threshold as any).slider;
   return {
-    globalState, paraState, threshold, element, handle, editAnnotationValue, createDialogContent, manager,
+    globalState, paraState, threshold, element, handle, editAnnotationValue, createDialogContent, refreshDescriptions, manager,
     // As in the page: the handle gets each event first, and then the chart
     press: (x: number, y: number) => { handle()._startDrag(event(x, y)); manager.handleStart(event(x, y)); },
     move: (x: number, y: number) => { handle()?._drag(event(x, y)); manager.handleMove(event(x, y)); },
@@ -152,11 +155,45 @@ describe('dragging a threshold', () => {
   });
 });
 
+describe('the description', () => {
+  it('is updated once after a drag, not during it, and after its value is typed or put back', () => {
+    const { threshold, press, move, release, refreshDescriptions } = chartWith('horiz');
+    move(300, 152);
+    press(300, 152);
+    move(300, 60);
+    move(300, 90);
+    expect(refreshDescriptions).not.toHaveBeenCalled();
+    release(300, 90);
+    expect(refreshDescriptions).toHaveBeenCalledTimes(1);
+    threshold.moveTo(20);
+    expect(refreshDescriptions).toHaveBeenCalledTimes(2);
+    threshold.resetValue();
+    expect(refreshDescriptions).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('its sound', () => {
+  const playedWhen = (polarity: string | undefined, playName?: 'crossing' | 'above' | 'below') => {
+    const { threshold, paraState } = chartWith('horiz');
+    Object.assign(paraState.model!, { allThresholdAnnotations: [{ id: 'other', polarity: 'above-is-better' }, { id: 'one', polarity }] });
+    if (playName) paraState.updateConfig(draft => { draft.marker.playName = playName; }, false, 'one');
+    const { playWhen } = threshold;
+    SettingsManager.clearInstanceOverrides();
+    return playWhen;
+  };
+
+  it('is on the better side, unless it is set', () => {
+    expect([undefined, 'above-is-better', 'below-is-better'].map(polarity => playedWhen(polarity))).toEqual(['above', 'above', 'below']);
+    expect(playedWhen('below-is-better', 'above')).toBe('above');
+    expect(playedWhen('below-is-better', 'crossing')).toBe('crossing');
+  });
+});
+
 describe('letting go of a threshold', () => {
   it('is not a click on the background, but the next click is', () => {
     const { manager, paraState, press, move, release } = chartWith('horiz');
     const didClickBackground = vi.fn();
-    Object.defineProperty(paraState, 'chartInfo', { value: { didClickBackground } });
+    Object.defineProperty(paraState, 'chartInfo', { value: { didClickBackground, refreshDescriptions: () => {} } });
     const click = () => manager.handleClick({ target: { closest: () => null }, detail: 1 } as any);
     move(300, 152);
     press(300, 152);
@@ -172,7 +209,7 @@ describe('letting go of a threshold', () => {
   it('off the chart, where no click follows, does not lose the next click', () => {
     const { manager, paraState, press, move, release } = chartWith('horiz');
     const didClickBackground = vi.fn();
-    Object.defineProperty(paraState, 'chartInfo', { value: { didClickBackground } });
+    Object.defineProperty(paraState, 'chartInfo', { value: { didClickBackground, refreshDescriptions: () => {} } });
     move(300, 152);
     press(300, 152);
     release(2000, 60);

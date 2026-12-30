@@ -166,8 +166,8 @@ describe('Marker Options', () => {
     await dialog.updateComplete;
     expect(lines()).toEqual(['Line pattern of High', 'Play name of High', 'Line pattern of 5', 'Play name of 5']);
     const choices = [...dialog.shadowRoot!.querySelectorAll('.marker-lines > *')].map(control => (control as any).info.options.options);
-    expect(choices[1]).toEqual(['when crossed', 'while above', 'while below']);
-    expect(choices[3]).toEqual(['when crossed', 'while right of it', 'while left of it']);
+    expect(choices[1]).toEqual(['while on the better side', 'when crossed', 'while above', 'while below']);
+    expect(choices[3]).toEqual(['while on the better side', 'when crossed', 'while right of it', 'while left of it']);
     dialog.tempMarkerIndex = 0;
     dialog.requestUpdate();
     await dialog.updateComplete;

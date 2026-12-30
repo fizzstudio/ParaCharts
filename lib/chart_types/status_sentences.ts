@@ -21,19 +21,23 @@
 import {
   extendedSummarizerFromModelAndLang, formatBox, massNoun, numberToScaledNumberRounded, planeModelFromExternalData,
   type AllSeriesData, type Datapoint, type ExtendedSummarizer, type HighlightedSummary, type LangTag, type Model, type PlaneModel, type Series,
+  type ThresholdAnnotation,
 } from '@fizz/chartsignal-internal';
 import { pointStatus, type UncertainStatus } from '../common/point_status';
 import type { Localization } from '../l10n/l10n';
 import { continuedTrend, describedLine, withTrends } from './status_trends';
+import { thresholdPhrases } from './threshold_sentences';
 
 const STATUSES = ['estimated', 'projected'] as const;
 
 // This many values in a row or more are a range: "from 2027 to 2030"
-const RANGE = 3;
+export const RANGE = 3;
 // More labels than this, or more series that differ, are only counted
-const MOST_LISTED = 3;
+export const MOST_LISTED = 3;
 // As ChartSignal rounds the values in its own sentences
 const DIGITS = 3;
+// A threshold's value isn't rounded: it's what the author, or the reader, set
+const ALL_DIGITS = 15;
 // ChartSignal's name for the sentence that says what a chart shows
 const OVERALL = '$.datasets[0]';
 
@@ -46,11 +50,11 @@ export interface StatusPhrase {
 type StatusPoints = { series: Series; points: Datapoint[] };
 type Direction = 'rising' | 'falling';
 
-const labelOf = (point: Datapoint, model: Model, words: Localization) =>
+export const labelOf = (point: Datapoint, model: Model, words: Localization) =>
   formatBox(point.facetBox(model.independentFacetKeys[0])!, 'value', words.language as LangTag);
-const highlightOf = ({ series, points }: StatusPoints) =>
+export const highlightOf = ({ series, points }: StatusPoints) =>
   `getSeries(${series.key}).getPoints(${points.map(point => point.datapointIndex).join(',')}).highlight()`;
-const isOverTime = (model: Model) => model.getFacet(model.independentFacetKeys[0])?.datatype === 'date';
+export const isOverTime = (model: Model) => model.getFacet(model.independentFacetKeys[0])?.datatype === 'date';
 
 /**
  * What to say about each status that any of these series' values has,
@@ -244,6 +248,13 @@ function numberStyle(unit: string | undefined): 'decimal' | 'percent' | 'currenc
   return Intl.supportedValuesOf('currency').includes(unit) ? 'currency' : 'unit';
 }
 
+/** A value in words, with its unit, in the description's language, as ChartSignal writes it */
+export function valueText(value: number, model: Model, summarizer: ExtendedSummarizer, digits = ALL_DIGITS): string {
+  const { number, scale, roundingDirection } = numberToScaledNumberRounded(value, digits);
+  const unit = model.getFacet(model.dependentFacetKeys[0])?.units;
+  return summarizer.templum.join([massNoun(number, digits, scale, numberStyle(unit), unit === 'number' ? undefined : unit, roundingDirection, true)]);
+}
+
 /** ChartSignal's sentence on what a chart shows, with how far it's projected: "from 2022 to 2026, projected to 2028." */
 async function overallSentence(model: PlaneModel, start: number, words: Localization, lang: LangTag): Promise<HighlightedSummary> {
   const summarizer = extendedSummarizerFromModelAndLang(modelUntil(model, start), lang);
@@ -254,12 +265,7 @@ async function overallSentence(model: PlaneModel, start: number, words: Localiza
   const last = found[0].points.at(-1)!;
   const label = labelOf(last, model, words);
   const facetKey = model.dependentFacetKeys[0];
-  const valueOf = () => {
-    const { number, scale, roundingDirection } = numberToScaledNumberRounded(last.facetValueAsNumber(facetKey)!, DIGITS);
-    // With its unit, in the description's language, as ChartSignal writes it
-    const unit = model.getFacet(facetKey)?.units;
-    return summarizer.templum.join([massNoun(number, DIGITS, scale, numberStyle(unit), unit === 'number' ? undefined : unit, roundingDirection, true)]);
-  };
+  const valueOf = () => valueText(last.facetValueAsNumber(facetKey)!, model, summarizer, DIGITS);
   const unended = text.replace(/\.$/, '');
   return withPhrases({
     text: unended,
@@ -272,8 +278,15 @@ async function overallSentence(model: PlaneModel, start: number, words: Localiza
   }], '');
 }
 
-/** ChartSignal's summarizer for a chart, which also takes account of which values are estimated or projected */
-export function summarizerFor(model: Model, words: Localization, lang: LangTag): ExtendedSummarizer {
+/**
+ * ChartSignal's summarizer for a chart, which also takes account of which
+ * values are estimated or projected, and says how they compare with its
+ * thresholds (threshold_sentences.ts)
+ * @param getThresholds - The thresholds to describe. Asked each time, since the reader can move them.
+ */
+export function summarizerFor(
+  model: Model, words: Localization, lang: LangTag, getThresholds: () => readonly ThresholdAnnotation[] = () => [],
+): ExtendedSummarizer {
   const plain = extendedSummarizerFromModelAndLang(model, lang);
   if (!model.isPlaneModel()) return withStatusesOnly(plain, model, words);
   const trending = withTrends(model);
@@ -291,12 +304,16 @@ export function summarizerFor(model: Model, words: Localization, lang: LangTag):
     return analysis ? continuedTrend(line, analysis.sequences, start!) : undefined;
   };
   const ended = async (summary: HighlightedSummary, seriesKey?: string) => {
-    const phrases = statusPhrases(model, words, await trendOf(seriesKey), seriesKey ? [model.atKey(seriesKey)!] : model.series);
-    return withPhrases(withMarks(summary, model, words), phrases);
+    const series = seriesKey ? [model.atKey(seriesKey)!] : model.series;
+    // The trend, then the thresholds, then which of the values are projections
+    return withPhrases(withMarks(summary, model, words), [
+      ...thresholdPhrases(getThresholds(), model, words, value => valueText(value, model, summarizer), series),
+      ...statusPhrases(model, words, await trendOf(seriesKey), series),
+    ]);
   };
 
   return Object.create(summarizer, {
-    ...hasStatuses && {
+    ...(hasStatuses || getThresholds().length) && {
       getConciseSummaryHighlighted: { value: async () => ended(await summarizer.getConciseSummaryHighlighted()) },
       getChartSummaryHighlighted: { value: async () => {
         const summary = await ended(await summarizer.getChartSummaryHighlighted());

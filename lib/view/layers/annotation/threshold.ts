@@ -1,5 +1,7 @@
 import { PlaneChartInfo } from "../../../chart_types";
 import { Vec2 } from "../../../common";
+import { betterSide } from "../../../common/threshold_side";
+import { type PlayWhen } from "../../../audio/threshold_names";
 import { ParaView } from "../../../paraview";
 import { HorizAxis, HorizTickStrip } from "../../axis";
 import { View } from "../../base_view";
@@ -84,7 +86,10 @@ export class Threshold extends View {
             ...(isHoriz
                 ? { lockX: true, yBounds: { start: 0, end: this.dataLayer.height } }
                 : { lockY: true, xBounds: { start: 0, end: this.dataLayer.width } }),
-            afterDragFunction: () => (this.paraview as ParaView).paraChart.controlPanel.annotationPanel.markerDialogRef.value?.createDialogContent(),
+            afterDragFunction: () => {
+                (this.paraview as ParaView).paraChart.controlPanel.annotationPanel.markerDialogRef.value?.createDialogContent();
+                this._describe();
+            },
         };
         this.append(this.slider);
     }
@@ -207,6 +212,13 @@ export class Threshold extends View {
         this._createShapes(this.orientation, value);
         this._createLabel();
         this.paraview.requestUpdate();
+        // While it's dragged, only once, at the end
+        if (!this.slider?.isHeld) this._describe();
+    }
+
+    /** Update the caption and description, which say which values are above or below it */
+    protected _describe() {
+        void this.paraview.paraState.chartInfo.refreshDescriptions();
     }
 
     /** What it's called: its text, or its value if it has none */
@@ -227,6 +239,14 @@ export class Threshold extends View {
     /** When it plays its name, if its line is in Morse code */
     get playName() {
         return this._settings.playName;
+    }
+
+    /** The same, with the better side worked out from its author's `polarity` */
+    get playWhen(): PlayWhen {
+        const { playName } = this;
+        if (playName !== 'better') return playName;
+        const annotation = this.paraview.paraState.model?.allThresholdAnnotations.find(({ id }) => id === this.annotID);
+        return betterSide(annotation?.polarity);
     }
 
     protected _lineStroke(length: number) {

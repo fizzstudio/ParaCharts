@@ -241,7 +241,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
             });
         // A vertical one has nothing above or below it
         const sides = {
-            options: [l10n.localizeChoice('when crossed'), l10n.localize(`${text}while_right`), l10n.localize(`${text}while_left`)],
+            options: [l10n.localizeChoice('while on the better side'), l10n.localizeChoice('when crossed'), l10n.localize(`${text}while_right`), l10n.localize(`${text}while_left`)],
         };
         // A new pattern can show or hide the choice after it
         return html`

@@ -20,6 +20,7 @@ import { SeriesView } from './series';
 import { DataView } from './data';
 import { ref } from 'lit/directives/ref.js';
 // The one check of popup.activation (see popup_activation.ts)
+import { thresholdInPopup } from '../../chart_types/threshold_sentences';
 import { popupsOn, coveredBySelection } from '../popup_activation';
 // Who a popup belongs to (popup_store.ts)
 import { type PopupOwner } from '../../state/popup_store';
@@ -571,9 +572,8 @@ export class DatapointView extends DataView {
     }
     if (this.paraview.paraState.thresholds.length > 0) {
       // Where the point is among the chart's thresholds: a sentence from the
-      // language files. A threshold is named by its text, or its value, which
-      // is a string so that it isn't rounded.
-      const name = (t: { text?: string; align: number }) => t.text ?? String(t.align);
+      // language files.
+      const name = (t: { text?: string; align: number }) => thresholdInPopup(t, this.paraview.paraState.globalState.l10n);
       const addMessage = (message: string, values: MessageValues) => {
         datapointText += ` ${this.paraview.paraState.globalState.l10n.message(`messages.threshold.${message}`, values)}`;
       };

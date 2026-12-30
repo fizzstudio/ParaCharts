@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { Logger, getLogger } from '@fizz/logger';
-import { ChartType, Facet, Datapoint, clusterObject, Highlight, formatBox, ExtendedSummarizer, HighlightedSummary, type Series } from '@fizz/chartsignal-internal';
+import { ChartType, Facet, Datapoint, clusterObject, Highlight, formatBox, ExtendedSummarizer, HighlightedSummary, type Series, type ThresholdAnnotation } from '@fizz/chartsignal-internal';
 import { ConfigSetting, DeepReadonly, LegendConfig, PlaneDirection } from '../config/config_types';
 import { ConfigGroup, Direction, HorizDirection } from '../config/config_types';
 import { ParaView } from '../paraview/paraview';
@@ -34,7 +34,8 @@ import { executeParaActions, parseActions } from '../paraactions/paraactions';
 import { populateNavMap } from '../navigation/nav_map_builder';
 import { Localization } from '../l10n/l10n';
 import { type ControlsLanguage, type DescriptionLanguage, LANGUAGE_SETTINGS } from '../l10n/languages';
-import { summarizerFor } from './status_sentences';
+import { summarizerFor, valueText } from './status_sentences';
+import { thresholdsAt } from './threshold_sentences';
 
 export const ORIENTATION_SENTENCES = [
   '$.datasets[0].axes.dependent',
@@ -121,7 +122,7 @@ export abstract class BaseChartInfo {
   // 'en'); rebuilt when the language settings change (noticePosted)
   protected _createSummarizer(): void {
     this._descriptionLanguage = this._paraState.languages.descriptions;
-    this._summarizer = summarizerFor(this.model!, this._descriptionWords, this._descriptionLanguage);
+    this._summarizer = summarizerFor(this.model!, this._descriptionWords, this._descriptionLanguage, () => this._describedThresholds);
   }
 
   // Called in ParaState.setManifest() immediately after chartInfo creation
@@ -136,8 +137,9 @@ export abstract class BaseChartInfo {
 
   /**
    * Make the chart's descriptions again, and update its caption: after the
-   * description language changes, or a language's phrases do (the
-   * localization tool, demo-site/tools/localization/)
+   * description language changes, a language's phrases do (the
+   * localization tool, demo-site/tools/localization/), or the reader moves a
+   * threshold
    */
   async refreshDescriptions(): Promise<void> {
     this._createSummarizer();
@@ -145,6 +147,8 @@ export abstract class BaseChartInfo {
     // set after it
     await this.setup();
     await this._paraState.setCaption();
+    // The subtitle in the chart is the same summary, laid out with the rest
+    if (this._paraState.config.chart.subtitle.isDrawSubtitle) this._paraView?.createDocumentView();
   }
 
   get type(): ChartType {
@@ -736,6 +740,11 @@ export abstract class BaseChartInfo {
   didNavToNode(cursor: NavNode) {
   }
 
+  /** The thresholds that descriptions and announcements compare the values with. Overridden by PlaneChartInfo. */
+  protected get _describedThresholds(): readonly ThresholdAnnotation[] {
+    return [];
+  }
+
   /** The thresholds that play their names at a point, coming from another. Overridden by PlaneChartInfo. */
   protected _namesAt(_to: Datapoint, _from?: Datapoint, _isEntering = false): NamedThreshold[] {
     return [];
@@ -779,7 +788,10 @@ export abstract class BaseChartInfo {
       //   ever been visited before this point
       const seriesPreviouslyVisited = this._paraState.everVisitedSeries(cursor.options.seriesKey);
       const datapoint = this.model!.atKeyAndIndex(cursor.options.seriesKey, cursor.options.index)!;
-      const announcements = [this.datapointText(datapoint)];
+      // At every point, not only where the side changes: the reader may have
+      // jumped here, to the highest value, say
+      const announcements = [this.datapointText(datapoint), ...thresholdsAt(datapoint, this._describedThresholds, this.model!,
+        this._descriptionWords, value => valueText(value, this.model!, this._summarizer))];
       const annotations = datapoint.annotations;
       if (annotations.length > 0) {
         const annotationsText = annotations.filter((a) => 'text' in a).map((a) => a.text).join(', ');

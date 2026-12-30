@@ -266,6 +266,7 @@ const OUTLINE: Draft[] = [
     }),
     messages('Estimated and projected values', 'messages.status', 'When a reader moves to a value that\'s an estimate or a forecast; or, with {value}, in the data table; or, with whole sentences, at the end of the chart\'s description'),
     messages('Thresholds', 'messages.threshold', 'In a data point\'s popup, on a chart with markers'),
+    messages('Which values are above or below a threshold', 'messages.threshold_sides', 'In the caption and the chart\'s description; or, starting with "Above" or "Below", when a reader moves to a data point'),
     messages('Asking about a point', 'messages.explore', 'When a reader asks what they\'re on (Q)', {
       percent_of_chart: 'In a pie or donut chart',
       percent_of_series: 'In a pie or donut chart',

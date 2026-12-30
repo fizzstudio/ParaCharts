@@ -137,7 +137,7 @@ const point = (index: number, seriesKey = 'Sales') => ({
 }) as any;
 
 /** A chart whose dependent facet is called "sales", with its thresholds */
-function chart({ thresholds = [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'morse', playName: 'crossing' }] as any[], isSonified = true } = {}) {
+function chart({ thresholds = [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'morse', playWhen: 'crossing' }] as any[], isSonified = true } = {}) {
   const cursorAt = (index: number, seriesKey = 'Sales') => ({
     options: { seriesKey, index }, isNodeType: (type: string) => type === 'datapoint',
   }) as any;
@@ -170,24 +170,40 @@ describe('moving through a chart', () => {
     expect(crossedAt()).toEqual([[], ['Target'], [], ['Target']]);
   });
 
+  it('says which side a point is on at every point there, however the reader got to it, and with sounds off', async () => {
+    const { info, go } = chart({ isSonified: false });
+    const announce = vi.fn();
+    Object.assign(info._paraState, { announce });
+    Object.assign(info, { _descriptionLanguage: 'en', datapointText: ({ datapointIndex }: any) => `Point ${datapointIndex}` });
+    Object.defineProperty(info, '_describedThresholds', { value: [{ axis: 'y', value: 32, text: 'Target' }] });
+    const { model } = info;
+    Object.assign(model, { atKeyAndIndex: (key: string, index: number) => Object.assign(point(index, key), { annotations: [] }) });
+    for (const index of [0, 1, 3]) await go(index);
+    const said = announce.mock.calls.map(([texts]) => texts.join(' '));
+    expect(said.map(each => /Above the Target threshold\./.test(each))).toEqual([0, 1, 3].map(index => point(index, 'Sales').facetValueAsNumber('sales')! > 32));
+    expect(said.some(each => each.includes('Above'))).toBe(true);
+    // After the point itself
+    expect(said.every(each => each.startsWith('Point'))).toBe(true);
+  });
+
   it('crosses a vertical threshold by where its line is', async () => {
-    const { go, crossedAt } = chart({ thresholds: [{ ...TARGET, orientation: 'vert', align: 2023, clipWidth: 150, linePattern: 'morse', playName: 'crossing' }] });
+    const { go, crossedAt } = chart({ thresholds: [{ ...TARGET, orientation: 'vert', align: 2023, clipWidth: 150, linePattern: 'morse', playWhen: 'crossing' }] });
     for (const index of [0, 1, 2]) await go(index);
     expect(crossedAt()).toEqual([[], [], ['Target']]);
   });
 
   it('plays at every point above a threshold, or right of it, in any series, if that is chosen', async () => {
-    const above = chart({ thresholds: [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'morse', playName: 'above' }] });
+    const above = chart({ thresholds: [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'morse', playWhen: 'above' }] });
     for (const index of [1, 3, 2]) await above.go(index);
     await above.go(3, { series: 'Other' });
     expect(above.crossedAt()).toEqual([['Target'], ['Target'], [], ['Target']]);
-    const right = chart({ thresholds: [{ ...TARGET, orientation: 'vert', align: 2023, clipWidth: 150, linePattern: 'morse', playName: 'above' }] });
+    const right = chart({ thresholds: [{ ...TARGET, orientation: 'vert', align: 2023, clipWidth: 150, linePattern: 'morse', playWhen: 'above' }] });
     for (const index of [1, 2, 3]) await right.go(index);
     expect(right.crossedAt()).toEqual([[], ['Target'], ['Target']]);
   });
 
   it('plays nothing for other patterns, another series, or a quiet move, or with sonification off', async () => {
-    const dashed = chart({ thresholds: [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'dashed', playName: 'above' }] });
+    const dashed = chart({ thresholds: [{ ...TARGET, orientation: 'horiz', align: 32, linePattern: 'dashed', playWhen: 'above' }] });
     await dashed.go(0);
     await dashed.go(1);
     expect(dashed.crossedAt()).toEqual([[], []]);

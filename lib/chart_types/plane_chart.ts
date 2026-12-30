@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { Decimal } from 'decimal.js';
-import { type ChartType, type Facet, type Interval, numberToScaledNumberRounded, type Datapoint, type PlaneDatapoint, PlaneModel } from '@fizz/chartsignal-internal';
+import { type ChartType, type Facet, type Interval, numberToScaledNumberRounded, type Datapoint, type PlaneDatapoint, PlaneModel, type ThresholdAnnotation } from '@fizz/chartsignal-internal';
 import { BaseChartInfo } from './base_chart';
 import { DatapointNavNodeType, NavNode, NavNodeOptionsType, type NavMap } from '../view/layers/data/navigation';
 import { type ParaState } from '../state';
@@ -408,6 +408,19 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
     return this._sonifier.playDatapoints(datapoints);
   }
 
+  /**
+   * Those across the values, in charts that draw each value at its place on
+   * the axis. In the others, a value isn't what's next to the line: a segment
+   * of a stacked bar starts where the last one ends, a waterfall's steps add
+   * up, and a histogram's bars are counts.
+   */
+  protected get _describedThresholds(): readonly ThresholdAnnotation[] {
+    const drawsValues = ['line', 'stepline', 'scatter', 'bubble'].includes(this._type)
+      || (['column', 'bar', 'lollipop'].includes(this._type)
+        && (!this.model!.multi || (this.config as { stacking?: string }).stacking === 'none'));
+    return drawsValues ? this.model!.allThresholdAnnotations.filter(({ axis }) => axis === 'y') : [];
+  }
+
   protected _namesAt(to: Datapoint, from?: Datapoint, isEntering = false) {
     // Going to another series isn't crossing a threshold
     const before = from?.seriesKey === to.seriesKey ? from : undefined;
@@ -422,7 +435,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
       const [at, placeOf] = threshold.orientation === 'horiz' ? [threshold.align, valueOf] : [threshold.clipWidth, xOf];
       const place = placeOf(to);
       return typeof place === 'number'
-        && isPlayed(threshold.playName, at, (before && placeOf(before)) ?? undefined, place, isEntering);
+        && isPlayed(threshold.playWhen, at, (before && placeOf(before)) ?? undefined, place, isEntering);
     });
   }
 

@@ -2,6 +2,8 @@
 // (marker.linePattern) also plays it. When is a setting (marker.playName):
 //
 // - crossing: the reader moves to a point on its other side.
+// - better, the default: at each point on the side its author says is better
+//   (betterSide()), as the announcements do. It's one of the next two.
 // - above, or below: the reader moves to any point on that side, so that
 //   silence means the other one. A vertical threshold's are its right and left.
 //
@@ -17,7 +19,6 @@
 // a page can't tell when a screen reader is speaking.
 
 import { morseInitial, morseLengths } from '../common/morse';
-import type { MarkerConfig } from '../config/config_types';
 
 /** A dot's length, in seconds: 20 words a minute, a common speed */
 const DOT = 0.06;
@@ -26,6 +27,9 @@ const LONGEST = 100;
 const WORD_GAP = 7;
 /** How often to check whether speech is over, in milliseconds */
 const SPEECH_CHECK = 100;
+
+/** When a threshold plays its name, with the better side worked out (Threshold.playWhen) */
+export type PlayWhen = 'crossing' | 'above' | 'below';
 
 export interface NamedThreshold {
   annotID: string;
@@ -46,7 +50,7 @@ export function isCrossed(threshold: number, from: number, to: number): boolean 
  * @param from - The value before it in the same series, if there was one
  * @param isEntering - Only on the way in to a side, not at each value there
  */
-export function isPlayed(when: MarkerConfig['playName'], threshold: number, from: number | undefined, to: number, isEntering = false): boolean {
+export function isPlayed(when: PlayWhen, threshold: number, from: number | undefined, to: number, isEntering = false): boolean {
   if (when === 'crossing') return from !== undefined && isCrossed(threshold, from, to);
   const isOnSide = (value: number) => when === 'above' ? value > threshold : value < threshold;
   return isOnSide(to) && !(isEntering && from !== undefined && isOnSide(from));

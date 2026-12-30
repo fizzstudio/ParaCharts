@@ -16,13 +16,13 @@
         },
         "playName": {
             "label": "cpanel.tabs.chart.marker_dialog.play_name",
-            "description": "When a threshold whose line is in Morse code plays its name, with sonification on: 'crossing', when the reader moves across it; 'above', at each point above it, or to the right of a vertical one; or 'below', at each point below it, or to the left",
-            "type": "'crossing' | 'above' | 'below'",
-            "default": "above",
+            "description": "When a threshold whose line is in Morse code plays its name, with sonification on: 'better', at each point on the side that the threshold's polarity says is better, or above it if it doesn't say; 'crossing', when the reader moves across it; 'above', at each point above it, or to the right of a vertical one; or 'below', at each point below it, or to the left",
+            "type": "'better' | 'crossing' | 'above' | 'below'",
+            "default": "better",
             "control": "dropdown",
             "controlOptions": {
-                "options": ["when crossed", "while above", "while below"],
-                "values": ["crossing", "above", "below"]
+                "options": ["while on the better side", "when crossed", "while above", "while below"],
+                "values": ["better", "crossing", "above", "below"]
             },
             "parentView": "controlPanel.tabs.chart.marker.lines"
         },

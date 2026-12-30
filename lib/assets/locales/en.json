@@ -39,6 +39,7 @@
                 "dotted": "dotted",
                 "dash_dot": "dash-dot",
                 "morse_code": "Morse code",
+                "while_on_the_better_side": "while on the better side",
                 "when_crossed": "when crossed",
                 "while_above": "while above",
                 "while_below": "while below",
@@ -1221,6 +1222,33 @@
                 },
                 "none": "No points selected."
             },
+            "threshold_sides": {
+                "named": "the {name} threshold of {value}",
+                "unnamed": "the threshold of {value}",
+                "quantity": "The {quantity}",
+                "places": {
+                    "labels": "in {labels}",
+                    "range": "from {first} to {last}",
+                    "categories": "for {labels}",
+                    "two": "{first}, and {last}"
+                },
+                "above": {
+                    "places": "{subject} is above {threshold} {places}.",
+                    "count": "{subject} is above {threshold} for {some} of the {all} values.",
+                    "all": "{subject} is above {threshold} throughout.",
+                    "none": "{subject} is never above {threshold}.",
+                    "point_named": "Above the {name} threshold.",
+                    "point_unnamed": "Above the threshold of {value}."
+                },
+                "below": {
+                    "places": "{subject} is below {threshold} {places}.",
+                    "count": "{subject} is below {threshold} for {some} of the {all} values.",
+                    "all": "{subject} is below {threshold} throughout.",
+                    "none": "{subject} is never below {threshold}.",
+                    "point_named": "Below the {name} threshold.",
+                    "point_unnamed": "Below the threshold of {value}."
+                }
+            },
             "visit": {
                 "record": "record {label}",
                 "candlestick": "candlestick {label}",
@@ -1275,13 +1303,15 @@
                 "press_tab": "Press tab to interact with ParaChart"
             },
             "threshold": {
-                "on": "On threshold {threshold}.",
-                "above": "Above threshold {threshold}.",
-                "below": "Below threshold {threshold}.",
-                "between": "Above threshold {lower} but below threshold {upper}.",
-                "left": "Left of threshold {threshold}.",
-                "right": "Right of threshold {threshold}.",
-                "between_sides": "Right of threshold {left} but left of threshold {right}."
+                "named": "the {name} threshold",
+                "unnamed": "the threshold of {value}",
+                "on": "On {threshold}.",
+                "above": "Above {threshold}.",
+                "below": "Below {threshold}.",
+                "between": "Above {lower} but below {upper}.",
+                "left": "Left of {threshold}.",
+                "right": "Right of {threshold}.",
+                "between_sides": "Right of {left} but left of {right}."
             }
         },
         "keys": {
