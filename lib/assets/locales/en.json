@@ -195,12 +195,50 @@
                     "save": "save",
                     "sparkbraille": "SparkBraille",
                     "source": "source",
-                    "unknown": "unknown",
+                    "source_dialog": {
+                        "title": "Source Details",
+                        "invented": "Made up",
+                        "partly_invented": "Partly made up, and partly from {sources}",
+                        "and_others": {
+                            "one": "{name}, and {count} other",
+                            "other": "{name}, and {count} others"
+                        },
+                        "published": "Published {date}",
+                        "updated": "Updated {date}",
+                        "accessed": "Looked up {date}",
+                        "primary": "Its figures are from {source}",
+                        "methods": {
+                            "published": "{values}: as published",
+                            "derived": "{values}: worked out from other figures",
+                            "chosen": "{values}: chosen by the chart's author",
+                            "collected": "{values}: collected for this chart",
+                            "invented": "{values}: made up"
+                        },
+                        "formula": "Worked out as {formula}",
+                        "confidence": {
+                            "very_low": "Very low confidence",
+                            "low": "Low confidence",
+                            "medium": "Medium confidence",
+                            "high": "High confidence",
+                            "very_high": "Very high confidence",
+                            "by": "{confidence}, according to {name}",
+                            "because": "{confidence}. {reason}"
+                        },
+                        "quote": "“{words}”",
+                        "all_values": "All values",
+                        "some_values": "{some} of the {all} values",
+                        "range": "{first} to {last}",
+                        "in_series": "{series} ({labels})",
+                        "and_series": "{first}; {rest}",
+                        "threshold_named": "{name} threshold",
+                        "threshold": "Threshold",
+                        "annotation": "Annotation",
+                        "no_source": "No source",
+                        "unsaid": "Source not given"
+                    },
                     "save_data": "save data",
                     "save_chart": "save chart",
                     "data_table": "data table",
-                    "source_links": "source links",
-                    "source_links_title": "Source links",
                     "jim_title": "JSON Image Metadata"
                 },
                 "colors": {

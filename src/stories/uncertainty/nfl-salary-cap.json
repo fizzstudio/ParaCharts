@@ -86,6 +86,146 @@
           "locale": "the NFL"
         }
       }
+    ],
+    "sources": [
+      {
+        "id": "cap-2022",
+        "title": "NFL salary cap for 2022 increases by nearly $26M to $208.2M",
+        "publisher": {
+          "name": "FOX Sports"
+        },
+        "url": "https://www.foxsports.com/articles/nfl/nfl-salary-cap-for-2022-increases-by-nearly-$26m-to-$2082m",
+        "published": "2022-03-08",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "cap-2023",
+        "title": "NFL sets salary cap at $224.8 million per team in 2023",
+        "publisher": {
+          "name": "NFL.com"
+        },
+        "url": "https://www.nfl.com/news/nfl-sets-salary-cap-at-224-8-million-per-team-in-2023",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "cap-2024",
+        "title": "NFL salary cap set at $255.4M per team for 2024 regular season",
+        "publisher": {
+          "name": "NFL.com"
+        },
+        "url": "https://www.nfl.com/news/nfl-salary-cap-set-at-255-4m-per-team-for-2024-regular-season",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "cap-2025",
+        "title": "NFL sets salary cap at $279.2 million per team for 2025 season",
+        "publisher": {
+          "name": "NFL.com"
+        },
+        "url": "https://www.nfl.com/news/nfl-sets-salary-cap-at-279-2-million-per-team-for-2025-season",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "cap-2026",
+        "title": "NFL salary cap hits milestone at $301.2 million for 2026",
+        "publisher": {
+          "name": "ESPN"
+        },
+        "url": "https://www.espn.com/nfl/story/_/id/48055711/nfl-salary-cap-hits-new-milestone-3012-million-2026",
+        "published": "2026-02-27",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "cap-2027",
+        "title": "NFL teams expect record-breaking salary cap number in 2027",
+        "publisher": {
+          "name": "Yahoo Sports"
+        },
+        "url": "https://sports.yahoo.com/nfl/articles/nfl-teams-expect-record-breaking-130129124.html",
+        "published": "2026-12-26",
+        "accessed": "2026-12-30"
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2022')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "cap-2022",
+            "selector": {
+              "type": "text-quote",
+              "match": "The NFL's salary cap for 2022 will be $208.2 million"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2023')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "cap-2023",
+            "selector": {
+              "type": "text-quote",
+              "match": "the 2023 salary cap would be a record $224.8 million per club"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2024')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "cap-2024",
+            "selector": {
+              "type": "text-quote",
+              "match": "the salary cap will be $255.4 million per club in 2024."
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2025')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "cap-2025",
+            "selector": {
+              "type": "text-quote",
+              "match": "The NFL and NFLPA have agreed to a 2025 salary cap of $279.2 million per club"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2026')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "cap-2026",
+            "selector": {
+              "type": "text-quote",
+              "match": "landing at $301.2 million in 2026"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2027')]",
+        "method": "chosen",
+        "sources": [
+          {
+            "source": "cap-2027",
+            "selector": {
+              "type": "text-quote",
+              "match": "a record-breaking salary cap in 2027 between $315 million to $325 million"
+            }
+          }
+        ],
+        "note": "The middle of the range that teams are reported to expect. It isn't a published figure: the league sets the cap in March."
+      }
     ]
   }
 }

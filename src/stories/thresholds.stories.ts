@@ -3,7 +3,7 @@
 // from the Annotations tab.
 //
 // The data is uncertainty/movie-tickets.json, with a made-up target. Its
-// sources are in uncertainty.stories.ts.
+// sources are in the manifest (jim.sources and jim.provenance).
 import { Chart, type ChartProps } from './Chart';
 
 import type { Meta, StoryObj } from '@storybook/web-components';

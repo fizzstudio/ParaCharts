@@ -180,6 +180,13 @@
           "baseKind": "dimensioned"
         }
       }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0]",
+        "method": "invented",
+        "note": "So that the carts' values are estimated and projected in different years."
+      }
     ]
   }
 }

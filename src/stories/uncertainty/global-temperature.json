@@ -86,6 +86,139 @@
           "locale": "the world"
         }
       }
+    ],
+    "sources": [
+      {
+        "id": "wmo-2022",
+        "title": "Past eight years confirmed to be the eight warmest on record",
+        "publisher": {
+          "name": "World Meteorological Organization"
+        },
+        "url": "https://wmo.int/news/media-centre/past-eight-years-confirmed-be-eight-warmest-record",
+        "published": "2023-01-12",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "wmo-2023",
+        "title": "WMO confirms that 2023 smashes global temperature record",
+        "publisher": {
+          "name": "World Meteorological Organization"
+        },
+        "url": "https://wmo.int/news/media-centre/wmo-confirms-2023-smashes-global-temperature-record",
+        "published": "2024-01-12",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "wmo-2024",
+        "title": "WMO confirms 2024 as warmest year on record at about 1.55°C above pre-industrial level",
+        "publisher": {
+          "name": "World Meteorological Organization"
+        },
+        "url": "https://wmo.int/news/media-centre/wmo-confirms-2024-warmest-year-record-about-155degc-above-pre-industrial-level",
+        "published": "2025-01-10",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "wmo-2025",
+        "title": "WMO confirms 2025 was one of warmest years on record",
+        "publisher": {
+          "name": "World Meteorological Organization"
+        },
+        "url": "https://wmo.int/news/media-centre/wmo-confirms-2025-was-one-of-warmest-years-record",
+        "published": "2026-01-14",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "met-office",
+        "title": "2027: Heading for a global temperature record",
+        "publisher": {
+          "name": "Met Office"
+        },
+        "url": "https://www.metoffice.gov.uk/about-us/news-and-media/media-centre/weather-and-climate-news/2026/2027-heading-for-a-global-temperature-record",
+        "published": "2026-12-10",
+        "accessed": "2026-12-30"
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2022')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "wmo-2022",
+            "selector": {
+              "type": "text-quote",
+              "match": "The average global temperature in 2022 was about 1.15 [1.02 to 1.27] °C above the pre-industrial (1850-1900) levels."
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2023')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "wmo-2023",
+            "selector": {
+              "type": "text-quote",
+              "match": "the annual average global temperature was 1.45 ± 0.12 °C above pre-industrial levels (1850-1900) in 2023"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2024')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "wmo-2024",
+            "selector": {
+              "type": "text-quote",
+              "match": "The global average surface temperature was 1.55 °C"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2025')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "wmo-2025",
+            "selector": {
+              "type": "text-quote",
+              "match": "The global average surface temperature was 1.44 °C (with a margin of uncertainty of ± 0.13 °C) above the 1850-1900 average"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2026')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office",
+            "selector": {
+              "type": "text-quote",
+              "match": "With 2026 now likely to finish at around 1.5°C"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2027')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office",
+            "selector": {
+              "type": "text-quote",
+              "match": "with a central estimate of 1.70°C above the average for 1850-1900"
+            }
+          }
+        ],
+        "note": "The forecast is a range, from 1.58 to 1.82."
+      }
     ]
   }
 }

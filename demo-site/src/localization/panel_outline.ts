@@ -104,7 +104,8 @@ const OUTLINE: Draft[] = [
   },
   {
     ...text('data.title',
-      ...texts('data', 'source unknown source_links source_links_title data_table jim_title'),
+      ...texts('data', 'data_table jim_title'),
+      text('data.source', dialog('data.source_dialog.title', ...everything('data.source_dialog'))),
       text('data.sparkbraille',
         text('cpanel.gear.sparkbraille'),
         dialog('chart.sparkbraille_dialog.title', ...settings('chart.sparkbraille.dialog'))),

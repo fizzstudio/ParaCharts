@@ -91,6 +91,132 @@
           "locale": "the world"
         }
       }
+    ],
+    "sources": [
+      {
+        "id": "gamedev-reports",
+        "title": "Newzoo: The Gaming Market in 2026",
+        "publisher": {
+          "name": "GameDev Reports"
+        },
+        "url": "https://gamedevreports.substack.com/p/newzoo-the-gaming-market-in-2026-934",
+        "published": "2026-09-14",
+        "accessed": "2026-12-30",
+        "primarySource": "newzoo"
+      },
+      {
+        "id": "newzoo",
+        "publisher": {
+          "name": "Newzoo"
+        }
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2023')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "gamedev-reports",
+            "selector": {
+              "type": "text-quote",
+              "match": "Between 2023 and 2026, the market grew 6.3% a year on average"
+            }
+          }
+        ],
+        "derivation": {
+          "from": [
+            "$.jim.datasets[0].series[*].records[?(@.x=='2026')]"
+          ],
+          "formula": "213.9 ÷ 1.063³",
+          "note": "2026's sales, less three years of average growth."
+        }
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2024')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "gamedev-reports",
+            "selector": {
+              "type": "text-quote",
+              "match": "the final estimate came in at $201.6 billion (+9.1% YoY)"
+            }
+          }
+        ],
+        "derivation": {
+          "from": [
+            "$.jim.datasets[0].series[*].records[?(@.x=='2025')]"
+          ],
+          "formula": "201.6 ÷ 1.091",
+          "note": "2025's sales, less that year's growth."
+        }
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2025')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "gamedev-reports",
+            "selector": {
+              "type": "text-quote",
+              "match": "the final estimate came in at $201.6 billion (+9.1% YoY)"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2026')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "gamedev-reports",
+            "selector": {
+              "type": "text-quote",
+              "match": "The gaming market will grow to $213.9 billion in 2026 (+6.1% YoY)."
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2027')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "gamedev-reports",
+            "selector": {
+              "type": "text-quote",
+              "match": "Newzoo expects it to reach $225 billion in 2027"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2028')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "gamedev-reports",
+            "selector": {
+              "type": "text-quote",
+              "match": "$234.4 billion in 2028"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2029')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "gamedev-reports",
+            "selector": {
+              "type": "text-quote",
+              "match": "$242.8 billion in 2029."
+            }
+          }
+        ]
+      }
     ]
   }
 }

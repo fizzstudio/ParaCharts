@@ -86,6 +86,129 @@
           "locale": "the world"
         }
       }
+    ],
+    "sources": [
+      {
+        "id": "gower-2022",
+        "title": "Gower Street Estimates 2022 Global Box Office Hit $25.9 Billion",
+        "publisher": {
+          "name": "Gower Street Analytics"
+        },
+        "url": "https://gower.st/articles/gower-street-estimates-2022-global-box-office-hit-25-9-billion/",
+        "published": "2023-01-05",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "koimoi",
+        "title": "2025 Global Box Office Ends At $33.55 Billion: How Does It Compare To 2023, 2024 & 2026 Projections",
+        "publisher": {
+          "name": "Koimoi"
+        },
+        "url": "https://www.koimoi.com/box-office/2025-global-box-office-ends-at-33-55-billion-how-does-it-compare-to-2023-2024-2026-projections/",
+        "published": "2026-01-09",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "screen",
+        "title": "Global box office predicted to dip less than 2% in 2027 according to Gower Street",
+        "publisher": {
+          "name": "Screen International"
+        },
+        "url": "https://www.screendaily.com/news/global-box-office-predicted-to-dip-slightly-in-2027/5223539.article",
+        "published": "2026-12-18",
+        "accessed": "2026-12-30",
+        "primarySource": "gower"
+      },
+      {
+        "id": "gower-2027",
+        "title": "Forecast 2027: Gower Street Announces $34.9 Billion Early Global Box Office Estimate",
+        "publisher": {
+          "name": "Gower Street Analytics"
+        },
+        "url": "https://gower.st/articles/forecast-2027-gower-street-announces-34-9-billion-early-global-box-office-estimate/",
+        "published": "2026-12-18",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "gower",
+        "publisher": {
+          "name": "Gower Street Analytics"
+        }
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2022')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "gower-2022",
+            "selector": {
+              "type": "text-quote",
+              "match": "Gower Street Analytics estimates Global box office hit $25.9 billion in 2022."
+            }
+          }
+        ]
+      },
+      {
+        "json": [
+          "$.jim.datasets[0].series[*].records[?(@.x=='2023')]",
+          "$.jim.datasets[0].series[*].records[?(@.x=='2025')]"
+        ],
+        "method": "published",
+        "sources": [
+          {
+            "source": "screen",
+            "selector": {
+              "type": "text-quote",
+              "match": "ahead of $33.9bn in 2023 and $33.6bn in 2025"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2024')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "koimoi",
+            "selector": {
+              "type": "text-quote",
+              "match": "2024: $30 billion"
+            }
+          }
+        ],
+        "confidence": {
+          "level": "low",
+          "reason": "No other source was found for 2024, and the page says that its numbers are estimates, which it hasn't independently verified."
+        }
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2026')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "screen",
+            "selector": {
+              "type": "text-quote",
+              "match": "the projected $35.5bn final total for 2026"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2027')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "gower-2027",
+            "selector": {
+              "type": "text-quote",
+              "match": "Gower Street Analytics estimates 2027 Global box office will reach $34.9 billion."
+            }
+          }
+        ]
+      }
     ]
   }
 }

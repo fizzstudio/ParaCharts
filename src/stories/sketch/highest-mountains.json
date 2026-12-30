@@ -74,6 +74,125 @@
           "locale": "continent"
         }
       }
+    ],
+    "sources": [
+      {
+        "id": "seven-summits",
+        "title": "Seven Summits",
+        "publisher": {
+          "name": "Wikipedia"
+        },
+        "url": "https://en.wikipedia.org/wiki/Seven_Summits",
+        "accessed": "2026-12-30"
+      },
+      {
+        "id": "usgs",
+        "title": "New Elevation for Nation’s Highest Peak",
+        "publisher": {
+          "name": "U.S. Geological Survey"
+        },
+        "url": "https://www.usgs.gov/news/national-news-release/new-elevation-nations-highest-peak",
+        "published": "2015-09-02",
+        "accessed": "2026-12-30"
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Everest (Asia)')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "seven-summits",
+            "selector": {
+              "type": "text-quote",
+              "match": "8,849 m (29,032 ft)"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Aconcagua (South America)')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "seven-summits",
+            "selector": {
+              "type": "text-quote",
+              "match": "6,961 m (22,838 ft)"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Kilimanjaro (Africa)')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "seven-summits",
+            "selector": {
+              "type": "text-quote",
+              "match": "5,895 m (19,341 ft)"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Elbrus (Europe)')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "seven-summits",
+            "selector": {
+              "type": "text-quote",
+              "match": "5,642 m (18,510 ft)"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Vinson (Antarctica)')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "seven-summits",
+            "selector": {
+              "type": "text-quote",
+              "match": "4,892 m (16,050 ft)"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Kosciuszko (Australia)')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "seven-summits",
+            "selector": {
+              "type": "text-quote",
+              "match": "2,228 m (7,310 ft)"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Denali (North America)')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "usgs",
+            "selector": {
+              "type": "text-quote",
+              "match": "A new, official height for Denali has been measured at 20,310 feet"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "20,310 × 0.3048",
+          "note": "The survey's height, from feet to meters."
+        },
+        "note": "Wikipedia's list of the Seven Summits has 6,194 meters."
+      }
     ]
   }
 }

@@ -467,8 +467,8 @@ describe('the localization page', { timeout: 20_000 }, () => {
   it('offers Restore where a shared text was changed, and gives back what it shows', async () => {
     await load('es-MX');
     // Two places with the same English, and one earlier translation
-    const places = async () => (await fieldsIn('data')).filter((field) =>
-      field.closest('li')!.querySelector('label')!.textContent!.toLowerCase() === 'source links');
+    const places = async () => (await fieldsIn('controls')).filter((field) =>
+      field.closest('li')!.querySelector('label')!.textContent!.toLowerCase() === 'keyboard controls');
     const [first, second] = await places();
     const beforeIn = (field: Element) => field.closest('li')!.querySelector(':scope > .before');
     const original = first.value;

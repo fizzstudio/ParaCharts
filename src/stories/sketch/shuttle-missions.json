@@ -66,6 +66,84 @@
           "locale": "Space Shuttle"
         }
       }
+    ],
+    "sources": [
+      {
+        "id": "orbiter",
+        "title": "Space Shuttle orbiter",
+        "publisher": {
+          "name": "Wikipedia"
+        },
+        "url": "https://en.wikipedia.org/wiki/Space_Shuttle_orbiter",
+        "accessed": "2026-12-30"
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Columbia')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "orbiter",
+            "selector": {
+              "type": "text-quote",
+              "match": "disintegrated during re-entry on its 28th spaceflight"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Challenger')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "orbiter",
+            "selector": {
+              "type": "text-quote",
+              "match": "it disintegrated 73 seconds after launch on its 10th mission"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Discovery')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "orbiter",
+            "selector": {
+              "type": "text-quote",
+              "match": "It flew 39 missions"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Atlantis')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "orbiter",
+            "selector": {
+              "type": "text-quote",
+              "match": "It flew 33 spaceflights"
+            }
+          }
+        ]
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Endeavour')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "orbiter",
+            "selector": {
+              "type": "text-quote",
+              "match": "It flew 25 spaceflights"
+            }
+          }
+        ]
+      }
     ]
   }
 }

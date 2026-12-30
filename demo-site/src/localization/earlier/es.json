@@ -1,11 +1,9 @@
 {
   "cpanel.tabs.data.title": "datos",
   "cpanel.tabs.data.source": "fuente",
-  "cpanel.tabs.data.unknown": "desconocida",
   "cpanel.tabs.data.save_data": "guardar datos",
   "cpanel.tabs.data.save_chart": "guardar gráfico",
   "cpanel.tabs.data.data_table": "tabla de datos",
-  "cpanel.tabs.data.source_links": "enlaces a las fuentes",
   "cpanel.tabs.colors.title": "colores",
   "cpanel.tabs.colors.dark_mode": "modo oscuro",
   "cpanel.tabs.colors.contrast": "contraste",

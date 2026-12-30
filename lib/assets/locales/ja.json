@@ -33,11 +33,9 @@
                     "save": "保存",
                     "sparkbraille": "SparkBraille",
                     "source": "情報源",
-                    "unknown": "不明",
                     "save_data": "データを保存",
                     "save_chart": "図表を保存",
-                    "data_table": "データ表",
-                    "source_links": "情報源のリンク"
+                    "data_table": "データ表"
                 },
                 "colors": {
                     "title": "配色",

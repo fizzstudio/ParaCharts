@@ -8,11 +8,12 @@ import * as sb from '../../components/sparkbraille';
 import '../../components/sparkbraille';
 import { ControlPanelTabPanel } from './tab_panel';
 // SparkBraille's settings dialog, opened by a gear beside its checkbox
-import { SparkBrailleSettingsDialog } from '../dialogs';
+import { SparkBrailleSettingsDialog, SourcesDialog } from '../dialogs';
+import { sourceDetails } from '../../common/provenance';
 import { settingWithGear, gearStyles } from '../../ui';
 
 /**
- * The Data tab: the data source, the Data table and SparkBraille checkboxes
+ * The Data tab: where the data came from, the Data table and SparkBraille checkboxes
  * (SparkBraille with a gear for its settings), and a Save menu with JIM.
  * The SparkBraille strip itself sits below the columns, hidden until its
  * checkbox is on.
@@ -128,6 +129,7 @@ export class DataPanel extends ControlPanelTabPanel {
 
   // The SparkBraille checkbox
   protected _sparkBrailleButtonRef = createRef<HTMLInputElement>();
+  protected _sourcesDialogRef = createRef<SourcesDialog>();
   protected _sparkBrailleDialogRef = createRef<SparkBrailleSettingsDialog>();
   protected _sparkBrailleRef = createRef<sb.SparkBraille>();
   protected _sparkBrailleWrapperRef = createRef<HTMLDivElement>();
@@ -179,6 +181,20 @@ export class DataPanel extends ControlPanelTabPanel {
       #data-page p {
         margin: 0;
         white-space: nowrap;
+      }
+      /* Who the data is from can be long, so it wraps, in at most a third of
+         the panel, and ends in an ellipsis if there's still more. Source
+         Details has all of it, and so does a screen reader. */
+      #data-page > #data-source {
+        max-inline-size: calc(100% / 3);
+      }
+      #data-page #source-name {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        overflow: hidden;
+        overflow-wrap: break-word;
+        white-space: normal;
       }
       /* The Save menu floats below its button, over the rest of the panel */
       .menu-wrapper {
@@ -285,25 +301,43 @@ export class DataPanel extends ControlPanelTabPanel {
     this._sparkBrailleRef.value!.focus();
   }
 
+  /**
+   * The manifest as the author wrote it (the chart changes its own copy), with
+   * the records filled in if they were loaded from a file, so that its
+   * provenance can say where they came from.
+   */
+  protected get _manifestWithRecords(): unknown {
+    const { originalManifest, model } = this._paraState;
+    const [dataset, ...others] = originalManifest?.jim.datasets ?? [];
+    if (!model || !dataset || dataset.series.every(({ records }) => records)) return originalManifest;
+    const series = dataset.series.map(each => each.records ? each : {
+      ...each,
+      records: model.series.find(({ key }) => key === each.key)?.datapoints.map(point =>
+        Object.fromEntries(Object.keys(dataset.facets).map(key => [key, point.facetBox(key)?.raw]))),
+    });
+    return { ...originalManifest, jim: { ...originalManifest!.jim, datasets: [{ ...dataset, series }, ...others] } };
+  }
+
   render() {
+    const source = sourceDetails(this._manifestWithRecords, this._globalState.l10n);
     return html`
       <div
         id="data-page"
         class="tab-content"
       >
-        <!-- Three columns, without borders: the source and Source links; Data
+        <!-- Three columns, without borders: the source, whose button opens Source Details; Data
              table and SparkBraille; Save (data or chart) and JIM -->
         <section id="data-source">
-          <p>
-            ${this._globalState.l10n.localize('cpanel.tabs.data.source')}:
-            <span id="source-name">${this._globalState.l10n.localize('cpanel.tabs.data.unknown')}</span>
-          </p>
-          <button
-            @click=${() => this.controlPanel.dialog.show(
-              this._globalState.l10n.localize('cpanel.tabs.data.source_links_title'))}
-          >
-            ${this._globalState.l10n.localize('cpanel.tabs.data.source_links')}
-          </button>
+          ${source.groups.length
+            ? html`
+              <button
+                aria-describedby="source-name"
+                @click=${() => this._sourcesDialogRef.value?.show()}
+              >
+                ${this._globalState.l10n.localize('cpanel.tabs.data.source')}
+              </button>`
+            : nothing}
+          <p id="source-name">${source.summary}</p>
         </section>
         <section id="data-view">
           <!-- Whether the data table is shown. It's the chart's
@@ -432,6 +466,12 @@ export class DataPanel extends ControlPanelTabPanel {
         >
         </fizz-sparkbraille>
       </div>
+      <para-sources-dialog
+        ${ref(this._sourcesDialogRef)}
+        id="sources-dialog"
+        .globalState=${this._globalState}
+        .groups=${source.groups}
+      ></para-sources-dialog>
       <para-sparkbraille-settings-dialog
         ${ref(this._sparkBrailleDialogRef)}
         id="sparkbraille-settings-dialog"

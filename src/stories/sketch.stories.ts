@@ -2,13 +2,8 @@
 // page's config, as an author would. If you've chosen a style yourself, your
 // saved choice wins.
 //
-// The data in sketch/ comes from:
-// - shuttle-missions: https://en.wikipedia.org/wiki/Space_Shuttle_orbiter
-// - highest-mountains: https://en.wikipedia.org/wiki/Seven_Summits, but
-//   Denali's height is the 2015 survey's, 6,190 m
-// - us-electricity: https://www.eia.gov/tools/faqs/faq.php?id=427&t=3
-//   (2023, preliminary; the smallest sources are added up as Other)
-// - ocean-areas: https://www.noaa.gov/jetstream/ocean
+// Where the data in sketch/ comes from is in its manifests (jim.sources and
+// jim.provenance), and in Source Details, on the Control Panel's Data tab.
 import { Chart, type ChartProps } from './Chart';
 
 import type { Meta, StoryObj } from '@storybook/web-components';

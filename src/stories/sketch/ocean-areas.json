@@ -69,6 +69,33 @@
           "aggregate": "total"
         }
       }
+    ],
+    "sources": [
+      {
+        "id": "noaa",
+        "title": "The Ocean",
+        "publisher": {
+          "name": "National Oceanic and Atmospheric Administration"
+        },
+        "url": "https://www.noaa.gov/jetstream/ocean",
+        "updated": "2023-07-28",
+        "accessed": "2026-12-30"
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0].series[*].records[*]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "noaa",
+            "selector": {
+              "type": "text-quote",
+              "match": "The sizes of the major oceans"
+            }
+          }
+        ]
+      }
     ]
   }
 }

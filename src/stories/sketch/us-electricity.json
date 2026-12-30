@@ -77,6 +77,45 @@
           "aggregate": "total"
         }
       }
+    ],
+    "sources": [
+      {
+        "id": "eia",
+        "title": "What is U.S. electricity generation by energy source?",
+        "publisher": {
+          "name": "U.S. Energy Information Administration"
+        },
+        "url": "https://www.eia.gov/tools/faqs/faq.php?id=427&t=3",
+        "updated": "2024-02-29",
+        "accessed": "2026-12-30"
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0].series[*].records[*]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia",
+            "selector": {
+              "type": "text-quote",
+              "match": "U.S. utility-scale electricity generation by source, amount, and share of total in 2023"
+            }
+          }
+        ],
+        "note": "The figures for 2023 are preliminary."
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='Other')]",
+        "method": "derived",
+        "sources": [
+          "eia"
+        ],
+        "derivation": {
+          "formula": "0.4 + 0.3 + 1.1 + 0.4 − 0.1 + 0.2",
+          "note": "The table's petroleum, other gases, biomass, geothermal, pumped storage hydropower, and other sources."
+        }
+      }
     ]
   }
 }
