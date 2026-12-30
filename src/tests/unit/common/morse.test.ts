@@ -15,6 +15,10 @@ describe('morseLengths', () => {
     expect(morseLengths('an')).not.toEqual(morseLengths('p'));
   });
 
+  it('can have other gaps between letters and words', () => {
+    expect(morseLengths('et e', { letter: 2, word: 4 })).toEqual([1, 2, 3, 4, 1]);
+  });
+
   it('writes numbers, with their points and signs', () => {
     expect(morseLengths('5')).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1]);
     expect(morseLengths('1.5')).toEqual([...morseLengths('1'), 3, ...morseLengths('.'), 3, ...morseLengths('5')]);

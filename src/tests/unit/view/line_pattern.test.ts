@@ -1,18 +1,29 @@
 // A THRESHOLD'S LINE PATTERN (lib/view/line_pattern.ts, and threshold.ts,
 // which draws it), and its setting in Marker Options.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { modelFromInlineManifest, type PlaneModel } from '@fizz/chartsignal-internal';
 import { afterEach, describe, expect, it } from 'vitest';
 import { morseLengths } from '../../../../lib/common/morse';
 import { MarkerSettingsDialog } from '../../../../lib/control_panel/dialogs/marker_dialog';
 import { GlobalState } from '../../../../lib/state';
 import { SettingsManager } from '../../../../lib/state/settings_manager';
+import { AnnotationLayer } from '../../../../lib/view/layers/annotation/annotation_layer';
 import { Threshold } from '../../../../lib/view/layers/annotation/threshold';
+import { View } from '../../../../lib/view/base_view';
 import { patternStroke } from '../../../../lib/view/line_pattern';
+import { MorseCodeBars, MorseCodeLine } from '../../../stories/thresholds.stories';
 
 const WIDTH = 3;
 const sum = (lengths: number[]) => lengths.reduce((total, each) => total + each, 0);
-const morse = (text: string, length = 600) => patternStroke('morse', length, WIDTH, text).dashes!;
-/** Dashes in units: the shortest is 1 */
-const units = (dashes: number[]) => dashes.map(each => Math.round(each / Math.min(...dashes)));
+/** Marks and gaps as they look: the round ends add the line's width to a mark, and take it from the gap */
+const looks = (dashes: number[], width = WIDTH) => dashes.map((each, i) => i % 2 ? each - width : each + width);
+const morse = (text: string, length = 600) => looks(patternStroke('morse', length, WIDTH, text).dashes!);
+/** Lengths in units: the shortest is 1 */
+const units = (lengths: number[]) => lengths.map(each => Math.round(each / Math.min(...lengths) * 10) / 10);
+// Narrower than proper Morse code's
+const spelled = (text: string) => [...morseLengths(text, { letter: 2, word: 3 }), 3];
+const DASHED = patternStroke('dashed', 600, WIDTH, '');
 
 afterEach(() => {
   SettingsManager.clearInstanceOverrides();
@@ -20,9 +31,18 @@ afterEach(() => {
 });
 
 describe('patternStroke', () => {
-  it('has no dashes for a solid line, and the dashes it always had for a dashed one', () => {
+  it('has no dashes for a solid line, and even ones for a dashed one', () => {
     expect(patternStroke('solid', 600, WIDTH, 'Target')).toEqual({});
-    expect(patternStroke('dashed', 600, WIDTH, 'Target')).toEqual({ dashes: [12, 12] });
+    expect(looks(DASHED.dashes!)).toEqual([12, 12]);
+  });
+
+  it('has round ends, and starts where the line does', () => {
+    for (const pattern of ['dashed', 'dashDot', 'morse'] as const) {
+      const { dashes, dashOffset, cap } = patternStroke(pattern, 600, WIDTH, 'Target');
+      expect(cap).toBe('round');
+      expect(dashOffset).toBe(-WIDTH / 2);
+      expect(Math.min(...dashes!)).toBeGreaterThanOrEqual(0);
+    }
   });
 
   it('goes by the line width', () => {
@@ -41,29 +61,31 @@ describe('patternStroke', () => {
 
 describe('Morse code', () => {
   it('spells the whole name, with a gap between words after it', () => {
-    expect(units(morse('Station'))).toEqual([...morseLengths('Station'), 7]);
+    expect(units(morse('Station'))).toEqual(spelled('Station'));
   });
 
   it('ends exactly at the end of the line, with the name never cut off', () => {
     for (const length of [200, 437, 600, 1111]) {
-      const dashes = morse('Station', length);
-      const gapAfter = dashes.at(-1)!;
-      const times = (length + gapAfter) / sum(dashes);
+      const marks = morse('Station', length);
+      const gapAfter = marks.at(-1)!;
+      const times = (length + gapAfter) / sum(marks);
       expect(times).toBeCloseTo(Math.round(times), 6);
       expect(times).toBeGreaterThanOrEqual(1);
       // Dots at least as long as the line is thick
-      expect(Math.min(...dashes)).toBeGreaterThanOrEqual(WIDTH);
+      expect(Math.min(...marks)).toBeGreaterThanOrEqual(WIDTH - 1e-9);
     }
   });
 
   it('is only the first letter if the name does not fit once', () => {
-    expect(units(morse('Maximum allowed cows', 200))).toEqual([...morseLengths('m'), 7]);
-    expect(units(morse('“Maximum allowed” cows', 200))).toEqual([...morseLengths('m'), 7]);
+    // An M is two dashes, and a gap as long as they are
+    for (const name of ['Maximum allowed cows', '“Maximum allowed” cows']) {
+      expect(units(morse(name, 200))).toEqual(units(spelled('m')));
+    }
   });
 
   it('is dashed if it cannot be spelled, or not even a letter fits', () => {
-    expect(patternStroke('morse', 600, WIDTH, '目標')).toEqual({ dashes: [12, 12] });
-    expect(patternStroke('morse', 4, WIDTH, 'Target')).toEqual({ dashes: [12, 12] });
+    expect(patternStroke('morse', 600, WIDTH, '目標')).toEqual(DASHED);
+    expect(patternStroke('morse', 4, WIDTH, 'Target')).toEqual(DASHED);
   });
 });
 
@@ -88,16 +110,16 @@ describe("a threshold's line", () => {
   it('is dashed unless it is set, and each has its own pattern', () => {
     const { paraState, line } = threshold('one', 'Target');
     const other = Object.create(line, { annotID: { value: 'two' } }) as Threshold;
-    expect(strokeOf(line)).toEqual({ dashes: [12, 12] });
+    expect(strokeOf(line)).toEqual(DASHED);
     paraState.updateConfig(draft => { draft.marker.linePattern = 'morse'; }, false, 'one');
-    expect(strokeOf(line)).toEqual({ dashes: morse('Target') });
-    expect(strokeOf(other)).toEqual({ dashes: [12, 12] });
+    expect(strokeOf(line)).toEqual(patternStroke('morse', 600, WIDTH, 'Target'));
+    expect(strokeOf(other)).toEqual(DASHED);
   });
 
   it('spells its value if it has no text', () => {
     const { paraState, line } = threshold('one');
     paraState.updateConfig(draft => { draft.marker.linePattern = 'morse'; }, false, 'one');
-    expect(strokeOf(line)).toEqual({ dashes: morse('40') });
+    expect(strokeOf(line)).toEqual(patternStroke('morse', 600, WIDTH, '40'));
   });
 });
 
@@ -119,5 +141,45 @@ describe('Marker Options', () => {
     dialog.requestUpdate();
     await dialog.updateComplete;
     expect(lines()).toEqual([]);
+  });
+});
+
+describe('the layers', () => {
+  it('have the lines in front of the data, and the backgrounds behind it', () => {
+    const { paraState } = threshold('one');
+    paraState.updateConfig(draft => { draft.marker.isChangeThresholdHighlightColor = true; }, false, 'threshold-0');
+    // What drawing them needs of a chart
+    const nothing = () => {};
+    const paraview = {
+      paraState, addDef: nothing, removeDef: nothing, requestUpdate: nothing, registerView: nothing, unregisterView: nothing,
+      documentView: { chartLayers: { dataLayer: { width: 600, height: 300 } } },
+    } as any;
+    const line = Object.assign(new View(paraview), { orientation: 'horiz', align: 5, highlightPoints: () => [{ start: 0, end: 1 }, { start: 0.5, end: 1 }] });
+    paraState.thresholds.push(line as any);
+    const [behind, front] = (['background', 'foreground'] as const).map(type => {
+      const layer = new AnnotationLayer(paraview, 600, 300, type);
+      layer.renderChildren();
+      return layer;
+    });
+    expect(front.group('threshold-lines')!.children).toEqual([line]);
+    // The region above the line
+    expect(behind.group('thresholds')!.children).toHaveLength(1);
+    expect(behind.group('thresholds')!.children).not.toContain(line);
+    paraState.clearThresholds();
+    front.renderChildren();
+    expect(front.group('threshold-lines')).toBeUndefined();
+  });
+});
+
+describe('the stories', () => {
+  it.each([MorseCodeLine, MorseCodeBars])('$name has a threshold called Target, within its values, in Morse code', ({ args }) => {
+    const { filename, config } = args!;
+    const manifest = JSON.parse(readFileSync(
+      resolve(__dirname, '../../../stories/thresholds', filename!.split('/').at(-1)!), 'utf8'));
+    const model = modelFromInlineManifest(manifest) as PlaneModel;
+    expect(model.allThresholdAnnotations).toMatchObject([{ axis: 'y', value: 32, text: 'Target' }]);
+    const values = model.series[0].datapoints.map(point => point.facetValueAsNumber('y')!);
+    expect(values.some(value => value < 32) && values.some(value => value > 32)).toBe(true);
+    expect(config).toEqual({ 'marker.linePattern': 'morse' });
   });
 });

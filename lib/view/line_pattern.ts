@@ -2,9 +2,9 @@
 // dashed, dotted, dash-dot, or Morse code, which spells its name.
 //
 // Lengths go by the line's width, so that a pattern keeps its look on a
-// thicker line.
+// thicker line. They're as they look, with round ends (rounded()).
 
-import { morseLengths, WORD_GAP } from '../common/morse';
+import { morseLengths, type MorseGaps } from '../common/morse';
 import type { MarkerConfig } from '../config/config_types';
 import type { LineStroke } from './shape/path';
 import { dotsFor } from './sketch/uncertain_line';
@@ -14,29 +14,41 @@ export type LinePattern = MarkerConfig['linePattern'];
 // In line widths
 const DASHED = [4, 4];
 const DASH_DOT = [4, 2, 1, 2];
-// The least a Morse code dot can be: as long as the line is thick
-const LEAST_UNIT = 1;
+// Narrower than proper Morse code's, whose long gaps make a line look uneven.
+// Still in order, so that letters and words can be told apart.
+const GAPS: MorseGaps = { letter: 2, word: 3 };
 
 const sum = (lengths: readonly number[]) => lengths.reduce((total, each) => total + each, 0);
 
+/** Marks and gaps of these lengths, with round ends, from the start of the line */
+function rounded(lengths: readonly number[], width: number): LineStroke {
+  return {
+    // The round ends add the line's width to a mark, and take it from the gap
+    dashes: lengths.map((length, i) => i % 2 ? length + width : Math.max(0, length - width)),
+    dashOffset: -width / 2,
+    cap: 'round',
+  };
+}
+
 /**
- * Dashes that spell this text in Morse code, over and over, from one end of
+ * Marks and gaps that spell this text in Morse code, over and over, from one end of
  * the line to the other. The dots are made longer so that it's never cut off
  * partway. Text that doesn't fit even once is only its first letter.
+ * A dot is at least as long as the line is thick.
  */
-function morseDashes(text: string, length: number, width: number): number[] | undefined {
+function morseMarks(text: string, length: number, width: number): number[] | undefined {
   const characters = [...text.normalize('NFC')];
   // The first that has a code: a name can start with a quotation mark that doesn't
   const first = characters.find(character => morseLengths(character).length) ?? '';
   for (const spelled of [text, first]) {
-    const lengths = morseLengths(spelled);
+    const lengths = morseLengths(spelled, GAPS);
     if (!lengths.length) return undefined;
     // The last time through has no gap after it
-    const period = sum(lengths) + WORD_GAP;
-    const times = Math.floor((length / (width * LEAST_UNIT) + WORD_GAP) / period);
+    const period = sum(lengths) + GAPS.word;
+    const times = Math.floor((length / width + GAPS.word) / period);
     if (times < 1) continue;
-    const unit = length / (times * period - WORD_GAP);
-    return [...lengths, WORD_GAP].map(each => each * unit);
+    const unit = length / (times * period - GAPS.word);
+    return [...lengths, GAPS.word].map(each => each * unit);
   }
   return undefined;
 }
@@ -50,11 +62,11 @@ export function patternStroke(pattern: LinePattern, length: number, width: numbe
   switch (pattern) {
     case 'solid': return {};
     case 'dotted': return dotsFor(length, width);
-    case 'dashDot': return { dashes: DASH_DOT.map(each => each * width) };
+    case 'dashDot': return rounded(DASH_DOT.map(each => each * width), width);
     case 'morse': {
-      const dashes = morseDashes(text, length, width);
-      if (dashes) return { dashes };
+      const marks = morseMarks(text, length, width);
+      if (marks) return rounded(marks, width);
     }
   }
-  return { dashes: DASHED.map(each => each * width) };
+  return rounded(DASHED.map(each => each * width), width);
 }

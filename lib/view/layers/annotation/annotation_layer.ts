@@ -71,7 +71,8 @@ export class AnnotationLayer extends PlotLayer {
     }
   }
 
-  addThresholds() {
+  /** The backgrounds of the regions between thresholds, which go behind the data */
+  addThresholdRegions() {
     if (this.paraview.paraState.thresholds.length == 0) {
       return;
     }
@@ -319,11 +320,14 @@ export class AnnotationLayer extends PlotLayer {
       }
 
 
-
     }
+  }
+
+  /** The thresholds' lines and labels, which go in front of the data, so that bars don't hide them */
+  addThresholdLines() {
     for (const threshold of this.paraview.paraState.thresholds) {
       threshold.classInfo = { 'threshold': true };
-      this.group('thresholds')!.append(threshold);
+      this.group('threshold-lines')!.append(threshold);
     }
   }
 
@@ -497,6 +501,13 @@ export class AnnotationLayer extends PlotLayer {
 
   renderChildren() {
     if (this.type === 'foreground') {
+      if (this.paraview.paraState.thresholds.length) {
+        this.addGroup('threshold-lines', true);
+        this.group('threshold-lines')!.clearChildren();
+        this.addThresholdLines();
+      } else {
+        this.removeGroup('threshold-lines', true);
+      }
       if (this.paraview.paraState.modelTrendLines && this.paraview.paraState.chartInfo instanceof PlaneChartInfo) {
         this.addGroup('trend-lines', true);
         this.group('trend-lines')!.clearChildren();
@@ -736,7 +747,7 @@ export class AnnotationLayer extends PlotLayer {
       if (this.paraview.paraState.thresholds) {
         this.addGroup('thresholds', true);
         this.group('thresholds')!.clearChildren();
-        this.addThresholds();
+        this.addThresholdRegions();
       }
       else {
         if (this._groups.has('thresholds')) {

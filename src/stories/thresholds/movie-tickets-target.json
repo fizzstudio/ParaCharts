@@ -1,0 +1,112 @@
+{
+  "jim": {
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column"
+        },
+        "title": "Movie ticket sales worldwide, with a made-up target",
+        "facets": {
+          "x": {
+            "label": "Year",
+            "variableType": "independent",
+            "measure": "interval",
+            "datatype": "date",
+            "units": "year",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "y": {
+            "label": "Ticket sales (billions of dollars)",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "units": "billion dollars",
+            "displayType": {
+              "type": "axis"
+            }
+          },
+          "status": {
+            "label": "Status",
+            "variableType": "dependent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "marking"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Ticket sales (billions of dollars)",
+            "topic": {
+              "baseQuantity": "box office",
+              "baseKind": "dimensioned",
+              "locale": "the world"
+            },
+            "records": [
+              {
+                "x": "2022",
+                "y": "25.9",
+                "status": "observed"
+              },
+              {
+                "x": "2023",
+                "y": "33.9",
+                "status": "observed"
+              },
+              {
+                "x": "2024",
+                "y": "30",
+                "status": "observed"
+              },
+              {
+                "x": "2025",
+                "y": "33.6",
+                "status": "observed"
+              },
+              {
+                "x": "2026",
+                "y": "35.5",
+                "status": "estimated"
+              },
+              {
+                "x": "2027",
+                "y": "34.9",
+                "status": "projected"
+              }
+            ]
+          }
+        ],
+        "topic": {
+          "baseQuantity": "box office",
+          "baseKind": "dimensioned",
+          "locale": "the world"
+        }
+      }
+    ],
+    "annotations": [
+      {
+        "target": {
+          "marker": {
+            "source": "https://example.org/movie-tickets",
+            "selector": {
+              "type": "chart-value",
+              "axis": "y",
+              "value": 32
+            }
+          }
+        },
+        "content": {
+          "kind": "threshold",
+          "label": {
+            "en": "Target"
+          }
+        },
+        "relationship": "https://paracharts.example/relationships/marker/1"
+      }
+    ]
+  }
+}
