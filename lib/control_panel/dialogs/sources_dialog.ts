@@ -1,8 +1,9 @@
 // SOURCE DETAILS: where the chart's data came from, opened by the Data tab's
-// Source details button. Each source has a heading that links to it, and a list
-// of what came from it: which values, how they were obtained, and the source's
-// own words, linked to where they are on its page. Then come any values with no
-// source, such as made-up ones, and any that the manifest doesn't account for.
+// Source button. Each source has a heading that links to it, and a list of what
+// came from it: which values, and beside them, the source's own words, linked to
+// where they are on its page, or how the values were obtained. Then come any
+// values with no source, such as made-up ones, and any that the manifest doesn't
+// account for.
 // What it says is worked out in common/provenance.ts.
 
 import { html, css, nothing } from 'lit';
@@ -21,39 +22,77 @@ export class SourcesDialog extends ParaComponent {
   @property({ attribute: false }) groups: readonly SourceGroup[] = [];
 
   static styles = [dialogLayoutStyles, css`
+    /* All of the content, in one element that scrolls, so that the title and
+       OK stay where they are (see the overlay's .content, in ui/dialog.ts) */
+    #sources {
+      /* The links' hidden text scrolls with it, and doesn't stretch the dialog */
+      position: relative;
+      align-self: stretch;
+      box-sizing: border-box;
+      max-inline-size: 42em;
+      min-block-size: 0;
+      overflow: auto;
+      overflow-wrap: break-word;
+      padding: 0 0.5rem;
+    }
+    #sources:focus-visible,
+    a:focus-visible {
+      outline: 0.15em solid currentColor;
+      outline-offset: -0.15em;
+    }
+    a:focus-visible {
+      outline-offset: 0.1em;
+    }
     section {
-      max-width: 40em;
-      overflow-wrap: anywhere;
+      padding-block: 0.9em;
     }
     section + section {
-      margin-block-start: 1rem;
+      border-block-start: 1px solid color-mix(in srgb, currentColor 30%, transparent);
     }
     h3,
     p,
     ul,
+    dl,
+    dd,
     blockquote {
       margin: 0;
     }
     h3 {
       font-size: inherit;
     }
+    /* Who published it, and when, in a row */
     ul {
-      margin-block-start: 0.4em;
-      padding-inline-start: 1.5em;
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 1.25em;
+      padding: 0;
+      font-size: 0.9em;
+      list-style: none;
     }
-    li + li {
-      margin-block-start: 0.4em;
+    /* Which values, and beside them, what the source says about them */
+    dl {
+      display: grid;
+      grid-template-columns: fit-content(11em) 1fr;
+      gap: 0.5em 1.25em;
+      margin-block-start: 0.6em;
     }
-    blockquote {
-      padding-inline-start: 0.75em;
-      border-inline-start: 0.2em solid var(--theme-color);
+    dt,
+    strong {
+      font-weight: bold;
+    }
+    @media (max-width: 30em) {
+      dl {
+        grid-template-columns: 1fr;
+        row-gap: 0;
+      }
+      dd + dt {
+        margin-block-start: 0.5em;
+      }
     }
     a {
       color: var(--theme-color);
-    }
-    a:focus-visible {
-      outline: 0.15em solid currentColor;
-      outline-offset: 0.15em;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.15em;
     }
     /* Read by screen readers, not shown */
     .new-tab {
@@ -74,30 +113,37 @@ export class SourcesDialog extends ParaComponent {
       class="new-tab"> ${this._globalState.l10n.localize('cpanel.footer.new_tab')}</span></a>`;
   }
 
-  protected _item({ text, notes, quotes }: SourceItem) {
+  protected _item({ values, method, notes, confidence, quotes }: SourceItem) {
     const quoted = (words: string) => this._globalState.l10n.message('cpanel.tabs.data.source_dialog.quote', { words });
     return html`
-      <li>
-        <p>${text}</p>
-        ${notes.map(note => html`<p>${note}</p>`)}
+      <dt>${values}</dt>
+      <dd>
         ${quotes.map(quote => html`<blockquote>${this._link(quoted(quote.text), quote.url)}</blockquote>`)}
-      </li>`;
+        ${method ? html`<p>${method}</p>` : nothing}
+        ${notes.map(note => html`<p>${note}</p>`)}
+        ${confidence ? html`<p><strong>${confidence.text}</strong></p>` : nothing}
+        ${confidence?.reason ? html`<p>${confidence.reason}</p>` : nothing}
+      </dd>`;
   }
 
   render() {
+    const title = this._globalState.l10n.localize('cpanel.tabs.data.source_dialog.title');
     return html`
       <fizz-dialog
         ${ref(this._dialogRef)}
         .closeLabel=${this._closeText}
-        heading=${this._globalState.l10n.localize('cpanel.tabs.data.source_dialog.title')}
+        heading=${title}
         .buttons=${[{ tag: 'ok', text: this._okText }]}
       >
-        ${this.groups.map(({ heading, url, facts, items }) => html`
-          <section>
-            <h3>${this._link(heading, url)}</h3>
-            ${facts.map(fact => html`<p>${fact}</p>`)}
-            ${items.length ? html`<ul>${items.map(item => this._item(item))}</ul>` : nothing}
-          </section>`)}
+        <!-- Focusable, so that the keyboard can scroll it -->
+        <div id="sources" role="region" aria-label=${title} tabindex="0">
+          ${this.groups.map(({ heading, url, facts, items }) => html`
+            <section>
+              <h3>${this._link(heading, url)}</h3>
+              ${facts.length ? html`<ul role="list">${facts.map(fact => html`<li>${fact}</li>`)}</ul>` : nothing}
+              ${items.length ? html`<dl>${items.map(item => this._item(item))}</dl>` : nothing}
+            </section>`)}
+        </div>
       </fizz-dialog>
     `;
   }

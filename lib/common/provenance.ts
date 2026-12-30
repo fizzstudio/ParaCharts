@@ -45,9 +45,13 @@ type Data = Record<string, unknown>;
 
 /** One thing said about some of the values */
 export interface SourceItem {
-  /** Which values, and how they were obtained: "2027: chosen by the chart's author" */
-  text: string;
+  /** Which values: "2022 to 2024" */
+  values: string;
+  /** How they were obtained, unless they're quoted as published, which the quote shows */
+  method?: string;
   notes: string[];
+  /** How much they're trusted ("Low confidence"), and why */
+  confidence?: { text: string; reason?: string };
   /** The source's own words, linked to where they are on its page */
   quotes: { text: string; url?: string }[];
 }
@@ -56,7 +60,7 @@ export interface SourceItem {
 export interface SourceGroup {
   heading: string;
   url?: string;
-  /** Who published it, and when */
+  /** Who published it, and when; or which values have no source given */
   facts: string[];
   items: SourceItem[];
 }
@@ -204,16 +208,17 @@ function valuesText(values: Value[], jim: Data, total: number, words: Localizati
   })).reduce((first, rest) => words.message(`${TEXT}.and_series`, { first, rest }));
 }
 
-/** How much these values are trusted: "Low confidence. No other source was found." */
-function confidenceText(confidence: unknown, words: Localization): string | undefined {
+/** How much these values are trusted, in words */
+function confidenceIn(confidence: unknown, words: Localization): SourceItem['confidence'] {
   if (!isData(confidence)) return undefined;
   const level = CONFIDENCE_LEVELS.find(each => each === confidence.level);
   if (!level) return undefined;
   const text = words.localize(`${TEXT}.confidence.${level.replace('-', '_')}`);
   const by = agentName(confidence.by);
-  const said = by ? words.message(`${TEXT}.confidence.by`, { confidence: text, name: by }) : text;
-  const reason = labelText(confidence.reason, words);
-  return reason ? words.message(`${TEXT}.confidence.because`, { confidence: said, reason }) : said;
+  return {
+    text: by ? words.message(`${TEXT}.confidence.by`, { confidence: text, name: by }) : text,
+    reason: labelText(confidence.reason, words),
+  };
 }
 
 /** An annotation in words: "Target threshold" */
@@ -265,16 +270,16 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
     const method = METHODS.find(each => each === statement.method);
     if (method === 'invented') isSomeInvented = true;
     const which = about.reduce((first, rest) => words.message(`${TEXT}.and_series`, { first, rest }));
-    const confidence = confidenceText(statement.confidence, words);
     const formula = isData(statement.derivation) ? textOf(statement.derivation.formula) : undefined;
     const item: SourceItem = {
-      text: method ? words.message(`${TEXT}.methods.${method}`, { values: which }) : which,
+      values: which,
+      method: method && words.localize(`${TEXT}.methods.${method}`),
       notes: [
         ...formula ? [words.message(`${TEXT}.formula`, { formula })] : [],
         ...[isData(statement.derivation) ? statement.derivation.note : undefined, statement.note]
           .map(note => labelText(note, words)).filter(note => note !== undefined),
-        ...confidence ? [confidence] : [],
       ],
+      confidence: confidenceIn(statement.confidence, words),
       quotes: [],
     };
 
@@ -290,7 +295,9 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
     for (const [source, quotes] of cited) {
       const url = webPage(source.url);
       itemsFrom.set(source, [...itemsFrom.get(source) ?? [], {
-        ...item, quotes: quotes.map(text => ({ text, url: url && linkToWords(url, text) })),
+        ...item,
+        method: method === 'published' && quotes.length ? undefined : item.method,
+        quotes: quotes.map(text => ({ text, url: url && linkToWords(url, text) })),
       }]);
       const name = nameOf(source);
       valueCounts.set(name, (valueCounts.get(name) ?? 0) + valuesFrom[index].length);
@@ -320,8 +327,7 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
   if (withoutSource.length) groups.push({ heading: words.localize(`${TEXT}.no_source`), facts: [], items: withoutSource });
   if (unsaid.length) {
     groups.push({
-      heading: words.localize(`${TEXT}.unsaid`), facts: [],
-      items: [{ text: valuesText(unsaid, jim, values.length, words), notes: [], quotes: [] }],
+      heading: words.localize(`${TEXT}.unsaid`), facts: [valuesText(unsaid, jim, values.length, words)], items: [],
     });
   }
 

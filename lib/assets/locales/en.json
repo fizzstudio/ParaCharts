@@ -208,11 +208,11 @@
                         "accessed": "Looked up {date}",
                         "primary": "Its figures are from {source}",
                         "methods": {
-                            "published": "{values}: as published",
-                            "derived": "{values}: worked out from other figures",
-                            "chosen": "{values}: chosen by the chart's author",
-                            "collected": "{values}: collected for this chart",
-                            "invented": "{values}: made up"
+                            "published": "As published",
+                            "derived": "Worked out from other figures",
+                            "chosen": "Chosen by the chart's author",
+                            "collected": "Collected for this chart",
+                            "invented": "Made up"
                         },
                         "formula": "Worked out as {formula}",
                         "confidence": {
@@ -221,8 +221,7 @@
                             "medium": "Medium confidence",
                             "high": "High confidence",
                             "very_high": "Very high confidence",
-                            "by": "{confidence}, according to {name}",
-                            "because": "{confidence}. {reason}"
+                            "by": "{confidence}, according to {name}"
                         },
                         "quote": "“{words}”",
                         "all_values": "All values",

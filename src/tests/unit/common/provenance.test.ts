@@ -29,7 +29,7 @@ const chart = (provenance?: unknown, sources?: unknown, keys = ['Park'], measure
     provenance, sources,
   },
 });
-const textsOf = (manifest: unknown) => sourceDetails(manifest, words).groups.flatMap(({ items }) => items.map(({ text }) => text));
+const textsOf = (manifest: unknown) => sourceDetails(manifest, words).groups.flatMap(({ items }) => items.map(({ values, method }) => `${values}: ${method}`));
 const at = (year: string) => `${R}[?(@.x=='${year}')]`;
 
 describe('sourceDetails', () => {
@@ -39,32 +39,32 @@ describe('sourceDetails', () => {
     }
   });
   it('is about everything, if there\'s no path', () => {
-    expect(textsOf(chart([{ method: 'invented' }]))).toEqual(['All values: made up']);
+    expect(textsOf(chart([{ method: 'invented' }]))).toEqual(['All values: Made up']);
   });
   it('goes by the last statement about a value', () => {
     const general = { json: `${R}[*]`, method: 'published' };
     const one = { json: at('2026'), method: 'chosen' };
-    expect(textsOf(chart([general, one]))).toEqual(['2022 to 2025: as published', '2026: chosen by the chart\'s author']);
+    expect(textsOf(chart([general, one]))).toEqual(['2022 to 2025: As published', '2026: Chosen by the chart\'s author']);
     // The general one replaces the other, so there's nothing left to say about it
-    expect(textsOf(chart([one, general]))).toEqual(['All values: as published']);
+    expect(textsOf(chart([one, general]))).toEqual(['All values: As published']);
   });
   it('takes a list of paths, and lists what isn\'t in a row', () => {
     expect(textsOf(chart([{ method: 'published' }, { json: [at('2022'), at('2024')], method: 'invented' }])))
-      .toEqual(['2023, 2025, and 2026: as published', '2022 and 2024: made up']);
+      .toEqual(['2023, 2025, and 2026: As published', '2022 and 2024: Made up']);
   });
   it('lists categories, which have no order', () => {
-    expect(textsOf(chart([{ json: `${R}[0:3]`, method: 'invented' }], [], ['Park'], 'nominal'))[0]).toBe('2022, 2023, and 2024: made up');
+    expect(textsOf(chart([{ json: `${R}[0:3]`, method: 'invented' }], [], ['Park'], 'nominal'))[0]).toBe('2022, 2023, and 2024: Made up');
   });
   it('names the series, unless it\'s the same for all of them', () => {
     const harbor = `$.jim.datasets[0].series[?(@.key=='Harbor')].records[0:3]`;
     const station = `$.jim.datasets[0].series[?(@.key=='Station')].records[4]`;
     const keys = ['Harbor', 'Station'];
-    expect(textsOf(chart([{ json: [harbor, station], method: 'invented' }], [], keys))[0]).toBe('Harbor (2022 to 2024); Station (2026): made up');
-    expect(textsOf(chart([{ json: `${R}[0:3]`, method: 'invented' }], [], keys))[0]).toBe('2022 to 2024: made up');
+    expect(textsOf(chart([{ json: [harbor, station], method: 'invented' }], [], keys))[0]).toBe('Harbor (2022 to 2024); Station (2026): Made up');
+    expect(textsOf(chart([{ json: `${R}[0:3]`, method: 'invented' }], [], keys))[0]).toBe('2022 to 2024: Made up');
   });
   it('says which values have no source given', () => {
     const { groups } = sourceDetails(chart([{ json: at('2022'), method: 'invented' }]), words);
-    expect(groups.at(-1)).toMatchObject({ heading: 'Source not given', items: [{ text: '2023 to 2026' }] });
+    expect(groups.at(-1)).toMatchObject({ heading: 'Source not given', facts: ['2023 to 2026'] });
   });
   it('names whoever published the most, and counts the others', () => {
     const sources = [{ id: 'a', publisher: { name: 'A' } }, { id: 'b', publisher: { name: 'B' } }];
@@ -72,11 +72,11 @@ describe('sourceDetails', () => {
     expect(sourceDetails(chart(provenance, sources), words).summary).toBe('B, and 1 other');
   });
   it('says how much the values are trusted, why, and who says so', () => {
-    const notesFor = (confidence: unknown) => sourceDetails(chart([{ method: 'published', confidence }]), words).groups[0].items[0].notes;
-    expect(notesFor({ level: 'very-low', reason: 'It\'s a guess.', by: { name: 'Ada' } })).toEqual(['Very low confidence, according to Ada. It\'s a guess.']);
-    expect(notesFor({ level: 'high' })).toEqual(['High confidence']);
+    const confidenceFor = (confidence: unknown) => sourceDetails(chart([{ method: 'published', confidence }]), words).groups[0].items[0].confidence;
+    expect(confidenceFor({ level: 'very-low', reason: 'It\'s a guess.', by: { name: 'Ada' } })).toEqual({ text: 'Very low confidence, according to Ada', reason: 'It\'s a guess.' });
+    expect(confidenceFor({ level: 'high' })).toEqual({ text: 'High confidence' });
     // Nobody has said, or it isn't a level we know
-    for (const confidence of [undefined, 'low', { level: 'so-so' }, { reason: 'Why' }]) expect(notesFor(confidence)).toEqual([]);
+    for (const confidence of [undefined, 'low', { level: 'so-so' }, { reason: 'Why' }]) expect(confidenceFor(confidence)).toBeUndefined();
   });
   it('only links to web pages', () => {
     const sources = [{ id: 'a', title: 'A', url: 'javascript:alert(1)' }];
@@ -107,19 +107,21 @@ describe('our manifests', () => {
     });
   });
   it('say that the target is made up, not the sales', () => {
-    expect(detailsOf('thresholds/movie-tickets-target').groups.at(-1)).toMatchObject({ heading: 'No source', items: [{ text: 'Target threshold: made up' }] });
+    expect(detailsOf('thresholds/movie-tickets-target').groups.at(-1)).toMatchObject({ heading: 'No source', items: [{ values: 'Target threshold', method: 'Made up' }] });
   });
   it('say when a page was published, or last updated', () => {
     expect(detailsOf('sketch/ocean-areas').groups[0].facts).toEqual([
       'National Oceanic and Atmospheric Administration', 'Updated July 28, 2023', 'Looked up December 30, 2026']);
   });
   it('say that one year\'s ticket sales are less certain', () => {
-    const item = detailsOf('uncertainty/movie-tickets').groups.flatMap(({ items }) => items).find(({ text }) => text === '2024: as published');
-    expect(item!.notes).toEqual([expect.stringMatching(/^Low confidence\. No other source was found/)]);
+    const item = detailsOf('uncertainty/movie-tickets').groups.flatMap(({ items }) => items).find(({ values }) => values === '2024');
+    expect(item!.confidence).toEqual({ text: 'Low confidence', reason: expect.stringMatching(/^No other source was found/) });
+    // The quote shows that it's as published
+    expect(item!.method).toBeUndefined();
   });
   it('say how a value was worked out', () => {
     const items = detailsOf('uncertainty/video-games').groups[0].items;
-    expect(items[1]).toMatchObject({ text: '2024: worked out from other figures', notes: ['Worked out as 201.6 ÷ 1.091', expect.any(String)] });
+    expect(items[1]).toMatchObject({ values: '2024', method: 'Worked out from other figures', notes: ['Worked out as 201.6 ÷ 1.091', expect.any(String)] });
   });
 
   describe.each(MANIFESTS)('%s', name => {
