@@ -139,9 +139,67 @@ describe('sourceDetails', () => {
     // Only rated, or published by nobody says who
     expect(summaryOf(from('a', '2022'), { json: `${R}[1:]`, confidence: { level: 'low' } })).toBe('Alpha; some values have no source given');
     expect(summaryOf(from('a', '2022'), { json: `${R}[1:]`, method: 'published' })).toBe('Alpha; some values have no source given');
-    // It's known where these came from
-    expect(summaryOf(from('a', '2022'), { json: `${R}[1:]`, method: 'collected' })).toBe('Alpha');
   });
+
+  describe('in a few words', () => {
+    // One value of each kind, in any combination
+    const KINDS = {
+      alpha: { method: 'published', sources: ['a'] }, beta: { method: 'published', sources: ['b'] },
+      invented: { method: 'invented' }, collected: { method: 'collected' }, derived: { method: 'derived' }, chosen: { method: 'chosen' },
+      unsaid: undefined,
+    };
+    type Kind = keyof typeof KINDS;
+    const summaryOf = (kinds: Kind[]) => {
+      const manifest = chart(kinds.flatMap((kind, i) => KINDS[kind] ? [{ json: `${R}[${i}]`, ...KINDS[kind] }] : []),
+        [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Beta' }]);
+      manifest.jim.datasets[0].series[0].records = kinds.map((_, i) => ({ x: `${2020 + i}`, y: '1' }));
+      return sourceDetails(manifest, words).summary;
+    };
+
+    it.each<[Kind[], string]>([
+      [['invented', 'collected', 'collected'], 'Partly made up'],
+      [['collected', 'collected'], 'Collected for this chart'],
+      [['derived'], 'Worked out from other figures'],
+      [['chosen'], 'Chosen by the chart\'s author'],
+      [['collected', 'derived'], 'Obtained in several ways'],
+      [['alpha', 'collected'], 'Partly from Alpha'],
+      [['alpha', 'beta', 'chosen'], 'Partly from Alpha, and 1 other'],
+      [['alpha', 'invented', 'collected'], 'Partly made up, and partly from Alpha'],
+      [['collected', 'unsaid'], 'Collected for this chart; some values have no source given'],
+      [['invented', 'collected', 'unsaid'], 'Partly made up; some values have no source given'],
+      [['alpha', 'collected', 'unsaid'], 'Partly from Alpha; some values have no source given'],
+    ])('says it for %j', (kinds, summary) => {
+      expect(summaryOf(kinds)).toBe(summary);
+    });
+
+    it('never says more than is true of all the values, whatever the combination', () => {
+      const names = Object.keys(KINDS) as Kind[];
+      for (let bits = 1; bits < 2 ** names.length; bits++) {
+        const kinds = names.filter((_, i) => bits & 2 ** i);
+        const has = (...some: Kind[]) => some.some(kind => kinds.includes(kind));
+        const summary = summaryOf(kinds);
+        const which = `${kinds}: ${summary}`;
+        expect(summary === 'Made up', which).toBe(has('invented') && kinds.length === 1);
+        expect(/made up/i.test(summary), which).toBe(has('invented'));
+        expect(/Alpha|Beta/.test(summary), which).toBe(has('alpha', 'beta'));
+        expect(/no source given|Source not given/.test(summary), which).toBe(has('unsaid'));
+        expect(summary === 'Source not given', which).toBe(has('unsaid') && kinds.length === 1);
+        // A publisher named with no "partly" published all that has a source
+        expect(/^(Alpha|Beta)/.test(summary), which).toBe(has('alpha', 'beta') && !has('invented', 'collected', 'derived', 'chosen'));
+      }
+    });
+
+    it('isn\'t about how a threshold was chosen, unless it was made up', () => {
+      const summaryWith = (method: string) => {
+        const manifest = chart([{ method: 'collected' }, { json: '$.jim.annotations[0]', method }]);
+        Object.assign(manifest.jim, { annotations: [{ content: { kind: 'threshold' } }] });
+        return sourceDetails(manifest, words).summary;
+      };
+      expect(summaryWith('chosen')).toBe('Collected for this chart');
+      expect(summaryWith('invented')).toBe('Partly made up');
+    });
+  });
+
   it('warns about a source that isn\'t listed, and credits nobody for it', () => {
     const detailsFor = (...provenance: unknown[]) => sourceDetails(chart(provenance, [{ id: 'a', title: 'Alpha' }]), words);
     const missing = detailsFor({ method: 'published', sources: ['b'] });

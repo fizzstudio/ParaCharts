@@ -199,6 +199,9 @@
                         "title": "Source Details",
                         "invented": "Made up",
                         "partly_invented": "Partly made up, and partly from {sources}",
+                        "partly_invented_only": "Partly made up",
+                        "partly_from": "Partly from {sources}",
+                        "several_methods": "Obtained in several ways",
                         "invented_others_unsaid": "Partly made up; other values have no source given",
                         "some_unsaid": "{sources}; some values have no source given",
                         "and_others": {

@@ -320,6 +320,8 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
   // Even if its path is wrong, and nothing shows which values it's about
   let isSomeInvented = unmatched.some(({ method }) => method === 'invented');
   let isSomeUnsaid = unsaid.length > 0;
+  // How values were obtained that need no source: collected, derived, or chosen
+  const ownMethods = new Set<typeof METHODS[number]>();
   // A path that's wrong, or a source that isn't listed
   let isMistaken = unmatched.length > 0;
   for (const { indices, values: some, annotations: someAnnotations } of inOrder) {
@@ -359,8 +361,8 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
     }
     if (!cited.size) {
       (saysOrigin(statement) ? withoutSource : withoutOrigin).push(item);
-      // The other methods say where they came from without a source, such as "collected"
       if (some.length && (!method || method === 'published')) isSomeUnsaid = true;
+      else if (some.length && method && method !== 'invented') ownMethods.add(method);
     }
     for (const [source, quotes] of cited) {
       const url = webPage(source.url);
@@ -412,11 +414,28 @@ export function sourceDetails(manifest: unknown, words: Localization): SourceDet
   // published the most of the values comes first.
   const names = [...new Set(shown.filter(source => itemsFrom.has(source)).map(nameOf))].filter(name => name)
     .sort((a, b) => (valueCounts.get(b) ?? 0) - (valueCounts.get(a) ?? 0));
-  if (!names.length) {
-    return { summary: words.localize(`${TEXT}.${!isSomeInvented ? 'unsaid' : isSomeUnsaid ? 'invented_others_unsaid' : 'invented'}`), groups };
+  return { summary: summaryText({ names, isSomeInvented, isSomeUnsaid, ownMethods: [...ownMethods] }, words), groups };
+}
+
+/**
+ * Where all of the values came from, in a few words. It mustn't say more than
+ * is true of them all: "Made up" is only for a chart that's all made up, and a
+ * publisher isn't credited with what the author collected.
+ */
+function summaryText({ names, isSomeInvented, isSomeUnsaid, ownMethods }: {
+  names: string[]; isSomeInvented: boolean; isSomeUnsaid: boolean; ownMethods: string[];
+}, words: Localization): string {
+  const text = (key: string) => words.localize(`${TEXT}.${key}`);
+  let summary: string;
+  if (names.length) {
+    const sources = names.length === 1 ? names[0]
+      : words.countMessage(`${TEXT}.and_others`, names.length - 1, { name: names[0] });
+    summary = isSomeInvented ? words.message(`${TEXT}.partly_invented`, { sources })
+      : ownMethods.length ? words.message(`${TEXT}.partly_from`, { sources }) : sources;
+  } else if (ownMethods.length) {
+    summary = text(isSomeInvented ? 'partly_invented_only' : ownMethods.length > 1 ? 'several_methods' : `methods.${ownMethods[0]}`);
+  } else {
+    return text(!isSomeInvented ? 'unsaid' : isSomeUnsaid ? 'invented_others_unsaid' : 'invented');
   }
-  const named = names.length === 1 ? names[0]
-    : words.countMessage(`${TEXT}.and_others`, names.length - 1, { name: names[0] });
-  const summary = isSomeInvented ? words.message(`${TEXT}.partly_invented`, { sources: named }) : named;
-  return { summary: isSomeUnsaid ? words.message(`${TEXT}.some_unsaid`, { sources: summary }) : summary, groups };
+  return isSomeUnsaid ? words.message(`${TEXT}.some_unsaid`, { sources: summary }) : summary;
 }
