@@ -131,7 +131,7 @@ describe('the thresholds that are described', () => {
   const described = (type: string, { series = 1, stacking = 'standard' } = {}) => {
     const thresholds = [{ axis: 'x' }, { axis: 'y' }] as ThresholdAnnotation[];
     const info = Object.create(PlaneChartInfo.prototype, {
-      _type: { value: type }, config: { value: { stacking } }, model: { value: { multi: series > 1, allThresholdAnnotations: thresholds } },
+      _type: { value: type }, _paraState: { value: {} }, config: { value: { stacking } }, model: { value: { multi: series > 1, allThresholdAnnotations: thresholds } },
     });
     return info._describedThresholds.map(({ axis }: ThresholdAnnotation) => axis);
   };

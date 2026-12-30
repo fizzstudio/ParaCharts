@@ -179,6 +179,15 @@ describe('the caption and description', () => {
     expect(text).toMatch(/This chart estimates the value for 2026, and projects the value for 2027\.$/);
   });
 
+  it.each(['aaappp', 'aaaaap', 'aaaaaa'])('go by where a series\' own projections start, not another\'s: %s', async letters => {
+    const model = modelWith({ A: [[10, 20, 30, 40, 50, 48], 'aaaaap'], B: [[1, 2, 3, 4, 5, 6], letters], C: [[1, 2, 3, 4, 5, 6], 'aaaapp'] });
+    const summarizer = summarizerFor(model, words, 'en');
+    const [a, , c] = await Promise.all(model.series.map(({ key }) => summarizer.getSeriesSummary(key)));
+    // It falls at the end
+    expect(a.text).toMatch(/This chart projects the value for 2025\.$/);
+    expect(c.text).toMatch(/The projected values for 2024 and 2025 continue the rising trend\.$/);
+  });
+
   it.each(['coffee-carts', 'global-temperature', 'movie-tickets', 'nfl-salary-cap', 'video-games'])(
     'have each phrase where its highlight says, with a code of its own, and never say "observed": %s', async (name) => {
       const model = storyModel(name);

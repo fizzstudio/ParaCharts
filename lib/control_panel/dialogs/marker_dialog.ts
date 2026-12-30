@@ -258,14 +258,18 @@ export class MarkerSettingsDialog extends SettingControlContainer {
     /**
      * A threshold's value, in the data's own numbers: the way to move it
      * without dragging, from the keyboard or with a screen reader, and to an
-     * exact value.
+     * exact value. On an axis of categories, such as years, it's a list of
+     * them, since it can only be at one.
      *
      * It isn't a setting: the value is part of the chart's annotations, so
      * "Reset to Defaults" puts it back separately (_resetToDefaults()).
      */
     protected _renderValue(threshold: Threshold) {
         const range = threshold.valueRange;
-        if (!range) return '';
+        const choices = threshold.valueChoices;
+        if (!range && !choices.length) return '';
+        // An author's value can be one that isn't a category
+        const values = [...new Set([...choices, threshold.align])].sort((a, b) => a - b);
         // live(): a value that isn't accepted as typed (too high, or not a
         // category) shows as what it became, even if that's what it was.
         // Selecting its text is a `select` event too, and the list around it
@@ -273,13 +277,18 @@ export class MarkerSettingsDialog extends SettingControlContainer {
         return html`
             <label class="marker-value" @select=${(e: Event) => e.stopPropagation()}>
                 ${this._globalState.l10n.message('cpanel.tabs.chart.marker_dialog.value_of', { marker: threshold.name })}
-                <input type="number" min=${range.min} max=${range.max} step=${range.step}
-                    .value=${live(String(threshold.align))}
-                    @change=${(e: Event) => this._setValue(threshold, (e.target as HTMLInputElement).valueAsNumber)}>
+                ${range ? html`
+                    <input type="number" min=${range.min} max=${range.max} step=${range.step}
+                        .value=${live(String(threshold.align))}
+                        @change=${(e: Event) => this._setValue(threshold, (e.target as HTMLInputElement).valueAsNumber)}>`
+                    : html`
+                    <select @change=${(e: Event) => this._setValue(threshold, Number((e.target as HTMLSelectElement).value))}>
+                        ${values.map(value => html`<option value=${value} .selected=${live(value === threshold.align)}>${value}</option>`)}
+                    </select>`}
             </label>`;
     }
 
-    /** Move a threshold to the value typed. An empty field changes nothing, and shows the value again. */
+    /** Move a threshold to the value typed or chosen. An empty field changes nothing, and shows the value again. */
     protected _setValue(threshold: Threshold, value: number) {
         threshold.moveTo(value);
         // The regions are named by their thresholds' values ("Above Target: 32")

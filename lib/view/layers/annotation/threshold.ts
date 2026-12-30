@@ -119,7 +119,11 @@ export class Threshold extends View {
         const interval = this._interval;
         if (interval) {
             const value = interval.start + fraction * (interval.end - interval.start);
-            this.moveTo(Math.floor(value * 100) / 100);
+            // To a tenth of the number field's step, which fits the axis. It
+            // was always to hundredths, so from 0 to 0.005 it could only be 0.
+            const precision = this.valueRange!.step / 10;
+            // toPrecision(): 0.3, not 0.30000000000000004
+            this.moveTo(Number((Math.round(value / precision) * precision).toPrecision(15)));
         } else if (this.orientation === 'vert') {
             // An axis of categories: the one whose tick is nearest
             const xAxis = this.paraview.documentView!.xAxis as HorizAxis;
@@ -151,35 +155,41 @@ export class Threshold extends View {
     }
 
     /**
-     * The values it can have, for the number field in Marker Options: its
-     * axis's range, in steps of about a hundredth of it (1 for 0 to 100). On
-     * an axis of categories, a step is the smallest distance between two, so
-     * that the arrow keys go from one to the next. None if it can't be moved.
+     * The values it can have on a numeric axis, for the number field in Marker
+     * Options: the axis's range, in steps of about a hundredth of it (1 for 0
+     * to 100). None on an axis of categories, which has valueChoices.
      */
     get valueRange(): { min: number, max: number, step: number } | undefined {
         const interval = this._interval;
-        if (interval) {
-            const step = Number(`1e${Math.floor(Math.log10((interval.end - interval.start) / 100))}`);
-            return { min: interval.start, max: interval.end, step };
-        }
-        if (this.orientation === 'horiz') return undefined;
-        const values = this._categories.filter(Number.isFinite).sort((a, b) => a - b);
-        const gaps = values.slice(1).map((value, i) => value - values[i]).filter(gap => gap > 0);
-        return gaps.length ? { min: values[0], max: values.at(-1)!, step: Math.min(...gaps) } : undefined;
+        if (!interval) return undefined;
+        const step = Number(`1e${Math.floor(Math.log10((interval.end - interval.start) / 100))}`);
+        return { min: interval.start, max: interval.end, step };
+    }
+
+    /**
+     * The values it can have on an axis of categories, such as years, in
+     * order, for the list in Marker Options. None if there's nowhere to move it.
+     *
+     * A list, not a number field: categories can be uneven, and a field's
+     * steps can't be. From 2001, with 2010 next, a step up was to 2002, whose
+     * nearest category is 2001 again.
+     */
+    get valueChoices(): number[] {
+        if (this._interval || this.orientation === 'horiz') return [];
+        const values = [...new Set(this._categories.filter(Number.isFinite))].sort((a, b) => a - b);
+        return values.length > 1 ? values : [];
     }
 
     /**
      * Move it to this value, or the nearest it can have: for dragging, and
-     * the number field in Marker Options.
+     * its value in Marker Options.
      */
     moveTo(value: number) {
         const range = this.valueRange;
-        if (!Number.isFinite(value) || !range) return;
-        let align = clamp(value, range.min, range.max);
-        if (!this._interval) {
-            align = this._categories.filter(Number.isFinite)
-                .reduce((best, each) => Math.abs(each - align) < Math.abs(best - align) ? each : best);
-        }
+        const choices = this.valueChoices;
+        if (!Number.isFinite(value) || (!range && !choices.length)) return;
+        const align = range ? clamp(value, range.min, range.max)
+            : choices.reduce((best, each) => Math.abs(each - value) < Math.abs(best - value) ? each : best);
         const model = this.paraview.paraState.model!;
         const values = firstValues.get(model) ?? new Map<string, number>();
         firstValues.set(model, values);
