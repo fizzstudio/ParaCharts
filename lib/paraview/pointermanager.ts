@@ -39,6 +39,9 @@ export class PointerEventManager {
 
   private _coords: Point | null = null;
 
+  // Whether the last press of the pointer started a drag (handleClick())
+  private _isDragPress = false;
+
   constructor(protected _paraView: ParaView) {
     this._dataRoot = null;
   }
@@ -67,6 +70,8 @@ export class PointerEventManager {
    */
   handleStart(event: PointerEvent) {
     // Note: `handleStart` is not currently used, but will be when we add marquee dragging
+    // The dragged view hears of the press first, and says so (BaseView._startDrag())
+    this._isDragPress = this._paraView.paraState.dragPointerId === event.pointerId;
     const touch = this._registerPointerEvent(event);
     // Note: `this._touchArray` is not currently used, but will be when we add drawing
     this._touchArray.push(touch);
@@ -174,6 +179,15 @@ export class PointerEventManager {
    * @param event - The event on the element.
    */
   handleClick(event: PointerEvent | MouseEvent) {
+    // LETTING GO OF A DRAGGED VIEW ISN'T A CLICK, though the browser sends
+    // one after it. As a click on the background, it cleared the selection,
+    // and moved the reader to the top of the chart. What the click is on
+    // can't tell them apart, since browsers differ about that after a drag.
+    // How the press began can, and each new press sets it again.
+    if (this._isDragPress) {
+      this._isDragPress = false;
+      return;
+    }
     const target = event.target as SVGGraphicsElement;
     if (event.detail < 2) {
       // not a double click, so do normal behavior

@@ -72,7 +72,7 @@ function chartWith(orientation: 'horiz' | 'vert', categories?: string[]) {
   return {
     globalState, paraState, threshold, element, handle, editAnnotationValue, createDialogContent, manager,
     // As in the page: the handle gets each event first, and then the chart
-    press: (x: number, y: number) => { manager.handleStart(event(x, y)); handle()._startDrag(event(x, y)); },
+    press: (x: number, y: number) => { handle()._startDrag(event(x, y)); manager.handleStart(event(x, y)); },
     move: (x: number, y: number) => { handle()?._drag(event(x, y)); manager.handleMove(event(x, y)); },
     release: (x: number, y: number) => { handle()._endDrag(event(x, y)); manager.handleEnd(event(x, y)); },
   };
@@ -152,6 +152,36 @@ describe('dragging a threshold', () => {
   });
 });
 
+describe('letting go of a threshold', () => {
+  it('is not a click on the background, but the next click is', () => {
+    const { manager, paraState, press, move, release } = chartWith('horiz');
+    const didClickBackground = vi.fn();
+    Object.defineProperty(paraState, 'chartInfo', { value: { didClickBackground } });
+    const click = () => manager.handleClick({ target: { closest: () => null }, detail: 1 } as any);
+    move(300, 152);
+    press(300, 152);
+    move(300, 60);
+    release(300, 60);
+    click();
+    expect(didClickBackground).not.toHaveBeenCalled();
+    manager.handleStart({ pointerId: 1 } as any);
+    click();
+    expect(didClickBackground).toHaveBeenCalledOnce();
+  });
+
+  it('off the chart, where no click follows, does not lose the next click', () => {
+    const { manager, paraState, press, move, release } = chartWith('horiz');
+    const didClickBackground = vi.fn();
+    Object.defineProperty(paraState, 'chartInfo', { value: { didClickBackground } });
+    move(300, 152);
+    press(300, 152);
+    release(2000, 60);
+    manager.handleStart({ pointerId: 1 } as any);
+    manager.handleClick({ target: { closest: () => null }, detail: 1 } as any);
+    expect(didClickBackground).toHaveBeenCalledOnce();
+  });
+});
+
 describe('popups while dragging', () => {
   it('go when the drag starts', () => {
     const { paraState, press, move } = chartWith('horiz');
@@ -206,17 +236,19 @@ describe('a threshold that has been moved', () => {
     expect(saved()).toBe(28);
   });
 
-  it('can be moved again after there was no note about trends to remove', () => {
+  it('can be moved again after the note about trends is removed, or there was none', () => {
     const { model, id, saved } = movedTo29();
     const removeTrendAnnotation = () => (ParaState.prototype as any)._removeTrendAnnotation.call({ model });
     removeTrendAnnotation();
     model.editAnnotationValue(id, 28);
     expect(saved()).toBe(28);
-    // One that is there still goes
-    (model.manifest.jim.annotations as any[]).push({ id: 'trend-analysis-annotation' });
+    // As showMDRAnnotations() adds it
+    model.addAnnotation({ type: 'trend', id: 'trend-analysis-annotation', text: 'Falling' } as any);
+    expect(model.annotations).toHaveLength(2);
     removeTrendAnnotation();
-    expect(model.manifest.jim.annotations).toHaveLength(1);
-    expect(saved()).toBe(28);
+    expect(model.annotations.map(annotation => annotation.id)).toEqual([id]);
+    model.editAnnotationValue(id, 27);
+    expect(saved()).toBe(27);
   });
 });
 

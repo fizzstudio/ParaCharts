@@ -3414,17 +3414,18 @@ export class ParaState extends BaseState {
   }
 
   /**
-   * Remove the note about trends, if there is one. ONLY IF THERE IS: given an
-   * id that isn't in the manifest, ChartSignal's removeAnnotation() removes
-   * the manifest's last annotation instead (findIndex() gives -1, and
-   * splice(-1, 1) is the last). So showing trends the first time took the
+   * Remove the note about trends, if there is one. It's only in the model's
+   * list, never in the manifest, so it's taken out of the list here.
+   *
+   * NOT WITH THE MODEL'S removeAnnotation(): given an id that isn't in the
+   * manifest, that removes the manifest's last annotation too (findIndex()
+   * gives -1, and splice(-1, 1) is the last). So showing trends took the
    * author's last threshold out of the manifest, and it couldn't be moved.
    */
   protected _removeTrendAnnotation() {
-    const id = 'trend-analysis-annotation';
-    if (this.model?.manifest.jim.annotations?.some(annotation => (annotation as { id?: string }).id === id)) {
-      this.model.removeAnnotation(id);
-    }
+    const annotations = this.model?.annotations;
+    const index = annotations?.findIndex(({ id }) => id === 'trend-analysis-annotation') ?? -1;
+    if (index >= 0) annotations!.splice(index, 1);
   }
 
   async removeMDRAnnotations(visitedDatapoints?: Set<string>) {
