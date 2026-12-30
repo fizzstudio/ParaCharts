@@ -306,6 +306,29 @@ describe('its value in Marker Options', () => {
     expect([chart.threshold.align, field().value]).toEqual([100, '100']);
   });
 
+  it('goes back to the author\'s with "Reset to Defaults", however often it was moved', async () => {
+    const chart = chartWith('horiz');
+    const { dialog, field, type } = await dialogFor(chart);
+    await type('80');
+    await type('20');
+    (dialog as any)._resetToDefaults();
+    await dialog.updateComplete;
+    expect([chart.threshold.align, field().value]).toEqual([50, '50']);
+    expect(chart.editAnnotationValue).toHaveBeenLastCalledWith('one', 50);
+    expect(dialog.shadowRoot!.textContent).toContain('Above Target: 50');
+  });
+
+  it('goes back even after the chart is rebuilt, or to a value outside the axis', async () => {
+    const chart = chartWith('horiz');
+    chart.threshold.align = 140;
+    chart.threshold.moveTo(80);
+    // Made again from the model, as in a rebuild
+    const again = new Threshold(chart.threshold.paraview, 'horiz', 80, 'one', 'Target');
+    again.resetValue();
+    expect(again.align).toBe(140);
+    expect(chart.editAnnotationValue).toHaveBeenLastCalledWith('one', 140);
+  });
+
   it('is up to date after a drag', async () => {
     const chart = chartWith('horiz');
     const { dialog, field } = await dialogFor(chart);

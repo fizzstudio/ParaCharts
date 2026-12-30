@@ -261,7 +261,7 @@ export class MarkerSettingsDialog extends SettingControlContainer {
      * exact value.
      *
      * It isn't a setting: the value is part of the chart's annotations, so
-     * "Reset to Defaults" leaves it alone.
+     * "Reset to Defaults" puts it back separately (_resetToDefaults()).
      */
     protected _renderValue(threshold: Threshold) {
         const range = threshold.valueRange;
@@ -401,7 +401,10 @@ export class MarkerSettingsDialog extends SettingControlContainer {
     protected _resetToDefaults() {
       resetViews(this._paraState, [LINES_VIEW, 'controlPanel.tabs.chart.marker.dialog']);
       resetSettings(this._paraState, ['controlPanel.isShowAllAnnotations']);
-      this.requestUpdate();
+      // Their values aren't settings, but they're changed here too, so they
+      // go back to the author's
+      this._paraState.thresholds.forEach(threshold => threshold.resetValue());
+      this.createDialogContent();
     }
 
     /**

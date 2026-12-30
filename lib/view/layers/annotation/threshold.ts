@@ -17,6 +17,12 @@ const EDGE = 2;
 // How close to the line the pointer has to be for its handle to show
 const NEAR = 10;
 
+// Where the thresholds that have been moved were at first, by their model and
+// then their annotation, for "Reset to Defaults". They're kept here because a
+// threshold is made again each time the chart is rebuilt, and moving one
+// changes the model's own value. A model that's gone takes its values with it.
+const firstValues = new WeakMap<object, Map<string, number>>();
+
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 export class Threshold extends View {
@@ -158,13 +164,8 @@ export class Threshold extends View {
     }
 
     /**
-     * Move it to this value, or the nearest it can have. Every way to move it
-     * comes through here (dragging, and the number field in Marker Options),
-     * so that each does all of it.
-     *
-     * IT'S SAVED IN THE MODEL TOO: thresholds are made again from the model's
-     * annotations each time the chart is rebuilt, such as for a new size.
-     * Dragging a vertical one didn't save it, so it went back to where it was.
+     * Move it to this value, or the nearest it can have: for dragging, and
+     * the number field in Marker Options.
      */
     moveTo(value: number) {
         const range = this.valueRange;
@@ -174,9 +175,36 @@ export class Threshold extends View {
             align = this._categories.filter(Number.isFinite)
                 .reduce((best, each) => Math.abs(each - align) < Math.abs(best - align) ? each : best);
         }
-        this.align = align;
-        this.paraview.paraState.model!.editAnnotationValue(this.annotID, align);
-        this._createShapes(this.orientation, align);
+        const model = this.paraview.paraState.model!;
+        const values = firstValues.get(model) ?? new Map<string, number>();
+        firstValues.set(model, values);
+        // Only the first time: after that, it's where the reader put it
+        if (!values.has(this.annotID)) values.set(this.annotID, this.align);
+        this._setValue(align);
+    }
+
+    /**
+     * Put it back where it was before it was first moved. Not with moveTo():
+     * an author's value can be outside the axis's range, and has to come back
+     * as it was, not at the end of the axis.
+     */
+    resetValue() {
+        const value = firstValues.get(this.paraview.paraState.model!)?.get(this.annotID);
+        if (value !== undefined) this._setValue(value);
+    }
+
+    /**
+     * Save its value and draw it there. Every way to change it comes through
+     * here, so that each does all of it.
+     *
+     * IT'S SAVED IN THE MODEL TOO: thresholds are made again from the model's
+     * annotations each time the chart is rebuilt, such as for a new size.
+     * Dragging a vertical one didn't save it, so it went back to where it was.
+     */
+    protected _setValue(value: number) {
+        this.align = value;
+        this.paraview.paraState.model!.editAnnotationValue(this.annotID, value);
+        this._createShapes(this.orientation, value);
         this._createLabel();
         this.paraview.requestUpdate();
     }
