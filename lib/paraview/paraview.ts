@@ -708,6 +708,8 @@ export class ParaView extends ParaComponent implements ViewContext {
     const about = chart.queryTarget;
     return {
       heading: queryHeading(about, chart, l10n),
+      toggleLabel: l10n.localize('messages.query.questions'),
+      said: this._paraState.announcement.text,
       place: placeKey(about),
       operations: QUERY_OPERATIONS.map(({ id, isFor }) => ({
         id, label: l10n.localize(`messages.query.operations.${id}`), isAvailable: isFor(about, chart),
@@ -716,12 +718,20 @@ export class ParaView extends ParaComponent implements ViewContext {
         const operation = QUERY_OPERATIONS.find(each => each.id === id)!;
         // Where the reader is now, which may not have been drawn yet
         const target = chart.queryTarget;
-        // Comparing is the only one that can be unavailable
-        if (!operation.isFor(target, chart)) {
-          return { place: placeKey(target), followUps: [], say: () => this._paraState.announce(l10n.localize('messages.query.nothing_to_compare')) };
-        }
-        // Announced, unlike in the list, since the bar shows what's announced
-        return { place: placeKey(target), followUps: this._followUps(chart, operation, target), say: () => chart.answerQuery(operation, target) };
+        const isAvailable = operation.isFor(target, chart);
+        return {
+          place: placeKey(target),
+          followUps: isAvailable ? this._followUps(chart, operation, target) : [],
+          // Announced, unlike in the list, since the bar shows what's announced
+          say: () => {
+            const before = this._paraState.announcement;
+            if (isAvailable) chart.answerQuery(operation, target);
+            // Comparing is the only one that can be unavailable
+            else this._paraState.announce(l10n.localize('messages.query.nothing_to_compare'));
+            const { announcement } = this._paraState;
+            return announcement === before ? undefined : announcement.text;
+          },
+        };
       },
       speak: this._speakInMenu,
       returnFocus: this._focusChart,

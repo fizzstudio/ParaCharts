@@ -8,7 +8,7 @@
 // - with the bar beside it, the caption's share of the width (25% to 75%),
 //   disabled while the bar is above or below;
 // - whether what the reader can ask (the Q key) opens as a list beside the
-//   datapoint, or stays in the exploration bar.
+//   datapoint, or is in the exploration bar, as icons.
 // Named for descriptions too, since the caption format is about the
 // generated description; it may split if more description options come.
 // It replaces the old Caption Options and Advanced Caption Options, which

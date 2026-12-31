@@ -43,14 +43,14 @@
         },
         "queryPlace": {
             "label": "cpanel.tabs.chart.caption_dialog.query_place",
-            "description": "Where a reader chooses what to ask about where they are (the Q key): 'datapoint', a list that opens beside the datapoint, or 'explorationBar', buttons that stay in the exploration bar. The list is used anyway where the bar can't be seen, such as in fullscreen",
+            "description": "Where a reader chooses what to ask about where they are (the Q key): 'datapoint', a list that opens beside the datapoint, or 'explorationBar', icons at the top of the exploration bar. The list is used anyway where the bar can't be seen, such as in fullscreen",
             "type": "'datapoint' | 'explorationBar'",
-            "default": "datapoint",
+            "default": "explorationBar",
             "control": "radio",
             "controlOptions": {
                 "buttons": {
-                    "datapoint": {"label": "By the datapoint", "title": "A list that opens beside the datapoint"},
-                    "explorationBar": {"label": "In the exploration bar", "title": "Buttons that stay in the exploration bar"}
+                    "explorationBar": {"label": "In the exploration bar", "title": "Icons at the top of the exploration bar"},
+                    "datapoint": {"label": "By the datapoint", "title": "A list that opens beside the datapoint"}
                 },
                 "layout": "horiz"
             },

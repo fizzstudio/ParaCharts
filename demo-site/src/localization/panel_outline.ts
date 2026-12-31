@@ -270,6 +270,7 @@ const OUTLINE: Draft[] = [
     messages('Which values are above or below a threshold', 'messages.threshold_sides', 'In the caption and the chart\'s description; or, starting with "Above" or "Below", when a reader moves to a data point'),
     messages('The list of what a reader can ask', 'messages.query', 'When a reader asks what they\'re on (Q)', {
       point_in_series: 'What {point} is, in "Ask about {point}", if the chart has several lines or other series',
+      questions: 'The button that shows and hides the questions. Q is the key for it',
     }),
     messages('Asking about a point', 'messages.explore', 'When a reader asks what they\'re on (Q)', {
       percent_of_chart: 'In a pie or donut chart',

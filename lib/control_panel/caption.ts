@@ -413,6 +413,18 @@ export class ParaCaptionBox extends ParaComponent {
     // Where the bar goes. With the bar hidden, the caption is solo: one
     // column, the full width.
     const position = this._paraState.config.controlPanel.caption.explorationBarPosition;
+    const barText = html`
+      <div
+        id="exploration-bar-text"
+        aria-hidden="true"
+      >
+        ${
+          // Empty (shown while the panel is open, or with the questions in
+          // it): the italic placeholder, until there's something to say
+          !this._isEBarVisible
+          ? html`<span class="placeholder">${this._globalState.l10n.localize('cpanel.tabs.description.exploration_bar')}</span>`
+          : this.renderSummary(this._paraState.announcement, 'statusbar')}
+      </div>`;
     return html`
       <figcaption class=${this.parachart.isControlPanelOpen ? '' : 'external'}>
         <div id="caption-box" class="bar-${position}${isCaptionSolo ? ' solo' : ''}">
@@ -426,23 +438,12 @@ export class ParaCaptionBox extends ParaComponent {
             id="exploration-bar"
             class=${isCaptionSolo ? 'hidden' : ''}
           >
-            <div
-              id="exploration-bar-text"
-              aria-hidden="true"
-            >
-              ${
-                // Empty (shown only while the panel is open): the
-                // italic placeholder, until there's something to say
-                !this._isEBarVisible
-                ? html`<span class="placeholder">${this._globalState.l10n.localize('cpanel.tabs.description.exploration_bar')}</span>`
-                : this.renderSummary(this._paraState.announcement, 'statusbar')}
-            </div>
             ${queries ? html`
               <para-query-bar
                 ${ref(this._queryBarRef)}
                 .globalState=${this._globalState}
                 .controls=${queries}
-              ></para-query-bar>` : ''}
+              >${barText}</para-query-bar>` : barText}
             <!-- The History button moved to the Captions tab
                  (description.ts), under the caption -->
           </div>

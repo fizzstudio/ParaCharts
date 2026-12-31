@@ -75,7 +75,7 @@
                 "by_the_datapoint": "By the datapoint",
                 "a_list_that_opens_beside_the_datapoint": "A list that opens beside the datapoint",
                 "in_the_exploration_bar": "In the exploration bar",
-                "buttons_that_stay_in_the_exploration_bar": "Buttons that stay in the exploration bar",
+                "icons_at_the_top_of_the_exploration_bar": "Icons at the top of the exploration bar",
                 "icon_only": "Icon only",
                 "icon_and_label": "Icon and label",
                 "label_only": "Label only",
@@ -1274,6 +1274,7 @@
                     "describe": "Describe",
                     "source": "Source"
                 },
+                "questions": "Questions (Q)",
                 "nothing_to_compare": "There's nothing to compare here.",
                 "source": {
                     "from": "From {sources}",

@@ -1,4 +1,4 @@
-// What a reader can ask, as buttons in the exploration bar
+// What a reader can ask, as icons in the exploration bar
 // (controlPanel.caption.queryPlace), with a real chart's state, a real caption
 // box, and a stand-in for the page around them
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,8 @@ import { ParaView } from '../../../../lib/paraview';
 import { GlobalState } from '../../../../lib/state';
 
 const manifest = () => JSON.parse(readFileSync(resolve(__dirname, '../../../..', 'src/stories/uncertainty/nfl-salary-cap.json'), 'utf8'));
+
+const nameOf = (element?: Element | null) => element?.getAttribute('aria-label') ?? element?.textContent;
 
 async function setUp({ queryPlace = 'explorationBar', isBarOn = true, isPanelOpen = false, tab = 'captions', isCaptionVisible = true } = {}) {
   const globalState = new GlobalState({});
@@ -54,8 +56,11 @@ async function setUp({ queryPlace = 'explorationBar', isBarOn = true, isPanelOpe
   await settle();
   return {
     paraState, view, box, bar, buttons, events, settle,
-    labels: () => buttons().map(({ textContent }) => textContent),
-    focused: () => bar()!.shadowRoot!.activeElement?.textContent,
+    labels: () => buttons().map(nameOf),
+    focused: () => nameOf(bar()!.shadowRoot!.activeElement),
+    title: () => bar()!.shadowRoot!.querySelector('p')?.textContent,
+    marked: () => buttons().filter(button => button.getAttribute('aria-current') === 'true').map(nameOf),
+    open: async () => { buttons()[0].click(); await settle(); },
     text: () => box.shadowRoot.querySelector('#exploration-bar-text article')?.textContent.trim(),
     press: (key: string) => {
       const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
@@ -82,13 +87,31 @@ describe('where the questions are', () => {
     expect((await setUp({ isBarOn: false })).bar()).toBeNull();
   });
 
-  it('shows the bar with them before anything has been said, so that it doesn\'t appear later', async () => {
-    const { box, labels } = await setUp();
-    expect(box.shadowRoot.querySelector('#exploration-bar').className).toBe('');
-    expect(labels()).toEqual(['Compare', 'Describe', 'Source']);
+  it('is in the bar unless set otherwise', () => {
+    const globalState = new GlobalState({});
+    globalState.init();
+    globalState.createParaState();
+    expect(globalState.paraState.config.controlPanel.caption.queryPlace).toBe('explorationBar');
   });
 
-  it('goes to them from the chart, on the usual one', async () => {
+  it('shows the bar with only the magnifying glass, before anything has been said', async () => {
+    const { box, labels, buttons } = await setUp();
+    expect(box.shadowRoot.querySelector('#exploration-bar').className).toBe('');
+    expect(labels()).toEqual(['Questions (Q)']);
+    expect(buttons()[0].getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('opens and closes the pill with the magnifying glass', async () => {
+    const { open, labels, buttons, events } = await setUp();
+    await open();
+    expect(labels()).toEqual(['Questions (Q)', 'Compare', 'Describe', 'Source']);
+    expect(buttons()[0].getAttribute('aria-expanded')).toBe('true');
+    await open();
+    expect(labels()).toEqual(['Questions (Q)']);
+    expect(events).toEqual([]);
+  });
+
+  it('opens it and goes to it from the chart, on the usual question', async () => {
     const { view, focused, events, settle } = await setUp();
     expect(view.openQueryMenu()).toBe(true);
     await settle();
@@ -109,43 +132,77 @@ describe('where the questions are', () => {
 });
 
 describe('asking from the bar', () => {
-  it('goes back to the chart, then answers, with the answer and the buttons both there', async () => {
-    const { buttons, events, settle, text, labels } = await setUp();
-    buttons()[0].click();
+  it('goes back to the chart, then answers, titled and marked, with the pill still open', async () => {
+    const { open, buttons, events, settle, text, labels, title, marked } = await setUp();
+    await open();
+    expect([title(), marked()]).toEqual([undefined, []]);
+    buttons()[1].click();
     await settle();
     expect(events).toEqual(['chart focused', 'announced']);
     expect(text()).toContain('208.2');
-    expect(labels()).toEqual(['Compare', 'Describe', 'Source']);
+    expect([title(), marked()]).toEqual(['Compare', ['Compare']]);
+    expect(labels()).toEqual(['Questions (Q)', 'Compare', 'Describe', 'Source']);
+  });
+
+  it('takes the title away once something else is said, or the reader moves', async () => {
+    const { open, buttons, settle, title, marked, moveTo, paraState } = await setUp();
+    await open();
+    buttons()[2].click();
+    await settle();
+    expect(title()).toBe('Describe');
+    paraState.announce('Dark mode on');
+    await settle();
+    expect([title(), marked()]).toEqual([undefined, []]);
+    buttons()[2].click();
+    await settle();
+    expect(title()).toBe('Describe');
+    await moveTo('datapoint', 1);
+    expect([title(), marked()]).toEqual([undefined, []]);
+  });
+
+  it('has no title over older text if announcements are off', async () => {
+    const { open, buttons, settle, title, paraState } = await setUp();
+    paraState.updateConfig(draft => { draft.ui.isAnnouncementEnabled = false; });
+    await open();
+    buttons()[2].click();
+    await settle();
+    expect(title()).toBeUndefined();
   });
 
   it('adds what can be done after Source, and goes to it, until the reader moves', async () => {
-    const { buttons, events, settle, labels, focused, text, moveTo } = await setUp();
-    buttons()[2].click();
+    const { open, buttons, events, settle, labels, focused, text, title, moveTo } = await setUp();
+    await open();
+    buttons()[3].click();
     await settle();
     expect(text()).toContain('From FOX Sports');
-    expect(labels()).toEqual(['Compare', 'Describe', 'Source', 'Open FOX Sports', 'Open Source Details']);
+    expect(title()).toBe('Source');
+    expect(labels().slice(4)).toEqual(['Open FOX Sports', 'Open Source Details']);
     expect(focused()).toBe('Open FOX Sports');
     expect(events).toEqual(['announced']);
-    const link = buttons()[3];
+    const link = buttons()[4];
     expect([link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer']);
-    buttons()[4].click();
+    // Closing the pill leaves the answer, and what can be done after it
+    await open();
+    expect(labels()).toEqual(['Questions (Q)', 'Open FOX Sports', 'Open Source Details']);
+    expect(title()).toBe('Source');
+    buttons()[2].click();
     expect(events.slice(1)).toEqual(['chart focused', 'details']);
     await moveTo('datapoint', 1);
-    expect(labels()).toEqual(['Compare', 'Describe', 'Source']);
+    expect(labels()).toEqual(['Questions (Q)']);
     expect(buttons()[0].tabIndex).toBe(0);
   });
 
   it('dims Compare where there\'s nothing to compare, says so, and starts on Describe', async () => {
-    const { buttons, view, moveTo, settle, focused, text, bar } = await setUp();
+    const { buttons, view, moveTo, settle, focused, text, title, bar } = await setUp();
     await moveTo('top');
-    expect(buttons().map(button => button.getAttribute('aria-disabled'))).toEqual(['true', null, null]);
-    expect(bar()!.shadowRoot!.querySelector('[role="toolbar"]')!.getAttribute('aria-label')).toBe('Ask about this chart');
     view.openQueryMenu();
     await settle();
     expect(focused()).toBe('Describe');
-    buttons()[0].click();
+    expect(buttons().slice(1).map(button => button.getAttribute('aria-disabled'))).toEqual(['true', null, null]);
+    expect(bar()!.shadowRoot!.querySelector('[role="toolbar"]')!.getAttribute('aria-label')).toBe('Ask about this chart');
+    buttons()[1].click();
     await settle();
-    expect(text()).toBe('There\'s nothing to compare here.');
+    expect([title(), text()]).toEqual(['Compare', 'There\'s nothing to compare here.']);
   });
 });
 
@@ -160,17 +217,32 @@ describe('keys in the bar', () => {
       await settle();
       seen.push(focused());
     }
-    expect(seen).toEqual(['Describe', 'Source', 'Describe', 'Source', 'Compare', 'Source']);
+    expect(seen).toEqual(['Describe', 'Source', 'Describe', 'Source', 'Questions (Q)', 'Source']);
     expect(events.at(-1)).toBe('speak: Source');
-    expect(buttons().map(({ tabIndex }) => tabIndex)).toEqual([-1, -1, 0]);
+    expect(buttons().map(({ tabIndex }) => tabIndex)).toEqual([-1, -1, -1, 0]);
     expect(press('Tab').defaultPrevented).toBe(false);
   });
 
-  it('goes back to the chart with Escape, silent, with nothing asked', async () => {
-    const { view, press, settle, events } = await setUp();
+  it('closes with Q, and goes back to the chart, but not while Q is still held from opening it', async () => {
+    const { view, bar, press, settle, events, labels } = await setUp();
+    view.openQueryMenu();
+    await settle();
+    bar()!.shadowRoot!.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', repeat: true, bubbles: true, cancelable: true }));
+    await settle();
+    expect(labels()).toHaveLength(4);
+    press('q');
+    await settle();
+    expect(labels()).toEqual(['Questions (Q)']);
+    expect(events.slice(1)).toEqual(['speak: ', 'chart focused']);
+  });
+
+  it('goes back to the chart with Escape, with the pill still open', async () => {
+    const { view, press, settle, events, labels } = await setUp();
     view.openQueryMenu();
     await settle();
     press('Escape');
+    await settle();
     expect(events.slice(1)).toEqual(['speak: ', 'chart focused']);
+    expect(labels()).toHaveLength(4);
   });
 });
