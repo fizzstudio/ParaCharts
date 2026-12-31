@@ -743,6 +743,7 @@ const NOT_SAVED: RegExp[] = [
 // see the chart, not about any one chart's design.
 // (The label lines' width too, like the line width: how thick lines are)
 const CHART_TYPE_PREFS: readonly string[] = ['type.line.lineWidth', 'type.line.leaderLineWidth',
+  'type.lollipop.lineWidth',
   'chart.isDrawSymbols'];
 
 /**
@@ -2044,7 +2045,7 @@ export class UserPreferenceManager extends PreferenceManager<StoredUserPreferenc
     // These change which data colors are drawn, not the resolved preferences
     const drawnColorsFn = () => this.refreshContrastWarnings();
     const drawnColorPaths = ['color.colorPalette', 'color.darkPalette', 'color.colorVisionMode',
-      'type.bar.colorByDatapoint'];
+      'type.bar.colorByDatapoint', 'type.lollipop.colorByDatapoint'];
     for (const path of drawnColorPaths) {
       this._paraState.observeSetting(path, drawnColorsFn);
       this._settingObservers.push({ path, fn: drawnColorsFn });

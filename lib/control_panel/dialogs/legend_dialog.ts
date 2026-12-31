@@ -74,7 +74,7 @@ export class LegendSettingsDialog extends SettingControlContainer {
                     this._paraState.settingControls.insert('legend.isAlwaysDrawLegend', { instanceID: id });
                     this._paraState.settingControls.insert('legend.itemOrder', { instanceID: id });
                     this._paraState.settingControls.insert('legend.position', { instanceID: id });
-                    if (['bar', 'column', 'line', 'stepline'].includes(this._paraState.type)) {
+                    if (['bar', 'column', 'lollipop', 'line', 'stepline'].includes(this._paraState.type)) {
                         this._paraState.settingControls.insert('legend.useDirectLegends', { instanceID: id });
                     }
                 }
@@ -82,7 +82,7 @@ export class LegendSettingsDialog extends SettingControlContainer {
                     this._paraState.settingControls.insert('legend.isAlwaysDrawLegend', { instanceID: legend.id });
                     this._paraState.settingControls.insert('legend.itemOrder', { instanceID: legend.id });
                     this._paraState.settingControls.insert('legend.position', { instanceID: legend.id });
-                    if (['bar', 'column', 'line', 'stepline'].includes(this._paraState.type)) {
+                    if (['bar', 'column', 'lollipop', 'line', 'stepline'].includes(this._paraState.type)) {
                         this._paraState.settingControls.insert('legend.useDirectLegends', { instanceID: legend.id });
                     }
                 }

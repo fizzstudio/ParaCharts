@@ -11,7 +11,7 @@
 // 'controlPanel.tabs.chart.chart'; this dialog shows that view, plus a way
 // into Symbol Options: a gear beside "Show symbols" where a chart type has
 // that checkbox (line charts), or a button where its points are always
-// symbols (scatter). Bar, column, and waterfall charts have none, and then
+// symbols (scatter and lollipop). Bar, column, and waterfall charts have none, and then
 // the Chart tab shows no button (ChartPanel).
 
 import { SettingControlContainer } from '../setting_control_container';
@@ -35,7 +35,7 @@ const SHOW_SYMBOLS = 'chart.isDrawSymbols';
 
 // Chart types whose points are always symbols, with no "Show symbols"
 // checkbox: a Symbol Options button instead of the gear
-const ALWAYS_SYMBOL_TYPES: readonly string[] = ['scatter'];
+const ALWAYS_SYMBOL_TYPES: readonly string[] = ['scatter', 'lollipop'];
 
 /**
  * The text for this chart type's options: `key`'s "{type}" filled in with

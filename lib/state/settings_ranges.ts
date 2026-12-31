@@ -189,13 +189,13 @@ export const settingRanges: Record<string, NumericRange> = {
   // ============================================
   // Lollipop Chart Settings
   // ============================================
-  'type.lollipop.barWidth': { min: 0, type: 'float' },
   'type.lollipop.totalLabelGap': { min: 0, type: 'int' },
-  'type.lollipop.stackLabelGap': { min: 0, type: 'int' },
   'type.lollipop.clusterGap': { min: 0, type: 'int' },
-  'type.lollipop.barGap': { min: 0, type: 'float' },
   'type.lollipop.stackInsideGap': { min: 0, type: 'int' },
-  'type.lollipop.lineWidth': { min: 0, type: 'float' },
+  'type.lollipop.lineWidth': { min: 1, type: 'float' },
+  'type.lollipop.lowVisionLineWidth': { min: 1, type: 'float' },
+  'type.lollipop.lineHighlightScale': { min: 0, type: 'float' },
+  'type.lollipop.headScale': { min: 0, type: 'float' },
 
   // ============================================
   // Waterfall Chart Settings

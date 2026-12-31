@@ -427,7 +427,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
   protected _sparkBrailleInfo() {
     return {
       data: this._sparkBrailleData(),
-      isBar: this._type === 'bar' || this._type === 'column',
+      isBar: ['bar', 'column', 'lollipop'].includes(this._type),
       // Only a multi-series chart needs its series named
       currentSeries: this.model!.multi ? this._sparkBrailleSeriesKey() ?? '' : '',
       seriesKey: this._sparkBrailleSeriesKey()

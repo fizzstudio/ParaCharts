@@ -462,10 +462,13 @@ export class AnnotationLayer extends PlotLayer {
           }));
         }
         else {
+          // Across the bars from edge to edge (a lollipop's symbol is in its
+          // middle), else from symbol to symbol
+          const [first, last] = chartInfo.hasVerticalBars ? datapointViews : overlays.slice(-2);
           rect = new RectShape(this.paraview, {
-            x: overlays.at(-2)!.x,
+            x: first.x,
             y: 0,
-            width: overlays.at(-1)!.x - overlays.at(-2)!.x + (chartInfo.isIntertick ? overlays.at(-2)!.width : 0),
+            width: last.x - first.x + (chartInfo.isIntertick ? first.width : 0),
             height: this._height,
             fill: lineStroke,
             opacity: 0.25

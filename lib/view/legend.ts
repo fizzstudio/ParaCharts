@@ -343,7 +343,8 @@ export class Legend extends Container(View) {
       }
     }
     else if (dir == "north" || dir == "south") {
-      if (['column', 'scatter'].includes(this.paraview.paraState.type)
+      if (this.paraview.paraState.type === 'scatter'
+        || this.paraview.paraState.chartInfo.hasVerticalBars
         || this.paraview.paraState.chartInfo.drawsSeriesLines) {
         return;
       }

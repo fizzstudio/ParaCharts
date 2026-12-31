@@ -860,6 +860,8 @@ export interface TypeConfig extends ConfigGroup {
   histogram: TypeHistogramConfig;
   /** Line and step-line chart settings. */
   line: TypeLineConfig;
+  /** Lollipop chart settings. */
+  lollipop: TypeLollipopConfig;
   /** Pie chart settings. */
   pie: TypePieConfig;
   /** Scatter plot settings. */
@@ -1080,6 +1082,36 @@ export interface TypeLineConfig extends TypePlaneConfig {
   isAlwaysShowSeriesLabel: boolean;
   /** Enable trend-following navigation mode */
   isTrendNavigationModeEnabled: boolean;
+}
+/**
+ * Lollipop chart settings.
+ * @public
+ */
+export interface TypeLollipopConfig extends TypePlaneConfig {
+  /** How several series are placed: 'none' puts their lollipops side by side, and 'standard' stacks them */
+  stacking: 'none' | 'standard' | string;
+  /** Width of each lollipop's line, in pixels */
+  lineWidth: number;
+  /** Width of each lollipop's line in low vision mode, in pixels */
+  lowVisionLineWidth: number;
+  /** How many times thicker a visited lollipop's line is */
+  lineHighlightScale: number;
+  /** Radius of each lollipop's head, as a multiple of chart.symbolRadius. The head is always wider than the line */
+  headScale: number;
+  /** Color each lollipop individually vs by series */
+  colorByDatapoint: boolean;
+  /** Show total value labels on stacked lollipops */
+  isDrawTotalLabels: boolean;
+  /** Gap between total value labels and stacks */
+  totalLabelGap: number;
+  /** Show each lollipop's value beyond its head */
+  isDrawDataLabels: boolean;
+  /** Smallest gap between groups of lollipops, in pixels. Side by side, groups are always at least one lollipop's space apart */
+  clusterGap: number;
+  /** Gap inside stacked lollipops */
+  stackInsideGap: number;
+  /** Font size for lollipop labels */
+  labelFontSize: string;
 }
 /**
  * Shared settings for radial pie, donut, and gauge charts.

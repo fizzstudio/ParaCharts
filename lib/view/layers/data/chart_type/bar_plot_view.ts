@@ -113,6 +113,17 @@ export class BarPlotView extends PlanePlotView {
     return this._availSpace;
   }
 
+  /** The gap between clusters, in pixels */
+  get clusterGap(): number {
+    return this._chartInfo.config.clusterGap;
+  }
+
+  // First child of chart landing is bottom-most series, so we reverse them
+  // so that navigation starts at the top
+  protected get _isSeriesReversed(): boolean {
+    return this.paraview.paraState.type === 'column';
+  }
+
   get isHorizontal() {
     return this.paraview.paraState.type === 'bar';
   }
@@ -132,7 +143,7 @@ export class BarPlotView extends PlanePlotView {
 
     this._numStacks = numClusters * this._chartInfo.stacksPerCluster;
     const stackAxisLength = this.isHorizontal ? this._height : this._width;
-    const maxStackWidth = (stackAxisLength - numClusters * this._chartInfo.config.clusterGap) / this._numStacks;
+    const maxStackWidth = (stackAxisLength - numClusters * this.clusterGap) / this._numStacks;
     let gapWidth = 0;
     let stackWidth = Math.min(this._chartInfo.config.barWidth, maxStackWidth);
     stackWidth ||= maxStackWidth;
@@ -177,9 +188,7 @@ export class BarPlotView extends PlanePlotView {
         }
       }
     });
-    if (this.paraview.paraState.type === 'column') {
-      // First child of chart landing is bottom-most series, so we reverse them
-      // so that navigation starts at the top
+    if (this._isSeriesReversed) {
       this._chartLandingView.reverseChildren();
     }
   }
@@ -376,7 +385,7 @@ export class Bar extends PlaneDatapointView {
     this._width = horizontal ? 0 : idealWidth;
     this._height = horizontal ? idealWidth : 0;
     const barGap = this.chart.availSpace / this.chart.numStacks;
-    const clusterGap = chartInfo.config.clusterGap;
+    const clusterGap = this.chart.clusterGap;
     const stackPosition = clusterGap / 2 + barGap / 2
       + idealWidth * (chartInfo.stacksPerCluster * this._stack.cluster.index + this._stack.index)
       + clusterGap * this._stack.cluster.index

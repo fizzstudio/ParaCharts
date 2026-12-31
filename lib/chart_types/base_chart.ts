@@ -155,7 +155,6 @@ export abstract class BaseChartInfo {
     const aliases: Partial<Record<ChartType, ChartType>> = {
       candlestick: 'bar',
       graph: 'line',
-      lollipop: 'bar',
       stepline: 'line',
     };
     return aliases[this._type] ?? this._type;
@@ -292,6 +291,14 @@ export abstract class BaseChartInfo {
    * Overridden by LineChartInfo and StepLineChartInfo.
    */
   get drawsSeriesLines(): boolean {
+    return false;
+  }
+
+  /**
+   * Whether this chart is laid out as vertical bars, from a baseline to each
+   * value. Overridden by BarChartInfo.
+   */
+  get hasVerticalBars(): boolean {
     return false;
   }
 

@@ -94,6 +94,15 @@ export class BarChartInfo extends PlaneChartInfo {
     super(type, paraState);
   }
 
+  get hasVerticalBars(): boolean {
+    return ['column', 'lollipop'].includes(this._paraState.type);
+  }
+
+  // Each bar in its own color, not its series'
+  protected get _isColorByDatapoint(): boolean {
+    return this._paraState.config.type.bar.colorByDatapoint;
+  }
+
   protected _init(): void {
     // XXX HACK _clusterData() needs to get called before _init()
     this._clusteredData = this._clusterData();
@@ -255,7 +264,7 @@ export class BarChartInfo extends PlaneChartInfo {
     }
 
     const allSeries = [...this._paraState.model!.series];
-    if ((this._paraState.type === 'column') && settings.stacking === 'none') {
+    if (this.hasVerticalBars && settings.stacking === 'none') {
       allSeries.reverse();
     }
     const groupSeries = (countsInput: string) => {
@@ -279,7 +288,7 @@ export class BarChartInfo extends PlaneChartInfo {
       ? [[...allSeries]]
       : groupSeries(this._normalizeStackCountsInput());
     for (let group of grouped) {
-      if (this._paraState.type === 'column') {
+      if (this.hasVerticalBars) {
         // Place the series into stacks in the reverse order to how they appear in the
         // model (i.e., first series will be topmost onscreen in 'standard' mode)
         group = group.toReversed();
@@ -346,7 +355,7 @@ export class BarChartInfo extends PlaneChartInfo {
   // With colorByDatapoint, each bar takes the palette color of its datapoint index
   // (see PlaneDatapointView.colorIndex)
   colorsInUse(): ChartColorUse[] {
-    if (!this._paraState.config.type.bar.colorByDatapoint) {
+    if (!this._isColorByDatapoint) {
       return super.colorsInUse();
     }
     const model = this._paraState.model;

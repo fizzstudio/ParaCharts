@@ -109,12 +109,12 @@ export abstract class PlanePlotView extends DataLayer {
     ) {
       if (coords.x > 0 && coords.x < this.width && coords.y > 0 && coords.y < this.height) {
         const points = this.datapointViews;
-        const isLine = this.paraview.paraState.chartInfo.drawsSeriesLines;
+        const { drawsSeriesLines: isLine, hasVerticalBars } = this.paraview.paraState.chartInfo;
         let distances: number[] = [];
         if (isLine) {
           // Found by _datapointAtX() below
         }
-        else if (['column', 'waterfall', 'histogram'].includes(type)) {
+        else if (hasVerticalBars || ['waterfall', 'histogram'].includes(type)) {
           distances = points.map((dp, i) => Number(Math.abs((dp.x + dp.width / 2 - coords.x) ** 2)));
         }
         else if (['bar'].includes(type)) {
@@ -130,9 +130,12 @@ export abstract class PlanePlotView extends DataLayer {
           ? this._datapointAtX(coords.x)
           : points[distances.indexOf(Math.min(...distances))];
         if (nearestPoint.cousins.length > 0) {
-          if (['column', 'histogram'].includes(type)) {
-            nearestPoint = nearestPoint.withCousins.filter(p => p.y < coords.y && p.y + p.height + this.paraview.paraState.config.type.bar.barGap > coords.y)[0]
-              ?? nearestPoint.withCousins.sort((a, b) => a.y - b.y)[0];
+          if (hasVerticalBars || type === 'histogram') {
+            // Only the ones stacked with it. Side by side, the others are in
+            // places of their own.
+            const stacked = nearestPoint.withCousins.filter(p => Math.abs(p.x - nearestPoint.x) < 0.5);
+            nearestPoint = stacked.filter(p => p.y < coords.y && p.y + p.height + this.paraview.paraState.config.type.bar.barGap > coords.y)[0]
+              ?? stacked.sort((a, b) => a.y - b.y)[0];
           } else if (type === 'bar') {
             nearestPoint = nearestPoint.withCousins.find(p =>
               p.x <= coords.x && p.right >= coords.x
@@ -316,7 +319,7 @@ export abstract class PlanePlotView extends DataLayer {
         fill: "black",
         stroke: "black"
       });
-      if (['bar', 'waterfall', 'column', 'histogram', 'heatmap'].includes(type)) {
+      if (['bar', 'waterfall', 'column', 'lollipop', 'histogram', 'heatmap'].includes(type)) {
         vertLine = new PathShape(this.paraview, {
           points: [new Vec2(nearestPoint.x + nearestPoint.width / 2, 0),
           new Vec2(nearestPoint.x + nearestPoint.width / 2, this.height),],
@@ -326,8 +329,8 @@ export abstract class PlanePlotView extends DataLayer {
       }
       let horizLine = new PathShape(this.paraview, {
         points: [
-          new Vec2(0, nearestPoint.y),
-          new Vec2(this.width, nearestPoint.y),
+          new Vec2(0, nearestPoint.symbolY),
+          new Vec2(this.width, nearestPoint.symbolY),
         ],
         fill: "black",
         stroke: "black"
@@ -381,7 +384,7 @@ export abstract class PlanePlotView extends DataLayer {
         });
       }
       else {
-        const isColumn = ['column', 'histogram'].includes(this.paraview.paraState.type);
+        const isColumn = ['column', 'lollipop', 'histogram'].includes(this.paraview.paraState.type);
         // Every other chart: the point's x-value where the vertical line
         // meets the plot's edge (from a column's middle), and its y-value
         // where the horizontal line does
@@ -389,7 +392,7 @@ export abstract class PlanePlotView extends DataLayer {
           text: String(nearestPoint.datapoint.facetBox("x")!.raw),
           x: isColumn ? nearestPoint.x + nearestPoint.width / 2 : nearestPoint.x,
         };
-        yLabels.push({ text: String(nearestPoint.datapoint.facetBox("y")!.raw), y: nearestPoint.y });
+        yLabels.push({ text: String(nearestPoint.datapoint.facetBox("y")!.raw), y: nearestPoint.symbolY });
         if (chord) {
           for (let cousin of nearestPoint.cousins) {
             // Each other series at this x-value gets its own line and label
