@@ -72,6 +72,10 @@
                 "right": "Right",
                 "the_exploration_bar_to_the_right_of_the_caption": "The exploration bar to the right of the caption",
                 "the_exploration_bar_above_the_caption": "The exploration bar above the caption",
+                "by_the_datapoint": "By the datapoint",
+                "a_list_that_opens_beside_the_datapoint": "A list that opens beside the datapoint",
+                "in_the_exploration_bar": "In the exploration bar",
+                "buttons_that_stay_in_the_exploration_bar": "Buttons that stay in the exploration bar",
                 "icon_only": "Icon only",
                 "icon_and_label": "Icon and label",
                 "label_only": "Label only",
@@ -1069,6 +1073,7 @@
                         "title": "Captions & Descriptions Options",
                         "expl_bar_position": "exploration bar position",
                         "caption_share": "caption width beside the bar (%)",
+                        "query_place": "questions about the chart (Q)",
                         "text_options": "Text Options"
                     },
                     "tactile_dialog": {
@@ -1269,6 +1274,7 @@
                     "describe": "Describe",
                     "source": "Source"
                 },
+                "nothing_to_compare": "There's nothing to compare here.",
                 "source": {
                     "from": "From {sources}",
                     "whole_chart": "For the whole chart: {summary}",

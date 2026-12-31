@@ -6,7 +6,9 @@
 // - whether the exploration bar shows, and where it sits (left, bottom,
 //   right, or top);
 // - with the bar beside it, the caption's share of the width (25% to 75%),
-//   disabled while the bar is above or below.
+//   disabled while the bar is above or below;
+// - whether what the reader can ask (the Q key) opens as a list beside the
+//   datapoint, or stays in the exploration bar.
 // Named for descriptions too, since the caption format is about the
 // generated description; it may split if more description options come.
 // It replaces the old Caption Options and Advanced Caption Options, which
@@ -40,6 +42,7 @@ const CAPTION_KEYS = [
   'controlPanel.isExplorationBarVisible',
   'controlPanel.caption.explorationBarPosition',
   'controlPanel.caption.captionShare',
+  'controlPanel.caption.queryPlace',
 ];
 
 /**
@@ -76,6 +79,7 @@ export class CaptionDialog extends SettingControlContainer {
     paraState.settingControls.insert('controlPanel.isExplorationBarVisible');
     paraState.settingControls.insert('controlPanel.caption.explorationBarPosition');
     paraState.settingControls.insert('controlPanel.caption.captionShare');
+    paraState.settingControls.insert('controlPanel.caption.queryPlace');
   }
 
   render() {

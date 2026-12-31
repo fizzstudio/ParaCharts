@@ -24,11 +24,11 @@ import { Logger, getLogger } from '@fizz/logger';
 import { type ChartType, type Datapoint, isPastryType, strToId } from '@fizz/chartsignal-internal';
 import { PointerEventManager } from './pointermanager';
 import { type ParaChart } from '../parachart/parachart';
-import { ParaComponent, type AriaLive, type QueryMenu } from '../components';
+import { ParaComponent, type AriaLive, type QueryControls, type QueryMenu, type QueryMenuItem } from '../components';
 import type { SourcesDialog } from '../control_panel/dialogs';
 import type { SourceGroup } from '../common/provenance';
 import type { BaseChartInfo } from '../chart_types';
-import { operationsFor, queryHeading, type QueryOperation, type QueryTarget } from '../query';
+import { operationsFor, placeKey, QUERY_OPERATIONS, queryHeading, type QueryOperation, type QueryTarget } from '../query';
 import { voicingSwitchMessage } from '../components/aria_live/reader_presence';
 import { HoverSpeech } from '../components/aria_live/hover_speech';
 import { readerIsAt } from '../components/aria_live/reader_presence';
@@ -661,6 +661,8 @@ export class ParaView extends ParaComponent implements ViewContext {
    * if there's nothing to choose between, or no place for a list.
    */
   openQueryMenu(): boolean {
+    // Or go to it, if it's in the exploration bar. In fullscreen, there's only the chart.
+    if (!this._isFullscreen && this.paraChart.captionBox.enterQueryBar()) return true;
     const menu = this._queryMenuRef.value;
     const chart = this._paraState.chartInfo?.queriedChart;
     if (!menu || !chart || this.disableFocus || this._paraState.config.chart.isStatic) return false;
@@ -679,7 +681,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   // second list, so it's said as that list opens, and not announced as well
   protected _answerQuery(chart: BaseChartInfo, operation: QueryOperation, target: QueryTarget) {
     const { l10n } = this._globalState;
-    const next = operation.next?.(target, chart, l10n) ?? [];
+    const next = this._followUps(chart, operation, target);
     if (!next.length) {
       chart.answerQuery(operation, target);
       return;
@@ -687,10 +689,43 @@ export class ParaView extends ParaComponent implements ViewContext {
     const answer = operation.answer(target, chart, l10n).join('\r\n');
     this.ariaLiveRegion.noteSaid(answer);
     chart.noticeQuery(operation, target);
-    void this._queryMenuRef.value!.show(answer, next.map(({ label, url, details, select }) => ({
+    void this._queryMenuRef.value!.show(answer, next, this._boxOf(target));
+  }
+
+  /** What can be done after an answer */
+  protected _followUps(chart: BaseChartInfo, operation: QueryOperation, target: QueryTarget): QueryMenuItem[] {
+    return (operation.next?.(target, chart, this._globalState.l10n) ?? []).map(({ label, url, details, select }) => ({
       label, url,
       choose: details ? () => void this._showSources(details) : select ? () => this._selectFromQuery(select) : undefined,
-    })), this._boxOf(target));
+    }));
+  }
+
+  /** What can be asked about where the reader is, for the exploration bar. None before the chart has loaded, or if it can't be explored. */
+  get queryControls(): QueryControls | undefined {
+    const chart = this._paraState.chartInfo?.queriedChart;
+    if (!chart?.navMap?.cursor || this.disableFocus || this._paraState.config.chart.isStatic) return undefined;
+    const { l10n } = this._globalState;
+    const about = chart.queryTarget;
+    return {
+      heading: queryHeading(about, chart, l10n),
+      place: placeKey(about),
+      operations: QUERY_OPERATIONS.map(({ id, isFor }) => ({
+        id, label: l10n.localize(`messages.query.operations.${id}`), isAvailable: isFor(about, chart),
+      })),
+      ask: id => {
+        const operation = QUERY_OPERATIONS.find(each => each.id === id)!;
+        // Where the reader is now, which may not have been drawn yet
+        const target = chart.queryTarget;
+        // Comparing is the only one that can be unavailable
+        if (!operation.isFor(target, chart)) {
+          return { place: placeKey(target), followUps: [], say: () => this._paraState.announce(l10n.localize('messages.query.nothing_to_compare')) };
+        }
+        // Announced, unlike in the list, since the bar shows what's announced
+        return { place: placeKey(target), followUps: this._followUps(chart, operation, target), say: () => chart.answerQuery(operation, target) };
+      },
+      speak: this._speakInMenu,
+      returnFocus: this._focusChart,
+    };
   }
 
   protected async _showSources(groups: SourceGroup[]) {

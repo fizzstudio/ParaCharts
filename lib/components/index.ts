@@ -13,3 +13,4 @@ export * from './aria_live';
 export * from './dialog';
 export * from './settings';
 export * from './query_menu';
+export * from './query_bar';

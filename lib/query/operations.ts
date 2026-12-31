@@ -116,6 +116,10 @@ const source: QueryOperation = {
   next: sourceFollowUps,
 };
 
+/** The same for the same target, and no other, to tell whether the reader has moved, or selected something else */
+export const placeKey = ({ kind, points, selected }: QueryTarget): string =>
+  JSON.stringify([kind, ...[points, selected].map(each => each.map(({ seriesKey, datapointIndex }) => [seriesKey, datapointIndex]))]);
+
 /** What the list is about, as its heading: "Ask about 2027" */
 export function queryHeading({ kind, points, selected }: QueryTarget, chart: QueryChart, words: Localization): string {
   if (kind === 'top') return words.message('messages.query.about_chart');

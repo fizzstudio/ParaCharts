@@ -187,6 +187,7 @@ export const defaultConfig: Config = {
         hasBorder: false,
         explorationBarPosition: "right",
         captionShare: 67,
+        queryPlace: "datapoint",
         fontFamily: "Atkinson Hyperlegible",
         fontSize: 16,
         letterSpacing: 0,

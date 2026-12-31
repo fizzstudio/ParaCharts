@@ -5,7 +5,7 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { Logger, getLogger } from '@fizz/logger';
 import { Highlight, HighlightedSummary } from '@fizz/chartsignal-internal';
-import { ParaComponent } from '../components';
+import { ParaComponent, type QueryBar } from '../components';
 import { ParaChart } from '../parachart/parachart';
 import { ConfigSetting } from '../config/config_types';
 // WORD HIGHLIGHT: payload type of the 'wordStart' notice
@@ -30,6 +30,7 @@ export class ParaCaptionBox extends ParaComponent {
   protected _spans: HTMLSpanElement[] = [];
   protected _isEBarVisible = false;
   protected _captionRef = createRef<HTMLElement>();
+  protected _queryBarRef = createRef<QueryBar>();
   // WORD HIGHLIGHT: the Range this caption box contributes to the shared
   // 'para-tour-word' highlight. CSS.highlights is document-wide, so each
   // caption box adds and removes only its own range rather than replacing the
@@ -129,6 +130,9 @@ export class ParaCaptionBox extends ParaComponent {
       #exploration-bar-text {
         align-self: flex-start;
       }
+      para-query-bar {
+        align-self: stretch;
+      }
       /* Shown in the empty bar while the Control Panel is open */
       #exploration-bar-text .placeholder {
         font-style: italic;
@@ -204,6 +208,27 @@ export class ParaCaptionBox extends ParaComponent {
         // });
       }
     });
+  }
+
+  /** Whether what the reader can ask is in the exploration bar (controlPanel.caption.queryPlace) */
+  protected get _hasQueryBar(): boolean {
+    const { isExplorationBarVisible, caption } = this._paraState.config.controlPanel;
+    return isExplorationBarVisible && caption.queryPlace === 'explorationBar';
+  }
+
+  /**
+   * Whether the reader can see this box. While the Control Panel is open, it's in
+   * the Captions tab; while it's closed, it's under the chart, or not shown.
+   */
+  protected get _isInView(): boolean {
+    return this.parachart.isControlPanelOpen
+      ? this.parachart.controlPanel.isTabActive('captions')
+      : this._paraState.config.controlPanel.isCaptionVisible;
+  }
+
+  /** Move to what the reader can ask, if it's here, and in view */
+  enterQueryBar(): boolean {
+    return this._hasQueryBar && this._isInView && !!this._queryBarRef.value?.enter();
   }
 
   clearStatusBar() {
@@ -379,8 +404,11 @@ export class ParaCaptionBox extends ParaComponent {
     // The bar shows when it's on and has something to say, or, while the
     // Control Panel is open, always, with an "Exploration bar" placeholder
     // when it's empty
+    // With what the reader can ask in it, it always shows, so that nothing on
+    // the page moves when it's used
+    const queries = this._hasQueryBar ? this.parachart.paraView?.queryControls : undefined;
     const isBarShown = this._paraState.config.controlPanel.isExplorationBarVisible
-      && (this._isEBarVisible || this.parachart.isControlPanelOpen);
+      && (this._isEBarVisible || this.parachart.isControlPanelOpen || !!queries);
     const isCaptionSolo = !isBarShown;
     // Where the bar goes. With the bar hidden, the caption is solo: one
     // column, the full width.
@@ -409,6 +437,12 @@ export class ParaCaptionBox extends ParaComponent {
                 ? html`<span class="placeholder">${this._globalState.l10n.localize('cpanel.tabs.description.exploration_bar')}</span>`
                 : this.renderSummary(this._paraState.announcement, 'statusbar')}
             </div>
+            ${queries ? html`
+              <para-query-bar
+                ${ref(this._queryBarRef)}
+                .globalState=${this._globalState}
+                .controls=${queries}
+              ></para-query-bar>` : ''}
             <!-- The History button moved to the Captions tab
                  (description.ts), under the caption -->
           </div>
