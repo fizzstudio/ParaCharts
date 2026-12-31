@@ -18,8 +18,8 @@ import { itemForKey, placeMenu, type Box } from '../query/menu_logic';
 
 export interface QueryMenuItem {
   label: string;
-  /** What it does, once the list has closed */
-  choose?: () => void;
+  /** What it does. If it opens a dialog, `returnFocus` is for when that closes; the chart gets focus if it's left out. */
+  choose?: (returnFocus?: () => void) => void;
   /** Or the web page that it opens, in a new tab */
   url?: string;
 }

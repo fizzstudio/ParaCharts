@@ -9,8 +9,7 @@
 //
 // THE KEYS. `q` in the chart comes here, opens the pill if it's closed, and asks
 // the usual question at once: comparing, if there's something selected to compare
-// with, or else describing. Focus stays on its icon, so that the reader can go on
-// to another question. `q`
+// with, or else describing. `q`
 // here closes it, and goes back. Escape goes back, and leaves it open.
 //
 // THE ANSWER has the question as its title, and its icon is marked, as a tab is,
@@ -18,10 +17,11 @@
 // icon was, since they don't get tooltips.
 //
 // A toolbar (the WAI-ARIA toolbar pattern): one Tab stop. The arrows, Home, End,
-// and an item's first letter move in it. After choosing an icon, focus goes back to the
-// chart, so that the reader can move on. But if there's something to do next, such
-// as opening the source, that's added below the answer, and focus goes to it. It
-// stays until the reader moves in the chart.
+// and an item's first letter move in it. Focus stays here, so that the reader can
+// ask one question after another, until they press `q` or Escape, or Tab or click
+// elsewhere. If there's something to do after an answer, such as opening the
+// source, that's added below it, and focus goes to it. It stays until the reader
+// moves in the chart.
 
 import { html, css, nothing, type PropertyValues } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
@@ -72,6 +72,9 @@ export class QueryBar extends ParaComponent {
   @property({ attribute: false }) controls!: QueryControls;
 
   @state() protected _answer?: QueryAnswer;
+  /** The question that was asked last */
+  protected _question?: QueryOperation['id'];
+
   /** The question that was answered last, and what was said */
   @state() protected _answered?: { id: QueryOperation['id']; said: string };
   /** Whether the questions are showing */
@@ -294,7 +297,7 @@ export class QueryBar extends ParaComponent {
   enter(): boolean {
     if (!this.controls) return false;
     this._isOpen = true;
-    void this._ask(this.controls.usual, true);
+    void this._ask(this.controls.usual);
     return true;
   }
 
@@ -318,27 +321,34 @@ export class QueryBar extends ParaComponent {
     this.controls.speak(this._labels[index]);
   }
 
-  /** @param isStaying - Whether focus is on the question's icon after the answer, not in the chart */
-  protected async _ask(id: QueryOperation['id'], isStaying = false) {
+  protected async _ask(id: QueryOperation['id']) {
+    this._question = id;
     this._answer = this.controls.ask(id);
     const { followUps, say } = this._answer;
     this._answered = undefined;
-    this._current = followUps.length ? this._toggleIndex + 1 : this.controls.operations.findIndex(each => each.id === id);
-    if (followUps.length || isStaying) {
-      await this.updateComplete;
-      // Scrolls here, if it's off the screen
-      this._elements[this._current]?.focus();
-    } else {
-      this.controls.returnFocus();
-    }
+    this._current = followUps.length ? this._toggleIndex + 1 : this._questionIndex;
+    await this.updateComplete;
+    // Scrolls here, if it's off the screen
+    this._elements[this._current]?.focus();
     // After focus has moved, so that a screen reader says the answer last
     const said = say();
     if (said !== undefined) this._answered = { id, said };
   }
 
+  /** Where the last question's icon is, or the magnifying glass, if the pill is closed */
+  protected get _questionIndex(): number {
+    return this._isOpen ? this.controls.operations.findIndex(({ id }) => id === this._question) : 0;
+  }
+
+  protected _focusQuestion = () => {
+    this._current = this._questionIndex;
+    this._elements[this._current]?.focus();
+  };
+
   protected _choose({ choose }: QueryMenuItem) {
-    this.controls.returnFocus();
-    choose?.();
+    // First, since what can be done next can go, such as when it selects something
+    this._focusQuestion();
+    choose?.(this._focusQuestion);
   }
 
   protected _onKeydown = (event: KeyboardEvent) => {
@@ -400,8 +410,7 @@ export class QueryBar extends ParaComponent {
         ${followUps.length ? html`
           <div role="group">
             ${followUps.map((item, i) => item.url
-              ? html`<a tabindex=${tabIndex(first + i)} href=${item.url} target="_blank" rel="noopener noreferrer"
-                  @click=${() => this._choose(item)}>${item.label}<span class="new-tab" role="img" aria-label=${this._globalState.l10n.localize('cpanel.footer.new_tab')}>${unsafeSVG(externalIcon)}</span></a>`
+              ? html`<a tabindex=${tabIndex(first + i)} href=${item.url} target="_blank" rel="noopener noreferrer">${item.label}<span class="new-tab" role="img" aria-label=${this._globalState.l10n.localize('cpanel.footer.new_tab')}>${unsafeSVG(externalIcon)}</span></a>`
               : html`<button tabindex=${tabIndex(first + i)} @click=${() => this._choose(item)}>${item.label}</button>`)}
           </div>` : nothing}
       </div>`;

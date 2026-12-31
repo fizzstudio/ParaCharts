@@ -696,7 +696,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   protected _followUps(chart: BaseChartInfo, operation: QueryOperation, target: QueryTarget): QueryMenuItem[] {
     return (operation.next?.(target, chart, this._globalState.l10n) ?? []).map(({ label, url, details, select }) => ({
       label, url,
-      choose: details ? () => void this._showSources(details) : select ? () => this._selectFromQuery(select) : undefined,
+      choose: details ? returnFocus => void this._showSources(details, returnFocus) : select ? () => this._selectFromQuery(select) : undefined,
     }));
   }
 
@@ -739,11 +739,11 @@ export class ParaView extends ParaComponent implements ViewContext {
     };
   }
 
-  protected async _showSources(groups: SourceGroup[]) {
+  protected async _showSources(groups: SourceGroup[], returnFocus = this._focusChart) {
     this._sourceGroups = groups;
     await this.updateComplete;
     await this._sourcesDialogRef.value!.show();
-    this._focusChart();
+    returnFocus();
   }
 
   protected _selectFromQuery(points: Datapoint[]) {

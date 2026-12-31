@@ -38,7 +38,7 @@ async function setUp({ queryPlace = 'explorationBar', isBarOn = true, isPanelOpe
     _isFullscreen: { value: false, writable: true }, _queryMenuRef: { value: {} },
     _speakInMenu: { value: (text: string) => events.push(`speak: ${text}`) },
     _focusChart: { value: () => events.push('chart focused') },
-    _showSources: { value: () => events.push('details') },
+    _showSources: { value: (_: unknown, returnFocus: () => void) => { events.push('details'); returnFocus(); } },
   });
   const announce = paraState.announce.bind(paraState);
   vi.spyOn(paraState, 'announce').mockImplementation((...args) => { events.push('announced'); announce(...args); });
@@ -175,15 +175,22 @@ describe('where the questions are', () => {
 });
 
 describe('asking from the bar', () => {
-  it('goes back to the chart, then answers, titled and marked, with the pill still open', async () => {
-    const { open, named, events, settle, text, labels, title, marked } = await setUp();
+  it('answers, titled and marked, and keeps focus, to ask one question after another', async () => {
+    const { open, named, events, settle, text, labels, title, marked, focused, press } = await setUp();
     await open();
     expect([title(), marked()]).toEqual([undefined, []]);
     named('Compare').click();
     await settle();
-    expect(events).toEqual(['chart focused', 'announced']);
+    expect(events).toEqual(['announced']);
+    expect(focused()).toBe('Compare');
     expect(text()).toContain('208.2');
     expect([title(), marked()]).toEqual(['Compare', ['Compare']]);
+    press('ArrowLeft');
+    await settle();
+    named('Describe').click();
+    await settle();
+    expect([focused(), title(), marked()]).toEqual(['Describe', 'Describe', ['Describe']]);
+    expect(events).not.toContain('chart focused');
     expect(labels()).toEqual(['Describe', 'Compare', 'Source', 'Questions (Q)']);
   });
 
@@ -231,10 +238,27 @@ describe('asking from the bar', () => {
     expect(labels()).toEqual(['Questions (Q)', 'Open FOX Sports', 'Open Source Details']);
     expect(title()).toBe('Source');
     buttons()[2].click();
-    expect(events.slice(1)).toEqual(['chart focused', 'details']);
+    // Its icon isn't there with the pill closed
+    expect(events.slice(1)).toEqual(['details']);
+    expect(focused()).toBe('Questions (Q)');
     await moveTo('datapoint', 1);
     expect(labels()).toEqual(['Questions (Q)']);
     expect(buttons()[0].tabIndex).toBe(0);
+  });
+
+  it('goes back to Source\'s icon after Source Details, and stays on a link that\'s opened', async () => {
+    const { open, named, settle, focused, events } = await setUp();
+    await open();
+    named('Source').click();
+    await settle();
+    const link = named('Open FOX Sports');
+    link.addEventListener('click', event => event.preventDefault());
+    link.click();
+    expect(focused()).toBe('Open FOX Sports');
+    named('Open Source Details').focus();
+    named('Open Source Details').click();
+    expect(focused()).toBe('Source');
+    expect(events).toEqual(['announced', 'details']);
   });
 
   it('dims Compare where there\'s nothing to compare, says so, and describes with Q', async () => {
