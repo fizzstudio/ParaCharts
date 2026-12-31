@@ -89,6 +89,12 @@ describe('the list', () => {
     expect(spoken).toEqual(['Ask about 2027\r\nCompare']);
   });
 
+  it('can open on another item, such as Compare when there\'s a selection', async () => {
+    await menu.show('Ask about 2027 and 1 selected datapoint', items, undefined, 1);
+    expect(focused()).toBe('Describe');
+    expect(spoken.at(-1)).toBe('Ask about 2027 and 1 selected datapoint\r\nDescribe');
+  });
+
   it('speaks each item as focus moves to it, and keeps the key from the chart', () => {
     expect(press('ArrowDown').defaultPrevented).toBe(true);
     press('s');

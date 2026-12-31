@@ -108,8 +108,8 @@ export class QueryMenu extends ParaComponent {
     return [...this.renderRoot.querySelectorAll<HTMLElement>('[role="menuitem"]')];
   }
 
-  /** Open the list beside what it's about, on its first item. Without `about`, it's at the top of the chart. */
-  async show(heading: string, items: readonly QueryMenuItem[], about?: Box): Promise<void> {
+  /** Open the list beside what it's about, on its first item, or another. Without `about`, it's at the top of the chart. */
+  async show(heading: string, items: readonly QueryMenuItem[], about?: Box, start = 0): Promise<void> {
     this._heading = heading;
     this._items = items;
     await this.updateComplete;
@@ -120,9 +120,9 @@ export class QueryMenu extends ParaComponent {
     const { left, top } = placeMenu(about, menu.getBoundingClientRect(), area);
     this.style.setProperty('--query-menu-left', `${left - area.left}px`);
     this.style.setProperty('--query-menu-top', `${top - area.top}px`);
-    this._elements[0].focus({ preventScroll: true });
+    this._elements[start].focus({ preventScroll: true });
     // Said together, or the second would interrupt the first
-    this.speak(`${heading}\r\n${items[0].label}`);
+    this.speak(`${heading}\r\n${items[start].label}`);
   }
 
   close(): void {

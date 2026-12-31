@@ -49,8 +49,8 @@
             "control": "radio",
             "controlOptions": {
                 "buttons": {
-                    "explorationBar": {"label": "exploration bar", "title": "Icons at the top of the exploration bar"},
-                    "datapoint": {"label": "dialog", "title": "A list that opens beside the datapoint"}
+                    "explorationBar": {"label": "Exploration bar", "title": "Icons at the top of the exploration bar"},
+                    "datapoint": {"label": "Dialog", "title": "A list that opens beside the datapoint"}
                 },
                 "layout": "horiz"
             },

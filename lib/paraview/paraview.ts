@@ -28,7 +28,7 @@ import { ParaComponent, type AriaLive, type QueryControls, type QueryMenu, type 
 import type { SourcesDialog } from '../control_panel/dialogs';
 import type { SourceGroup } from '../common/provenance';
 import type { BaseChartInfo } from '../chart_types';
-import { operationsFor, placeKey, QUERY_OPERATIONS, queryHeading, type QueryOperation, type QueryTarget } from '../query';
+import { operationsFor, placeKey, QUERY_OPERATIONS, queryHeading, usualOperation, type QueryOperation, type QueryTarget } from '../query';
 import { voicingSwitchMessage } from '../components/aria_live/reader_presence';
 import { HoverSpeech } from '../components/aria_live/hover_speech';
 import { readerIsAt } from '../components/aria_live/reader_presence';
@@ -673,7 +673,7 @@ export class ParaView extends ParaComponent implements ViewContext {
     void menu.show(queryHeading(target, chart, l10n), operations.map(operation => ({
       label: l10n.localize(`messages.query.operations.${operation.id}`),
       choose: () => this._answerQuery(chart, operation, target),
-    })), this._boxOf(target));
+    })), this._boxOf(target), operations.indexOf(usualOperation(target, chart)));
     return true;
   }
 
@@ -711,6 +711,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       toggleLabel: l10n.localize('messages.query.questions'),
       said: this._paraState.announcement.text,
       place: placeKey(about),
+      usual: usualOperation(about, chart).id,
       operations: QUERY_OPERATIONS.map(({ id, isFor }) => ({
         id, label: l10n.localize(`messages.query.operations.${id}`), isAvailable: isFor(about, chart),
       })),

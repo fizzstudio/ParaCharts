@@ -140,3 +140,10 @@ export const QUERY_OPERATIONS: readonly QueryOperation[] = [describe, compare, s
 /** The operations that can be used on a target: always at least one */
 export const operationsFor = (target: QueryTarget, chart: QueryChart): QueryOperation[] =>
   QUERY_OPERATIONS.filter(operation => operation.isFor(target, chart));
+
+/**
+ * The one that `q` asks: comparing, if there are other selected datapoints to
+ * compare with, or else describing
+ */
+export const usualOperation = (target: QueryTarget, chart: QueryChart): QueryOperation =>
+  target.selected.length && compare.isFor(target, chart) ? compare : describe;

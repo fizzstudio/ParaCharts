@@ -7,17 +7,18 @@
 // which opens beside it with the questions' icons. The pill is above the text then,
 // on the same line as the answer's title.
 //
-// THE KEYS. `q` in the chart comes here, and opens the pill if it's closed. `q`
-// here closes it, and goes back. So it opens and closes, but doesn't take two
-// presses to ask again after an answer, when the reader is back in the chart with
-// the pill still open. Escape goes back, and leaves it open.
+// THE KEYS. `q` in the chart comes here, opens the pill if it's closed, and asks
+// the usual question at once: comparing, if there's something selected to compare
+// with, or else describing. Focus stays on its icon, so that the reader can go on
+// to another question. `q`
+// here closes it, and goes back. Escape goes back, and leaves it open.
 //
 // THE ANSWER has the question as its title, and its icon is marked, as a tab is,
 // until something else is said. The title is what tells touch readers what an
 // icon was, since they don't get tooltips.
 //
 // A toolbar (the WAI-ARIA toolbar pattern): one Tab stop. The arrows, Home, End,
-// and an item's first letter move in it. After an answer, focus goes back to the
+// and an item's first letter move in it. After choosing an icon, focus goes back to the
 // chart, so that the reader can move on. But if there's something to do next, such
 // as opening the source, that's added below the answer, and focus goes to it. It
 // stays until the reader moves in the chart.
@@ -55,6 +56,8 @@ export interface QueryControls {
   said: string;
   /** Different for each place in the chart (placeKey()) */
   place: string;
+  /** The question that `q` asks */
+  usual: QueryOperation['id'];
   operations: readonly { id: QueryOperation['id']; label: string; isAvailable: boolean }[];
   ask: (id: QueryOperation['id']) => QueryAnswer;
   /** Says this with self-voicing, if it's on; '' for silence */
@@ -287,11 +290,11 @@ export class QueryBar extends ParaComponent {
     }
   }
 
-  /** Move here from the chart, to the first question, and show them all. Returns false if there's nothing to ask yet. */
+  /** Move here from the chart, open the pill, and ask the usual question. Returns false if there's nothing to ask yet. */
   enter(): boolean {
     if (!this.controls) return false;
     this._isOpen = true;
-    void this._moveTo(0, true);
+    void this._ask(this.controls.usual, true);
     return true;
   }
 
@@ -307,25 +310,25 @@ export class QueryBar extends ParaComponent {
   };
 
   // Speaking is for readers with self-voicing, and no screen reader
-  protected async _moveTo(index: number, isEntering = false) {
+  protected async _moveTo(index: number) {
     this._current = index;
     await this.updateComplete;
     // Scrolls here, if it's off the screen
     this._elements[index]?.focus();
-    // Said together, or the second would interrupt the first
-    this.controls.speak(isEntering ? `${this.controls.heading}\r\n${this._labels[index]}` : this._labels[index]);
+    this.controls.speak(this._labels[index]);
   }
 
-  protected async _ask(id: QueryOperation['id']) {
+  /** @param isStaying - Whether focus is on the question's icon after the answer, not in the chart */
+  protected async _ask(id: QueryOperation['id'], isStaying = false) {
     this._answer = this.controls.ask(id);
     const { followUps, say } = this._answer;
     this._answered = undefined;
-    if (followUps.length) {
-      this._current = this._toggleIndex + 1;
+    this._current = followUps.length ? this._toggleIndex + 1 : this.controls.operations.findIndex(each => each.id === id);
+    if (followUps.length || isStaying) {
       await this.updateComplete;
+      // Scrolls here, if it's off the screen
       this._elements[this._current]?.focus();
     } else {
-      this._current = 0;
       this.controls.returnFocus();
     }
     // After focus has moved, so that a screen reader says the answer last

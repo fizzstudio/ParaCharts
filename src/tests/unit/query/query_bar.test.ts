@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import '../../../../lib/parachart/parachart';
 import type { QueryBar } from '../../../../lib/components';
 import { ParaView } from '../../../../lib/paraview';
-import { GlobalState } from '../../../../lib/state';
+import { GlobalState, makeDatapointId } from '../../../../lib/state';
 
 const manifest = () => JSON.parse(readFileSync(resolve(__dirname, '../../../..', 'src/stories/uncertainty/nfl-salary-cap.json'), 'utf8'));
 
@@ -70,6 +70,7 @@ async function setUp({ queryPlace = 'explorationBar', isBarOn = true, isPanelOpe
       bar()!.shadowRoot!.activeElement!.dispatchEvent(event);
       return event;
     },
+    select: (...at: number[]) => paraState.selectDatapoints(at.map(i => makeDatapointId(series.datapoints[i].seriesKey, i))),
     moveTo: async (type: string, index?: number) => {
       cursor.type = type;
       cursor.datapoints = index === undefined ? [] : [series.datapoints[index]];
@@ -108,8 +109,9 @@ describe('where the questions are', () => {
     }
   });
 
-  it('shows with nothing to say while the reader is choosing, and goes if they leave without asking', async () => {
-    const { view, isShown, settle, bar, focused } = await setUp();
+  it('shows with nothing to say, with announcements off, only while the reader is choosing', async () => {
+    const { view, isShown, settle, bar, focused, paraState } = await setUp();
+    paraState.updateConfig(draft => { draft.ui.isAnnouncementEnabled = false; });
     view.openQueryMenu();
     await settle();
     expect([isShown(), focused()]).toEqual([true, 'Describe']);
@@ -134,12 +136,30 @@ describe('where the questions are', () => {
     expect(events).toEqual([]);
   });
 
-  it('opens it and goes to it from the chart, on the first question', async () => {
-    const { view, focused, events, settle } = await setUp();
+  it('opens it with Q, and describes one datapoint at once, staying on the icon', async () => {
+    const { view, focused, events, settle, title, marked, text } = await setUp();
     expect(view.openQueryMenu()).toBe(true);
     await settle();
-    expect(focused()).toBe('Describe');
-    expect(events).toEqual(['speak: Ask about 2022\r\nDescribe']);
+    expect([focused(), title(), marked()]).toEqual(['Describe', 'Describe', ['Describe']]);
+    expect(text()).toContain('208.2');
+    // Said once, with nothing before it for self-voicing to be cut off by
+    expect(events).toEqual(['announced']);
+  });
+
+  it('compares instead, if other datapoints are selected', async () => {
+    const { view, focused, settle, title, text, paraState, select } = await setUp();
+    select(0);
+    view.openQueryMenu();
+    await settle();
+    // Only the one that the reader is on
+    expect(title()).toBe('Describe');
+    select(0, 2);
+    await settle();
+    view.openQueryMenu();
+    await settle();
+    expect([focused(), title()]).toEqual(['Compare', 'Compare']);
+    expect(text()).toContain('less than');
+    expect(paraState.selectedDatapoints.size).toBe(2);
   });
 
   it('leaves it to the list where the bar can\'t be seen', async () => {
@@ -217,7 +237,7 @@ describe('asking from the bar', () => {
     expect(buttons()[0].tabIndex).toBe(0);
   });
 
-  it('dims Compare where there\'s nothing to compare, says so, and still starts on Describe', async () => {
+  it('dims Compare where there\'s nothing to compare, says so, and describes with Q', async () => {
     const { buttons, named, view, moveTo, settle, focused, text, title, bar } = await setUp();
     await moveTo('top');
     view.openQueryMenu();
