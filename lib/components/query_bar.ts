@@ -1,10 +1,10 @@
 // WHAT A READER CAN ASK, IN THE EXPLORATION BAR: the same questions as the query
-// list (query_menu.ts), as icons above the bar's text, which is this element's
+// list (query_menu.ts), as icons with the bar's text, which is this element's
 // content. Which of the two is used is the setting controlPanel.caption.queryPlace.
 //
 // A magnifying glass, also a Q, is always there, for readers with a mouse or by
-// touch. It opens a pill with the questions' icons. The row that they're in is
-// always there too, so the text doesn't move when it opens.
+// touch. It's in the corner, with the text around it. It's also the end of a pill,
+// which opens beside it with the questions' icons, and has a row of its own then.
 //
 // THE KEYS. `q` in the chart comes here, and opens the pill if it's closed. `q`
 // here closes it, and goes back. So it opens and closes, but doesn't take two
@@ -80,6 +80,8 @@ export class QueryBar extends ParaComponent {
       display: block;
     }
     [role="toolbar"] {
+      /* Holds the floating pill, even beside a short text */
+      display: flow-root;
       font-family: var(--caption-font-family);
       font-size: var(--caption-font-size);
       letter-spacing: var(--caption-letter-spacing);
@@ -100,39 +102,40 @@ export class QueryBar extends ParaComponent {
       outline-offset: 2px;
     }
 
-    /* The magnifying glass, and the pill that it opens */
-    .questions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.4em;
-      margin-block-end: 0.3em;
-    }
+    /* Closed, it's only the magnifying glass, which the text goes around. Open,
+       it's above the text. The magnifying glass stays in the same place. */
     .pill {
       display: flex;
-      gap: 0.3em;
-      padding: 0.15em;
+      gap: 0.2em;
+      inline-size: fit-content;
+      margin-block-end: 0.2em;
+      margin-inline-start: auto;
       border: 1px solid var(--chart-text-color, CanvasText);
       border-radius: 2em;
       background: var(--caption-background, Canvas);
     }
-    .questions button {
+    .pill.closed {
+      float: inline-end;
+      margin-inline-start: 0.4em;
+    }
+    .pill button {
       position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      inline-size: 1.8em;
-      block-size: 1.8em;
+      /* 24 pixels is the least that WCAG allows, for touch */
+      inline-size: max(1.4em, 24px);
+      block-size: max(1.4em, 24px);
       padding: 0;
       border-color: transparent;
       border-radius: 50%;
       line-height: 0;
     }
-    .questions svg {
-      inline-size: 1.15em;
-      block-size: 1.15em;
+    .pill svg {
+      inline-size: 0.85em;
+      block-size: 0.85em;
     }
-    .questions button:hover, [aria-expanded] {
+    .pill button:hover {
       border-color: currentColor;
     }
     /* The one whose answer is showing: reversed */
@@ -155,11 +158,12 @@ export class QueryBar extends ParaComponent {
     }
     /* The name, on hover and keyboard focus, as the gears have (ui/gear.ts), but
        below, so that it doesn't cover the next icon */
-    .questions button::after {
+    .pill button::after {
       content: attr(aria-label);
       position: absolute;
       inset-block-start: calc(100% + 0.45em);
-      inset-inline-start: 0;
+      /* Toward the middle of the chart, since the pill is at the end */
+      inset-inline-end: 0;
       padding: 0.15em 0.4em;
       border: 1px solid currentColor;
       border-radius: 0.2em;
@@ -172,7 +176,7 @@ export class QueryBar extends ParaComponent {
       pointer-events: none;
       z-index: 1;
     }
-    .questions button:is(:hover, :focus-visible)::after {
+    .pill button:is(:hover, :focus-visible)::after {
       opacity: 1;
     }
 
@@ -184,6 +188,7 @@ export class QueryBar extends ParaComponent {
 
     /* What can be done next, in words, below the answer */
     [role="group"] {
+      clear: both;
       display: flex;
       flex-wrap: wrap;
       gap: 0.4em;
@@ -213,7 +218,7 @@ export class QueryBar extends ParaComponent {
   // In the order that they're drawn in, as _elements are
   protected get _labels(): string[] {
     const { toggleLabel, operations } = this.controls;
-    return [toggleLabel, ...[...this._isOpen ? operations : [], ...this._followUps].map(({ label }) => label)];
+    return [...this._isOpen ? operations : [], { label: toggleLabel }, ...this._followUps].map(({ label }) => label);
   }
 
   /** The question that the bar's text answers. None once something else has been said, or the reader has moved. */
@@ -230,22 +235,23 @@ export class QueryBar extends ParaComponent {
     }
   }
 
-  /** Move here from the chart, to the usual question, and show them all. Returns false if there's nothing to ask yet. */
+  /** Move here from the chart, to the first question, and show them all. Returns false if there's nothing to ask yet. */
   enter(): boolean {
     if (!this.controls) return false;
     this._isOpen = true;
-    void this._moveTo(this._usual, true);
+    void this._moveTo(0, true);
     return true;
   }
 
-  protected get _usual(): number {
-    // After the magnifying glass
-    return 1 + Math.max(0, this.controls.operations.findIndex(({ isAvailable }) => isAvailable));
+  /** The magnifying glass's position, at the end of the pill */
+  protected get _toggleIndex(): number {
+    return this._isOpen ? this.controls.operations.length : 0;
   }
 
   protected _toggle = () => {
     this._isOpen = !this._isOpen;
-    this._current = 0;
+    // Focus stays on it
+    this._current = this._toggleIndex;
   };
 
   // Speaking is for readers with self-voicing, and no screen reader
@@ -263,11 +269,11 @@ export class QueryBar extends ParaComponent {
     const { followUps, say } = this._answer;
     this._answered = undefined;
     if (followUps.length) {
-      this._current = 1 + this.controls.operations.length;
+      this._current = this._toggleIndex + 1;
       await this.updateComplete;
       this._elements[this._current]?.focus();
     } else {
-      this._current = this._usual;
+      this._current = 0;
       this.controls.returnFocus();
     }
     // After focus has moved, so that a screen reader says the answer last
@@ -318,21 +324,19 @@ export class QueryBar extends ParaComponent {
     const { heading, toggleLabel, operations } = this.controls;
     const followUps = this._followUps;
     const shown = this._shown;
-    const first = 1 + (this._isOpen ? operations.length : 0);
+    const toggle = this._toggleIndex;
+    const first = toggle + 1;
     const current = this._current < first + followUps.length ? this._current : 0;
     const tabIndex = (index: number) => index === current ? 0 : -1;
     // The text and its title are hidden from screen readers, which have heard them
     return html`
       <div role="toolbar" aria-label=${heading} @keydown=${this._onKeydown}>
-        <div class="questions">
-          <button tabindex=${tabIndex(0)} aria-label=${toggleLabel} aria-expanded=${this._isOpen ? 'true' : 'false'}
+        <div class="pill${this._isOpen ? '' : ' closed'}">
+          ${this._isOpen ? operations.map(({ id, label, isAvailable }, i) => html`
+            <button tabindex=${tabIndex(i)} aria-label=${label} aria-disabled=${isAvailable ? nothing : 'true'}
+              aria-current=${id === shown?.id ? 'true' : nothing} @click=${() => this._ask(id)}>${unsafeSVG(ICONS[id])}</button>`) : nothing}
+          <button tabindex=${tabIndex(toggle)} aria-label=${toggleLabel} aria-expanded=${this._isOpen ? 'true' : 'false'}
             @click=${this._toggle}>${unsafeSVG(queryIcon)}</button>
-          ${this._isOpen ? html`
-            <div class="pill">
-              ${operations.map(({ id, label, isAvailable }, i) => html`
-                <button tabindex=${tabIndex(1 + i)} aria-label=${label} aria-disabled=${isAvailable ? nothing : 'true'}
-                  aria-current=${id === shown?.id ? 'true' : nothing} @click=${() => this._ask(id)}>${unsafeSVG(ICONS[id])}</button>`)}
-            </div>` : nothing}
         </div>
         ${shown ? html`<p aria-hidden="true">${shown.label}</p>` : nothing}
         <slot></slot>

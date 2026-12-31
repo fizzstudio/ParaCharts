@@ -117,15 +117,15 @@ it('says what the list is about, and offers what suits it', async () => {
     return [queryHeading(target, chart, paraState.globalState.l10n), ...operationsFor(target, chart).map(({ id }) => id)];
   };
   expect(await listAt('line', 'median-age', 'top', 0)).toEqual(['Ask about this chart', 'describe', 'source']);
-  expect(await listAt('line', 'median-age', 'datapoint', 0)).toEqual(['Ask about 1950', 'compare', 'describe', 'source']);
-  expect(await listAt('line', 'china-gdp', 'datapoint', 0)).toEqual(['Ask about Industry, 2008', 'compare', 'describe', 'source']);
+  expect(await listAt('line', 'median-age', 'datapoint', 0)).toEqual(['Ask about 1950', 'describe', 'compare', 'source']);
+  expect(await listAt('line', 'china-gdp', 'datapoint', 0)).toEqual(['Ask about Industry, 2008', 'describe', 'compare', 'source']);
   expect(await listAt('line', 'china-gdp', 'series', 0)).toEqual(['Ask about Industry', 'describe', 'source']);
   expect(await listAt('line', 'china-gdp', 'chord', 0)).toEqual(['Ask about these 3 datapoints', 'describe', 'source']);
   // Itself isn't counted, or compared with
-  expect(await listAt('line', 'median-age', 'datapoint', 1, [1, 2])).toEqual(['Ask about 1955 and 1 selected datapoint', 'compare', 'describe', 'source']);
-  expect(await listAt('line', 'median-age', 'datapoint', 1, [1])).toEqual(['Ask about 1955', 'compare', 'describe', 'source']);
+  expect(await listAt('line', 'median-age', 'datapoint', 1, [1, 2])).toEqual(['Ask about 1955 and 1 selected datapoint', 'describe', 'compare', 'source']);
+  expect(await listAt('line', 'median-age', 'datapoint', 1, [1])).toEqual(['Ask about 1955', 'describe', 'compare', 'source']);
   // Nothing to compare it with, until another is selected
   expect(await listAt('pie', 'universe', 'datapoint', 0)).toEqual(['Ask about Dark Energy', 'describe', 'source']);
-  expect(await listAt('pie', 'universe', 'datapoint', 0, [2])).toEqual(['Ask about Dark Energy and 1 selected datapoint', 'compare', 'describe', 'source']);
+  expect(await listAt('pie', 'universe', 'datapoint', 0, [2])).toEqual(['Ask about Dark Energy and 1 selected datapoint', 'describe', 'compare', 'source']);
   expect(await listAt('venn', 'animals', 'datapoint', 0, [2])).toEqual(['Ask about Flying Animals, Eagle and 1 selected datapoint', 'describe', 'source']);
 }, 60_000);

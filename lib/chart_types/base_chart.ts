@@ -680,12 +680,13 @@ export abstract class BaseChartInfo {
     return this;
   }
 
-  /** Answer a question about where the reader is: the usual one, unless told which */
+  /** Answer a question about where the reader is. Unless told which, compare it if there's something to compare, or else describe it. */
   queryData(operation?: QueryOperation['id']): void {
     const chart = this.queriedChart;
     const target = chart.queryTarget;
     const operations = operationsFor(target, chart);
-    chart.answerQuery(operations.find(({ id }) => id === operation) ?? operations[0], target);
+    const find = (wanted?: QueryOperation['id']) => operations.find(({ id }) => id === wanted);
+    chart.answerQuery(find(operation) ?? find('compare') ?? operations[0], target);
   }
 
   answerQuery(operation: QueryOperation, target: QueryTarget): void {

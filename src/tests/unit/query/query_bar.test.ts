@@ -52,6 +52,7 @@ async function setUp({ queryPlace = 'explorationBar', isBarOn = true, isPanelOpe
 
   const bar = () => box.shadowRoot.querySelector('para-query-bar') as QueryBar | null;
   const buttons = () => [...bar()!.shadowRoot!.querySelectorAll<HTMLElement>('button, a')];
+  const named = (name: string) => buttons().find(button => nameOf(button) === name)!;
   const settle = async () => { await box.updateComplete; await bar()?.updateComplete; await Promise.resolve(); };
   await settle();
   return {
@@ -60,7 +61,8 @@ async function setUp({ queryPlace = 'explorationBar', isBarOn = true, isPanelOpe
     focused: () => nameOf(bar()!.shadowRoot!.activeElement),
     title: () => bar()!.shadowRoot!.querySelector('p')?.textContent,
     marked: () => buttons().filter(button => button.getAttribute('aria-current') === 'true').map(nameOf),
-    open: async () => { buttons()[0].click(); await settle(); },
+    named,
+    open: async () => { named('Questions (Q)').click(); await settle(); },
     text: () => box.shadowRoot.querySelector('#exploration-bar-text article')?.textContent.trim(),
     press: (key: string) => {
       const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
@@ -102,21 +104,26 @@ describe('where the questions are', () => {
   });
 
   it('opens and closes the pill with the magnifying glass', async () => {
-    const { open, labels, buttons, events } = await setUp();
+    const { open, labels, buttons, named, events, bar } = await setUp();
+    const glass = named('Questions (Q)');
+    glass.focus();
     await open();
-    expect(labels()).toEqual(['Questions (Q)', 'Compare', 'Describe', 'Source']);
-    expect(buttons()[0].getAttribute('aria-expanded')).toBe('true');
+    expect(labels()).toEqual(['Describe', 'Compare', 'Source', 'Questions (Q)']);
+    expect(glass.getAttribute('aria-expanded')).toBe('true');
+    // The same element, which still has focus
+    expect(bar()!.shadowRoot!.activeElement).toBe(glass);
+    expect(buttons().map(({ tabIndex }) => tabIndex)).toEqual([-1, -1, -1, 0]);
     await open();
     expect(labels()).toEqual(['Questions (Q)']);
     expect(events).toEqual([]);
   });
 
-  it('opens it and goes to it from the chart, on the usual question', async () => {
+  it('opens it and goes to it from the chart, on the first question', async () => {
     const { view, focused, events, settle } = await setUp();
     expect(view.openQueryMenu()).toBe(true);
     await settle();
-    expect(focused()).toBe('Compare');
-    expect(events).toEqual(['speak: Ask about 2022\r\nCompare']);
+    expect(focused()).toBe('Describe');
+    expect(events).toEqual(['speak: Ask about 2022\r\nDescribe']);
   });
 
   it('leaves it to the list where the bar can\'t be seen', async () => {
@@ -133,27 +140,27 @@ describe('where the questions are', () => {
 
 describe('asking from the bar', () => {
   it('goes back to the chart, then answers, titled and marked, with the pill still open', async () => {
-    const { open, buttons, events, settle, text, labels, title, marked } = await setUp();
+    const { open, named, events, settle, text, labels, title, marked } = await setUp();
     await open();
     expect([title(), marked()]).toEqual([undefined, []]);
-    buttons()[1].click();
+    named('Compare').click();
     await settle();
     expect(events).toEqual(['chart focused', 'announced']);
     expect(text()).toContain('208.2');
     expect([title(), marked()]).toEqual(['Compare', ['Compare']]);
-    expect(labels()).toEqual(['Questions (Q)', 'Compare', 'Describe', 'Source']);
+    expect(labels()).toEqual(['Describe', 'Compare', 'Source', 'Questions (Q)']);
   });
 
   it('takes the title away once something else is said, or the reader moves', async () => {
-    const { open, buttons, settle, title, marked, moveTo, paraState } = await setUp();
+    const { open, named, settle, title, marked, moveTo, paraState } = await setUp();
     await open();
-    buttons()[2].click();
+    named('Describe').click();
     await settle();
     expect(title()).toBe('Describe');
     paraState.announce('Dark mode on');
     await settle();
     expect([title(), marked()]).toEqual([undefined, []]);
-    buttons()[2].click();
+    named('Describe').click();
     await settle();
     expect(title()).toBe('Describe');
     await moveTo('datapoint', 1);
@@ -161,18 +168,18 @@ describe('asking from the bar', () => {
   });
 
   it('has no title over older text if announcements are off', async () => {
-    const { open, buttons, settle, title, paraState } = await setUp();
+    const { open, named, settle, title, paraState } = await setUp();
     paraState.updateConfig(draft => { draft.ui.isAnnouncementEnabled = false; });
     await open();
-    buttons()[2].click();
+    named('Describe').click();
     await settle();
     expect(title()).toBeUndefined();
   });
 
   it('adds what can be done after Source, and goes to it, until the reader moves', async () => {
-    const { open, buttons, events, settle, labels, focused, text, title, moveTo } = await setUp();
+    const { open, buttons, named, events, settle, labels, focused, text, title, moveTo } = await setUp();
     await open();
-    buttons()[3].click();
+    named('Source').click();
     await settle();
     expect(text()).toContain('From FOX Sports');
     expect(title()).toBe('Source');
@@ -192,15 +199,15 @@ describe('asking from the bar', () => {
     expect(buttons()[0].tabIndex).toBe(0);
   });
 
-  it('dims Compare where there\'s nothing to compare, says so, and starts on Describe', async () => {
-    const { buttons, view, moveTo, settle, focused, text, title, bar } = await setUp();
+  it('dims Compare where there\'s nothing to compare, says so, and still starts on Describe', async () => {
+    const { buttons, named, view, moveTo, settle, focused, text, title, bar } = await setUp();
     await moveTo('top');
     view.openQueryMenu();
     await settle();
     expect(focused()).toBe('Describe');
-    expect(buttons().slice(1).map(button => button.getAttribute('aria-disabled'))).toEqual(['true', null, null]);
+    expect(buttons().map(button => button.getAttribute('aria-disabled'))).toEqual([null, 'true', null, null]);
     expect(bar()!.shadowRoot!.querySelector('[role="toolbar"]')!.getAttribute('aria-label')).toBe('Ask about this chart');
-    buttons()[1].click();
+    named('Compare').click();
     await settle();
     expect([title(), text()]).toEqual(['Compare', 'There\'s nothing to compare here.']);
   });
@@ -217,9 +224,9 @@ describe('keys in the bar', () => {
       await settle();
       seen.push(focused());
     }
-    expect(seen).toEqual(['Describe', 'Source', 'Describe', 'Source', 'Questions (Q)', 'Source']);
+    expect(seen).toEqual(['Compare', 'Source', 'Compare', 'Questions (Q)', 'Describe', 'Source']);
     expect(events.at(-1)).toBe('speak: Source');
-    expect(buttons().map(({ tabIndex }) => tabIndex)).toEqual([-1, -1, -1, 0]);
+    expect(buttons().map(({ tabIndex }) => tabIndex)).toEqual([-1, -1, 0, -1]);
     expect(press('Tab').defaultPrevented).toBe(false);
   });
 

@@ -3,8 +3,8 @@
 // has only the facts that differ, such as what a slice of a pie is a share of
 // (QueryChart, which BaseChartInfo implements).
 //
-// The first operation that suits the place is the usual answer: comparing, at a
-// datapoint, and describing anywhere else.
+// Describing is offered first, since it can always be asked. Asked for an answer
+// without being told which, the API compares if it can (BaseChartInfo.queryData()).
 //
 // The text is in the language files, under messages.explore and
 // messages.compare, in whole sentences. #1427 is about moving some of this to
@@ -134,8 +134,8 @@ export function queryHeading({ kind, points, selected }: QueryTarget, chart: Que
     : words.message('messages.query.about_point', { point: name });
 }
 
-/** In the order that they're offered in, which doesn't change, so that it can be learned */
-export const QUERY_OPERATIONS: readonly QueryOperation[] = [compare, describe, source];
+/** In the order that they're offered in, starting with the one that's always available. It doesn't change, so that it can be learned */
+export const QUERY_OPERATIONS: readonly QueryOperation[] = [describe, compare, source];
 
 /** The operations that can be used on a target: always at least one */
 export const operationsFor = (target: QueryTarget, chart: QueryChart): QueryOperation[] =>
