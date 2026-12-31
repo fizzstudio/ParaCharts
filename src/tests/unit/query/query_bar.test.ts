@@ -295,7 +295,7 @@ describe('asking from the bar', () => {
     await open();
     named('Summarize').click();
     await settle();
-    expect([title(), text()]).toEqual(['Summarize', 'Highest: 2027, $320M.Lowest: 2022, $208.2M.Average: $264.8M.']);
+    expect([title(), text()]).toEqual(['Summarize', 'Grew by $111.8M (54%) from 2022 to 2027.Highest: 2027, $320M.Lowest: 2022, $208.2M.Average: $264.8M.']);
     await moveTo('datapoint', 0);
     expect(buttons()[2].getAttribute('aria-disabled')).toBe('true');
     named('Summarize').click();

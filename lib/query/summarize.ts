@@ -1,4 +1,5 @@
-// THE HIGHEST, LOWEST, AND AVERAGE of a series, or of the selected datapoints.
+// THE CHANGE, HIGHEST, LOWEST, AND AVERAGE of a series, or of the selected
+// datapoints.
 //
 // No totals: a total of ages, temperatures, or share prices means nothing, and
 // the data doesn't say reliably when one does.
@@ -8,7 +9,7 @@ import type { Datapoint } from '@fizz/chartsignal-internal';
 import { type Fact, factWith } from '../common/fact';
 import type { Localization } from '../l10n/l10n';
 import { amountText } from './amount';
-import { isSamePoint, valueOf } from './compare';
+import { changeText, compare, isSamePoint, valueOf } from './compare';
 import { inSeries, type QueryChart, type QueryTarget } from './operations';
 
 /** The datapoints to summarize: the reader's and the selected ones, or all of the series or place they're at. None if there's nothing to summarize. */
@@ -30,6 +31,22 @@ function averageOf(values: readonly number[]): number {
   const places = decimals.reduce((most, value) => Math.max(most, value.decimalPlaces()), 0);
   // "2.5" for 2 and 3, but "15,204" for thousands
   return average.toDecimalPlaces(places || (average.abs().lessThan(100) ? 1 : 0)).toNumber();
+}
+
+/**
+ * How much the value changed from the first datapoint to the last, over time and
+ * in one series. A rise and fall between them isn't in it, but shows in when the
+ * highest and lowest were.
+ */
+function changeOver(points: readonly Datapoint[], chart: QueryChart, words: Localization): Fact[] {
+  if (!chart.isOverTime || points.some(({ seriesKey }) => seriesKey !== points[0].seriesKey)) return [];
+  const inOrder = points.toSorted((a, b) => a.datapointIndex - b.datapointIndex);
+  const [first, last] = [inOrder[0], inOrder.at(-1)!];
+  const from = valueOf(first, chart)!;
+  const comparison = compare(from, valueOf(last, chart)!);
+  return [factWith(isShort => words.message(`messages.summarize.${comparison.relationship}`, {
+    change: changeText(from, comparison, chart, words, isShort), first: chart.nameOf(first), last: chart.nameOf(last),
+  }))];
 }
 
 /** @param isSeriesKnown - Whether the reader is on their series, so it needn't be named with each */
@@ -54,6 +71,7 @@ export function summaryOf(points: readonly Datapoint[], chart: QueryChart, words
       : say(message, { point: pointText(isShort) }));
   };
   return [
+    ...changeOver(points, chart, words),
     end('highest', highest),
     end('lowest', lowest),
     // Each slice's average share would only be how many slices there are

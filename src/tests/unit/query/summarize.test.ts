@@ -41,6 +41,19 @@ it('names what\'s summarized, where points have several numbers, and leaves out 
   expect(chartOf([1, 2], { hasAverage: false }).summary()).toHaveLength(2);
 });
 
+it('starts with the change from first to last, over time, in one series, in whatever order they were selected', () => {
+  const overTime = { isOverTime: true, nameOf: (point: any) => `${2020 + point.datapointIndex}` };
+  const { chart, datapoints: [a, b, c] } = chartOf([10, 40, 15], { ...overTime, measure: measureOf({ units: 'USD', multiplier: 1e6 }) });
+  const changeOf = (points: any[], on = chart) => summaryOf(points, on, english)[0];
+  expect(changeOf([c, a, b])).toEqual({ text: 'Grew by $5 million (50%) from 2020 to 2022', short: 'Grew by $5M (50%) from 2020 to 2022' });
+  // The same with or without those between them
+  expect(changeOf([a, c])).toEqual(changeOf([a, b, c]));
+  expect(changeOf([b, c])).toMatchObject({ short: 'Decreased by $25M (63%) from 2021 to 2022' });
+  expect(chartOf([3, 9, 3], overTime).summary()[0]).toBe('The same in 2022 as in 2020');
+  expect(changeOf([a, { ...b, seriesKey: 'other' }])).toMatchObject({ short: expect.stringContaining('Highest') });
+  expect(changeOf([a, b], { ...chart, isOverTime: false } as QueryChart)).toMatchObject({ short: expect.stringContaining('Highest') });
+});
+
 it('is of the reader\'s point and the selected ones, once each, or of all there', () => {
   const { chart, datapoints: [a, b, c] } = chartOf([1, 2, null]);
   const pointsOf = (target: Partial<QueryTarget>, on = chart) => pointsToSummarize({ kind: 'datapoint', points: [a], selected: [], ...target }, on);

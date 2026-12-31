@@ -1299,6 +1299,9 @@
                 }
             },
             "summarize": {
+                "growing": "Grew by {change} from {first} to {last}",
+                "shrinking": "Decreased by {change} from {first} to {last}",
+                "equal": "The same in {last} as in {first}",
                 "highest": "Highest: {point}",
                 "highest_several": "Highest: {value}, at {count} datapoints",
                 "lowest": "Lowest: {point}",

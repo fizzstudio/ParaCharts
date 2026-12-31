@@ -63,7 +63,7 @@ export function compareToSelected(point: Datapoint, selected: readonly Datapoint
 }
 
 /** How much a value changed, with what percentage of the earlier one that is, if it means anything */
-function changeText(earlier: number, { diff, percentage }: ComparisonResult, { measure }: QueryChart, words: Localization, isShort: boolean): string {
+export function changeText(earlier: number, { diff, percentage }: ComparisonResult, { measure }: QueryChart, words: Localization, isShort: boolean): string {
   const difference = differenceText(diff, measure, words, isShort);
   // There's no percentage of zero, or a useful one of a loss, and thousands
   // of percent are hard to picture
