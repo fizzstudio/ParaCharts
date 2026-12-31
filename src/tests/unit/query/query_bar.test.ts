@@ -182,11 +182,11 @@ describe('asking from the bar', () => {
     await settle();
     expect(items()).toEqual(['2022, $208.2M.', 'Datapoint 1 of 6.', 'Lowest in the chart.']);
     expect(paraState.announcement.text.split(/\s*\r\n/)).toEqual(['2022, $208.2 million.', 'Datapoint 1 of 6.', 'Lowest in the chart.']);
-    // What's compared, on a line of its own. After it, there's only one, so it's not a list.
+    // What's compared, on a line of its own. After it is a list, even of one.
     const lines = () => [...box.shadowRoot.querySelectorAll('#exploration-bar-text p')].map((line: any) => line.textContent);
     named('Compare').click();
     await settle();
-    expect([lines(), items()]).toEqual([['2022, $208.2M.', 'Will grow by $16.6M (8%) in 2023, to $224.8M.'], []]);
+    expect([lines(), items()]).toEqual([['2022, $208.2M.'], ['Will grow by $16.6M (8%) in 2023, to $224.8M.']]);
     select(1, 5);
     await settle();
     named('Compare').click();

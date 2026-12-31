@@ -27,8 +27,8 @@ const escapeHTML = (text: string) =>
 const asSentence = (text: string) => /[.,?:;!。！？]$/.test(text) ? text : `${text}.`;
 
 /**
- * Facts to show: a list, or, if there's only one, just that; after the one
- * that leads, if any. Or sentences, one after another, with their amounts in
+ * Facts to show: a list, after the one that leads, if any; or just the fact,
+ * if it's the only one. Or sentences, one after another, with their amounts in
  * full. Escaped, since they have the data's own words in them.
  */
 export function factsHTML(facts: readonly Fact[], format: 'list' | 'sentences' = 'list'): string {
@@ -40,5 +40,5 @@ export function factsHTML(facts: readonly Fact[], format: 'list' | 'sentences' =
     `<${tag}>${escapeHTML(asSentence(typeof fact === 'string' ? fact : fact.short))}</${tag}>`;
   const others = said.filter(fact => !isLead(fact));
   const leads = said.filter(isLead).map(fact => write(fact, 'p')).join('');
-  return leads + (others.length > 1 ? `<ul>${others.map(fact => write(fact, 'li')).join('')}</ul>` : others.map(fact => write(fact, 'p')).join(''));
+  return `${leads}<ul>${others.map(fact => write(fact, 'li')).join('')}</ul>`;
 }
