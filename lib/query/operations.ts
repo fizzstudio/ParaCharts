@@ -18,6 +18,7 @@ import type { NavNodeType } from '../view/layers/data/navigation';
 import type { Place } from '../common/json_path';
 import type { SourceGroup } from '../common/provenance';
 import { type Fact, leadWith } from '../common/fact';
+import { markStatus } from '../common/point_status';
 import type { Measure } from './amount';
 import { compareToNeighbors, compareToSelected, isSamePoint, neighborsOf, rankOf, valueOf } from './compare';
 import { sourceFollowUps, sourceText } from './source';
@@ -29,7 +30,7 @@ export interface QueryTarget {
   kind: NavNodeType;
   /** The datapoints there: one, or a whole series', and so on */
   points: readonly Datapoint[];
-  /** The other datapoints that are selected, for the one there to be compared with */
+  /** The other datapoints that are selected, for the one there to be compared with. None if the reader isn't at one datapoint. */
   selected: readonly Datapoint[];
 }
 
@@ -40,8 +41,6 @@ export interface QueryChart {
   readonly measureKey: string | null;
   /** Whether a datapoint follows from the one before it, as years do, so that a change between them means something */
   readonly arePointsInOrder: boolean;
-  /** Whether that's because of time, so that a value grows, or decreases, from one to the next */
-  readonly isOverTime: boolean;
   /** How the values that are compared are written */
   readonly measure: Measure;
   /** What's compared, if a datapoint has several numbers, so it has to be said: "Height" */
@@ -50,6 +49,8 @@ export interface QueryChart {
   readonly hasExtremes: boolean;
   /** Whether an average of the values means something */
   readonly hasAverage: boolean;
+  /** When a datapoint is, to put it in order with others; null if that isn't known, so that a value can't be said to grow or decrease */
+  timeOf(point: Datapoint): number | null;
   /** A datapoint's label: "1950" */
   nameOf(point: Datapoint): string;
   /** The value that's compared, with its unit: "$224.8 million", or "$224.8M" */
@@ -104,7 +105,7 @@ const compare: QueryOperation = {
     const [point] = target.points;
     return [
       // What's compared, and then what with
-      leadWith(isShort => inSeries(point, chart, chart.shortText(point, isShort), words)),
+      leadWith(isShort => markStatus(inSeries(point, chart, chart.shortText(point, isShort), words), point, words)),
       ...target.selected.length ? compareToSelected(point, target.selected, chart, words) : compareToNeighbors(point, chart, words),
     ];
   },

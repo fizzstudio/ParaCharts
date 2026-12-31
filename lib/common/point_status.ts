@@ -24,6 +24,7 @@
 // the first dependent facet, and the only independent one, for their axes.
 
 import type { Box, Datapoint, Datatype } from '@fizz/chartsignal-internal';
+import type { Localization } from '../l10n/l10n';
 
 const STATUS_FACET = 'status';
 const STATUSES = ['observed', 'estimated', 'projected'] as const;
@@ -40,6 +41,20 @@ export function isPointStatus(value: string | undefined): value is PointStatus {
 export function pointStatus(datapoint: Datapoint): PointStatus {
   const value = datapoint.facetBox(STATUS_FACET)?.raw;
   return isPointStatus(value) ? value : 'observed';
+}
+
+/** Words for a point, or its value, marked if it's estimated or projected: "2027, $34.9 billion (projected)" */
+export function markStatus(text: string, datapoint: Datapoint, words: Localization): string {
+  const status = pointStatus(datapoint);
+  return status === 'observed' ? text : words.message(`messages.status.${status}.cell`, { value: text });
+}
+
+/** The same for what several points come to, such as their average. If only some are, it says that they're included. */
+export function markStatuses(text: string, datapoints: readonly Datapoint[], words: Localization): string {
+  const found = uncertainStatuses([{ datapoints }]);
+  if (!found.length) return text;
+  if (found.length === 1 && datapoints.every(point => pointStatus(point) === found[0])) return markStatus(text, datapoints[0], words);
+  return words.message(`messages.status.including.${found.length > 1 ? 'both' : found[0]}`, { text });
 }
 
 /** Which of estimated and projected any of these series' values are, in that order */

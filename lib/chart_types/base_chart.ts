@@ -28,7 +28,7 @@ import { type Fact, factText, factWith } from '../common/fact';
 import type { Place } from '../common/json_path';
 import { facetText, inSeries, isSamePoint, isUnitInName, type Measure, measureOf, operationsFor, type QueryChart, type QueryOperation, type QueryTarget } from '../query';
 import { type ChartColorUse } from '../common/contrast';
-import { pointStatus, withoutStatus, withValues, uncertainStatuses } from '../common/point_status';
+import { markStatus, pointStatus, withoutStatus, withValues, uncertainStatuses } from '../common/point_status';
 import { Sonifier } from '../audio/sonifier';
 import { ThresholdNames, type NamedThreshold } from '../audio/threshold_names';
 
@@ -55,9 +55,6 @@ export const PASTRY_ORIENTATION_SENTENCES = [
 export const SCATTER_ORIENTATION_SENTENCES = [
   '$.datasets[0].recordCount',
 ]
-
-/** Units of an axis that goes through time */
-const TIME_UNITS = /^(year|quarter|month|week|day|hour|minute|second)s?$/i;
 
 /**
  * @public
@@ -195,9 +192,7 @@ export abstract class BaseChartInfo {
 
   /** A point's value as the data table shows it, which also says if it's estimated or projected */
   cellText(datapoint: Datapoint, value: string): string {
-    const status = pointStatus(datapoint);
-    return status === 'observed' ? value
-      : this._paraState.globalState.l10n.message(`messages.status.${status}.cell`, { value });
+    return markStatus(value, datapoint, this._paraState.globalState.l10n);
   }
 
   get conciseSummary(): HighlightedSummary {
@@ -724,7 +719,10 @@ export abstract class BaseChartInfo {
   get queryTarget(): QueryTarget {
     const cursor = this._navMap!.cursor!;
     const points = cursor.isNodeType('top') ? [] : cursor.datapoints;
-    const selected = [...this._paraState.selectedDatapoints].map(id => {
+    // What's asked about a series, or the whole chart, is about all of it, and
+    // only that, as its heading says
+    const isAtPoint = cursor.isNodeType('datapoint') || cursor.isNodeType('scatterpoint');
+    const selected = !isAtPoint ? [] : [...this._paraState.selectedDatapoints].map(id => {
       const { seriesKey, index } = datapointIdToCursor(id);
       return this.model!.atKeyAndIndex(seriesKey, index);
     }).filter(point => point !== null);
@@ -750,11 +748,13 @@ export abstract class BaseChartInfo {
     return true;
   }
 
-  get isOverTime(): boolean {
-    const facet = this.model!.getFacet(this.model!.independentFacetKeys[0]);
-    // Numbers in minutes, or in years, can be how long something is, not when
-    return this.arePointsInOrder && (facet?.datatype === 'date'
-      || (facet?.datatype !== 'number' && TIME_UNITS.test(facet?.units ?? '')));
+  // Only from dates. Numbers in minutes, or in years, can be how long something
+  // is, not when, and months that are only words can't be put in order.
+  timeOf(point: Datapoint): number | null {
+    const key = this.model!.independentFacetKeys[0];
+    if (!this.arePointsInOrder || this.model!.getFacet(key)?.datatype !== 'date') return null;
+    const time = point.facetValueNumericized(key);
+    return typeof time === 'number' && Number.isFinite(time) ? time : null;
   }
 
   get measure(): Measure {
@@ -831,21 +831,30 @@ export abstract class BaseChartInfo {
         return [...this._seriesName(points[0]), l10n.countMessage('messages.explore.points', points.length)];
       case 'datapoint':
       case 'scatterpoint':
-        return [...this._describePoint(points[0]), l10n.message('messages.explore.position', {
+        return [...this._withStatus(points[0], this._describePoint(points[0])), l10n.message('messages.explore.position', {
           index: `${points[0].datapointIndex + 1}`, count: `${this.model!.atKey(points[0].seriesKey)!.length}` })];
       // Every series at one place
       case 'chord':
       case 'stack':
       case 'candlestick':
-        return points.map(point => factWith(isShort => inSeries(point, this, this.shortText(point, isShort), l10n)));
+        return points.map(point => factWith(isShort => markStatus(inSeries(point, this, this.shortText(point, isShort), l10n), point, l10n)));
       case 'sequence':
         return [...this._seriesName(points[0]),
           factWith(isShort => l10n.message('messages.explore.sequence', {
-            first: this.shortText(points[0], isShort), last: this.shortText(points.at(-1)!, isShort) })),
+            first: markStatus(this.shortText(points[0], isShort), points[0], l10n),
+            last: markStatus(this.shortText(points.at(-1)!, isShort), points.at(-1)!, l10n) })),
           l10n.countMessage('messages.explore.points', points.length)];
       default:
         return [l10n.countMessage('messages.explore.points', points.length)];
     }
+  }
+
+  /** What's said about a point, starting with whether its value is estimated or projected, as when a reader moves to it */
+  protected _withStatus(point: Datapoint, [first, ...others]: Fact[]): Fact[] {
+    const status = pointStatus(point);
+    if (status === 'observed') return [first, ...others];
+    const write = (text: string) => this._paraState.globalState.l10n.message(`messages.status.${status}.point`, { point: text });
+    return [factWith(isShort => write(isShort && typeof first !== 'string' ? first.short : factText(first))), ...others];
   }
 
   /** The name of a datapoint's series, if there's more than one */

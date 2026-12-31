@@ -11,11 +11,11 @@ const english = new Localization();
 const VALUES = [1000, 1000, 1234.5678, 900, 12345678.25, 0, 5];
 
 // Only what these functions read
-const points: any[] = VALUES.map((value, index) => ({ seriesKey: 's', datapointIndex: index, facetValueNumericized: () => value }));
+const points: any[] = VALUES.map((value, index) => ({ seriesKey: 's', datapointIndex: index, facetBox: () => undefined, facetValueNumericized: () => value }));
 const series = { datapoints: points, getLabel: () => 'Age' };
 const measure: Measure = { scale: 1, magnitude: 1 };
 const chart = {
-  model: { series: [series], atKey: () => series }, measureKey: 'y', measureName: null, isOverTime: true, measure,
+  model: { series: [series], atKey: () => series }, measureKey: 'y', measureName: null, timeOf: (point: any) => point.datapointIndex, measure,
   nameOf: (point: any) => `${2000 + point.datapointIndex}`,
   valueText: (point: any, isShort?: boolean) => amountText(VALUES[point.datapointIndex], measure, english, isShort),
 } as unknown as QueryChart;
@@ -36,7 +36,7 @@ describe('comparing a point to the ones around it', () => {
   });
 
   it('says only which is more, if they aren\'t over time', () => {
-    expect(compareToNeighbors(points[2], { ...chart, isOverTime: false } as QueryChart, english))
+    expect(compareToNeighbors(points[2], { ...chart, timeOf: () => null } as QueryChart, english))
       .toEqual(['234.5678 more than 2001, with 1,000', '334.5678 more than 2003, with 900']);
   });
 
@@ -81,7 +81,7 @@ describe('comparing a point to the ones around it', () => {
   });
 
   it('skips a point with no value', () => {
-    const gap: any = { seriesKey: 's', datapointIndex: 1, facetValueNumericized: () => null };
+    const gap: any = { seriesKey: 's', datapointIndex: 1, facetBox: () => undefined, facetValueNumericized: () => null };
     const datapoints = [points[0], gap, { ...points[2] }];
     const withGap = { ...chart, model: { series: [{ datapoints }], atKey: () => ({ ...series, datapoints }) } } as unknown as QueryChart;
     expect(compareToNeighbors(points[0], withGap, english)).toEqual([]);

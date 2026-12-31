@@ -192,11 +192,11 @@ describe('asking from the bar', () => {
     named('Compare').click();
     await settle();
     expect(lines()).toEqual(['2022, $208.2M.']);
-    expect(items()).toEqual(['$111.8M less than 2027, with $320M.', '$16.6M less than 2023, with $224.8M.']);
+    expect(items()).toEqual(['$111.8M less than 2027, with $320M (projected).', '$16.6M less than 2023, with $224.8M.']);
     // The same answer as sentences, as soon as that's chosen
     paraState.updateConfig(draft => { draft.controlPanel.caption.explorationBarFormat = 'sentences'; });
     await settle();
-    expect([items(), lines()]).toEqual([[], ['2022, $208.2 million. $111.8 million less than 2027, with $320 million. $16.6 million less than 2023, with $224.8 million.']]);
+    expect([items(), lines()]).toEqual([[], ['2022, $208.2 million. $111.8 million less than 2027, with $320 million (projected). $16.6 million less than 2023, with $224.8 million.']]);
   });
 
   it('answers, titled and marked, and keeps focus, to ask one question after another', async () => {
@@ -295,7 +295,7 @@ describe('asking from the bar', () => {
     await open();
     named('Summarize').click();
     await settle();
-    expect([title(), text()]).toEqual(['Summarize', 'Grew by $111.8M (54%) from 2022 to 2027.Highest: 2027, $320M.Lowest: 2022, $208.2M.Average: $264.8M.']);
+    expect([title(), text()]).toEqual(['Summarize', 'Grew by $111.8M (54%) from 2022 to 2027 (projected).Highest: 2027, $320M (projected).Lowest: 2022, $208.2M.Average: $264.8M, including projected values.']);
     await moveTo('datapoint', 0);
     expect(buttons()[2].getAttribute('aria-disabled')).toBe('true');
     named('Summarize').click();

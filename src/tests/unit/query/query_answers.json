@@ -774,7 +774,7 @@
         "short": "Jan, 50",
         "isLead": true
       },
-      "Will grow by 50 (100%) in Feb, to 100"
+      "50 less than Feb, with 100"
     ],
     "datapoint 2 of 6": [
       {
@@ -782,8 +782,8 @@
         "short": "Feb, 100",
         "isLead": true
       },
-      "Grew by 50 (100%) from Jan, 50",
-      "Will decrease by 70 (70%) in Mar, to 30"
+      "50 more than Jan, with 50",
+      "70 more than Mar, with 30"
     ],
     "datapoint 6 of 6": [
       {
@@ -791,7 +791,7 @@
         "short": "Jun, 150",
         "isLead": true
       },
-      "Grew by 63 (72%) from May, 87"
+      "63 more than May, with 87"
     ],
     "a datapoint's message": [
       "Jan, 50.",
@@ -815,7 +815,6 @@
       "20 more than Mar, with 30"
     ],
     "two others selected, summarized": [
-      "Decreased by 20 (40%) from Jan to Mar",
       "Highest: Feb, 100",
       "Lowest: Mar, 30",
       "Average: 60"
@@ -839,8 +838,8 @@
         "short": "Feb, 100",
         "isLead": true
       },
-      "Grew by 50 (100%) from Jan, 50",
-      "Will decrease by 70 (70%) in Mar, to 30"
+      "50 more than Jan, with 50",
+      "70 more than Mar, with 30"
     ],
     "only it selected, details": [
       "Feb, 100",
@@ -848,7 +847,6 @@
       "Third highest in the chart"
     ],
     "a series, summarized": [
-      "Grew by 100 (200%) from Jan to Jun",
       "Highest: Jun, 150",
       "Lowest: Mar, 30",
       "Average: 86.8"

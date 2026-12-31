@@ -1191,6 +1191,11 @@
                     "in_series_categories": "for {series} ({labels})",
                     "two_series": "{first}, and {last}"
                 },
+                "including": {
+                    "estimated": "{text}, including estimated values",
+                    "projected": "{text}, including projected values",
+                    "both": "{text}, including estimated and projected values"
+                },
                 "projected_to": ", projected to {last}.",
                 "projected_to_value": ", projected to be {value} in {last}.",
                 "estimated": {

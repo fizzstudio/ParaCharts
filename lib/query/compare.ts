@@ -4,6 +4,7 @@ import Decimal from 'decimal.js';
 import type { Datapoint } from '@fizz/chartsignal-internal';
 import type { Localization } from '../l10n/l10n';
 import { type Fact, factWith } from '../common/fact';
+import { markStatus } from '../common/point_status';
 import { differenceText } from './amount';
 import { inSeries, type QueryChart, seriesOf } from './operations';
 
@@ -37,7 +38,7 @@ export function valueOf(point: Datapoint, { measureKey }: QueryChart): number | 
 
 export const isSamePoint = (a: Datapoint, b: Datapoint) => a.seriesKey === b.seriesKey && a.datapointIndex === b.datapointIndex;
 
-/** The datapoints before and after one, that have a value to compare with */
+/** The datapoints on each side of one in the data, that have a value to compare with */
 export function neighborsOf(point: Datapoint, chart: QueryChart): { previous?: Datapoint; next?: Datapoint } {
   const { datapoints } = seriesOf(point, chart);
   const at = (index: number) => datapoints[index] && valueOf(datapoints[index], chart) !== null ? datapoints[index] : undefined;
@@ -51,13 +52,15 @@ export function compareToSelected(point: Datapoint, selected: readonly Datapoint
     .sort((a, b) => valueOf(b, chart)! - valueOf(a, chart)!)
     .map(other => factWith(isShort => {
       const { relationship, diff } = compare(valueOf(other, chart)!, valueOf(point, chart)!);
+      const at = inSeries(other, chart, chart.nameOf(other), words);
       // From the selected point to this one, so "growing" means that this one is higher
       const message = { growing: 'more', shrinking: 'less', equal: 'equal' }[relationship];
       return words.message(`messages.compare.${measureName ? 'named_' : ''}${message}`, {
         name: measureName ?? '',
         difference: differenceText(diff, measure, words, isShort),
-        point: inSeries(other, chart, chart.nameOf(other), words),
-        value: chart.valueText(other, isShort),
+        // The messages with a name have no {value}
+        point: measureName ? markStatus(at, other, words) : at,
+        value: markStatus(chart.valueText(other, isShort), other, words),
       });
     }));
 }
@@ -75,13 +78,20 @@ export function changeText(earlier: number, { diff, percentage }: ComparisonResu
 const MOST_PERCENT = 1000;
 
 /**
- * How a datapoint compares to the ones before and after it; empty if it's the
- * only one. Over time, it's how the value changed. The tenses are the
- * reader's place in the chart, not today's date: from 2000, 2001 is the future.
+ * How a datapoint compares to the ones on each side of it; empty if it's the
+ * only one. Over time, it's how the value changed, from the earliest: the data
+ * can be newest first, or in no order. The tenses are the reader's place in the
+ * chart, not today's date: from 2000, 2001 is the future.
  */
 export function compareToNeighbors(point: Datapoint, chart: QueryChart, words: Localization): Fact[] {
   const { previous, next } = neighborsOf(point, chart);
-  if (!chart.isOverTime) return [previous, next].flatMap(other => other ? compareToSelected(point, [other], chart, words) : []);
+  const others = [previous, next].filter(other => other !== undefined);
+  const now = chart.timeOf(point);
+  const times = new Map(others.map(other => [other, chart.timeOf(other)]));
+  // Which came first has to be known, to say that a value grew or decreased
+  if (now === null || [...times.values()].some(time => time === null || time === now)) {
+    return others.flatMap(other => compareToSelected(point, [other], chart, words));
+  }
   const changeBetween = (earlier: Datapoint, later: Datapoint, other: Datapoint, direction: 'previous' | 'next'): Fact => factWith(isShort => {
     const from = valueOf(earlier, chart)!;
     const comparison = compare(from, valueOf(later, chart)!);
@@ -89,13 +99,11 @@ export function compareToNeighbors(point: Datapoint, chart: QueryChart, words: L
     return words.message(`messages.compare.${direction}_${comparison.relationship}`, {
       change: changeText(from, comparison, chart, words, isShort),
       point: chart.nameOf(other),
-      value: chart.valueText(other, isShort),
+      value: markStatus(chart.valueText(other, isShort), other, words),
     });
   });
-  return [
-    ...previous ? [changeBetween(previous, point, previous, 'previous')] : [],
-    ...next ? [changeBetween(point, next, next, 'next')] : [],
-  ];
+  return others.toSorted((a, b) => times.get(a)! - times.get(b)!).map(other => times.get(other)! < now
+    ? changeBetween(other, point, other, 'previous') : changeBetween(point, other, other, 'next'));
 }
 
 const PLACES = ['', 'second_', 'third_'];
