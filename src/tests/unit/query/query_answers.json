@@ -60,6 +60,11 @@
       "0.9 years more than 1955, with 23.6 years",
       "2.6 years more than 1960, with 21.9 years"
     ],
+    "two others selected, summarized": [
+      "Highest: 1950, 24.5 years",
+      "Lowest: 1960, 21.9 years",
+      "Average: 23.3 years"
+    ],
     "it and another selected": [
       {
         "text": "1955, 23.6 years",
@@ -70,8 +75,7 @@
     ],
     "it and another selected, described": [
       "1955, 23.6 years",
-      "Datapoint 2 of 21",
-      "Selected: 1960, 21.9 years"
+      "Datapoint 2 of 21"
     ],
     "only it selected": [
       {
@@ -85,6 +89,11 @@
     "only it selected, described": [
       "1955, 23.6 years",
       "Datapoint 2 of 21"
+    ],
+    "a series, summarized": [
+      "Highest: 2050*, 41.2 years",
+      "Lowest: 1970, 18.2 years",
+      "Average: 27.7 years"
     ]
   },
   "line: china-gdp": {
@@ -179,6 +188,11 @@
       "0.73 percentage points more than Industry 2010, with 46.72%",
       "1.21 percentage points more than Industry 2009, with 46.24%"
     ],
+    "two others selected, summarized": [
+      "Highest: Industry 2008, 47.45%",
+      "Lowest: Industry 2009, 46.24%",
+      "Average: 46.8%"
+    ],
     "it and another selected": [
       {
         "text": "Industry 2009, 46.24%",
@@ -190,7 +204,7 @@
     "it and another selected, described": [
       "Industry 2009, 46.24%",
       "Datapoint 2 of 11",
-      "Selected: Industry 2010, 46.72%"
+      "Third highest in Industry"
     ],
     "only it selected": [
       {
@@ -203,7 +217,13 @@
     ],
     "only it selected, described": [
       "Industry 2009, 46.24%",
-      "Datapoint 2 of 11"
+      "Datapoint 2 of 11",
+      "Third highest in Industry"
+    ],
+    "a series, summarized": [
+      "Highest: 2008, 47.45%",
+      "Lowest: 2016, 40.1%",
+      "Average: 43.62%"
     ]
   },
   "stepline: china-gdp": {
@@ -298,6 +318,11 @@
       "0.73 percentage points more than Industry 2010, with 46.72%",
       "1.21 percentage points more than Industry 2009, with 46.24%"
     ],
+    "two others selected, summarized": [
+      "Highest: Industry 2008, 47.45%",
+      "Lowest: Industry 2009, 46.24%",
+      "Average: 46.8%"
+    ],
     "it and another selected": [
       {
         "text": "Industry 2009, 46.24%",
@@ -309,7 +334,7 @@
     "it and another selected, described": [
       "Industry 2009, 46.24%",
       "Datapoint 2 of 11",
-      "Selected: Industry 2010, 46.72%"
+      "Third highest in Industry"
     ],
     "only it selected": [
       {
@@ -322,7 +347,13 @@
     ],
     "only it selected, described": [
       "Industry 2009, 46.24%",
-      "Datapoint 2 of 11"
+      "Datapoint 2 of 11",
+      "Third highest in Industry"
+    ],
+    "a series, summarized": [
+      "Highest: 2008, 47.45%",
+      "Lowest: 2016, 40.1%",
+      "Average: 43.62%"
     ]
   },
   "column: greece-unemployment": {
@@ -387,6 +418,11 @@
       "0.6 percentage points more than 2000, with 11.25%",
       "1.39 percentage points more than 2001, with 10.46%"
     ],
+    "two others selected, summarized": [
+      "Highest: 1999, 11.85%",
+      "Lowest: 2001, 10.46%",
+      "Average: 11.19%"
+    ],
     "it and another selected": [
       {
         "text": "2000, 11.25%",
@@ -397,8 +433,7 @@
     ],
     "it and another selected, described": [
       "2000, 11.25%",
-      "Datapoint 2 of 21",
-      "Selected: 2001, 10.46%"
+      "Datapoint 2 of 21"
     ],
     "only it selected": [
       {
@@ -493,6 +528,11 @@
       "36.72 percentage points less than Industry 2008, with 47.45%",
       "31.09 percentage points less than Services 2008, with 41.82%"
     ],
+    "two others selected, summarized": [
+      "Highest: Industry 2008, 47.45%",
+      "Lowest: Agriculture 2008, 10.73%",
+      "Average: 33.33%"
+    ],
     "it and another selected": [
       {
         "text": "Industry 2008, 47.45%",
@@ -504,8 +544,7 @@
     "it and another selected, described": [
       "Industry 2008, 47.45%",
       "Datapoint 1 of 11",
-      "Highest in Industry",
-      "Selected: Services 2008, 41.82%"
+      "Highest in Industry"
     ],
     "only it selected": [
       {
@@ -519,6 +558,11 @@
       "Industry 2008, 47.45%",
       "Datapoint 1 of 11",
       "Highest in Industry"
+    ],
+    "a series, summarized": [
+      "Highest: 2008, 10.73%",
+      "Lowest: 2018, 7.2%",
+      "Average: 9.01%"
     ]
   },
   "bar: greece-unemployment": {
@@ -583,6 +627,11 @@
       "0.6 percentage points more than 2000, with 11.25%",
       "1.39 percentage points more than 2001, with 10.46%"
     ],
+    "two others selected, summarized": [
+      "Highest: 1999, 11.85%",
+      "Lowest: 2001, 10.46%",
+      "Average: 11.19%"
+    ],
     "it and another selected": [
       {
         "text": "2000, 11.25%",
@@ -593,8 +642,7 @@
     ],
     "it and another selected, described": [
       "2000, 11.25%",
-      "Datapoint 2 of 21",
-      "Selected: 2001, 10.46%"
+      "Datapoint 2 of 21"
     ],
     "only it selected": [
       {
@@ -672,6 +720,11 @@
       "0.6 percentage points more than 2000, with 11.25%",
       "1.39 percentage points more than 2001, with 10.46%"
     ],
+    "two others selected, summarized": [
+      "Highest: 1999, 11.85%",
+      "Lowest: 2001, 10.46%",
+      "Average: 11.19%"
+    ],
     "it and another selected": [
       {
         "text": "2000, 11.25%",
@@ -682,8 +735,7 @@
     ],
     "it and another selected, described": [
       "2000, 11.25%",
-      "Datapoint 2 of 21",
-      "Selected: 2001, 10.46%"
+      "Datapoint 2 of 21"
     ],
     "only it selected": [
       {
@@ -752,6 +804,11 @@
       "50 less than Feb, with 100",
       "20 more than Mar, with 30"
     ],
+    "two others selected, summarized": [
+      "Highest: Feb, 100",
+      "Lowest: Mar, 30",
+      "Average: 60"
+    ],
     "it and another selected": [
       {
         "text": "Feb, 100",
@@ -763,7 +820,7 @@
     "it and another selected, described": [
       "Feb, 100",
       "Datapoint 2 of 6",
-      "Selected: Mar, 30"
+      "Third highest in the chart"
     ],
     "only it selected": [
       {
@@ -776,7 +833,13 @@
     ],
     "only it selected, described": [
       "Feb, 100",
-      "Datapoint 2 of 6"
+      "Datapoint 2 of 6",
+      "Third highest in the chart"
+    ],
+    "a series, summarized": [
+      "Highest: Jun, 150",
+      "Lowest: Mar, 30",
+      "Average: 86.8"
     ]
   },
   "pie: universe": {
@@ -790,7 +853,8 @@
     ],
     "datapoint 2 of 4": [
       "Dark Matter is 23% of the total",
-      "Datapoint 2 of 4"
+      "Datapoint 2 of 4",
+      "Second highest in the chart"
     ],
     "datapoint 4 of 4": [
       "Luminous Matter is 0.4% of the total",
@@ -818,6 +882,10 @@
       "50 percentage points more than Dark Matter, with 23%",
       "69.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
+    "two others selected, summarized": [
+      "Highest: Dark Energy, 73%",
+      "Lowest: Nonluminous Matter, 3.6%"
+    ],
     "it and another selected": [
       {
         "text": "Dark Matter, 23%",
@@ -829,15 +897,17 @@
     "it and another selected, described": [
       "Dark Matter is 23% of the total",
       "Datapoint 2 of 4",
-      "Selected: Nonluminous Matter, 3.6%"
+      "Second highest in the chart"
     ],
     "only it selected": [
       "Dark Matter is 23% of the total",
-      "Datapoint 2 of 4"
+      "Datapoint 2 of 4",
+      "Second highest in the chart"
     ],
     "only it selected, described": [
       "Dark Matter is 23% of the total",
-      "Datapoint 2 of 4"
+      "Datapoint 2 of 4",
+      "Second highest in the chart"
     ]
   },
   "donut: universe": {
@@ -851,7 +921,8 @@
     ],
     "datapoint 2 of 4": [
       "Dark Matter is 23% of the total",
-      "Datapoint 2 of 4"
+      "Datapoint 2 of 4",
+      "Second highest in the chart"
     ],
     "datapoint 4 of 4": [
       "Luminous Matter is 0.4% of the total",
@@ -879,6 +950,10 @@
       "50 percentage points more than Dark Matter, with 23%",
       "69.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
+    "two others selected, summarized": [
+      "Highest: Dark Energy, 73%",
+      "Lowest: Nonluminous Matter, 3.6%"
+    ],
     "it and another selected": [
       {
         "text": "Dark Matter, 23%",
@@ -890,15 +965,17 @@
     "it and another selected, described": [
       "Dark Matter is 23% of the total",
       "Datapoint 2 of 4",
-      "Selected: Nonluminous Matter, 3.6%"
+      "Second highest in the chart"
     ],
     "only it selected": [
       "Dark Matter is 23% of the total",
-      "Datapoint 2 of 4"
+      "Datapoint 2 of 4",
+      "Second highest in the chart"
     ],
     "only it selected, described": [
       "Dark Matter is 23% of the total",
-      "Datapoint 2 of 4"
+      "Datapoint 2 of 4",
+      "Second highest in the chart"
     ]
   },
   "venn: animals": {
@@ -941,30 +1018,25 @@
       "Flying Animals",
       "item: Eagle",
       "membership: included",
-      "Datapoint 1 of 5",
-      "Selected: Flying Animals Dolphin, excluded"
+      "Datapoint 1 of 5"
     ],
     "two others selected": [
       "Flying Animals",
       "item: Eagle",
       "membership: included",
-      "Datapoint 1 of 5",
-      "Selected: Flying Animals Butterfly, included",
-      "Selected: Flying Animals Dolphin, excluded"
+      "Datapoint 1 of 5"
     ],
     "it and another selected": [
       "Flying Animals",
       "item: Butterfly",
       "membership: included",
-      "Datapoint 2 of 5",
-      "Selected: Flying Animals Dolphin, excluded"
+      "Datapoint 2 of 5"
     ],
     "it and another selected, described": [
       "Flying Animals",
       "item: Butterfly",
       "membership: included",
-      "Datapoint 2 of 5",
-      "Selected: Flying Animals Dolphin, excluded"
+      "Datapoint 2 of 5"
     ],
     "only it selected": [
       "Flying Animals",
@@ -1023,6 +1095,11 @@
       "Height is 4.4 centimeters less than at 7.4, 26.6",
       "Height is 2.8 centimeters less than at 7.5, 25.0"
     ],
+    "two others selected, summarized": [
+      "Highest for Height: 7.4 hours, 26.6 centimeters",
+      "Lowest for Height: 7.7 hours, 22.2 centimeters",
+      "Average for Height: 24.6 centimeters"
+    ],
     "it and another selected": [
       {
         "text": "7.4 hours, 26.6 centimeters",
@@ -1034,8 +1111,7 @@
     "it and another selected, described": [
       "Sunlight: 7.4 hours",
       "Height: 26.6 centimeters",
-      "Datapoint 57 of 80",
-      "Selected: 7.5 hours, 25.0 centimeters"
+      "Datapoint 57 of 80"
     ],
     "only it selected": [
       "Sunlight: 7.4 hours",
@@ -1108,6 +1184,11 @@
       "Log GDP per capita is 1.878 less than at Asia 5.173, 9.575",
       "Log GDP per capita is 1.825 less than at Asia 5.488, 9.522"
     ],
+    "two others selected, summarized": [
+      "Highest for Log GDP per capita: Asia 5.173, 9.575",
+      "Lowest for Log GDP per capita: Asia 2.375, 7.697",
+      "Average for Log GDP per capita: 8.931"
+    ],
     "it and another selected": [
       {
         "text": "Asia 5.488, 9.522",
@@ -1121,8 +1202,7 @@
       "Life Ladder: 5.488",
       "Log GDP per capita: 9.522",
       "Social support: 0.782",
-      "Datapoint 2 of 26",
-      "Selected: Asia 5.173, 9.575"
+      "Datapoint 2 of 26"
     ],
     "only it selected": [
       "Asia",
@@ -1137,6 +1217,11 @@
       "Log GDP per capita: 9.522",
       "Social support: 0.782",
       "Datapoint 2 of 26"
+    ],
+    "a series, summarized": [
+      "Highest for Log GDP per capita: 6.378, 11.486",
+      "Lowest for Log GDP per capita: 2.375, 7.697",
+      "Average for Log GDP per capita: 9.378"
     ]
   },
   "heatmap: geyser": {
@@ -1185,6 +1270,9 @@
       "The same as 1.7, 97, with 0",
       "The same as 1.9, 97, with 0"
     ],
+    "two others selected, summarized": [
+      "All 3 datapoints are 0"
+    ],
     "it and another selected": [
       {
         "text": "1.7, 97, 0",
@@ -1198,8 +1286,7 @@
       "Time since last eruption in minutes: 97",
       "Datapoint count: 0",
       "Datapoint 2 of 400",
-      "Lowest in the chart",
-      "Selected: 1.9, 97, 0"
+      "Lowest in the chart"
     ],
     "only it selected": [
       "Eruption duration time in minutes: 1.7",
@@ -1266,6 +1353,11 @@
       "34 less than 1.7, with 37",
       "20 less than 1.9, with 23"
     ],
+    "two others selected, summarized": [
+      "Highest: 1.7, 37",
+      "Lowest: 1.5, 3",
+      "Average: 21"
+    ],
     "it and another selected": [
       {
         "text": "1.7, 37",
@@ -1278,8 +1370,7 @@
       "Eruption duration time in minutes: 1.7",
       "Count of Eruption duration time in minutes: 37",
       "Datapoint 2 of 20",
-      "Highest in the chart",
-      "Selected: 1.9, 23"
+      "Highest in the chart"
     ],
     "only it selected": [
       {
@@ -1344,8 +1435,7 @@
     ],
     "it and another selected, described": [
       "2013, $4",
-      "Datapoint 2 of 9",
-      "Selected: 2014, $3"
+      "Datapoint 2 of 9"
     ],
     "only it selected": [
       "2013, $4",

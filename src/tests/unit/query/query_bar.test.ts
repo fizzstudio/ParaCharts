@@ -129,7 +129,7 @@ describe('where the questions are', () => {
     const glass = named('Questions (Q)');
     glass.click();
     await settle();
-    expect(labels()).toEqual(['Describe', 'Compare', 'Source', 'Questions (Q)']);
+    expect(labels()).toEqual(['Describe', 'Compare', 'Summarize', 'Source', 'Questions (Q)']);
     expect(glass.getAttribute('aria-expanded')).toBe('true');
     expect([focused(), title()]).toEqual(['Describe', 'Describe']);
     expect(events).toEqual(['announced']);
@@ -214,7 +214,7 @@ describe('asking from the bar', () => {
     await settle();
     expect([focused(), title(), marked()]).toEqual(['Describe', 'Describe', ['Describe']]);
     expect(events).not.toContain('chart focused');
-    expect(labels()).toEqual(['Describe', 'Compare', 'Source', 'Questions (Q)']);
+    expect(labels()).toEqual(['Describe', 'Compare', 'Summarize', 'Source', 'Questions (Q)']);
   });
 
   it('takes the title away once something else is said, or the reader moves', async () => {
@@ -249,15 +249,15 @@ describe('asking from the bar', () => {
     await settle();
     expect(text()).toContain('From FOX Sports');
     expect(title()).toBe('Source');
-    expect(labels().slice(4)).toEqual(['Open FOX Sports', 'Open Source Details']);
+    expect(labels().slice(5)).toEqual(['Open FOX Sports', 'Open Source Details']);
     expect(focused()).toBe('Open FOX Sports');
     expect(events).toEqual(['announced']);
-    const link = buttons()[4];
+    const link = buttons()[5];
     expect([link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer']);
     // Only a link to another site has the icon that says it opens in a new tab
-    expect(buttons().map(button => !!button.querySelector('.new-tab'))).toEqual([false, false, false, false, true, false]);
+    expect(buttons().map(button => !!button.querySelector('.new-tab'))).toEqual([false, false, false, false, false, true, false]);
     await moveTo('datapoint', 1);
-    expect(labels()).toEqual(['Describe', 'Compare', 'Source', 'Questions (Q)']);
+    expect(labels()).toEqual(['Describe', 'Compare', 'Summarize', 'Source', 'Questions (Q)']);
     expect(buttons()[0].tabIndex).toBe(0);
   });
 
@@ -282,11 +282,30 @@ describe('asking from the bar', () => {
     view.openQueryMenu();
     await settle();
     expect(focused()).toBe('Describe');
-    expect(buttons().map(button => button.getAttribute('aria-disabled'))).toEqual([null, 'true', null, null]);
+    expect(buttons().map(button => button.getAttribute('aria-disabled'))).toEqual([null, 'true', null, null, null]);
     expect(bar()!.shadowRoot!.querySelector('[role="toolbar"]')!.getAttribute('aria-label')).toBe('Ask about this chart');
     named('Compare').click();
     await settle();
     expect([title(), text()]).toEqual(['Compare', 'There\'s nothing to compare here.']);
+  });
+
+  it('summarizes the whole chart, if that\'s one series, and the selected datapoints, but not just one', async () => {
+    const { buttons, named, open, moveTo, select, settle, text, title } = await setUp();
+    await moveTo('top');
+    await open();
+    named('Summarize').click();
+    await settle();
+    expect([title(), text()]).toEqual(['Summarize', 'Highest: 2027, $320M.Lowest: 2022, $208.2M.Average: $264.8M.']);
+    await moveTo('datapoint', 0);
+    expect(buttons()[2].getAttribute('aria-disabled')).toBe('true');
+    named('Summarize').click();
+    await settle();
+    expect(text()).toContain('nothing to summarize here. Select some datapoints');
+    select(1, 2);
+    await settle();
+    named('Summarize').click();
+    await settle();
+    expect(text()).toContain('Highest: 2024, $255.4M.');
   });
 });
 
@@ -296,14 +315,14 @@ describe('keys in the bar', () => {
     view.openQueryMenu();
     await settle();
     const seen = [];
-    for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'End', 'ArrowRight', 's']) {
+    for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'End', 'ArrowRight', 's', 's']) {
       expect(press(key).defaultPrevented).toBe(true);
       await settle();
       seen.push(focused());
     }
-    expect(seen).toEqual(['Compare', 'Source', 'Compare', 'Questions (Q)', 'Describe', 'Source']);
+    expect(seen).toEqual(['Compare', 'Summarize', 'Compare', 'Questions (Q)', 'Describe', 'Summarize', 'Source']);
     expect(events.at(-1)).toBe('speak: Source');
-    expect(buttons().map(({ tabIndex }) => tabIndex)).toEqual([-1, -1, 0, -1]);
+    expect(buttons().map(({ tabIndex }) => tabIndex)).toEqual([-1, -1, -1, 0, -1]);
     expect(press('Tab').defaultPrevented).toBe(false);
   });
 
@@ -314,7 +333,7 @@ describe('keys in the bar', () => {
       await settle();
       named('Source').click();
       await settle();
-      expect([title(), labels().length]).toEqual(['Source', 6]);
+      expect([title(), labels().length]).toEqual(['Source', 7]);
       events.length = 0;
       if (close === 'q') press('q');
       else named('Questions (Q)').click();
@@ -331,7 +350,7 @@ describe('keys in the bar', () => {
     await settle();
     bar()!.shadowRoot!.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', repeat: true, bubbles: true, cancelable: true }));
     await settle();
-    expect(labels()).toHaveLength(4);
+    expect(labels()).toHaveLength(5);
   });
 
   it('goes back to the chart with Escape, with the pill still open', async () => {
@@ -341,6 +360,6 @@ describe('keys in the bar', () => {
     press('Escape');
     await settle();
     expect(events.slice(1)).toEqual(['speak: ', 'chart focused']);
-    expect(labels()).toHaveLength(4);
+    expect(labels()).toHaveLength(5);
   });
 });

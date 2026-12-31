@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { type PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { addControlsStrings, en, Localization } from '../../../../lib/l10n/l10n';
 import { type ControlsLanguage } from '../../../../lib/l10n/languages';
-import { amountText, compareToNeighbors, compareToSelected, extremesOf, type Measure, measureOf, type QueryChart } from '../../../../lib/query';
+import { amountText, compareToNeighbors, compareToSelected, rankOf, type Measure, measureOf, type QueryChart } from '../../../../lib/query';
 import { describeRun, trendName } from '../../../../lib/state/query_utils';
 
 const english = new Localization();
@@ -52,8 +52,32 @@ describe('comparing a point to the ones around it', () => {
       .toEqual(['Height is the same as at 2000', 'Height is 100 more than at 2003']);
   });
 
-  it('and says which are highest and lowest', () => {
-    expect(points.flatMap((point) => extremesOf(point, chart, english))).toEqual(['Highest in the chart', 'Lowest in the chart']);
+  it('and says which are the three highest and lowest', () => {
+    const ranksOf = (...values: number[]) => {
+      const datapoints = values.map((value, index) => ({ seriesKey: 's', datapointIndex: index, facetValueNumericized: () => value })) as any[];
+      const ranked = { ...chart, model: { series: [{ datapoints }], atKey: () => ({ ...series, datapoints }) } } as unknown as QueryChart;
+      return datapoints.map(point => rankOf(point, ranked, english).join());
+    };
+    expect(ranksOf(1, 2, 3, 4, 5, 6, 7)).toEqual(['Lowest in the chart', 'Second lowest in the chart', 'Third lowest in the chart', '',
+      'Third highest in the chart', 'Second highest in the chart', 'Highest in the chart']);
+    // In the middle, it's from the top
+    expect(ranksOf(1, 2, 3)[1]).toBe('Second highest in the chart');
+    // The same value shares a place, and the next one's is after both
+    expect(ranksOf(9, 9, 8, 1, 1, 1, 1)).toEqual(['Highest in the chart', 'Highest in the chart', 'Third highest in the chart',
+      ...Array(4).fill('Lowest in the chart')]);
+    // Nothing to be higher or lower than
+    expect([ranksOf(5, 5), ranksOf(5)]).toEqual([['', ''], ['']]);
+  });
+
+  it('and says it for the series too, if that\'s more than for the chart', () => {
+    const seriesOf = (key: string, ...values: number[]) => ({ getLabel: () => key,
+      datapoints: values.map((value, index) => ({ seriesKey: key, datapointIndex: index, facetValueNumericized: () => value })) });
+    const all: any[] = [seriesOf('A', 10, 9, 5, 4), seriesOf('B', 8, 7, 1, 2)];
+    const both = { ...chart, model: { series: all, atKey: (key: string) => all.find(each => each.getLabel() === key) } } as unknown as QueryChart;
+    const said = (at: number, index: number) => rankOf(all[at].datapoints[index], both, english);
+    expect(said(0, 0)).toEqual(['Highest in the chart']);
+    expect(said(1, 0)).toEqual(['Third highest in the chart', 'Highest in B']);
+    expect(said(0, 3)).toEqual(['Third lowest in the chart', 'Lowest in A']);
   });
 
   it('skips a point with no value', () => {
@@ -62,8 +86,8 @@ describe('comparing a point to the ones around it', () => {
     const withGap = { ...chart, model: { series: [{ datapoints }], atKey: () => ({ ...series, datapoints }) } } as unknown as QueryChart;
     expect(compareToNeighbors(points[0], withGap, english)).toEqual([]);
     expect(compareToSelected(points[0], [gap], withGap, english)).toEqual([]);
-    expect(extremesOf(gap, withGap, english)).toEqual([]);
-    expect(extremesOf(points[0], withGap, english)).toEqual(['Lowest in the chart']);
+    expect(rankOf(gap, withGap, english)).toEqual([]);
+    expect(rankOf(points[0], withGap, english)).toEqual(['Lowest in the chart']);
   });
 });
 

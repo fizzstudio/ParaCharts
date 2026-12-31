@@ -728,8 +728,7 @@ export class ParaView extends ParaComponent implements ViewContext {
           say: () => {
             const before = this._paraState.announcement;
             if (isAvailable) chart.answerQuery(operation, target);
-            // Comparing is the only one that can be unavailable
-            else this._paraState.announce(l10n.localize('messages.query.nothing_to_compare'));
+            else this._paraState.announce(l10n.localize(`messages.query.nothing_to.${id}`));
             const { announcement } = this._paraState;
             return announcement === before ? undefined : announcement.text;
           },

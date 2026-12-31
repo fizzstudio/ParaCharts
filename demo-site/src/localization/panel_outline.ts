@@ -273,7 +273,6 @@ const OUTLINE: Draft[] = [
     }),
     messages('Asking about a point', 'messages.explore', 'When a reader asks what they\'re on (Q)', {
       point: 'A data point: its name, such as a year, and its value',
-      selected: 'Another data point that the reader selected',
       amount: 'A value, and what it counts: "200 visitors"',
       share_of_chart: 'In a pie or donut chart',
       share_of_series: 'In a pie or donut chart',
@@ -287,6 +286,7 @@ const OUTLINE: Draft[] = [
       next_growing: 'The next point is the future from where the reader is, even if its year has passed',
       next_shrinking: 'The next point is the future from where the reader is, even if its year has passed',
     }),
+    messages('Summarizing points', 'messages.summarize', 'When a reader asks for a summary of a series, or of the points they selected. With {name}, in a scatter plot, where it\'s what\'s summarized, such as "Height"'),
     messages('Selecting points', 'messages.select', 'When a reader selects points, or clears them'),
     messages('Live updates', 'messages.live_update', 'When new data is added to a chart'),
     messages('Trends', 'messages.trend', 'In the note about a line\'s trends', {

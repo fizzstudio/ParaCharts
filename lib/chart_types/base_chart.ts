@@ -746,6 +746,10 @@ export abstract class BaseChartInfo {
     return true;
   }
 
+  get hasAverage(): boolean {
+    return true;
+  }
+
   get isOverTime(): boolean {
     const facet = this.model!.getFacet(this.model!.independentFacetKeys[0]);
     // Numbers in minutes, or in years, can be how long something is, not when

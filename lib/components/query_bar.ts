@@ -32,12 +32,13 @@ import type { QueryMenuItem } from './query_menu';
 import { itemForKey } from '../query/menu_logic';
 import type { QueryOperation } from '../query/operations';
 import queryIcon from '../assets/query-icon.svg?raw';
+import summarizeIcon from '../assets/query-summarize-icon.svg?raw';
 import compareIcon from '../assets/query-compare-icon.svg?raw';
 import describeIcon from '../assets/query-describe-icon.svg?raw';
 import sourceIcon from '../assets/query-source-icon.svg?raw';
 import externalIcon from '../assets/external-link-icon.svg?raw';
 
-const ICONS: Record<QueryOperation['id'], string> = { compare: compareIcon, describe: describeIcon, source: sourceIcon };
+const ICONS: Record<QueryOperation['id'], string> = { compare: compareIcon, describe: describeIcon, source: sourceIcon, summarize: summarizeIcon };
 
 export interface QueryAnswer {
   /** What it's about: QueryControls.place */

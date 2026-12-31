@@ -757,7 +757,7 @@
                         "series": "move to the previous or next data series",
                         "select": "select current data point",
                         "extend_selection": "add current data point to selection",
-                        "query": "ask about this data point or series, or compare selected data points",
+                        "query": "ask about this data point or series, or compare or summarize selected data points",
                         "sonification": "toggle sonification on or off",
                         "self_voicing": "toggle self-voicing on or off",
                         "low_vision": "low vision mode",
@@ -1240,7 +1240,6 @@
                 "chart": "Displaying Chart: {title}",
                 "point": "{label}, {value}",
                 "in_series": "{series} {point}",
-                "selected": "Selected: {point}",
                 "position": "Datapoint {index} of {count}",
                 "named_value": "{name}: {value}",
                 "amount": "{number} {unit}",
@@ -1251,10 +1250,18 @@
                 },
                 "share_of_chart": "{label} is {percent} of the total",
                 "share_of_series": "{label} is {percent} of {series}",
+                "highest_in_chart": "Highest in the chart",
+                "highest_in_series": "Highest in {series}",
+                "second_highest_in_chart": "Second highest in the chart",
+                "second_highest_in_series": "Second highest in {series}",
+                "third_highest_in_chart": "Third highest in the chart",
+                "third_highest_in_series": "Third highest in {series}",
                 "lowest_in_chart": "Lowest in the chart",
                 "lowest_in_series": "Lowest in {series}",
-                "highest_in_chart": "Highest in the chart",
-                "highest_in_series": "Highest in {series}"
+                "second_lowest_in_chart": "Second lowest in the chart",
+                "second_lowest_in_series": "Second lowest in {series}",
+                "third_lowest_in_chart": "Third lowest in the chart",
+                "third_lowest_in_series": "Third lowest in {series}"
             },
             "query": {
                 "about_chart": "Ask about this chart",
@@ -1272,10 +1279,14 @@
                 "operations": {
                     "compare": "Compare",
                     "describe": "Describe",
+                    "summarize": "Summarize",
                     "source": "Source"
                 },
                 "questions": "Questions (Q)",
-                "nothing_to_compare": "There's nothing to compare here.",
+                "nothing_to": {
+                    "compare": "There's nothing to compare here.",
+                    "summarize": "There's nothing to summarize here. Select some datapoints, or go to a series."
+                },
                 "source": {
                     "from": "From {sources}",
                     "whole_chart": "For the whole chart: {summary}",
@@ -1286,6 +1297,20 @@
                         "other": "Select the {count} datapoints from {source}"
                     }
                 }
+            },
+            "summarize": {
+                "highest": "Highest: {point}",
+                "highest_several": "Highest: {value}, at {count} datapoints",
+                "lowest": "Lowest: {point}",
+                "lowest_several": "Lowest: {value}, at {count} datapoints",
+                "average": "Average: {value}",
+                "same": "All {count} datapoints are {value}",
+                "named_highest": "Highest for {name}: {point}",
+                "named_highest_several": "Highest for {name}: {value}, at {count} datapoints",
+                "named_lowest": "Lowest for {name}: {point}",
+                "named_lowest_several": "Lowest for {name}: {value}, at {count} datapoints",
+                "named_average": "Average for {name}: {value}",
+                "named_same": "{name} is {value} for all {count} datapoints"
             },
             "compare": {
                 "more": "{difference} more than {point}, with {value}",

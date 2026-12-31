@@ -17,10 +17,11 @@ import type { Localization } from '../l10n/l10n';
 import type { NavNodeType } from '../view/layers/data/navigation';
 import type { Place } from '../common/json_path';
 import type { SourceGroup } from '../common/provenance';
-import { type Fact, factWith, leadWith } from '../common/fact';
+import { type Fact, leadWith } from '../common/fact';
 import type { Measure } from './amount';
-import { compareToNeighbors, compareToSelected, extremesOf, isSamePoint, neighborsOf, valueOf } from './compare';
+import { compareToNeighbors, compareToSelected, isSamePoint, neighborsOf, rankOf, valueOf } from './compare';
 import { sourceFollowUps, sourceText } from './source';
+import { pointsToSummarize, summaryOf } from './summarize';
 
 /** What a question is about */
 export interface QueryTarget {
@@ -47,6 +48,8 @@ export interface QueryChart {
   readonly measureName: string | null;
   /** Whether to say which values are the highest and lowest */
   readonly hasExtremes: boolean;
+  /** Whether an average of the values means something */
+  readonly hasAverage: boolean;
   /** A datapoint's label: "1950" */
   nameOf(point: Datapoint): string;
   /** The value that's compared, with its unit: "$224.8 million", or "$224.8M" */
@@ -70,7 +73,7 @@ export interface QueryFollowUp {
 }
 
 export interface QueryOperation {
-  id: 'compare' | 'describe' | 'source';
+  id: 'compare' | 'describe' | 'source' | 'summarize';
   /** Whether it can be asked about this target */
   isFor(target: QueryTarget, chart: QueryChart): boolean;
   /** Its answer: a list, if it's more than one fact */
@@ -87,8 +90,6 @@ export const inSeries = (point: Datapoint, chart: QueryChart, text: string, word
     ? words.message('messages.explore.in_series', { series: seriesOf(point, chart).getLabel(), point: text }) : text;
 
 const isOnePoint = ({ kind }: QueryTarget) => kind === 'datapoint' || kind === 'scatterpoint';
-const extremes = ({ points: [point] }: QueryTarget, chart: QueryChart, words: Localization) =>
-  chart.hasExtremes ? extremesOf(point, chart, words) : [];
 
 const compare: QueryOperation = {
   id: 'compare',
@@ -114,11 +115,14 @@ const describe: QueryOperation = {
   isFor: () => true,
   answer: (target, chart, words) => [
     ...chart.describeTarget(target),
-    ...isOnePoint(target) ? extremes(target, chart, words) : [],
-    ...isOnePoint(target) ? target.selected.filter(other => !isSamePoint(other, target.points[0]))
-      .map(other => factWith(isShort =>
-        words.message('messages.explore.selected', { point: inSeries(other, chart, chart.shortText(other, isShort), words) }))) : [],
+    ...isOnePoint(target) && chart.hasExtremes ? rankOf(target.points[0], chart, words) : [],
   ],
+};
+
+const summarize: QueryOperation = {
+  id: 'summarize',
+  isFor: (target, chart) => pointsToSummarize(target, chart).length > 0,
+  answer: (target, chart, words) => summaryOf(pointsToSummarize(target, chart), chart, words, target.kind === 'series' || target.kind === 'sequence'),
 };
 
 const source: QueryOperation = {
@@ -148,7 +152,7 @@ export function queryHeading({ kind, points, selected }: QueryTarget, chart: Que
 }
 
 /** In the order that they're offered in, starting with the one that's always available. It doesn't change, so that it can be learned */
-export const QUERY_OPERATIONS: readonly QueryOperation[] = [describe, compare, source];
+export const QUERY_OPERATIONS: readonly QueryOperation[] = [describe, compare, summarize, source];
 
 /** The operations that can be used on a target: always at least one */
 export const operationsFor = (target: QueryTarget, chart: QueryChart): QueryOperation[] =>

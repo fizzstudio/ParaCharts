@@ -98,16 +98,31 @@ export function compareToNeighbors(point: Datapoint, chart: QueryChart, words: L
   ];
 }
 
-/** Whether a datapoint is the lowest or highest of its series, or of the chart */
-export function extremesOf(point: Datapoint, chart: QueryChart, words: Localization): string[] {
+const PLACES = ['', 'second_', 'third_'];
+
+/** Where a value comes among others: the message for it, such as "second_highest", if it's one of the three highest or lowest */
+function rankAmong(value: number, values: readonly number[]): string | undefined {
+  // Values that are the same share a place, and the next one's place is after
+  // all of them. Not Math.min(...values), which fails if there are very many.
+  const [above, below] = [values.filter(each => each > value).length, values.filter(each => each < value).length];
+  // All the same, or the only one
+  if (!above && !below) return undefined;
+  const place = PLACES[Math.min(above, below)];
+  return place === undefined ? undefined : `${place}${above <= below ? 'highest' : 'lowest'}`;
+}
+
+/** Whether a datapoint is one of the three highest or lowest of the chart, and of its series, if that says more */
+export function rankOf(point: Datapoint, chart: QueryChart, words: Localization): string[] {
   const value = valueOf(point, chart);
   if (value === null) return [];
   const valuesIn = (points: readonly Datapoint[]) => points.map(each => valueOf(each, chart)).filter(each => each !== null);
-  const inSeries = valuesIn(seriesOf(point, chart).datapoints);
-  const inChart = valuesIn(chart.model!.series.flatMap(series => series.datapoints));
-  // Not Math.min(...values), which fails if there are very many
-  const isEnd = (values: number[], sign: 1 | -1) => values.every(each => sign * each >= sign * value);
-  return ([['lowest', 1], ['highest', -1]] as const).flatMap(([end, sign]) =>
-    isEnd(inChart, sign) ? [words.message(`messages.explore.${end}_in_chart`)]
-      : isEnd(inSeries, sign) ? [words.message(`messages.explore.${end}_in_series`, { series: seriesOf(point, chart).getLabel() })] : []);
+  const { series: all } = chart.model!;
+  const inChart = rankAmong(value, valuesIn(all.flatMap(series => series.datapoints)));
+  const inSeries = all.length > 1 ? rankAmong(value, valuesIn(seriesOf(point, chart).datapoints)) : undefined;
+  return [
+    ...inChart ? [words.message(`messages.explore.${inChart}_in_chart`)] : [],
+    // The highest in the chart is also the highest in its series
+    ...inSeries && inSeries !== inChart
+      ? [words.message(`messages.explore.${inSeries}_in_series`, { series: seriesOf(point, chart).getLabel() })] : [],
+  ];
 }

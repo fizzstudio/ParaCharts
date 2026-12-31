@@ -149,6 +149,11 @@ export class PastryChartInfo extends BaseChartInfo {
     return false;
   }
 
+  // The average slice is only how many there are
+  get hasAverage(): boolean {
+    return false;
+  }
+
   protected _describePoint(point: Datapoint): Fact[] {
     const { l10n } = this._paraState.globalState;
     const { isPercent } = this.measure;
