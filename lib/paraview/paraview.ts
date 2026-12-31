@@ -735,6 +735,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         };
       },
       speak: this._speakInMenu,
+      sayPlace: () => void this._paraState.chartInfo.navRunDidEnd(this._paraState.chartInfo.navMap!.cursor!),
       returnFocus: this._focusChart,
     };
   }

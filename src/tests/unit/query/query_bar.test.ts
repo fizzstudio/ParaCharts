@@ -40,6 +40,8 @@ async function setUp({ queryPlace = 'explorationBar', isBarOn = true, isPanelOpe
     _focusChart: { value: () => events.push('chart focused') },
     _showSources: { value: (_: unknown, returnFocus: () => void) => { events.push('details'); returnFocus(); } },
   });
+  // What's said on moving to a point
+  vi.spyOn(chart, 'navRunDidEnd').mockImplementation(async () => { events.push('place said'); paraState.announce('2022, 208.2. Datapoint 1 of 6.'); });
   const announce = paraState.announce.bind(paraState);
   vi.spyOn(paraState, 'announce').mockImplementation((...args) => { events.push('announced'); announce(...args); });
 
@@ -133,7 +135,8 @@ describe('where the questions are', () => {
     expect(buttons().map(({ tabIndex }) => tabIndex)).toEqual([-1, -1, -1, 0]);
     await open();
     expect(labels()).toEqual(['Questions (Q)']);
-    expect(events).toEqual([]);
+    // Nothing was asked, so there's no answer to replace
+    expect(events).toEqual(['speak: ', 'chart focused']);
   });
 
   it('opens it with Q, and describes one datapoint at once, staying on the icon', async () => {
@@ -233,16 +236,8 @@ describe('asking from the bar', () => {
     expect([link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer']);
     // Only a link to another site has the icon that says it opens in a new tab
     expect(buttons().map(button => !!button.querySelector('.new-tab'))).toEqual([false, false, false, false, true, false]);
-    // Closing the pill leaves the answer, and what can be done after it
-    await open();
-    expect(labels()).toEqual(['Questions (Q)', 'Open FOX Sports', 'Open Source Details']);
-    expect(title()).toBe('Source');
-    buttons()[2].click();
-    // Its icon isn't there with the pill closed
-    expect(events.slice(1)).toEqual(['details']);
-    expect(focused()).toBe('Questions (Q)');
     await moveTo('datapoint', 1);
-    expect(labels()).toEqual(['Questions (Q)']);
+    expect(labels()).toEqual(['Describe', 'Compare', 'Source', 'Questions (Q)']);
     expect(buttons()[0].tabIndex).toBe(0);
   });
 
@@ -292,17 +287,31 @@ describe('keys in the bar', () => {
     expect(press('Tab').defaultPrevented).toBe(false);
   });
 
-  it('closes with Q, and goes back to the chart, but not while Q is still held from opening it', async () => {
-    const { view, bar, press, settle, events, labels } = await setUp();
+  it('closes with Q or the magnifying glass, and goes back to the chart, with what\'s said there in place of the answer', async () => {
+    for (const close of ['q', 'glass']) {
+      const { view, press, named, settle, events, labels, title, text } = await setUp();
+      view.openQueryMenu();
+      await settle();
+      named('Source').click();
+      await settle();
+      expect([title(), labels().length]).toEqual(['Source', 6]);
+      events.length = 0;
+      if (close === 'q') press('q');
+      else named('Questions (Q)').click();
+      await settle();
+      expect(events).toEqual(['speak: ', 'chart focused', 'place said', 'announced']);
+      expect([title(), labels()]).toEqual([undefined, ['Questions (Q)']]);
+      expect(text()).toBe('2022, 208.2. Datapoint 1 of 6.');
+    }
+  });
+
+  it('doesn\'t close while Q is still held from opening it', async () => {
+    const { view, bar, settle, labels } = await setUp();
     view.openQueryMenu();
     await settle();
     bar()!.shadowRoot!.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', repeat: true, bubbles: true, cancelable: true }));
     await settle();
     expect(labels()).toHaveLength(4);
-    press('q');
-    await settle();
-    expect(labels()).toEqual(['Questions (Q)']);
-    expect(events.slice(1)).toEqual(['speak: ', 'chart focused']);
   });
 
   it('goes back to the chart with Escape, with the pill still open', async () => {

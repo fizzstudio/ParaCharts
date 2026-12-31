@@ -10,7 +10,9 @@
 // THE KEYS. `q` in the chart comes here, opens the pill if it's closed, and asks
 // the usual question at once: comparing, if there's something selected to compare
 // with, or else describing. `q`
-// here closes it, and goes back. Escape goes back, and leaves it open.
+// here closes it, and goes back, and so does the magnifying glass. The bar then
+// has what's said at that place in the chart, in place of the answer. Escape goes
+// back too, but leaves the pill open, and the answer there.
 //
 // THE ANSWER has the question as its title, and its icon is marked, as a tab is,
 // until something else is said. The title is what tells touch readers what an
@@ -62,6 +64,8 @@ export interface QueryControls {
   ask: (id: QueryOperation['id']) => QueryAnswer;
   /** Says this with self-voicing, if it's on; '' for silence */
   speak: (text: string) => void;
+  /** Announce where the reader is, as when they moved there */
+  sayPlace: () => void;
   /** Puts focus back in the chart */
   returnFocus: () => void;
 }
@@ -307,10 +311,25 @@ export class QueryBar extends ParaComponent {
   }
 
   protected _toggle = () => {
-    this._isOpen = !this._isOpen;
+    if (this._isOpen) {
+      this._close();
+      return;
+    }
+    this._isOpen = true;
     // Focus stays on it
     this._current = this._toggleIndex;
   };
+
+  /** Close the pill, and go back to the chart, with what's said there in place of the answer */
+  protected _close() {
+    const hasAsked = !!this._question;
+    this._isOpen = false;
+    this._current = 0;
+    this._question = this._answer = this._answered = undefined;
+    this.controls.speak('');
+    this.controls.returnFocus();
+    if (hasAsked) this.controls.sayPlace();
+  }
 
   // Speaking is for readers with self-voicing, and no screen reader
   protected async _moveTo(index: number) {
@@ -362,12 +381,7 @@ export class QueryBar extends ParaComponent {
       this.controls.returnFocus();
     } else if (event.key.toLowerCase() === 'q') {
       // Not while it's held down, or the press that opened it would close it
-      if (!event.repeat) {
-        this._isOpen = false;
-        this._current = 0;
-        this.controls.speak('');
-        this.controls.returnFocus();
-      }
+      if (!event.repeat) this._close();
     } else if (event.key === ' ' && elements[current] instanceof HTMLAnchorElement) {
       // Space already chooses a button, but not a link
       elements[current].click();
