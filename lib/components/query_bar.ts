@@ -121,7 +121,6 @@ export class QueryBar extends ParaComponent {
     }
     .pill {
       display: flex;
-      position: relative;
       /* In whole pixels, so that rounding doesn't put the buttons off center */
       gap: 4px;
       padding: 4px;
@@ -132,13 +131,22 @@ export class QueryBar extends ParaComponent {
     }
     .head:not(.open) > .pill {
       float: inline-end;
-      margin-inline-start: 0.4em;
-      margin-block-end: 0.2em;
+      /* No bigger than its button. The margins are the open pill's padding and
+         border, so that the button is in the same place either way. */
+      padding: 0;
+      border: none;
+      margin-block-start: 5px;
+      margin-inline: 0.4em 5px;
+      background: none;
+    }
+    .head:not(.open) > .pill > button:not(:hover, :focus-visible) {
+      background: none;
     }
     .open > .pill {
       flex: none;
     }
     .pill button {
+      position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -178,14 +186,13 @@ export class QueryBar extends ParaComponent {
       cursor: default;
     }
     /* The name, on hover and keyboard focus, as the gears have (ui/gear.ts), but
-       beside the pill, on the title's line, so that it doesn't cover the answer
-       or the other icons */
+       below the icon, so that it doesn't cover the next one */
     .pill button::after {
       content: attr(aria-label);
       position: absolute;
-      inset-block-start: 50%;
-      inset-inline-end: calc(100% + 0.4em);
-      translate: 0 -50%;
+      inset-block-start: calc(100% + 0.45em);
+      left: 50%;
+      translate: -50% 0;
       padding: 0.15em 0.4em;
       border: 1px solid currentColor;
       border-radius: 0.2em;
@@ -198,6 +205,12 @@ export class QueryBar extends ParaComponent {
       pointer-events: none;
       z-index: 1;
     }
+    /* The last one's ends where it does, to stay in the bar */
+    .pill button:last-child::after {
+      left: auto;
+      inset-inline-end: 0;
+      translate: none;
+    }
     .pill button:is(:hover, :focus-visible)::after {
       opacity: 1;
     }
@@ -205,9 +218,6 @@ export class QueryBar extends ParaComponent {
     /* The question, as the answer's title */
     p {
       margin: 0;
-      font-weight: bold;
-      /* Our Atkinson Hyperlegible has no bold, and a browser's imitation is faint */
-      -webkit-text-stroke: 0.025em currentColor;
     }
     .open > p {
       flex: 1;
