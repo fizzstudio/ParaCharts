@@ -1,7 +1,7 @@
 // Vendored from @fizz/ui-components 0.74.1 (fizzstudio/ui-components), 2026-12-05.
 // Changes from upstream: unused imports and commented-out code removed; a
 // `disabled` property, passed to the input (ParaCharts, 2026-12-12, for
-// Captions & Descriptions Options); a `hideLabel` property, which leaves the
+// Descriptions Options); a `hideLabel` property, which leaves the
 // label out and names the input with aria-label instead (ParaCharts,
 // 2026-12-12, for the Text Options table); a `unit` property, a suffix for
 // the shown value, e.g. 'px' (ParaCharts, 2026-12-12); a `description`

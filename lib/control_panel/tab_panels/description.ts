@@ -11,8 +11,8 @@ import historyIcon from '../../assets/history-icon.svg?raw';
 
 // THE CAPTIONS TAB (was Description): the caption box, moved in here while
 // the Control Panel is open (and while it's closed, if the caption isn't
-// visible: controlPanel.isCaptionVisible), and under it, the Captions &
-// Descriptions button, for Captions & Descriptions Options (hosted by the
+// visible: controlPanel.isCaptionVisible), and under it, the
+// Descriptions Options button, for its dialog (hosted by the
 // Control Panel), and the History button, for the exploration history. Both
 // were on the caption box (History) or the Audio and Chart tabs (the
 // caption's options); being on this tab, they show only while the panel is

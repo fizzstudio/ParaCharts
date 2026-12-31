@@ -150,7 +150,7 @@ export class AdvancedControlSettingsDialog extends ParaComponent {
 
   // No settings controls of its own to insert: the Control Panel's look is
   // in Control Panel Settings, and the caption and exploration bar settings
-  // in Captions & Descriptions Options (caption_dialog.ts)
+  // in Descriptions Options (caption_dialog.ts)
 
   // Your preferences (export and import), Custom setting and Reset all,
   // with the Import Preferences dialog beside them

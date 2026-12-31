@@ -1,5 +1,5 @@
-// CAPTIONS & DESCRIPTIONS OPTIONS: what the caption does, opened by the
-// Captions & Descriptions button on the Captions tab (description.ts):
+// DESCRIPTIONS OPTIONS: what the caption does, opened by the
+// Descriptions Options button on the Captions tab (description.ts):
 // - whether it shows under the chart while the Control Panel is closed (it
 //   always shows in the panel while it's open);
 // - its format (full or concise);
@@ -46,7 +46,7 @@ const CAPTION_KEYS = [
 ];
 
 /**
- * The Captions & Descriptions Options dialog: the caption's settings, with
+ * The Descriptions Options dialog: the caption's settings, with
  * Preview caption, Text Options, and Reset to defaults.
  * @public
  */

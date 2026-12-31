@@ -191,7 +191,7 @@
                     "history": "history",
                     "history_title": "History",
                     "title": "captions",
-                    "captions_and_descriptions": "Captions & Descriptions"
+                    "captions_and_descriptions": "Descriptions Options"
                 },
                 "data": {
                     "title": "data",
@@ -831,7 +831,7 @@
                         "group_spacing": "Spacing",
                         "group_control_panel": "Control Panel",
                         "group_popups": "Popups",
-                        "group_captions": "Captions & Descriptions",
+                        "group_captions": "Descriptions",
                         "on": "on",
                         "off": "off",
                         "color_prefs_title": "Color Preference Options",
@@ -1069,7 +1069,7 @@
                         "row_line_spacing": "line spacing"
                     },
                     "caption_dialog": {
-                        "title": "Captions & Descriptions Options",
+                        "title": "Descriptions Options",
                         "expl_bar_position": "exploration bar position",
                         "caption_share": "caption width beside the bar (%)",
                         "query_place": "questions about the chart (Q)",

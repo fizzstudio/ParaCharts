@@ -11,6 +11,8 @@
 
 import { html, css, nothing } from 'lit';
 import { property, state, customElement } from 'lit/decorators.js';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+import externalIcon from '../assets/external-link-icon.svg?raw';
 import { ParaComponent } from './paracomponent';
 import { itemForKey, placeMenu, type Box } from '../query/menu_logic';
 
@@ -80,6 +82,13 @@ export class QueryMenu extends ParaComponent {
     }
     [role="menuitem"]:hover {
       text-decoration: underline;
+    }
+    /* On a link to another site */
+    .new-tab svg {
+      inline-size: 0.8em;
+      block-size: 0.8em;
+      margin-inline-start: 0.35em;
+      vertical-align: -0.05em;
     }
     /* The one that Enter chooses: reversed, for the most contrast there is, and
        outlined, for forced colors, which take the background away */
@@ -163,7 +172,7 @@ export class QueryMenu extends ParaComponent {
         <p aria-hidden="true">${this._heading}</p>
         ${this._items.map(item => item.url
           ? html`<a role="menuitem" tabindex="-1" href=${item.url} target="_blank" rel="noopener noreferrer"
-              @click=${() => this._choose(item)}>${item.label}</a>`
+              @click=${() => this._choose(item)}>${item.label}<span class="new-tab" role="img" aria-label=${this._globalState.l10n.localize('cpanel.footer.new_tab')}>${unsafeSVG(externalIcon)}</span></a>`
           : html`<button role="menuitem" tabindex="-1" @click=${() => this._choose(item)}>${item.label}</button>`)}
       </div>`;
   }

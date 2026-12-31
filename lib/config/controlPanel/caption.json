@@ -14,10 +14,10 @@
             "control": "radio",
             "controlOptions": {
                 "buttons": {
-                    "left": {"label": "Left", "title": "The exploration bar to the left of the caption"},
-                    "bottom": {"label": "Bottom", "title": "The exploration bar below the caption"},
                     "right": {"label": "Right", "title": "The exploration bar to the right of the caption"},
-                    "top": {"label": "Top", "title": "The exploration bar above the caption"}
+                    "top": {"label": "Top", "title": "The exploration bar above the caption"},
+                    "left": {"label": "Left", "title": "The exploration bar to the left of the caption"},
+                    "bottom": {"label": "Bottom", "title": "The exploration bar below the caption"}
                 },
                 "layout": "horiz"
             },

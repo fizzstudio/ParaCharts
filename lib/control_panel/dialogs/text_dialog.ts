@@ -1,6 +1,6 @@
 // TEXT OPTIONS: how the chart's text and the caption's text look, in a
 // grid, opened by the Text button on the Chart tab and the Text Options
-// button in Captions & Descriptions Options. Each row is one property of the
+// button in Descriptions Options. Each row is one property of the
 // text: its name, the chart's control, a "same as chart" link checkbox, and
 // the caption's control:
 // - font (chart.fontFamily, controlPanel.caption.fontFamily);

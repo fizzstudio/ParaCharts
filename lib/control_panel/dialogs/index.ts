@@ -16,7 +16,7 @@ export * from './sparkbraille_dialog';
 // Source Details: where the chart's data came from (Data tab)
 export * from './sources_dialog';
 export * from './line_break_controls_dialog'
-// Captions & Descriptions Options: what the caption does (Captions tab)
+// Descriptions Options: what the caption does (Captions tab)
 export * from './caption_dialog';
 export * from './voices_dialog';
 export * from './guide_options_dialog';

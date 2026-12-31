@@ -544,7 +544,7 @@ export class ParaControlPanel extends ParaComponent {
   }
 
   // PREVIEW CAPTION: close the Control Panel, so just the chart, its caption
-  // and the dialog that asked (Text Options or Captions & Descriptions
+  // and the dialog that asked (Text Options or Descriptions
   // Options) show. Closing moves the caption outside the panel only when
   // controlPanel.isCaptionVisible is on (the default); when it's off,
   // closing would hide the caption, so the
@@ -864,7 +864,7 @@ export class ParaControlPanel extends ParaComponent {
     }
   }
 
-  // Text Options, Captions & Descriptions Options, Voice Settings, Tour
+  // Text Options, Descriptions Options, Voice Settings, Tour
   // Guide Options, and the Chart Style dialog.
   // A dialog inside a tab panel is hidden whenever another tab is shown
   // (fizz-tabs hides inactive panels with display: none), or when the panel
@@ -935,7 +935,7 @@ export class ParaControlPanel extends ParaComponent {
   }
 
   // THE CHART STYLE DIALOG: the options dialogs its Open buttons open,
-  // by name, and the tab each is in. Text Options and Captions &
+  // by name, and the tab each is in. Text Options and
   // Descriptions Options are hosted here instead, so they're not listed.
   private static readonly SETTINGS_DIALOG_TABS: Record<string, ControlPanelTab> = {
     highlight: 'colors', colorPrefs: 'colors',

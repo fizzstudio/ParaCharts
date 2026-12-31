@@ -11,7 +11,7 @@ import { GlobalState } from '../../../../lib/state';
 
 const manifest = () => JSON.parse(readFileSync(resolve(__dirname, '../../../..', 'src/stories/uncertainty/nfl-salary-cap.json'), 'utf8'));
 
-const nameOf = (element?: Element | null) => element?.getAttribute('aria-label') ?? element?.textContent;
+const nameOf = (element?: Element | null) => element?.getAttribute('aria-label') ?? element?.textContent?.trim();
 
 async function setUp({ queryPlace = 'explorationBar', isBarOn = true, isPanelOpen = false, tab = 'captions', isCaptionVisible = true } = {}) {
   const globalState = new GlobalState({});
@@ -204,6 +204,8 @@ describe('asking from the bar', () => {
     expect(events).toEqual(['announced']);
     const link = buttons()[4];
     expect([link.getAttribute('target'), link.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer']);
+    // Only a link to another site has the icon that says it opens in a new tab
+    expect(buttons().map(button => !!button.querySelector('.new-tab'))).toEqual([false, false, false, false, true, false]);
     // Closing the pill leaves the answer, and what can be done after it
     await open();
     expect(labels()).toEqual(['Questions (Q)', 'Open FOX Sports', 'Open Source Details']);

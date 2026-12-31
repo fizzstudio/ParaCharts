@@ -33,6 +33,7 @@ import queryIcon from '../assets/query-icon.svg?raw';
 import compareIcon from '../assets/query-compare-icon.svg?raw';
 import describeIcon from '../assets/query-describe-icon.svg?raw';
 import sourceIcon from '../assets/query-source-icon.svg?raw';
+import externalIcon from '../assets/external-link-icon.svg?raw';
 
 const ICONS: Record<QueryOperation['id'], string> = { compare: compareIcon, describe: describeIcon, source: sourceIcon };
 
@@ -114,9 +115,9 @@ export class QueryBar extends ParaComponent {
     .head.open {
       display: flex;
       /* The pill comes first, for the closed one to float beside the title */
-      flex-direction: row-reverse;
+      flex-flow: row-reverse wrap;
       align-items: center;
-      gap: 0.4em;
+      gap: 0.2em 0.4em;
       margin-block-end: 0.2em;
     }
     .pill {
@@ -143,7 +144,10 @@ export class QueryBar extends ParaComponent {
       background: none;
     }
     .open > .pill {
-      flex: none;
+      /* In a very narrow bar, on more than one line */
+      flex-wrap: wrap;
+      max-inline-size: 100%;
+      box-sizing: border-box;
     }
     .pill button {
       position: relative;
@@ -220,8 +224,10 @@ export class QueryBar extends ParaComponent {
       margin: 0;
     }
     .open > p {
-      flex: 1;
-      min-inline-size: 0;
+      /* As wide as its words, so that if there's no room beside the pill, it goes
+         below it, and doesn't break */
+      flex: 1 0 auto;
+      max-inline-size: 100%;
       overflow-wrap: anywhere;
     }
 
@@ -243,6 +249,13 @@ export class QueryBar extends ParaComponent {
     }
     [role="group"] > :hover {
       text-decoration: underline;
+    }
+    /* On a link to another site */
+    .new-tab svg {
+      inline-size: 0.8em;
+      block-size: 0.8em;
+      margin-inline-start: 0.35em;
+      vertical-align: -0.05em;
     }
   `;
 
@@ -385,7 +398,7 @@ export class QueryBar extends ParaComponent {
           <div role="group">
             ${followUps.map((item, i) => item.url
               ? html`<a tabindex=${tabIndex(first + i)} href=${item.url} target="_blank" rel="noopener noreferrer"
-                  @click=${() => this._choose(item)}>${item.label}</a>`
+                  @click=${() => this._choose(item)}>${item.label}<span class="new-tab" role="img" aria-label=${this._globalState.l10n.localize('cpanel.footer.new_tab')}>${unsafeSVG(externalIcon)}</span></a>`
               : html`<button tabindex=${tabIndex(first + i)} @click=${() => this._choose(item)}>${item.label}</button>`)}
           </div>` : nothing}
       </div>`;
