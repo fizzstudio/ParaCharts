@@ -186,6 +186,7 @@ export const defaultConfig: Config = {
       caption: {
         hasBorder: false,
         explorationBarPosition: "right",
+        explorationBarFormat: "list",
         captionShare: 67,
         queryPlace: "explorationBar",
         fontFamily: "Atkinson Hyperlegible",

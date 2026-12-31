@@ -25,6 +25,23 @@
             "parentView": "controlPanel.tabs.description.caption.dialog",
             "keywords": ["caption", "exploration bar", "position"]
         },
+        "explorationBarFormat": {
+            "label": "cpanel.tabs.chart.caption_dialog.expl_bar_format",
+            "description": "How the exploration bar shows several facts: 'list', one to a line, with amounts shortened ('$224.8M'), or 'sentences', one after another, with amounts in full ('$224.8 million')",
+            "type": "'list' | 'sentences'",
+            "default": "list",
+            "control": "radio",
+            "controlOptions": {
+                "buttons": {
+                    "list": {"label": "List view", "title": "Each fact on a line of its own"},
+                    "sentences": {"label": "Sentence view", "title": "Sentences, one after another"}
+                },
+                "layout": "horiz"
+            },
+            "panel": "description",
+            "parentView": "controlPanel.tabs.description.caption.dialog",
+            "keywords": ["exploration bar", "format", "list", "sentences"]
+        },
         "captionShare": {
             "label": "cpanel.tabs.chart.caption_dialog.caption_share",
             "description": "With the exploration bar beside the caption (left or right), the caption's share of their width, in percent; the bar takes the rest. 25 to 75, so each gets at least a quarter. Above or below the caption, the bar takes the full width",

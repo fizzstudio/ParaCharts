@@ -6,6 +6,7 @@ import { createRef, ref } from 'lit/directives/ref.js';
 import { Logger, getLogger } from '@fizz/logger';
 import { Highlight, HighlightedSummary } from '@fizz/chartsignal-internal';
 import { ParaComponent, type QueryBar } from '../components';
+import { factsHTML } from '../common/fact';
 import { ParaChart } from '../parachart/parachart';
 import { ConfigSetting } from '../config/config_types';
 // WORD HIGHLIGHT: payload type of the 'wordStart' notice
@@ -425,12 +426,16 @@ export class ParaCaptionBox extends ParaComponent {
     // Where the bar goes. With the bar hidden, the caption is solo: one
     // column, the full width.
     const position = this._paraState.config.controlPanel.caption.explorationBarPosition;
+    // Put together here, not when it's announced, so a change of format shows at once
+    const { announcement } = this._paraState;
+    const announced = announcement.facts ? { text: announcement.text,
+      html: factsHTML(announcement.facts, this._paraState.config.controlPanel.caption.explorationBarFormat) } : announcement;
     const barText = html`
       <div
         id="exploration-bar-text"
         aria-hidden="true"
       >
-        ${this._isEBarVisible ? this.renderSummary(this._paraState.announcement, 'statusbar') : ''}
+        ${this._isEBarVisible ? this.renderSummary(announced, 'statusbar') : ''}
       </div>`;
     return html`
       <figcaption class=${this.parachart.isControlPanelOpen ? '' : 'external'}>

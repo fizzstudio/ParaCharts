@@ -61,6 +61,12 @@ describe('facts', () => {
       .toBe('<ul><li>2022, $208.2M.</li><li>Datapoint 1 of 6.</li></ul>');
   });
 
+  it('are sentences, with amounts in full, if that\'s chosen', () => {
+    expect(factsHTML([{ text: '2022, $208.2 million', short: '2022, $208.2M', isLead: true }, 'Datapoint 1 of 6'], 'sentences'))
+      .toBe('<p>2022, $208.2 million. Datapoint 1 of 6.</p>');
+    expect(factsHTML(['<img src=x>', 'b'], 'sentences')).not.toContain('<img');
+  });
+
   it('are just the one, in full, if there\'s only one', () => {
     expect(factsHTML([{ text: '2022, $208.2 million', short: '2022, $208.2M' }])).toBe('2022, $208.2 million');
     expect(factsHTML([])).toBe('');

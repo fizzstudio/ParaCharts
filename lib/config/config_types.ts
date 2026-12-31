@@ -634,6 +634,8 @@ export interface ControlpanelCaptionConfig extends ConfigGroup {
   hasBorder: boolean;
   /** Where the exploration bar sits around the caption: 'left', 'bottom', 'right', or 'top' */
   explorationBarPosition: 'left' | 'bottom' | 'right' | 'top';
+  /** How the exploration bar shows several facts: 'list', one to a line, with amounts shortened ('$224.8M'), or 'sentences', one after another, with amounts in full ('$224.8 million') */
+  explorationBarFormat: 'list' | 'sentences';
   /** With the exploration bar beside the caption (left or right), the caption's share of their width, in percent; the bar takes the rest. 25 to 75, so each gets at least a quarter. Above or below the caption, the bar takes the full width */
   captionShare: number;
   /** Where a reader chooses what to ask about where they are (the Q key): 'datapoint', a list that opens beside the datapoint, or 'explorationBar', icons at the top of the exploration bar. The list is used anyway where the bar can't be seen, such as in fullscreen */

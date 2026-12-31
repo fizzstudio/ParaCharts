@@ -72,6 +72,10 @@
                 "right": "Right",
                 "the_exploration_bar_to_the_right_of_the_caption": "The exploration bar to the right of the caption",
                 "the_exploration_bar_above_the_caption": "The exploration bar above the caption",
+                "list_view": "List view",
+                "each_fact_on_a_line_of_its_own": "Each fact on a line of its own",
+                "sentence_view": "Sentence view",
+                "sentences_one_after_another": "Sentences, one after another",
                 "dialog": "Dialog",
                 "a_list_that_opens_beside_the_datapoint": "A list that opens beside the datapoint",
                 "exploration_bar": "Exploration bar",
@@ -1071,6 +1075,7 @@
                     "caption_dialog": {
                         "title": "Descriptions Options",
                         "expl_bar_position": "exploration bar position",
+                        "expl_bar_format": "exploration bar format",
                         "caption_share": "caption width beside the bar (%)",
                         "query_place": "questions about the chart (Q)",
                         "value_raw": "raw datapoint values, with no units",

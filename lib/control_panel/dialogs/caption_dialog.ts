@@ -42,6 +42,7 @@ const CAPTION_KEYS = [
   'controlPanel.isExplorationBarVisible',
   'controlPanel.caption.explorationBarPosition',
   'controlPanel.caption.captionShare',
+  'controlPanel.caption.explorationBarFormat',
   'controlPanel.caption.queryPlace',
   // Here for now, until there's a better place for it (Doug, 2026-12-31): it's
   // for popups too
@@ -82,6 +83,7 @@ export class CaptionDialog extends SettingControlContainer {
     paraState.settingControls.insert('controlPanel.isExplorationBarVisible');
     paraState.settingControls.insert('controlPanel.caption.explorationBarPosition');
     paraState.settingControls.insert('controlPanel.caption.captionShare');
+    paraState.settingControls.insert('controlPanel.caption.explorationBarFormat');
     paraState.settingControls.insert('controlPanel.caption.queryPlace');
     paraState.settingControls.insert('description.isValueRaw');
   }

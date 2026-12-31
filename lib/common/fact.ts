@@ -28,11 +28,13 @@ const asSentence = (text: string) => /[.,?:;!。！？]$/.test(text) ? text : `$
 
 /**
  * Facts to show: a list, or, if there's only one, just that; after the one
- * that leads, if any. Escaped, since they have the data's own words in them.
+ * that leads, if any. Or sentences, one after another, with their amounts in
+ * full. Escaped, since they have the data's own words in them.
  */
-export function factsHTML(facts: readonly Fact[]): string {
+export function factsHTML(facts: readonly Fact[], format: 'list' | 'sentences' = 'list'): string {
   const said = facts.filter(fact => factText(fact).trim());
   if (said.length < 2) return escapeHTML(said.map(factText).join(''));
+  if (format === 'sentences') return `<p>${escapeHTML(said.map(fact => asSentence(factText(fact).trim())).join(' '))}</p>`;
   const isLead = (fact: Fact) => typeof fact !== 'string' && !!fact.isLead;
   const write = (fact: Fact, tag: string) =>
     `<${tag}>${escapeHTML(asSentence(typeof fact === 'string' ? fact : fact.short))}</${tag}>`;

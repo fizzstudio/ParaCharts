@@ -128,6 +128,8 @@ export type AnnounceTarget = 'all' | 'sr' | 'sv' | 'voice' | 'explorationbar';
 export interface Announcement {
   text: string;
   html: string;
+  /** What it says, if that's facts, for the exploration bar to show as a list or sentences */
+  facts?: readonly Fact[];
   highlights: Highlight[];
   clear?: boolean;
   startFrom: number;
@@ -2733,13 +2735,15 @@ export class ParaState extends BaseState {
     /*
     This sends an announcement to the Status Bar.
     If the `msg` argument is an array, it joins the strings together with a
-    line-break, for clarity of reading, and the exploration bar shows a list.
+    line-break, for clarity of reading, and the exploration bar shows a list,
+    or sentences (controlPanel.caption.explorationBarFormat).
     */
 
     let announcement = '';
     let html = '';
     const linebreak = '\r\n';  // TODO: add option-based flags to enable or disable?
     let highlights: Highlight[] = [];
+    let facts: readonly Fact[] | undefined;
 
     if (typeof msg === 'string') {
       announcement = msg;
@@ -2747,6 +2751,7 @@ export class ParaState extends BaseState {
     } else if (Array.isArray(msg)) {
       announcement = joinStrArray(msg.map(factText), linebreak);
       html = factsHTML(msg);
+      facts = msg;
     } else if ('text' in msg) {
       announcement = msg.text;
       html = msg.html;
@@ -2754,7 +2759,7 @@ export class ParaState extends BaseState {
     }
 
     if (this.config.ui.isAnnouncementEnabled) {
-      this.announcement = { text: announcement, html, highlights, clear: clearAriaLive, startFrom, target };
+      this.announcement = { text: announcement, html, facts, highlights, clear: clearAriaLive, startFrom, target };
     }
   }
 

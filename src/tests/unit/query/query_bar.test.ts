@@ -193,6 +193,10 @@ describe('asking from the bar', () => {
     await settle();
     expect(lines()).toEqual(['2022, $208.2M.']);
     expect(items()).toEqual(['$111.8M less than 2027, with $320M.', '$16.6M less than 2023, with $224.8M.']);
+    // The same answer as sentences, as soon as that's chosen
+    paraState.updateConfig(draft => { draft.controlPanel.caption.explorationBarFormat = 'sentences'; });
+    await settle();
+    expect([items(), lines()]).toEqual([[], ['2022, $208.2 million. $111.8 million less than 2027, with $320 million. $16.6 million less than 2023, with $224.8 million.']]);
   });
 
   it('answers, titled and marked, and keeps focus, to ask one question after another', async () => {
