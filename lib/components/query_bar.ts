@@ -7,12 +7,11 @@
 // which opens beside it with the questions' icons. The pill is above the text then,
 // on the same line as the answer's title.
 //
-// THE KEYS. `q` in the chart comes here, opens the pill if it's closed, and asks
-// the usual question at once: comparing, if there's something selected to compare
-// with, or else describing. `q`
-// here closes it, and goes back, and so does the magnifying glass. The bar then
-// has what's said at that place in the chart, in place of the answer. Escape goes
-// back too, but leaves the pill open, and the answer there.
+// OPENING AND CLOSING, with the magnifying glass or `q`, which do the same. Opening
+// comes here from the chart, and asks the usual question at once: comparing, if
+// there's something selected to compare with, or else describing. Closing goes back
+// to the chart, and the bar has what's said at that place in it, instead of the
+// answer. Escape goes back too, but leaves the pill open, and the answer there.
 //
 // THE ANSWER has the question as its title, and its icon is marked, as a tab is,
 // until something else is said. The title is what tells touch readers what an
@@ -297,7 +296,7 @@ export class QueryBar extends ParaComponent {
     }
   }
 
-  /** Move here from the chart, open the pill, and ask the usual question. Returns false if there's nothing to ask yet. */
+  /** Move here, open the pill, and ask the usual question. Returns false if there's nothing to ask yet. */
   enter(): boolean {
     if (!this.controls) return false;
     this._isOpen = true;
@@ -311,24 +310,18 @@ export class QueryBar extends ParaComponent {
   }
 
   protected _toggle = () => {
-    if (this._isOpen) {
-      this._close();
-      return;
-    }
-    this._isOpen = true;
-    // Focus stays on it
-    this._current = this._toggleIndex;
+    if (this._isOpen) this._close();
+    else this.enter();
   };
 
   /** Close the pill, and go back to the chart, with what's said there in place of the answer */
   protected _close() {
-    const hasAsked = !!this._question;
     this._isOpen = false;
     this._current = 0;
     this._question = this._answer = this._answered = undefined;
     this.controls.speak('');
     this.controls.returnFocus();
-    if (hasAsked) this.controls.sayPlace();
+    this.controls.sayPlace();
   }
 
   // Speaking is for readers with self-voicing, and no screen reader

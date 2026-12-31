@@ -65,7 +65,8 @@ async function setUp({ queryPlace = 'explorationBar', isBarOn = true, isPanelOpe
     marked: () => buttons().filter(button => button.getAttribute('aria-current') === 'true').map(nameOf),
     named,
     isShown: () => !box.shadowRoot.querySelector('#exploration-bar').classList.contains('hidden'),
-    open: async () => { named('Questions (Q)').click(); await settle(); },
+    // It also describes, which these tests aren't about
+    open: async () => { named('Questions (Q)').click(); await settle(); events.length = 0; },
     text: () => box.shadowRoot.querySelector('#exploration-bar-text article')?.textContent.trim(),
     press: (key: string) => {
       const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
@@ -123,20 +124,15 @@ describe('where the questions are', () => {
     expect(isShown()).toBe(false);
   });
 
-  it('opens and closes the pill with the magnifying glass', async () => {
-    const { open, labels, buttons, named, events, bar } = await setUp();
+  it('opens the pill with the magnifying glass, and answers at once, as Q does', async () => {
+    const { labels, named, events, settle, focused, title } = await setUp();
     const glass = named('Questions (Q)');
-    glass.focus();
-    await open();
+    glass.click();
+    await settle();
     expect(labels()).toEqual(['Describe', 'Compare', 'Source', 'Questions (Q)']);
     expect(glass.getAttribute('aria-expanded')).toBe('true');
-    // The same element, which still has focus
-    expect(bar()!.shadowRoot!.activeElement).toBe(glass);
-    expect(buttons().map(({ tabIndex }) => tabIndex)).toEqual([-1, -1, -1, 0]);
-    await open();
-    expect(labels()).toEqual(['Questions (Q)']);
-    // Nothing was asked, so there's no answer to replace
-    expect(events).toEqual(['speak: ', 'chart focused']);
+    expect([focused(), title()]).toEqual(['Describe', 'Describe']);
+    expect(events).toEqual(['announced']);
   });
 
   it('opens it with Q, and describes one datapoint at once, staying on the icon', async () => {
@@ -181,7 +177,6 @@ describe('asking from the bar', () => {
   it('answers, titled and marked, and keeps focus, to ask one question after another', async () => {
     const { open, named, events, settle, text, labels, title, marked, focused, press } = await setUp();
     await open();
-    expect([title(), marked()]).toEqual([undefined, []]);
     named('Compare').click();
     await settle();
     expect(events).toEqual(['announced']);
