@@ -1,3 +1,4 @@
+import type { Fact } from '../common/fact';
 import { formatBox, type Datapoint } from "@fizz/chartsignal-internal";
 import { datapointIdToCursor, SettingsManager } from "../state";
 import { PointChartInfo } from "./point_chart";
@@ -147,7 +148,21 @@ export class BubbleChartInfo extends PointChartInfo {
         return false;
     }
 
-    protected _describePoint(point: Datapoint): string[] {
+    get measureName(): string {
+        return this.model!.getFacet('y')!.label;
+    }
+
+    // Where it is, on both axes
+    nameOf(point: Datapoint): string {
+        return ['x', 'y'].map(key => point.facetBox(key)!.raw).join(', ');
+    }
+
+    // Which has its value already
+    shortText(point: Datapoint): string {
+        return this.nameOf(point);
+    }
+
+    protected _describePoint(point: Datapoint): Fact[] {
         return this._describeNamedValues(point, ['label', 'x', 'y', 'z'].filter(key => point.facetBox(key)));
     }
 }

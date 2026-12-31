@@ -126,7 +126,9 @@ export class AriaLive extends ParaComponent {
   replay() {
     const msg = this.lastAnnouncement;
     if (msg) {
-      this._paraState.announce(msg);
+      // In lines if it was a list, to show as one again
+      const lines = msg.split(/\s*\r?\n/);
+      this._paraState.announce(lines.length > 1 ? lines : msg);
     }
   }
 

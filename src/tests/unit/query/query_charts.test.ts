@@ -2,9 +2,7 @@
 // queryData() in the API), at each kind of place that a reader can be.
 //
 // The answers are in query_answers.json, so that a change to any of them shows
-// in review. For the types that already had a query, they were recorded before
-// the query moved out of each type's own code (lib/query/), which must not
-// change them. If a change is meant, add -u to the command that runs this.
+// in review. If a change is meant, add -u to the command that runs this.
 //
 // How: real data, navigation, and chart types, with the datasets that the
 // localization page has for every type. Nothing's drawn: a test can't draw a
@@ -71,11 +69,11 @@ function answersOf(paraState: ParaState) {
   const announce = vi.spyOn(paraState, 'announce').mockImplementation(() => {});
   const chartInfo = paraState.chartInfo as any;
   const map: NavMap = chartInfo.navMap;
-  const answerAt = (node: NavNode) => {
+  const answerAt = (node: NavNode, operation?: 'describe') => {
     map.currentLayer = node.layer;
     node.layer.cursor = node;
     announce.mockClear();
-    try { chartInfo.queryData(); } catch (error) { return [`${error}`]; }
+    try { chartInfo.queryData(operation); } catch (error) { return [`${error}`]; }
     return [announce.mock.calls.at(-1)?.[0]].flat();
   };
   const answers: Record<string, unknown> = {};
@@ -91,6 +89,7 @@ function answersOf(paraState: ParaState) {
     for (const [name, at, some] of [['another selected', 0, [2]], ['two others selected', 0, [1, 2]], ['it and another selected', 1, [1, 2]], ['only it selected', 1, [1]]] as const) {
       selected.mockReturnValue(new Set(some.map(i => idOf(points[i]))));
       answers[name] = answerAt(points[at]);
+      if (name === 'only it selected' || name === 'it and another selected') answers[`${name}, described`] = answerAt(points[at], 'describe');
     }
   }
   return answers;

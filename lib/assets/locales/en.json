@@ -1232,28 +1232,23 @@
             "theme_dark": "Using dark color theme.",
             "explore": {
                 "chart": "Displaying Chart: {title}",
-                "series": {
-                    "one": "{series}. {count} datapoint",
-                    "other": "{series}. {count} datapoints"
-                },
-                "datapoint": "{series} {point}. Datapoint {index} of {count}.",
-                "datapoint_values": "{series}. {values}. Datapoint {index} of {count}.",
-                "named_value": "{name}: {value}",
+                "point": "{label}, {value}",
                 "in_series": "{series} {point}",
-                "sequence": {
-                    "one": "{series}, from {first} to {last}. {count} datapoint",
-                    "other": "{series}, from {first} to {last}. {count} datapoints"
-                },
+                "selected": "Selected: {point}",
+                "position": "Datapoint {index} of {count}",
+                "named_value": "{name}: {value}",
+                "amount": "{number} {unit}",
+                "sequence": "From {first} to {last}",
                 "points": {
                     "one": "{count} datapoint",
                     "other": "{count} datapoints"
                 },
-                "percent_of_chart": "{percent}% of total amount in chart. Datapoint {index} of {count}.",
-                "percent_of_series": "{percent}% of total amount in series: {series}. Datapoint {index} of {count}.",
-                "series_low": "Series low",
-                "series_and_chart_low": "Series low and chart low",
-                "series_high": "Series high",
-                "series_and_chart_high": "Series high and chart high"
+                "share_of_chart": "{label} is {percent} of the total",
+                "share_of_series": "{label} is {percent} of {series}",
+                "lowest_in_chart": "Lowest in the chart",
+                "lowest_in_series": "Lowest in {series}",
+                "highest_in_chart": "Highest in the chart",
+                "highest_in_series": "Highest in {series}"
             },
             "query": {
                 "about_chart": "Ask about this chart",
@@ -1287,18 +1282,23 @@
                 }
             },
             "compare": {
-                "selected": "Comparison to selected datapoints",
-                "other_selected": "Comparison to other selected datapoints",
-                "more": "{difference} more than {series} {point}",
-                "less": "{difference} less than {series} {point}",
-                "equal": "{difference} equal to {series} {point}",
-                "previous_growing": "grew by {difference} ({percent}%) from {point}",
-                "previous_shrinking": "decreased by {difference} ({percent}%) from {point}",
-                "previous_equal": "stayed the same from {point}",
-                "next_growing": "will grow by {difference} ({percent}%) in {point}",
-                "next_shrinking": "will decrease by {difference} ({percent}%) in {point}",
-                "next_equal": "will stay the same in {point}",
-                "previous_and_next": "{previous} and {next}"
+                "more": "{difference} more than {point}, with {value}",
+                "less": "{difference} less than {point}, with {value}",
+                "equal": "The same as {point}, with {value}",
+                "named_more": "{name} is {difference} more than at {point}",
+                "named_less": "{name} is {difference} less than at {point}",
+                "named_equal": "{name} is the same as at {point}",
+                "percentage_points": {
+                    "one": "{count} percentage point",
+                    "other": "{count} percentage points"
+                },
+                "change": "{difference} ({percent})",
+                "previous_growing": "Grew by {change} from {point}, {value}",
+                "previous_shrinking": "Decreased by {change} from {point}, {value}",
+                "previous_equal": "Stayed the same from {point}, {value}",
+                "next_growing": "Will grow by {change} in {point}, to {value}",
+                "next_shrinking": "Will decrease by {change} in {point}, to {value}",
+                "next_equal": "Will stay the same in {point}, at {value}"
             },
             "select": {
                 "point": "Selected {point}.",

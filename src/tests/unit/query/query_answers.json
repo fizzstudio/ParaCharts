@@ -4,46 +4,48 @@
       "Displaying Chart: Median age of the population in Vietnam 2015"
     ],
     "series 1 of 1": [
-      "Median age in years. 21 datapoints"
+      "21 datapoints"
     ],
     "datapoint 1 of 21": [
-      "Median age in years 1950, 24.5. Datapoint 1 of 21.",
-      "will decrease by 0.9 (-4%) in 1955, 23.6"
+      "Will decrease by 0.9 years (3.7%) in 1955, to 23.6 years"
     ],
     "datapoint 2 of 21": [
-      "Median age in years 1955, 23.6. Datapoint 2 of 21.",
-      "decreased by 0.9 (-4%) from 1950, 24.5 and will decrease by 1.7 (-7%) in 1960, 21.9"
+      "Decreased by 0.9 years (3.7%) from 1950, 24.5 years",
+      "Will decrease by 1.7 years (7.2%) in 1960, to 21.9 years"
     ],
     "datapoint 21 of 21": [
-      "Median age in years 2050*, 41.2. Datapoint 21 of 21.",
-      "grew by 0.8 (2%) from 2045*, 40.4",
-      "Series high and chart high"
+      "Grew by 0.8 years (2%) from 2045*, 40.4 years"
     ],
     "sequence 1 of 2": [
-      "Median age in years, from 1950, 24.5 to 1970, 18.2. 5 datapoints"
+      "From 1950, 24.5 years to 1970, 18.2 years",
+      "5 datapoints"
     ],
     "sequence 2 of 2": [
-      "Median age in years, from 1970, 18.2 to 2050*, 41.2. 17 datapoints"
+      "From 1970, 18.2 years to 2050*, 41.2 years",
+      "17 datapoints"
     ],
     "another selected": [
-      "Median age in years 1950, 24.5. Datapoint 1 of 21.",
-      "Comparison to selected datapoints",
-      "2.6 more than Median age in years 1960, 21.9"
+      "2.6 years more than 1960, with 21.9 years"
     ],
     "two others selected": [
-      "Median age in years 1950, 24.5. Datapoint 1 of 21.",
-      "Comparison to selected datapoints",
-      "0.9 more than Median age in years 1955, 23.6",
-      "2.6 more than Median age in years 1960, 21.9"
+      "0.9 years more than 1955, with 23.6 years",
+      "2.6 years more than 1960, with 21.9 years"
     ],
     "it and another selected": [
-      "Median age in years 1955, 23.6. Datapoint 2 of 21.",
-      "Comparison to other selected datapoints",
-      "1.7 more than Median age in years 1960, 21.9"
+      "1.7 years more than 1960, with 21.9 years"
+    ],
+    "it and another selected, described": [
+      "1955, 23.6 years",
+      "Datapoint 2 of 21",
+      "Selected: 1960, 21.9 years"
     ],
     "only it selected": [
-      "Median age in years 1955, 23.6. Datapoint 2 of 21.",
-      "decreased by 0.9 (-4%) from 1950, 24.5 and will decrease by 1.7 (-7%) in 1960, 21.9"
+      "Decreased by 0.9 years (3.7%) from 1950, 24.5 years",
+      "Will decrease by 1.7 years (7.2%) in 1960, to 21.9 years"
+    ],
+    "only it selected, described": [
+      "1955, 23.6 years",
+      "Datapoint 2 of 21"
     ]
   },
   "line: china-gdp": {
@@ -51,73 +53,79 @@
       "Displaying Chart: Distribution of GDP across economic sectors in China 2008 to 2018"
     ],
     "series 1 of 3": [
-      "Industry. 11 datapoints"
+      "Industry",
+      "11 datapoints"
     ],
     "series 2 of 3": [
-      "Services. 11 datapoints"
+      "Services",
+      "11 datapoints"
     ],
     "series 3 of 3": [
-      "Agriculture. 11 datapoints"
+      "Agriculture",
+      "11 datapoints"
     ],
     "datapoint 1 of 33": [
-      "Industry 2008, 47.45. Datapoint 1 of 11.",
-      "will decrease by 1.2 (-3%) in 2009, 46.24",
-      "Series high"
+      "Will decrease by 1.21 percentage points (2.6%) in 2009, to 46.24%"
     ],
     "datapoint 2 of 33": [
-      "Industry 2009, 46.24. Datapoint 2 of 11.",
-      "decreased by 1.2 (-3%) from 2008, 47.45 and will grow by 0.48 (1%) in 2010, 46.72"
+      "Decreased by 1.21 percentage points (2.6%) from 2008, 47.45%",
+      "Will grow by 0.48 percentage points (1%) in 2010, to 46.72%"
     ],
     "datapoint 33 of 33": [
-      "Agriculture 2018, 7.2. Datapoint 11 of 11.",
-      "decreased by 0.4 (-5%) from 2017, 7.6",
-      "Series low and chart low"
+      "Decreased by 0.4 percentage points (5.3%) from 2017, 7.6%"
     ],
     "sequence 1 of 3": [
-      "Industry, from 2008, 47.45 to 2018, 40.7. 11 datapoints"
+      "Industry",
+      "From 2008, 47.45% to 2018, 40.7%",
+      "11 datapoints"
     ],
     "sequence 2 of 3": [
-      "Services, from 2008, 41.82 to 2018, 52.2. 11 datapoints"
+      "Services",
+      "From 2008, 41.82% to 2018, 52.2%",
+      "11 datapoints"
     ],
     "sequence 3 of 3": [
-      "Agriculture, from 2008, 10.73 to 2018, 7.2. 11 datapoints"
+      "Agriculture",
+      "From 2008, 10.73% to 2018, 7.2%",
+      "11 datapoints"
     ],
     "chord 1 of 11": [
-      "Industry 2008, 47.45",
-      "Services 2008, 41.82",
-      "Agriculture 2008, 10.73"
+      "Industry 2008, 47.45%",
+      "Services 2008, 41.82%",
+      "Agriculture 2008, 10.73%"
     ],
     "chord 2 of 11": [
-      "Industry 2009, 46.24",
-      "Services 2009, 43.43",
-      "Agriculture 2009, 10.33"
+      "Industry 2009, 46.24%",
+      "Services 2009, 43.43%",
+      "Agriculture 2009, 10.33%"
     ],
     "chord 11 of 11": [
-      "Industry 2018, 40.7",
-      "Services 2018, 52.2",
-      "Agriculture 2018, 7.2"
+      "Industry 2018, 40.7%",
+      "Services 2018, 52.2%",
+      "Agriculture 2018, 7.2%"
     ],
     "another selected": [
-      "Industry 2008, 47.45. Datapoint 1 of 11.",
-      "Comparison to selected datapoints",
-      "0.73 more than Industry 2010, 46.72",
-      "Series high"
+      "0.73 percentage points more than Industry 2010, with 46.72%"
     ],
     "two others selected": [
-      "Industry 2008, 47.45. Datapoint 1 of 11.",
-      "Comparison to selected datapoints",
-      "0.73 more than Industry 2010, 46.72",
-      "1.21 more than Industry 2009, 46.24",
-      "Series high"
+      "0.73 percentage points more than Industry 2010, with 46.72%",
+      "1.21 percentage points more than Industry 2009, with 46.24%"
     ],
     "it and another selected": [
-      "Industry 2009, 46.24. Datapoint 2 of 11.",
-      "Comparison to other selected datapoints",
-      "0.48 less than Industry 2010, 46.72"
+      "0.48 percentage points less than Industry 2010, with 46.72%"
+    ],
+    "it and another selected, described": [
+      "Industry 2009, 46.24%",
+      "Datapoint 2 of 11",
+      "Selected: Industry 2010, 46.72%"
     ],
     "only it selected": [
-      "Industry 2009, 46.24. Datapoint 2 of 11.",
-      "decreased by 1.2 (-3%) from 2008, 47.45 and will grow by 0.48 (1%) in 2010, 46.72"
+      "Decreased by 1.21 percentage points (2.6%) from 2008, 47.45%",
+      "Will grow by 0.48 percentage points (1%) in 2010, to 46.72%"
+    ],
+    "only it selected, described": [
+      "Industry 2009, 46.24%",
+      "Datapoint 2 of 11"
     ]
   },
   "stepline: china-gdp": {
@@ -125,73 +133,79 @@
       "Displaying Chart: Distribution of GDP across economic sectors in China 2008 to 2018"
     ],
     "series 1 of 3": [
-      "Industry. 11 datapoints"
+      "Industry",
+      "11 datapoints"
     ],
     "series 2 of 3": [
-      "Services. 11 datapoints"
+      "Services",
+      "11 datapoints"
     ],
     "series 3 of 3": [
-      "Agriculture. 11 datapoints"
+      "Agriculture",
+      "11 datapoints"
     ],
     "datapoint 1 of 33": [
-      "Industry 2008, 47.45. Datapoint 1 of 11.",
-      "will decrease by 1.2 (-3%) in 2009, 46.24",
-      "Series high"
+      "Will decrease by 1.21 percentage points (2.6%) in 2009, to 46.24%"
     ],
     "datapoint 2 of 33": [
-      "Industry 2009, 46.24. Datapoint 2 of 11.",
-      "decreased by 1.2 (-3%) from 2008, 47.45 and will grow by 0.48 (1%) in 2010, 46.72"
+      "Decreased by 1.21 percentage points (2.6%) from 2008, 47.45%",
+      "Will grow by 0.48 percentage points (1%) in 2010, to 46.72%"
     ],
     "datapoint 33 of 33": [
-      "Agriculture 2018, 7.2. Datapoint 11 of 11.",
-      "decreased by 0.4 (-5%) from 2017, 7.6",
-      "Series low and chart low"
+      "Decreased by 0.4 percentage points (5.3%) from 2017, 7.6%"
     ],
     "sequence 1 of 3": [
-      "Industry, from 2008, 47.45 to 2018, 40.7. 11 datapoints"
+      "Industry",
+      "From 2008, 47.45% to 2018, 40.7%",
+      "11 datapoints"
     ],
     "sequence 2 of 3": [
-      "Services, from 2008, 41.82 to 2018, 52.2. 11 datapoints"
+      "Services",
+      "From 2008, 41.82% to 2018, 52.2%",
+      "11 datapoints"
     ],
     "sequence 3 of 3": [
-      "Agriculture, from 2008, 10.73 to 2018, 7.2. 11 datapoints"
+      "Agriculture",
+      "From 2008, 10.73% to 2018, 7.2%",
+      "11 datapoints"
     ],
     "chord 1 of 11": [
-      "Industry 2008, 47.45",
-      "Services 2008, 41.82",
-      "Agriculture 2008, 10.73"
+      "Industry 2008, 47.45%",
+      "Services 2008, 41.82%",
+      "Agriculture 2008, 10.73%"
     ],
     "chord 2 of 11": [
-      "Industry 2009, 46.24",
-      "Services 2009, 43.43",
-      "Agriculture 2009, 10.33"
+      "Industry 2009, 46.24%",
+      "Services 2009, 43.43%",
+      "Agriculture 2009, 10.33%"
     ],
     "chord 11 of 11": [
-      "Industry 2018, 40.7",
-      "Services 2018, 52.2",
-      "Agriculture 2018, 7.2"
+      "Industry 2018, 40.7%",
+      "Services 2018, 52.2%",
+      "Agriculture 2018, 7.2%"
     ],
     "another selected": [
-      "Industry 2008, 47.45. Datapoint 1 of 11.",
-      "Comparison to selected datapoints",
-      "0.73 more than Industry 2010, 46.72",
-      "Series high"
+      "0.73 percentage points more than Industry 2010, with 46.72%"
     ],
     "two others selected": [
-      "Industry 2008, 47.45. Datapoint 1 of 11.",
-      "Comparison to selected datapoints",
-      "0.73 more than Industry 2010, 46.72",
-      "1.21 more than Industry 2009, 46.24",
-      "Series high"
+      "0.73 percentage points more than Industry 2010, with 46.72%",
+      "1.21 percentage points more than Industry 2009, with 46.24%"
     ],
     "it and another selected": [
-      "Industry 2009, 46.24. Datapoint 2 of 11.",
-      "Comparison to other selected datapoints",
-      "0.48 less than Industry 2010, 46.72"
+      "0.48 percentage points less than Industry 2010, with 46.72%"
+    ],
+    "it and another selected, described": [
+      "Industry 2009, 46.24%",
+      "Datapoint 2 of 11",
+      "Selected: Industry 2010, 46.72%"
     ],
     "only it selected": [
-      "Industry 2009, 46.24. Datapoint 2 of 11.",
-      "decreased by 1.2 (-3%) from 2008, 47.45 and will grow by 0.48 (1%) in 2010, 46.72"
+      "Decreased by 1.21 percentage points (2.6%) from 2008, 47.45%",
+      "Will grow by 0.48 percentage points (1%) in 2010, to 46.72%"
+    ],
+    "only it selected, described": [
+      "Industry 2009, 46.24%",
+      "Datapoint 2 of 11"
     ]
   },
   "column: greece-unemployment": {
@@ -199,45 +213,49 @@
       "Displaying Chart: Unemployment rate in Greece 1999-2019"
     ],
     "datapoint 1 of 21": [
-      "Unemployment rate 1999, 11.85. Datapoint 1 of 21.",
-      "will decrease by 0.6 (-5%) in 2000, 11.25"
+      "Will decrease by 0.6 percentage points (5.1%) in 2000, to 11.25%"
     ],
     "datapoint 2 of 21": [
-      "Unemployment rate 2000, 11.25. Datapoint 2 of 21.",
-      "decreased by 0.6 (-5%) from 1999, 11.85 and will decrease by 0.79 (-7%) in 2001, 10.46"
+      "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
+      "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
     "datapoint 21 of 21": [
-      "Unemployment rate 2019, 18.08. Datapoint 21 of 21.",
-      "decreased by 1.1 (-6%) from 2018, 19.21"
+      "Decreased by 1.13 percentage points (5.9%) from 2018, 19.21%"
     ],
     "sequence 1 of 3": [
-      "Unemployment rate, from 1999, 11.85 to 2008, 7.76. 10 datapoints"
+      "From 1999, 11.85% to 2008, 7.76%",
+      "10 datapoints"
     ],
     "sequence 2 of 3": [
-      "Unemployment rate, from 2008, 7.76 to 2013, 27.47. 6 datapoints"
+      "From 2008, 7.76% to 2013, 27.47%",
+      "6 datapoints"
     ],
     "sequence 3 of 3": [
-      "Unemployment rate, from 2013, 27.47 to 2019, 18.08. 7 datapoints"
+      "From 2013, 27.47% to 2019, 18.08%",
+      "7 datapoints"
     ],
     "another selected": [
-      "Unemployment rate 1999, 11.85. Datapoint 1 of 21.",
-      "Comparison to selected datapoints",
-      "1.39 more than Unemployment rate 2001, 10.46"
+      "1.39 percentage points more than 2001, with 10.46%"
     ],
     "two others selected": [
-      "Unemployment rate 1999, 11.85. Datapoint 1 of 21.",
-      "Comparison to selected datapoints",
-      "0.6 more than Unemployment rate 2000, 11.25",
-      "1.39 more than Unemployment rate 2001, 10.46"
+      "0.6 percentage points more than 2000, with 11.25%",
+      "1.39 percentage points more than 2001, with 10.46%"
     ],
     "it and another selected": [
-      "Unemployment rate 2000, 11.25. Datapoint 2 of 21.",
-      "Comparison to other selected datapoints",
-      "0.79 more than Unemployment rate 2001, 10.46"
+      "0.79 percentage points more than 2001, with 10.46%"
+    ],
+    "it and another selected, described": [
+      "2000, 11.25%",
+      "Datapoint 2 of 21",
+      "Selected: 2001, 10.46%"
     ],
     "only it selected": [
-      "Unemployment rate 2000, 11.25. Datapoint 2 of 21.",
-      "decreased by 0.6 (-5%) from 1999, 11.85 and will decrease by 0.79 (-7%) in 2001, 10.46"
+      "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
+      "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
+    ],
+    "only it selected, described": [
+      "2000, 11.25%",
+      "Datapoint 2 of 21"
     ]
   },
   "column: china-gdp": {
@@ -248,67 +266,64 @@
       "33 datapoints"
     ],
     "stack 1 of 11": [
-      "Agriculture 2008, 10.73",
-      "Industry 2008, 47.45",
-      "Services 2008, 41.82"
+      "Agriculture 2008, 10.73%",
+      "Industry 2008, 47.45%",
+      "Services 2008, 41.82%"
     ],
     "stack 2 of 11": [
-      "Agriculture 2009, 10.33",
-      "Industry 2009, 46.24",
-      "Services 2009, 43.43"
+      "Agriculture 2009, 10.33%",
+      "Industry 2009, 46.24%",
+      "Services 2009, 43.43%"
     ],
     "stack 11 of 11": [
-      "Agriculture 2018, 7.2",
-      "Industry 2018, 40.7",
-      "Services 2018, 52.2"
+      "Agriculture 2018, 7.2%",
+      "Industry 2018, 40.7%",
+      "Services 2018, 52.2%"
     ],
     "datapoint 1 of 33": [
-      "Agriculture 2008, 10.73. Datapoint 1 of 11.",
-      "will decrease by 0.4 (-4%) in 2009, 10.33",
-      "Series high"
+      "Will decrease by 0.4 percentage points (3.7%) in 2009, to 10.33%"
     ],
     "datapoint 2 of 33": [
-      "Industry 2008, 47.45. Datapoint 1 of 11.",
-      "will decrease by 1.2 (-3%) in 2009, 46.24",
-      "Series high"
+      "Will decrease by 1.21 percentage points (2.6%) in 2009, to 46.24%"
     ],
     "datapoint 33 of 33": [
-      "Services 2018, 52.2. Datapoint 11 of 11.",
-      "grew by 0.3 (0.6%) from 2017, 51.9",
-      "Series high and chart high"
+      "Grew by 0.3 percentage points (0.58%) from 2017, 51.9%"
     ],
     "series 1 of 3": [
-      "Agriculture. 11 datapoints"
+      "Agriculture",
+      "11 datapoints"
     ],
     "series 2 of 3": [
-      "Industry. 11 datapoints"
+      "Industry",
+      "11 datapoints"
     ],
     "series 3 of 3": [
-      "Services. 11 datapoints"
+      "Services",
+      "11 datapoints"
     ],
     "another selected": [
-      "Agriculture 2008, 10.73. Datapoint 1 of 11.",
-      "Comparison to selected datapoints",
-      "31.09 less than Services 2008, 41.82",
-      "Series high"
+      "31.09 percentage points less than Services 2008, with 41.82%"
     ],
     "two others selected": [
-      "Agriculture 2008, 10.73. Datapoint 1 of 11.",
-      "Comparison to selected datapoints",
-      "36.72 less than Industry 2008, 47.45",
-      "31.09 less than Services 2008, 41.82",
-      "Series high"
+      "36.72 percentage points less than Industry 2008, with 47.45%",
+      "31.09 percentage points less than Services 2008, with 41.82%"
     ],
     "it and another selected": [
-      "Industry 2008, 47.45. Datapoint 1 of 11.",
-      "Comparison to other selected datapoints",
-      "5.63 more than Services 2008, 41.82",
-      "Series high"
+      "5.63 percentage points more than Services 2008, with 41.82%"
+    ],
+    "it and another selected, described": [
+      "Industry 2008, 47.45%",
+      "Datapoint 1 of 11",
+      "Highest in Industry",
+      "Selected: Services 2008, 41.82%"
     ],
     "only it selected": [
-      "Industry 2008, 47.45. Datapoint 1 of 11.",
-      "will decrease by 1.2 (-3%) in 2009, 46.24",
-      "Series high"
+      "Will decrease by 1.21 percentage points (2.6%) in 2009, to 46.24%"
+    ],
+    "only it selected, described": [
+      "Industry 2008, 47.45%",
+      "Datapoint 1 of 11",
+      "Highest in Industry"
     ]
   },
   "bar: greece-unemployment": {
@@ -316,45 +331,49 @@
       "Displaying Chart: Unemployment rate in Greece 1999-2019"
     ],
     "datapoint 1 of 21": [
-      "Unemployment rate 1999, 11.85. Datapoint 1 of 21.",
-      "will decrease by 0.6 (-5%) in 2000, 11.25"
+      "Will decrease by 0.6 percentage points (5.1%) in 2000, to 11.25%"
     ],
     "datapoint 2 of 21": [
-      "Unemployment rate 2000, 11.25. Datapoint 2 of 21.",
-      "decreased by 0.6 (-5%) from 1999, 11.85 and will decrease by 0.79 (-7%) in 2001, 10.46"
+      "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
+      "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
     "datapoint 21 of 21": [
-      "Unemployment rate 2019, 18.08. Datapoint 21 of 21.",
-      "decreased by 1.1 (-6%) from 2018, 19.21"
+      "Decreased by 1.13 percentage points (5.9%) from 2018, 19.21%"
     ],
     "sequence 1 of 3": [
-      "Unemployment rate, from 1999, 11.85 to 2008, 7.76. 10 datapoints"
+      "From 1999, 11.85% to 2008, 7.76%",
+      "10 datapoints"
     ],
     "sequence 2 of 3": [
-      "Unemployment rate, from 2008, 7.76 to 2013, 27.47. 6 datapoints"
+      "From 2008, 7.76% to 2013, 27.47%",
+      "6 datapoints"
     ],
     "sequence 3 of 3": [
-      "Unemployment rate, from 2013, 27.47 to 2019, 18.08. 7 datapoints"
+      "From 2013, 27.47% to 2019, 18.08%",
+      "7 datapoints"
     ],
     "another selected": [
-      "Unemployment rate 1999, 11.85. Datapoint 1 of 21.",
-      "Comparison to selected datapoints",
-      "1.39 more than Unemployment rate 2001, 10.46"
+      "1.39 percentage points more than 2001, with 10.46%"
     ],
     "two others selected": [
-      "Unemployment rate 1999, 11.85. Datapoint 1 of 21.",
-      "Comparison to selected datapoints",
-      "0.6 more than Unemployment rate 2000, 11.25",
-      "1.39 more than Unemployment rate 2001, 10.46"
+      "0.6 percentage points more than 2000, with 11.25%",
+      "1.39 percentage points more than 2001, with 10.46%"
     ],
     "it and another selected": [
-      "Unemployment rate 2000, 11.25. Datapoint 2 of 21.",
-      "Comparison to other selected datapoints",
-      "0.79 more than Unemployment rate 2001, 10.46"
+      "0.79 percentage points more than 2001, with 10.46%"
+    ],
+    "it and another selected, described": [
+      "2000, 11.25%",
+      "Datapoint 2 of 21",
+      "Selected: 2001, 10.46%"
     ],
     "only it selected": [
-      "Unemployment rate 2000, 11.25. Datapoint 2 of 21.",
-      "decreased by 0.6 (-5%) from 1999, 11.85 and will decrease by 0.79 (-7%) in 2001, 10.46"
+      "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
+      "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
+    ],
+    "only it selected, described": [
+      "2000, 11.25%",
+      "Datapoint 2 of 21"
     ]
   },
   "lollipop: greece-unemployment": {
@@ -362,45 +381,49 @@
       "Displaying Chart: Unemployment rate in Greece 1999-2019"
     ],
     "datapoint 1 of 21": [
-      "Unemployment rate 1999, 11.85. Datapoint 1 of 21.",
-      "will decrease by 0.6 (-5%) in 2000, 11.25"
+      "Will decrease by 0.6 percentage points (5.1%) in 2000, to 11.25%"
     ],
     "datapoint 2 of 21": [
-      "Unemployment rate 2000, 11.25. Datapoint 2 of 21.",
-      "decreased by 0.6 (-5%) from 1999, 11.85 and will decrease by 0.79 (-7%) in 2001, 10.46"
+      "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
+      "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
     "datapoint 21 of 21": [
-      "Unemployment rate 2019, 18.08. Datapoint 21 of 21.",
-      "decreased by 1.1 (-6%) from 2018, 19.21"
+      "Decreased by 1.13 percentage points (5.9%) from 2018, 19.21%"
     ],
     "sequence 1 of 3": [
-      "Unemployment rate, from 1999, 11.85 to 2008, 7.76. 10 datapoints"
+      "From 1999, 11.85% to 2008, 7.76%",
+      "10 datapoints"
     ],
     "sequence 2 of 3": [
-      "Unemployment rate, from 2008, 7.76 to 2013, 27.47. 6 datapoints"
+      "From 2008, 7.76% to 2013, 27.47%",
+      "6 datapoints"
     ],
     "sequence 3 of 3": [
-      "Unemployment rate, from 2013, 27.47 to 2019, 18.08. 7 datapoints"
+      "From 2013, 27.47% to 2019, 18.08%",
+      "7 datapoints"
     ],
     "another selected": [
-      "Unemployment rate 1999, 11.85. Datapoint 1 of 21.",
-      "Comparison to selected datapoints",
-      "1.39 more than Unemployment rate 2001, 10.46"
+      "1.39 percentage points more than 2001, with 10.46%"
     ],
     "two others selected": [
-      "Unemployment rate 1999, 11.85. Datapoint 1 of 21.",
-      "Comparison to selected datapoints",
-      "0.6 more than Unemployment rate 2000, 11.25",
-      "1.39 more than Unemployment rate 2001, 10.46"
+      "0.6 percentage points more than 2000, with 11.25%",
+      "1.39 percentage points more than 2001, with 10.46%"
     ],
     "it and another selected": [
-      "Unemployment rate 2000, 11.25. Datapoint 2 of 21.",
-      "Comparison to other selected datapoints",
-      "0.79 more than Unemployment rate 2001, 10.46"
+      "0.79 percentage points more than 2001, with 10.46%"
+    ],
+    "it and another selected, described": [
+      "2000, 11.25%",
+      "Datapoint 2 of 21",
+      "Selected: 2001, 10.46%"
     ],
     "only it selected": [
-      "Unemployment rate 2000, 11.25. Datapoint 2 of 21.",
-      "decreased by 0.6 (-5%) from 1999, 11.85 and will decrease by 0.79 (-7%) in 2001, 10.46"
+      "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
+      "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
+    ],
+    "only it selected, described": [
+      "2000, 11.25%",
+      "Datapoint 2 of 21"
     ]
   },
   "combo: combo-sales": {
@@ -408,40 +431,40 @@
       "Displaying Chart: Sales"
     ],
     "series 1 of 1": [
-      "Units Sold. 6 datapoints"
+      "6 datapoints"
     ],
     "datapoint 1 of 6": [
-      "Units Sold Jan, 50. Datapoint 1 of 6.",
-      "will grow by 50 (100%) in Feb, 100"
+      "Will grow by 50 (100%) in Feb, to 100"
     ],
     "datapoint 2 of 6": [
-      "Units Sold Feb, 100. Datapoint 2 of 6.",
-      "grew by 50 (100%) from Jan, 50 and will decrease by 70 (-70%) in Mar, 30"
+      "Grew by 50 (100%) from Jan, 50",
+      "Will decrease by 70 (70%) in Mar, to 30"
     ],
     "datapoint 6 of 6": [
-      "Units Sold Jun, 150. Datapoint 6 of 6.",
-      "grew by 63 (70%) from May, 87",
-      "Series high and chart high"
+      "Grew by 63 (72%) from May, 87"
     ],
     "another selected": [
-      "Units Sold Jan, 50. Datapoint 1 of 6.",
-      "Comparison to selected datapoints",
-      "20 more than Units Sold Mar, 30"
+      "20 more than Mar, with 30"
     ],
     "two others selected": [
-      "Units Sold Jan, 50. Datapoint 1 of 6.",
-      "Comparison to selected datapoints",
-      "50 less than Units Sold Feb, 100",
-      "20 more than Units Sold Mar, 30"
+      "50 less than Feb, with 100",
+      "20 more than Mar, with 30"
     ],
     "it and another selected": [
-      "Units Sold Feb, 100. Datapoint 2 of 6.",
-      "Comparison to other selected datapoints",
-      "70 more than Units Sold Mar, 30"
+      "70 more than Mar, with 30"
+    ],
+    "it and another selected, described": [
+      "Feb, 100",
+      "Datapoint 2 of 6",
+      "Selected: Mar, 30"
     ],
     "only it selected": [
-      "Units Sold Feb, 100. Datapoint 2 of 6.",
-      "grew by 50 (100%) from Jan, 50 and will decrease by 70 (-70%) in Mar, 30"
+      "Grew by 50 (100%) from Jan, 50",
+      "Will decrease by 70 (70%) in Mar, to 30"
+    ],
+    "only it selected, described": [
+      "Feb, 100",
+      "Datapoint 2 of 6"
     ]
   },
   "pie: universe": {
@@ -449,33 +472,41 @@
       "Displaying Chart: Division of energy in the Universe"
     ],
     "datapoint 1 of 4": [
-      "Dark Energy% of total amount in chart. Datapoint 1 of 4.",
-      "Series high and chart high"
+      "Dark Energy is 73% of the total",
+      "Datapoint 1 of 4",
+      "Highest in the chart"
     ],
     "datapoint 2 of 4": [
-      "Dark Matter% of total amount in chart. Datapoint 2 of 4."
+      "Dark Matter is 23% of the total",
+      "Datapoint 2 of 4"
     ],
     "datapoint 4 of 4": [
-      "Luminous Matter% of total amount in chart. Datapoint 4 of 4.",
-      "Series low and chart low"
+      "Luminous Matter is 0.4% of the total",
+      "Datapoint 4 of 4",
+      "Lowest in the chart"
     ],
     "another selected": [
-      "Comparison to selected datapoints",
-      "69.4 more than Proportion of total energy in the Universe Nonluminous Matter, 3.6",
-      "Series high and chart high"
+      "69.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
     "two others selected": [
-      "Comparison to selected datapoints",
-      "50 more than Proportion of total energy in the Universe Dark Matter, 23",
-      "69.4 more than Proportion of total energy in the Universe Nonluminous Matter, 3.6",
-      "Series high and chart high"
+      "50 percentage points more than Dark Matter, with 23%",
+      "69.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
     "it and another selected": [
-      "Comparison to other selected datapoints",
-      "19.4 more than Proportion of total energy in the Universe Nonluminous Matter, 3.6"
+      "19.4 percentage points more than Nonluminous Matter, with 3.6%"
+    ],
+    "it and another selected, described": [
+      "Dark Matter is 23% of the total",
+      "Datapoint 2 of 4",
+      "Selected: Nonluminous Matter, 3.6%"
     ],
     "only it selected": [
-      "Dark Matter% of total amount in chart. Datapoint 2 of 4."
+      "Dark Matter is 23% of the total",
+      "Datapoint 2 of 4"
+    ],
+    "only it selected, described": [
+      "Dark Matter is 23% of the total",
+      "Datapoint 2 of 4"
     ]
   },
   "donut: universe": {
@@ -483,33 +514,41 @@
       "Displaying Chart: Division of energy in the Universe"
     ],
     "datapoint 1 of 4": [
-      "Dark Energy% of total amount in chart. Datapoint 1 of 4.",
-      "Series high and chart high"
+      "Dark Energy is 73% of the total",
+      "Datapoint 1 of 4",
+      "Highest in the chart"
     ],
     "datapoint 2 of 4": [
-      "Dark Matter% of total amount in chart. Datapoint 2 of 4."
+      "Dark Matter is 23% of the total",
+      "Datapoint 2 of 4"
     ],
     "datapoint 4 of 4": [
-      "Luminous Matter% of total amount in chart. Datapoint 4 of 4.",
-      "Series low and chart low"
+      "Luminous Matter is 0.4% of the total",
+      "Datapoint 4 of 4",
+      "Lowest in the chart"
     ],
     "another selected": [
-      "Comparison to selected datapoints",
-      "69.4 more than Proportion of total energy in the Universe Nonluminous Matter, 3.6",
-      "Series high and chart high"
+      "69.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
     "two others selected": [
-      "Comparison to selected datapoints",
-      "50 more than Proportion of total energy in the Universe Dark Matter, 23",
-      "69.4 more than Proportion of total energy in the Universe Nonluminous Matter, 3.6",
-      "Series high and chart high"
+      "50 percentage points more than Dark Matter, with 23%",
+      "69.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
     "it and another selected": [
-      "Comparison to other selected datapoints",
-      "19.4 more than Proportion of total energy in the Universe Nonluminous Matter, 3.6"
+      "19.4 percentage points more than Nonluminous Matter, with 3.6%"
+    ],
+    "it and another selected, described": [
+      "Dark Matter is 23% of the total",
+      "Datapoint 2 of 4",
+      "Selected: Nonluminous Matter, 3.6%"
     ],
     "only it selected": [
-      "Dark Matter% of total amount in chart. Datapoint 2 of 4."
+      "Dark Matter is 23% of the total",
+      "Datapoint 2 of 4"
+    ],
+    "only it selected, described": [
+      "Dark Matter is 23% of the total",
+      "Datapoint 2 of 4"
     ]
   },
   "venn: animals": {
@@ -517,19 +556,30 @@
       "Displaying Chart: Animals by habitat"
     ],
     "series 1 of 2": [
-      "Flying Animals. 5 datapoints"
+      "Flying Animals",
+      "5 datapoints"
     ],
     "series 2 of 2": [
-      "Aquatic Animals. 5 datapoints"
+      "Aquatic Animals",
+      "5 datapoints"
     ],
     "datapoint 1 of 10": [
-      "Flying Animals. item: Eagle, membership: included. Datapoint 1 of 5."
+      "Flying Animals",
+      "item: Eagle",
+      "membership: included",
+      "Datapoint 1 of 5"
     ],
     "datapoint 2 of 10": [
-      "Flying Animals. item: Butterfly, membership: included. Datapoint 2 of 5."
+      "Flying Animals",
+      "item: Butterfly",
+      "membership: included",
+      "Datapoint 2 of 5"
     ],
     "datapoint 10 of 10": [
-      "Aquatic Animals. item: Flying Fish, membership: included. Datapoint 5 of 5."
+      "Aquatic Animals",
+      "item: Flying Fish",
+      "membership: included",
+      "Datapoint 5 of 5"
     ],
     "venn-part 1 of 2": [
       "Flying Animals only: Eagle, Butterfly"
@@ -538,20 +588,45 @@
       "Intersection of Flying Animals and Aquatic Animals: Flying Fish"
     ],
     "another selected": [
-      "Flying Animals. item: Eagle, membership: included. Datapoint 1 of 5.",
-      "Flying Animals. item: Dolphin, membership: excluded. Datapoint 3 of 5."
+      "Flying Animals",
+      "item: Eagle",
+      "membership: included",
+      "Datapoint 1 of 5",
+      "Selected: Flying Animals Dolphin, excluded"
     ],
     "two others selected": [
-      "Flying Animals. item: Eagle, membership: included. Datapoint 1 of 5.",
-      "Flying Animals. item: Butterfly, membership: included. Datapoint 2 of 5.",
-      "Flying Animals. item: Dolphin, membership: excluded. Datapoint 3 of 5."
+      "Flying Animals",
+      "item: Eagle",
+      "membership: included",
+      "Datapoint 1 of 5",
+      "Selected: Flying Animals Butterfly, included",
+      "Selected: Flying Animals Dolphin, excluded"
     ],
     "it and another selected": [
-      "Flying Animals. item: Butterfly, membership: included. Datapoint 2 of 5.",
-      "Flying Animals. item: Dolphin, membership: excluded. Datapoint 3 of 5."
+      "Flying Animals",
+      "item: Butterfly",
+      "membership: included",
+      "Datapoint 2 of 5",
+      "Selected: Flying Animals Dolphin, excluded"
+    ],
+    "it and another selected, described": [
+      "Flying Animals",
+      "item: Butterfly",
+      "membership: included",
+      "Datapoint 2 of 5",
+      "Selected: Flying Animals Dolphin, excluded"
     ],
     "only it selected": [
-      "Flying Animals. item: Butterfly, membership: included. Datapoint 2 of 5."
+      "Flying Animals",
+      "item: Butterfly",
+      "membership: included",
+      "Datapoint 2 of 5"
+    ],
+    "only it selected, described": [
+      "Flying Animals",
+      "item: Butterfly",
+      "membership: included",
+      "Datapoint 2 of 5"
     ]
   },
   "scatter: plants": {
@@ -562,33 +637,46 @@
       "80 datapoints"
     ],
     "scatterpoint 1 of 80": [
-      "Plant height and sunlight. Sunlight: 7.7, Height: 22.2. Datapoint 1 of 80."
+      "Sunlight: 7.7 hours",
+      "Height: 22.2 centimeters",
+      "Datapoint 1 of 80"
     ],
     "scatterpoint 2 of 80": [
-      "Plant height and sunlight. Sunlight: 7.4, Height: 26.6. Datapoint 57 of 80."
+      "Sunlight: 7.4 hours",
+      "Height: 26.6 centimeters",
+      "Datapoint 57 of 80"
     ],
     "scatterpoint 80 of 80": [
-      "Plant height and sunlight. Sunlight: 11.5, Height: 54.7. Datapoint 36 of 80.",
-      "Series high and chart high"
+      "Sunlight: 11.5 hours",
+      "Height: 54.7 centimeters",
+      "Datapoint 36 of 80",
+      "Highest in the chart"
     ],
     "another selected": [
-      "Plant height and sunlight. Sunlight: 7.7, Height: 22.2. Datapoint 1 of 80.",
-      "Comparison to selected datapoints",
-      "2.8 less than Plant height and sunlight 7.5, 25.0"
+      "Height is 2.8 centimeters less than at 7.5, 25.0"
     ],
     "two others selected": [
-      "Plant height and sunlight. Sunlight: 7.7, Height: 22.2. Datapoint 1 of 80.",
-      "Comparison to selected datapoints",
-      "4.4 less than Plant height and sunlight 7.4, 26.6",
-      "2.8 less than Plant height and sunlight 7.5, 25.0"
+      "Height is 4.4 centimeters less than at 7.4, 26.6",
+      "Height is 2.8 centimeters less than at 7.5, 25.0"
     ],
     "it and another selected": [
-      "Plant height and sunlight. Sunlight: 7.4, Height: 26.6. Datapoint 57 of 80.",
-      "Comparison to other selected datapoints",
-      "1.6 more than Plant height and sunlight 7.5, 25.0"
+      "Height is 1.6 centimeters more than at 7.5, 25.0"
+    ],
+    "it and another selected, described": [
+      "Sunlight: 7.4 hours",
+      "Height: 26.6 centimeters",
+      "Datapoint 57 of 80",
+      "Selected: 7.5, 25.0"
     ],
     "only it selected": [
-      "Plant height and sunlight. Sunlight: 7.4, Height: 26.6. Datapoint 57 of 80."
+      "Sunlight: 7.4 hours",
+      "Height: 26.6 centimeters",
+      "Datapoint 57 of 80"
+    ],
+    "only it selected, described": [
+      "Sunlight: 7.4 hours",
+      "Height: 26.6 centimeters",
+      "Datapoint 57 of 80"
     ]
   },
   "bubble: happiness": {
@@ -596,45 +684,71 @@
       "Displaying Chart: World Happiness Report 2019"
     ],
     "series 1 of 6": [
-      "Asia. 26 datapoints"
+      "Asia",
+      "26 datapoints"
     ],
     "series 2 of 6": [
-      "Europe. 39 datapoints"
+      "Europe",
+      "39 datapoints"
     ],
     "series 6 of 6": [
-      "North America. 11 datapoints"
+      "North America",
+      "11 datapoints"
     ],
     "datapoint 1 of 126": [
-      "Asia. Life Ladder: 2.375, Log GDP per capita: 7.697, Social support: 0.420. Datapoint 1 of 26.",
-      "Series low"
+      "Asia",
+      "Life Ladder: 2.375",
+      "Log GDP per capita: 7.697",
+      "Social support: 0.420",
+      "Datapoint 1 of 26",
+      "Lowest in Asia"
     ],
     "datapoint 2 of 126": [
-      "Asia. Life Ladder: 5.488, Log GDP per capita: 9.522, Social support: 0.782. Datapoint 2 of 26."
+      "Asia",
+      "Life Ladder: 5.488",
+      "Log GDP per capita: 9.522",
+      "Social support: 0.782",
+      "Datapoint 2 of 26"
     ],
     "datapoint 126 of 126": [
-      "North America. Life Ladder: 6.944, Log GDP per capita: 11.043, Social support: 0.917. Datapoint 11 of 11.",
-      "Series high"
+      "North America",
+      "Life Ladder: 6.944",
+      "Log GDP per capita: 11.043",
+      "Social support: 0.917",
+      "Datapoint 11 of 11",
+      "Highest in North America"
     ],
     "another selected": [
-      "Asia. Life Ladder: 2.375, Log GDP per capita: 7.697, Social support: 0.420. Datapoint 1 of 26.",
-      "Comparison to selected datapoints",
-      "1.878 less than Asia 5.173, 9.575",
-      "Series low"
+      "Log GDP per capita is 1.878 less than at Asia 5.173, 9.575"
     ],
     "two others selected": [
-      "Asia. Life Ladder: 2.375, Log GDP per capita: 7.697, Social support: 0.420. Datapoint 1 of 26.",
-      "Comparison to selected datapoints",
-      "1.878 less than Asia 5.173, 9.575",
-      "1.825 less than Asia 5.488, 9.522",
-      "Series low"
+      "Log GDP per capita is 1.878 less than at Asia 5.173, 9.575",
+      "Log GDP per capita is 1.825 less than at Asia 5.488, 9.522"
     ],
     "it and another selected": [
-      "Asia. Life Ladder: 5.488, Log GDP per capita: 9.522, Social support: 0.782. Datapoint 2 of 26.",
-      "Comparison to other selected datapoints",
-      "0.053 less than Asia 5.173, 9.575"
+      "Log GDP per capita is 0.053 less than at Asia 5.173, 9.575"
+    ],
+    "it and another selected, described": [
+      "Asia",
+      "Life Ladder: 5.488",
+      "Log GDP per capita: 9.522",
+      "Social support: 0.782",
+      "Datapoint 2 of 26",
+      "Selected: Asia 5.173, 9.575"
     ],
     "only it selected": [
-      "Asia. Life Ladder: 5.488, Log GDP per capita: 9.522, Social support: 0.782. Datapoint 2 of 26."
+      "Asia",
+      "Life Ladder: 5.488",
+      "Log GDP per capita: 9.522",
+      "Social support: 0.782",
+      "Datapoint 2 of 26"
+    ],
+    "only it selected, described": [
+      "Asia",
+      "Life Ladder: 5.488",
+      "Log GDP per capita: 9.522",
+      "Social support: 0.782",
+      "Datapoint 2 of 26"
     ]
   },
   "heatmap: geyser": {
@@ -642,39 +756,57 @@
       "Displaying Chart: Old Faithful Geyser Eruptions"
     ],
     "datapoint 1 of 400": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.5, Time since last eruption in minutes: 97, Datapoint count: 0. Datapoint 1 of 400.",
-      "Series low and chart low"
+      "Eruption duration time in minutes: 1.5",
+      "Time since last eruption in minutes: 97",
+      "Datapoint count: 0",
+      "Datapoint 1 of 400",
+      "Lowest in the chart"
     ],
     "datapoint 2 of 400": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.7, Time since last eruption in minutes: 97, Datapoint count: 0. Datapoint 2 of 400.",
-      "Series low and chart low"
+      "Eruption duration time in minutes: 1.7",
+      "Time since last eruption in minutes: 97",
+      "Datapoint count: 0",
+      "Datapoint 2 of 400",
+      "Lowest in the chart"
     ],
     "datapoint 400 of 400": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 5.3, Time since last eruption in minutes: 40, Datapoint count: 0. Datapoint 400 of 400.",
-      "Series low and chart low"
+      "Eruption duration time in minutes: 5.3",
+      "Time since last eruption in minutes: 40",
+      "Datapoint count: 0",
+      "Datapoint 400 of 400",
+      "Lowest in the chart"
     ],
     "another selected": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.5, Time since last eruption in minutes: 97, Datapoint count: 0. Datapoint 1 of 400.",
-      "Comparison to selected datapoints",
-      "0 equal to Eruptions of Old Faithful 1.9, 97, 0",
-      "Series low and chart low"
+      "The same as 1.9, 97, with 0"
     ],
     "two others selected": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.5, Time since last eruption in minutes: 97, Datapoint count: 0. Datapoint 1 of 400.",
-      "Comparison to selected datapoints",
-      "0 equal to Eruptions of Old Faithful 1.7, 97, 0",
-      "0 equal to Eruptions of Old Faithful 1.9, 97, 0",
-      "Series low and chart low"
+      "The same as 1.7, 97, with 0",
+      "The same as 1.9, 97, with 0"
     ],
     "it and another selected": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.7, Time since last eruption in minutes: 97, Datapoint count: 0. Datapoint 2 of 400.",
-      "Comparison to other selected datapoints",
-      "0 equal to Eruptions of Old Faithful 1.9, 97, 0",
-      "Series low and chart low"
+      "The same as 1.9, 97, with 0"
+    ],
+    "it and another selected, described": [
+      "Eruption duration time in minutes: 1.7",
+      "Time since last eruption in minutes: 97",
+      "Datapoint count: 0",
+      "Datapoint 2 of 400",
+      "Lowest in the chart",
+      "Selected: 1.9, 97, 0"
     ],
     "only it selected": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.7, Time since last eruption in minutes: 97, Datapoint count: 0. Datapoint 2 of 400.",
-      "Series low and chart low"
+      "Eruption duration time in minutes: 1.7",
+      "Time since last eruption in minutes: 97",
+      "Datapoint count: 0",
+      "Datapoint 2 of 400",
+      "Lowest in the chart"
+    ],
+    "only it selected, described": [
+      "Eruption duration time in minutes: 1.7",
+      "Time since last eruption in minutes: 97",
+      "Datapoint count: 0",
+      "Datapoint 2 of 400",
+      "Lowest in the chart"
     ]
   },
   "histogram: geyser": {
@@ -682,40 +814,41 @@
       "Displaying Chart: Old Faithful Geyser Eruptions"
     ],
     "datapoint 1 of 20": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.5, Count of Eruption duration time in minutes: 3. Datapoint 1 of 20.",
-      "will grow by 34 (1 thousand%) in 1.7, 37"
+      "34 less than 1.7, with 37"
     ],
     "datapoint 2 of 20": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.7, Count of Eruption duration time in minutes: 37. Datapoint 2 of 20.",
-      "grew by 34 (1 thousand%) from 1.5, 3 and will decrease by 14 (-40%) in 1.9, 23",
-      "Series high and chart high"
+      "34 more than 1.5, with 3",
+      "14 more than 1.9, with 23"
     ],
     "datapoint 20 of 20": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 5.3, Count of Eruption duration time in minutes: 0. Datapoint 20 of 20.",
-      "decreased by 1 (-100%) from 5.1, 1",
-      "Series low and chart low"
+      "1 less than 5.1, with 1"
     ],
     "another selected": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.5, Count of Eruption duration time in minutes: 3. Datapoint 1 of 20.",
-      "Comparison to selected datapoints",
-      "20 less than Eruptions of Old Faithful 1.9, 23"
+      "20 less than 1.9, with 23"
     ],
     "two others selected": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.5, Count of Eruption duration time in minutes: 3. Datapoint 1 of 20.",
-      "Comparison to selected datapoints",
-      "34 less than Eruptions of Old Faithful 1.7, 37",
-      "20 less than Eruptions of Old Faithful 1.9, 23"
+      "34 less than 1.7, with 37",
+      "20 less than 1.9, with 23"
     ],
     "it and another selected": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.7, Count of Eruption duration time in minutes: 37. Datapoint 2 of 20.",
-      "Comparison to other selected datapoints",
-      "14 more than Eruptions of Old Faithful 1.9, 23",
-      "Series high and chart high"
+      "14 more than 1.9, with 23"
+    ],
+    "it and another selected, described": [
+      "Eruption duration time in minutes: 1.7",
+      "Count of Eruption duration time in minutes: 37",
+      "Datapoint 2 of 20",
+      "Highest in the chart",
+      "Selected: 1.9, 23"
     ],
     "only it selected": [
-      "Eruptions of Old Faithful. Eruption duration time in minutes: 1.7, Count of Eruption duration time in minutes: 37. Datapoint 2 of 20.",
-      "grew by 34 (1 thousand%) from 1.5, 3 and will decrease by 14 (-40%) in 1.9, 23",
-      "Series high and chart high"
+      "34 more than 1.5, with 3",
+      "14 more than 1.9, with 23"
+    ],
+    "only it selected, described": [
+      "Eruption duration time in minutes: 1.7",
+      "Count of Eruption duration time in minutes: 37",
+      "Datapoint 2 of 20",
+      "Highest in the chart"
     ]
   },
   "waterfall: share-price": {
@@ -723,32 +856,39 @@
       "Displaying Chart: Acme Corp Share Price"
     ],
     "datapoint 1 of 9": [
-      "Acme Corp Share Price January 1, 2013, 10. Datapoint 1 of 9."
+      "January 1, 2013, $10",
+      "Datapoint 1 of 9"
     ],
     "datapoint 2 of 9": [
-      "Acme Corp Share Price 2013, 4. Datapoint 2 of 9."
+      "2013, $4",
+      "Datapoint 2 of 9"
     ],
     "datapoint 9 of 9": [
-      "Acme Corp Share Price December 31, 2019, 12. Datapoint 9 of 9."
+      "December 31, 2019, $12",
+      "Datapoint 9 of 9"
     ],
     "another selected": [
-      "Acme Corp Share Price January 1, 2013, 10. Datapoint 1 of 9.",
-      "Comparison to selected datapoints",
-      "7 more than Acme Corp Share Price 2014, 3"
+      "$7 more than 2014, with $3"
     ],
     "two others selected": [
-      "Acme Corp Share Price January 1, 2013, 10. Datapoint 1 of 9.",
-      "Comparison to selected datapoints",
-      "6 more than Acme Corp Share Price 2013, 4",
-      "7 more than Acme Corp Share Price 2014, 3"
+      "$6 more than 2013, with $4",
+      "$7 more than 2014, with $3"
     ],
     "it and another selected": [
-      "Acme Corp Share Price 2013, 4. Datapoint 2 of 9.",
-      "Comparison to other selected datapoints",
-      "1 more than Acme Corp Share Price 2014, 3"
+      "$1 more than 2014, with $3"
+    ],
+    "it and another selected, described": [
+      "2013, $4",
+      "Datapoint 2 of 9",
+      "Selected: 2014, $3"
     ],
     "only it selected": [
-      "Acme Corp Share Price 2013, 4. Datapoint 2 of 9."
+      "2013, $4",
+      "Datapoint 2 of 9"
+    ],
+    "only it selected, described": [
+      "2013, $4",
+      "Datapoint 2 of 9"
     ]
   }
 }

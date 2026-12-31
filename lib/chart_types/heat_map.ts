@@ -1,3 +1,4 @@
+import type { Fact } from '../common/fact';
 import { type ChartType, type Datapoint, enumerate, formatBox } from "@fizz/chartsignal-internal";
 import { PlaneChartInfo } from './plane_chart';
 import { SettingsManager, type ParaState } from '../state';
@@ -141,8 +142,8 @@ export class HeatMapInfo extends PlaneChartInfo {
     return false;
   }
 
-  shortText(point: Datapoint): string {
-    return ['x', 'y', 'z'].map(key => formatBox(point.facetBox(key)!, 'raw')).join(', ');
+  nameOf(point: Datapoint): string {
+    return ['x', 'y'].map(key => formatBox(point.facetBox(key)!, 'raw')).join(', ');
   }
 
   // Each is a count of records, not a record of its own
@@ -150,7 +151,7 @@ export class HeatMapInfo extends PlaneChartInfo {
     return undefined;
   }
 
-  protected _describePoint(point: Datapoint): string[] {
+  protected _describePoint(point: Datapoint): Fact[] {
     return this._describeNamedValues(point, ['x', 'y', 'z']);
   }
 }

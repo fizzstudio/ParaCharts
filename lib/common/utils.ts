@@ -122,7 +122,7 @@ export function joinStrArray(strArray: string[], linebreak?: string): string {
   if (strArray.length) {
     const strArrayLen = strArray.length - 1;
     return strArray.reduce((acc, line, i) => {
-      const lineEnd = (i === strArrayLen) ? '.' : '';
+      const lineEnd = (i === strArrayLen && !/[.,?:;]$/.test(line)) ? '.' : '';
       const linebreakstr = (acc) ? ` ${linebreak}` : '';
       const accStr = acc.match(/[.,?:;]$/) ? acc : `${acc}.`;
       return `${accStr} ${linebreakstr}${line}${lineEnd}`;

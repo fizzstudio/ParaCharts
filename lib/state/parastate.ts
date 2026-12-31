@@ -66,6 +66,7 @@ import { Colors } from '../common/colors';
 import { plottedFacets } from '../common/point_status';
 import { type NavNodeType } from '../view/layers/data/navigation';
 import { type ContrastWarning } from '../common/contrast';
+import { type Fact, factsHTML, factText } from '../common/fact';
 import { joinStrArray, preciseAdd, preciseMultiply } from '../common/utils';
 import { DataSymbols } from '../view/symbol';
 import { SeriesPropertyManager } from './series_properties';
@@ -2724,7 +2725,7 @@ export class ParaState extends BaseState {
   }
 
   announce(
-    msg: string | string[] | HighlightedSummary,
+    msg: string | readonly Fact[] | HighlightedSummary,
     clearAriaLive = false,
     startFrom = 0,
     target: AnnounceTarget = 'all'
@@ -2732,7 +2733,7 @@ export class ParaState extends BaseState {
     /*
     This sends an announcement to the Status Bar.
     If the `msg` argument is an array, it joins the strings together with a
-    line-break, for clarity of reading.
+    line-break, for clarity of reading, and the exploration bar shows a list.
     */
 
     let announcement = '';
@@ -2744,9 +2745,9 @@ export class ParaState extends BaseState {
       announcement = msg;
       html = msg;
     } else if (Array.isArray(msg)) {
-      announcement = joinStrArray(msg, linebreak);
-      html = announcement;
-    } else {
+      announcement = joinStrArray(msg.map(factText), linebreak);
+      html = factsHTML(msg);
+    } else if ('text' in msg) {
       announcement = msg.text;
       html = msg.html;
       highlights = msg.highlights ?? [];

@@ -14,6 +14,7 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
+import type { Fact } from '../common/fact';
 import { ChartType, type Datapoint, type PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { BaseChartInfo, RiffOrder } from './base_chart';
 import { type ParaState } from '../state';
@@ -225,7 +226,7 @@ export class VennDiagramInfo extends BaseChartInfo {
     return null;
   }
 
-  describeTarget(target: QueryTarget): string[] {
+  describeTarget(target: QueryTarget): Fact[] {
     const cursor = this._navMap!.cursor!;
     if (cursor.isNodeType('venn-part')) {
       return [this._describeVennPart(cursor.options.seriesKey, cursor.options.part, cursor.options.otherSeriesKey)];
@@ -233,7 +234,12 @@ export class VennDiagramInfo extends BaseChartInfo {
     return super.describeTarget(target);
   }
 
-  protected _describePoint(point: Datapoint): string[] {
+  // "Eagle, included"
+  shortText(point: Datapoint): string {
+    return this.model!.facetKeys.map(key => point.facetBox(key)?.raw).join(', ');
+  }
+
+  protected _describePoint(point: Datapoint): Fact[] {
     return this._describeNamedValues(point, this.model!.facetKeys);
   }
 }

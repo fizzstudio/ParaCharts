@@ -14,13 +14,15 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
-import { ChartType, type PlaneDatapoint, Datapoint, formatBox, formatXYDatapointX } from '@fizz/chartsignal-internal';
+import type { Fact } from '../common/fact';
+import { ChartType, type PlaneDatapoint, Datapoint, formatBox } from '@fizz/chartsignal-internal';
 import { BaseChartInfo, RiffOrder } from './base_chart';
 import { type ParaState, SettingsManager } from '../state';
 import { HorizDirection, LegendConfig } from '../config/config_types';
 import { type NavNode } from '../view/layers/data/navigation'
 import { LegendItemsWithPosition } from '../view/legend';
 import { type ChartColorUse } from '../common/contrast';
+import { valueOf } from '../query';
 import { hasCenterTitle } from '../view/layers/data/chart_type/pastry_labels';
 import { populateNavMap } from '../navigation/nav_map_builder';
 
@@ -147,24 +149,20 @@ export class PastryChartInfo extends BaseChartInfo {
     return false;
   }
 
-  get areValuesShares(): boolean {
-    return true;
-  }
-
-  protected _describePoint(point: Datapoint): string[] {
+  protected _describePoint(point: Datapoint): Fact[] {
     const { l10n } = this._paraState.globalState;
+    const { isPercent } = this.measure;
+    const totalOf = (points: readonly Datapoint[]) => points.reduce((sum, each) => sum + (valueOf(each, this) ?? 0), 0);
+    const shareOf = (points: readonly Datapoint[]) => new Intl.NumberFormat(l10n.language, { style: 'percent', maximumSignificantDigits: 2 })
+      .format((valueOf(point, this) ?? 0) / (totalOf(points) || 1));
     const series = this.model!.atKey(point.seriesKey)!;
-    const values = {
-      // KNOWN ISSUE: `percent` gets the x value, which is the slice's or
-      // item's name, not a percentage. It was that way before the text moved
-      // to the language files.
-      percent: formatXYDatapointX(point as PlaneDatapoint, 'raw'),
-      index: point.datapointIndex + 1,
-      count: series.length,
-    };
+    const label = this.nameOf(point);
     return [
-      l10n.message('messages.explore.percent_of_chart', values),
-      ...this.model!.multi ? [l10n.message('messages.explore.percent_of_series', { series: series.getLabel(), ...values })] : [],
+      // A value that's a percentage already is the share
+      ...isPercent ? [] : super._describePoint(point),
+      l10n.message('messages.explore.share_of_chart', { label,
+        percent: isPercent ? this.valueText(point) : shareOf(this.model!.series.flatMap(({ datapoints }) => datapoints)) }),
+      ...this.model!.multi ? [l10n.message('messages.explore.share_of_series', { label, series: series.getLabel(), percent: shareOf(series.datapoints) })] : [],
     ];
   }
 

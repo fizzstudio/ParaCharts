@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { Logger, getLogger } from '@fizz/logger';
-import { ChartType, Facet, Datapoint, clusterObject, Highlight, formatBox, ExtendedSummarizer, HighlightedSummary, type Series, type ThresholdAnnotation, formatXYDatapoint, type PlaneDatapoint, type Manifest, strToId } from '@fizz/chartsignal-internal';
+import { ChartType, Facet, Datapoint, clusterObject, Highlight, formatBox, ExtendedSummarizer, HighlightedSummary, type Series, type ThresholdAnnotation, countNoun, type Manifest, strToId } from '@fizz/chartsignal-internal';
 import { ConfigSetting, DeepReadonly, LegendConfig, PlaneDirection } from '../config/config_types';
 import { ConfigGroup, Direction, HorizDirection } from '../config/config_types';
 import { ParaView } from '../paraview/paraview';
@@ -24,8 +24,9 @@ import type { StatusLegendItem, StatusSwatchKind } from '../view/status_legend';
 import { AxisOrientation } from '../view/axis';
 import { NavMap, type NavNode, NavNodeType, DatapointNavNodeType, ChordNavNodeOptions } from '../view/layers/data/navigation';
 import { type ParaState, type SparkBrailleInfo, type SeriesPropertyManager, datapointIdToCursor, makeDatapointId, SettingsManager } from '../state';
+import { type Fact, factWith } from '../common/fact';
 import type { Place } from '../common/json_path';
-import { isSamePoint, operationsFor, type QueryChart, type QueryOperation, type QueryTarget } from '../query';
+import { facetText, inSeries, isSamePoint, isUnitInName, type Measure, measureOf, operationsFor, type QueryChart, type QueryOperation, type QueryTarget } from '../query';
 import { type ChartColorUse } from '../common/contrast';
 import { pointStatus, withoutStatus, uncertainStatuses } from '../common/point_status';
 import { Sonifier } from '../audio/sonifier';
@@ -54,6 +55,9 @@ export const PASTRY_ORIENTATION_SENTENCES = [
 export const SCATTER_ORIENTATION_SENTENCES = [
   '$.datasets[0].recordCount',
 ]
+
+/** Units of an axis that goes through time */
+const TIME_UNITS = /^(year|quarter|month|week|day|hour|minute|second)s?$/i;
 
 /**
  * @public
@@ -725,8 +729,32 @@ export abstract class BaseChartInfo {
     return true;
   }
 
-  get areValuesShares(): boolean {
-    return false;
+  get isOverTime(): boolean {
+    const facet = this.model!.getFacet(this.model!.independentFacetKeys[0]);
+    // Numbers in minutes, or in years, can be how long something is, not when
+    return this.arePointsInOrder && (facet?.datatype === 'date'
+      || (facet?.datatype !== 'number' && TIME_UNITS.test(facet?.units ?? '')));
+  }
+
+  get measure(): Measure {
+    return this._measureOf(this.measureKey!);
+  }
+
+  get measureName(): string | null {
+    return null;
+  }
+
+  protected _measureOf(facetKey: string): Measure {
+    return measureOf(this.model!.getFacet(facetKey), (unit, count) => this._summarizer.templum.join([countNoun(count, 1, unit)]));
+  }
+
+  /** A facet's value, with its unit, unless the facet's name has that already */
+  protected _namedValue(point: Datapoint, facetKey: string, isShort: boolean): string {
+    const { l10n } = this._paraState.globalState;
+    const name = this.model!.getFacet(facetKey)!.label;
+    const measure = this._measureOf(facetKey);
+    return l10n.message('messages.explore.named_value', { name,
+      value: facetText(point, facetKey, isUnitInName(name, measure) ? { ...measure, unit: undefined } : measure, l10n, isShort) });
   }
 
   get sourceManifest(): unknown {
@@ -754,54 +782,57 @@ export abstract class BaseChartInfo {
     return box ? formatBox(box, 'raw') : `${point.datapointIndex + 1}`;
   }
 
-  shortText(point: Datapoint): string {
-    return formatXYDatapoint(point as PlaneDatapoint, 'raw');
+  valueText(point: Datapoint, isShort = false): string {
+    return this.measureKey === null ? '' : facetText(point, this.measureKey, this.measure, this._paraState.globalState.l10n, isShort);
   }
 
-  describeTarget({ kind, points }: QueryTarget): string[] {
+  shortText(point: Datapoint, isShort = false): string {
+    const [label, value] = [this.nameOf(point), this.valueText(point, isShort)];
+    return value ? this._paraState.globalState.l10n.message('messages.explore.point', { label, value }) : label;
+  }
+
+  describeTarget({ kind, points }: QueryTarget): Fact[] {
     const { l10n } = this._paraState.globalState;
-    const seriesOf = (point: Datapoint) => this.model!.atKey(point.seriesKey)!.getLabel();
     switch (kind) {
       case 'top':
         return [l10n.message('messages.explore.chart', { title: this._paraState.title })];
       case 'series':
-        return [l10n.countMessage('messages.explore.series', points.length, { series: seriesOf(points[0]) })];
+        return [...this._seriesName(points[0]), l10n.countMessage('messages.explore.points', points.length)];
       case 'datapoint':
       case 'scatterpoint':
-        return this._describePoint(points[0]);
+        return [...this._describePoint(points[0]), l10n.message('messages.explore.position', {
+          index: `${points[0].datapointIndex + 1}`, count: `${this.model!.atKey(points[0].seriesKey)!.length}` })];
       // Every series at one place
       case 'chord':
       case 'stack':
       case 'candlestick':
-        return points.map(point => l10n.message('messages.explore.in_series', { series: seriesOf(point), point: this.shortText(point) }));
+        return points.map(point => factWith(isShort => inSeries(point, this, this.shortText(point, isShort), l10n)));
       case 'sequence':
-        return [l10n.countMessage('messages.explore.sequence', points.length, {
-          series: seriesOf(points[0]), first: this.shortText(points[0]), last: this.shortText(points.at(-1)!) })];
+        return [...this._seriesName(points[0]),
+          factWith(isShort => l10n.message('messages.explore.sequence', {
+            first: this.shortText(points[0], isShort), last: this.shortText(points.at(-1)!, isShort) })),
+          l10n.countMessage('messages.explore.points', points.length)];
       default:
         return [l10n.countMessage('messages.explore.points', points.length)];
     }
   }
 
-  protected _describePoint(point: Datapoint): string[] {
-    const series = this.model!.atKey(point.seriesKey)!;
-    return [this._paraState.globalState.l10n.message('messages.explore.datapoint', {
-      series: series.getLabel(), point: this.shortText(point), index: point.datapointIndex + 1, count: series.length,
-    })];
+  /** The name of a datapoint's series, if there's more than one */
+  protected _seriesName({ seriesKey }: Datapoint): string[] {
+    return this.model!.series.length > 1 ? [this.model!.atKey(seriesKey)!.getLabel()] : [];
+  }
+
+  protected _describePoint(point: Datapoint): Fact[] {
+    return [factWith(isShort => inSeries(point, this, this.shortText(point, isShort), this._paraState.globalState.l10n))];
   }
 
   /**
    * For charts whose points have several numbers, which mean little without
-   * their names: "Life ladder: 2.4, Generosity: 0.42"
+   * their names: "Life ladder: 2.4", "Generosity: 0.42"
    */
-  protected _describeNamedValues(point: Datapoint, facetKeys: readonly string[]): string[] {
-    const { l10n } = this._paraState.globalState;
-    const series = this.model!.atKey(point.seriesKey)!;
-    const values = facetKeys.map(key => l10n.message('messages.explore.named_value', {
-      name: this.model!.getFacet(key)!.label, value: formatBox(point.facetBox(key)!, 'raw') }));
-    return [l10n.message('messages.explore.datapoint_values', {
-      series: series.getLabel(), values: new Intl.ListFormat(l10n.language, { type: 'unit' }).format(values),
-      index: point.datapointIndex + 1, count: series.length,
-    })];
+  protected _describeNamedValues(point: Datapoint, facetKeys: readonly string[]): Fact[] {
+    return [...this._seriesName(point),
+      ...facetKeys.map(key => factWith(isShort => this._namedValue(point, key, isShort)))];
   }
 
   navFirst() {

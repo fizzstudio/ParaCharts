@@ -14,7 +14,7 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
-import { ChartType, type Datapoint, type PlaneDatapoint, formatXYDatapointX, formatXYDatapoint } from '@fizz/chartsignal-internal';
+import { ChartType, type Datapoint, type PlaneDatapoint, formatXYDatapointX } from '@fizz/chartsignal-internal';
 import { type ParaState } from '../state';
 import { type DeepReadonly, TypeWaterfallConfig } from '../config/config_types';
 import { NavNode } from '../view/layers';
@@ -166,7 +166,8 @@ export class WaterfallChartInfo extends PlaneChartInfo {
     return false;
   }
 
-  shortText(point: Datapoint): string {
-    return formatXYDatapoint(point as PlaneDatapoint, 'value');
+  // "January 1, 2013"
+  nameOf(point: Datapoint): string {
+    return formatXYDatapointX(point as PlaneDatapoint, 'value');
   }
 }

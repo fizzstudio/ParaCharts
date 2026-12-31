@@ -26,6 +26,7 @@ import { PointerEventManager } from './pointermanager';
 import { type ParaChart } from '../parachart/parachart';
 import { ParaComponent, type AriaLive, type QueryControls, type QueryMenu, type QueryMenuItem } from '../components';
 import type { SourcesDialog } from '../control_panel/dialogs';
+import { factText } from '../common/fact';
 import type { SourceGroup } from '../common/provenance';
 import type { BaseChartInfo } from '../chart_types';
 import { operationsFor, placeKey, QUERY_OPERATIONS, queryHeading, usualOperation, type QueryOperation, type QueryTarget } from '../query';
@@ -686,7 +687,7 @@ export class ParaView extends ParaComponent implements ViewContext {
       chart.answerQuery(operation, target);
       return;
     }
-    const answer = operation.answer(target, chart, l10n).join('\r\n');
+    const answer = operation.answer(target, chart, l10n).map(factText).join('\r\n');
     this.ariaLiveRegion.noteSaid(answer);
     chart.noticeQuery(operation, target);
     void this._queryMenuRef.value!.show(answer, next, this._boxOf(target));

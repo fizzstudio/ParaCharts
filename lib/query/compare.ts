@@ -3,7 +3,9 @@
 import Decimal from 'decimal.js';
 import type { Datapoint } from '@fizz/chartsignal-internal';
 import type { Localization } from '../l10n/l10n';
-import { type QueryChart, seriesOf } from './operations';
+import { type Fact, factWith } from '../common/fact';
+import { differenceText } from './amount';
+import { inSeries, type QueryChart, seriesOf } from './operations';
 
 // TODO (@simonvarey): This is a redefined from the `ComparisonRelationship` in @fizz/dataframe. I should
 //   check whether the one in @fizz/dataframe should be changed/removed.
@@ -43,46 +45,57 @@ export function neighborsOf(point: Datapoint, chart: QueryChart): { previous?: D
 }
 
 /** How a datapoint compares to each selected one, from the highest of them to the lowest */
-export function compareToSelected(point: Datapoint, selected: readonly Datapoint[], chart: QueryChart, words: Localization): string[] {
-  const others = selected.filter(other => !isSamePoint(other, point) && valueOf(other, chart) !== null)
-    .sort((a, b) => valueOf(b, chart)! - valueOf(a, chart)!);
-  if (!others.length) return [];
-  return [
-    words.message(`messages.compare.${selected.some(other => isSamePoint(other, point)) ? 'other_selected' : 'selected'}`),
-    ...others.map(other => {
+export function compareToSelected(point: Datapoint, selected: readonly Datapoint[], chart: QueryChart, words: Localization): Fact[] {
+  const { measure, measureName } = chart;
+  return selected.filter(other => !isSamePoint(other, point) && valueOf(other, chart) !== null)
+    .sort((a, b) => valueOf(b, chart)! - valueOf(a, chart)!)
+    .map(other => factWith(isShort => {
       const { relationship, diff } = compare(valueOf(other, chart)!, valueOf(point, chart)!);
       // From the selected point to this one, so "growing" means that this one is higher
       const message = { growing: 'more', shrinking: 'less', equal: 'equal' }[relationship];
-      return words.message(`messages.compare.${message}`, {
-        // As text, so it's exact, not shortened ("235" for 234.5678)
-        difference: diff.toString(),
-        series: seriesOf(other, chart).getLabel(),
-        point: chart.shortText(other),
+      return words.message(`messages.compare.${measureName ? 'named_' : ''}${message}`, {
+        name: measureName ?? '',
+        difference: differenceText(diff, measure, words, isShort),
+        point: inSeries(other, chart, chart.nameOf(other), words),
+        value: chart.valueText(other, isShort),
       });
-    }),
-  ];
+    }));
 }
 
-/** How a datapoint compares to the ones before and after it; empty if it's the only one */
-export function compareToNeighbors(point: Datapoint, chart: QueryChart, words: Localization): string {
-  const neighbors = neighborsOf(point, chart);
-  const comparedTo = (direction: 'previous' | 'next'): string | undefined => {
-    const other = neighbors[direction];
-    if (!other) return undefined;
-    const [earlier, later] = direction === 'previous' ? [other, point] : [point, other];
-    const { relationship, diff, percentage } = compare(valueOf(earlier, chart)!, valueOf(later, chart)!);
-    // A whole sentence for each case, such as "grew by {difference}
-    // ({percent}%) from {point}". The messages for no change have only
-    // {point}, and the other values are left out.
-    return words.message(`messages.compare.${direction}_${relationship}`, {
-      difference: diff,
-      // One significant digit, as before: 23.5% is "20%"
-      percent: { number: percentage, digits: 1 },
-      point: chart.shortText(other),
+/** How much a value changed, with what percentage of the earlier one that is, if it means anything */
+function changeText(earlier: number, { diff, percentage }: ComparisonResult, { measure }: QueryChart, words: Localization, isShort: boolean): string {
+  const difference = differenceText(diff, measure, words, isShort);
+  // There's no percentage of zero, or a useful one of a loss, and thousands
+  // of percent are hard to picture
+  if (earlier <= 0 || Math.abs(percentage) > MOST_PERCENT) return difference;
+  const percent = new Intl.NumberFormat(words.language, { style: 'percent', maximumSignificantDigits: 2 }).format(Math.abs(percentage) / 100);
+  return words.message('messages.compare.change', { difference, percent });
+}
+
+const MOST_PERCENT = 1000;
+
+/**
+ * How a datapoint compares to the ones before and after it; empty if it's the
+ * only one. Over time, it's how the value changed. The tenses are the
+ * reader's place in the chart, not today's date: from 2000, 2001 is the future.
+ */
+export function compareToNeighbors(point: Datapoint, chart: QueryChart, words: Localization): Fact[] {
+  const { previous, next } = neighborsOf(point, chart);
+  if (!chart.isOverTime) return [previous, next].flatMap(other => other ? compareToSelected(point, [other], chart, words) : []);
+  const changeBetween = (earlier: Datapoint, later: Datapoint, other: Datapoint, direction: 'previous' | 'next'): Fact => factWith(isShort => {
+    const from = valueOf(earlier, chart)!;
+    const comparison = compare(from, valueOf(later, chart)!);
+    // A whole sentence for each case. The messages for no change have no {change}.
+    return words.message(`messages.compare.${direction}_${comparison.relationship}`, {
+      change: changeText(from, comparison, chart, words, isShort),
+      point: chart.nameOf(other),
+      value: chart.valueText(other, isShort),
     });
-  };
-  const [previous, next] = [comparedTo('previous'), comparedTo('next')];
-  return previous && next ? words.message('messages.compare.previous_and_next', { previous, next }) : previous ?? next ?? '';
+  });
+  return [
+    ...previous ? [changeBetween(previous, point, previous, 'previous')] : [],
+    ...next ? [changeBetween(point, next, next, 'next')] : [],
+  ];
 }
 
 /** Whether a datapoint is the lowest or highest of its series, or of the chart */
@@ -94,7 +107,7 @@ export function extremesOf(point: Datapoint, chart: QueryChart, words: Localizat
   const inChart = valuesIn(chart.model!.series.flatMap(series => series.datapoints));
   // Not Math.min(...values), which fails if there are very many
   const isEnd = (values: number[], sign: 1 | -1) => values.every(each => sign * each >= sign * value);
-  return ([['low', 1], ['high', -1]] as const).flatMap(([end, sign]) =>
-    isEnd(inChart, sign) ? [words.message(`messages.explore.series_and_chart_${end}`)]
-      : isEnd(inSeries, sign) ? [words.message(`messages.explore.series_${end}`)] : []);
+  return ([['lowest', 1], ['highest', -1]] as const).flatMap(([end, sign]) =>
+    isEnd(inChart, sign) ? [words.message(`messages.explore.${end}_in_chart`)]
+      : isEnd(inSeries, sign) ? [words.message(`messages.explore.${end}_in_series`, { series: seriesOf(point, chart).getLabel() })] : []);
 }

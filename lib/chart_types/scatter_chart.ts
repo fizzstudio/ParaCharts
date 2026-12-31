@@ -1,3 +1,4 @@
+import type { Fact } from '../common/fact';
 import { PointChartInfo } from './point_chart';
 import { type ChartType, type clusterObject, Datapoint, PlaneModel } from '@fizz/chartsignal-internal';
 import { type ParaState } from '../state/parastate';
@@ -162,7 +163,21 @@ export class ScatterChartInfo extends PointChartInfo {
     return false;
   }
 
-  protected _describePoint(point: Datapoint): string[] {
+  get measureName(): string {
+    return this.model!.getFacet('y')!.label;
+  }
+
+  // Where it is, on both axes
+  nameOf(point: Datapoint): string {
+    return ['x', 'y'].map(key => point.facetBox(key)!.raw).join(', ');
+  }
+
+  // Which has its value already
+  shortText(point: Datapoint): string {
+    return this.nameOf(point);
+  }
+
+  protected _describePoint(point: Datapoint): Fact[] {
     return this._describeNamedValues(point, ['x', 'y']);
   }
 }

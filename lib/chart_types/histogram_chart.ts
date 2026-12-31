@@ -1,3 +1,4 @@
+import type { Fact } from '../common/fact';
 import { type ChartType, enumerate, type Datapoint } from "@fizz/chartsignal-internal";
 import { PlaneChartInfo } from './plane_chart';
 import { SettingsManager, type ParaState } from '../state';
@@ -153,7 +154,7 @@ export class HistogramChartInfo extends PlaneChartInfo {
     return undefined;
   }
 
-  protected _describePoint(point: Datapoint): string[] {
+  protected _describePoint(point: Datapoint): Fact[] {
     return this._describeNamedValues(point, this.model!.facetKeys);
   }
 }

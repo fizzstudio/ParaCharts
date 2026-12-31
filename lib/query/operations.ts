@@ -17,6 +17,8 @@ import type { Localization } from '../l10n/l10n';
 import type { NavNodeType } from '../view/layers/data/navigation';
 import type { Place } from '../common/json_path';
 import type { SourceGroup } from '../common/provenance';
+import { type Fact, factWith } from '../common/fact';
+import type { Measure } from './amount';
 import { compareToNeighbors, compareToSelected, extremesOf, isSamePoint, neighborsOf, valueOf } from './compare';
 import { sourceFollowUps, sourceText } from './source';
 
@@ -37,20 +39,26 @@ export interface QueryChart {
   readonly measureKey: string | null;
   /** Whether a datapoint follows from the one before it, as years do, so that a change between them means something */
   readonly arePointsInOrder: boolean;
+  /** Whether that's because of time, so that a value grows, or decreases, from one to the next */
+  readonly isOverTime: boolean;
+  /** How the values that are compared are written */
+  readonly measure: Measure;
+  /** What's compared, if a datapoint has several numbers, so it has to be said: "Height" */
+  readonly measureName: string | null;
   /** Whether to say which values are the highest and lowest */
   readonly hasExtremes: boolean;
-  /** Whether each value is a share of a total, such as a slice of a pie */
-  readonly areValuesShares: boolean;
   /** A datapoint's label: "1950" */
   nameOf(point: Datapoint): string;
-  /** A datapoint's label and value, to name it by: "1950, 24.5" */
-  shortText(point: Datapoint): string;
+  /** The value that's compared, with its unit: "$224.8 million", or "$224.8M" */
+  valueText(point: Datapoint, isShort?: boolean): string;
+  /** A datapoint's label and value: "2023, $224.8 million" */
+  shortText(point: Datapoint, isShort?: boolean): string;
   /** The manifest as the author wrote it, for what it says about its sources */
   readonly sourceManifest: unknown;
   /** Where the record is, in that manifest, that a datapoint shows; undefined if it isn't one record, such as a histogram's bar */
   placeOf(point: Datapoint): Place | undefined;
   /** What's at the target */
-  describeTarget(target: QueryTarget): string[];
+  describeTarget(target: QueryTarget): Fact[];
 }
 
 /** Something to do after hearing an answer: one of a web page to open, Source Details to show, or datapoints to select */
@@ -65,13 +73,18 @@ export interface QueryOperation {
   id: 'compare' | 'describe' | 'source';
   /** Whether it can be asked about this target */
   isFor(target: QueryTarget, chart: QueryChart): boolean;
-  /** Its answer, in whole sentences */
-  answer(target: QueryTarget, chart: QueryChart, words: Localization): string[];
+  /** Its answer: a list, if it's more than one fact */
+  answer(target: QueryTarget, chart: QueryChart, words: Localization): Fact[];
   /** What the list offers after it, if anything */
   next?(target: QueryTarget, chart: QueryChart, words: Localization): QueryFollowUp[];
 }
 
 export const seriesOf = (point: Datapoint, { model }: QueryChart): Series => model!.atKey(point.seriesKey)!;
+
+/** With its series' name, if there's more than one: "Industry 2009" */
+export const inSeries = (point: Datapoint, chart: QueryChart, text: string, words: Localization): string =>
+  chart.model!.series.length > 1
+    ? words.message('messages.explore.in_series', { series: seriesOf(point, chart).getLabel(), point: text }) : text;
 
 const isOnePoint = ({ kind }: QueryTarget) => kind === 'datapoint' || kind === 'scatterpoint';
 const extremes = ({ points: [point] }: QueryTarget, chart: QueryChart, words: Localization) =>
@@ -88,12 +101,7 @@ const compare: QueryOperation = {
   },
   answer: (target, chart, words) => {
     const [point] = target.points;
-    return [
-      // A share isn't described when it's compared: it never was
-      ...target.selected.length && chart.areValuesShares ? [] : chart.describeTarget(target),
-      ...target.selected.length ? compareToSelected(point, target.selected, chart, words) : [compareToNeighbors(point, chart, words)],
-      ...extremes(target, chart, words),
-    ];
+    return target.selected.length ? compareToSelected(point, target.selected, chart, words) : compareToNeighbors(point, chart, words);
   },
 };
 
@@ -104,7 +112,8 @@ const describe: QueryOperation = {
     ...chart.describeTarget(target),
     ...isOnePoint(target) ? extremes(target, chart, words) : [],
     ...isOnePoint(target) ? target.selected.filter(other => !isSamePoint(other, target.points[0]))
-      .flatMap(other => chart.describeTarget({ kind: target.kind, points: [other], selected: [] })) : [],
+      .map(other => factWith(isShort =>
+        words.message('messages.explore.selected', { point: inSeries(other, chart, chart.shortText(other, isShort), words) }))) : [],
   ],
 };
 

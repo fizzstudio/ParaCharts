@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { type PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { addControlsStrings, en, Localization } from '../../../../lib/l10n/l10n';
 import { type ControlsLanguage } from '../../../../lib/l10n/languages';
-import { compareToNeighbors, compareToSelected, extremesOf, type QueryChart } from '../../../../lib/query';
+import { amountText, compareToNeighbors, compareToSelected, extremesOf, type Measure, measureOf, type QueryChart } from '../../../../lib/query';
 import { describeRun, trendName } from '../../../../lib/state/query_utils';
 
 const english = new Localization();
@@ -13,47 +13,57 @@ const VALUES = [1000, 1000, 1234.5678, 900, 12345678.25, 0, 5];
 // Only what these functions read
 const points: any[] = VALUES.map((value, index) => ({ seriesKey: 's', datapointIndex: index, facetValueNumericized: () => value }));
 const series = { datapoints: points, getLabel: () => 'Age' };
+const measure: Measure = { scale: 1, magnitude: 1 };
 const chart = {
-  model: { series: [series], atKey: () => series }, measureKey: 'y',
-  shortText: (point: any) => `${2000 + point.datapointIndex}, ${VALUES[point.datapointIndex]}`,
+  model: { series: [series], atKey: () => series }, measureKey: 'y', measureName: null, isOverTime: true, measure,
+  nameOf: (point: any) => `${2000 + point.datapointIndex}`,
+  valueText: (point: any, isShort?: boolean) => amountText(VALUES[point.datapointIndex], measure, english, isShort),
 } as unknown as QueryChart;
 
 describe('comparing a point to the ones around it', () => {
-  it('says the same English as before', () => {
+  it('says how the value changed, in the tenses of the reader\'s place in the chart', () => {
     expect(points.map((point) => compareToNeighbors(point, chart, english))).toEqual([
-      'will stay the same in 2001, 1000',
-      'stayed the same from 2000, 1000 and will grow by 235 (20%) in 2002, 1234.5678',
-      'grew by 235 (20%) from 2001, 1000 and will decrease by 335 (-30%) in 2003, 900',
-      'decreased by 335 (-30%) from 2002, 1234.5678 and will grow by 12 million (1 million%) in 2004, 12345678.25',
-      'grew by 12 million (1 million%) from 2003, 900 and will decrease by 12 million (-100%) in 2005, 0',
-      'decreased by 12 million (-100%) from 2004, 12345678.25 and will grow by 5 (∞%) in 2006, 5',
-      'grew by 5 (∞%) from 2005, 0',
+      ['Will stay the same in 2001, at 1,000'],
+      ['Stayed the same from 2000, 1,000', 'Will grow by 234.5678 (23%) in 2002, to 1,234.5678'],
+      ['Grew by 234.5678 (23%) from 2001, 1,000', 'Will decrease by 334.5678 (27%) in 2003, to 900'],
+      // No percentage that's in the thousands
+      ['Decreased by 334.5678 (27%) from 2002, 1,234.5678', 'Will grow by 12,344,778.25 in 2004, to 12,345,678.25'],
+      ['Grew by 12,344,778.25 from 2003, 900', 'Will decrease by 12,345,678.25 (100%) in 2005, to 0'],
+      // Or of zero
+      ['Decreased by 12,345,678.25 (100%) from 2004, 12,345,678.25', 'Will grow by 5 in 2006, to 5'],
+      ['Grew by 5 from 2005, 0'],
     ]);
+  });
+
+  it('says only which is more, if they aren\'t over time', () => {
+    expect(compareToNeighbors(points[2], { ...chart, isOverTime: false } as QueryChart, english))
+      .toEqual(['234.5678 more than 2001, with 1,000', '334.5678 more than 2003, with 900']);
   });
 
   it('and to the selected ones', () => {
     expect(compareToSelected(points[1], [points[0], points[2], points[3]], chart, english)).toEqual([
-      'Comparison to selected datapoints', '234.5678 less than Age 2002, 1234.5678',
-      '0 equal to Age 2000, 1000', '100 more than Age 2003, 900',
+      '234.5678 less than 2002, with 1,234.5678', 'The same as 2000, with 1,000', '100 more than 2003, with 900',
     ]);
-    expect(compareToSelected(points[1], [points[1], points[4]], chart, english)[0])
-      .toBe('Comparison to other selected datapoints');
     expect(compareToSelected(points[1], [points[1]], chart, english)).toEqual([]);
   });
 
+  it('names what\'s compared, if a point has several numbers', () => {
+    expect(compareToSelected(points[1], [points[0], points[3]], { ...chart, measureName: 'Height' } as QueryChart, english))
+      .toEqual(['Height is the same as at 2000', 'Height is 100 more than at 2003']);
+  });
+
   it('and says which are highest and lowest', () => {
-    expect(points.flatMap((point) => extremesOf(point, chart, english)))
-      .toEqual(['Series high and chart high', 'Series low and chart low']);
+    expect(points.flatMap((point) => extremesOf(point, chart, english))).toEqual(['Highest in the chart', 'Lowest in the chart']);
   });
 
   it('skips a point with no value', () => {
     const gap: any = { seriesKey: 's', datapointIndex: 1, facetValueNumericized: () => null };
     const datapoints = [points[0], gap, { ...points[2] }];
     const withGap = { ...chart, model: { series: [{ datapoints }], atKey: () => ({ ...series, datapoints }) } } as unknown as QueryChart;
-    expect(compareToNeighbors(points[0], withGap, english)).toBe('');
+    expect(compareToNeighbors(points[0], withGap, english)).toEqual([]);
     expect(compareToSelected(points[0], [gap], withGap, english)).toEqual([]);
     expect(extremesOf(gap, withGap, english)).toEqual([]);
-    expect(extremesOf(points[0], withGap, english)).toEqual(['Series low and chart low']);
+    expect(extremesOf(points[0], withGap, english)).toEqual(['Lowest in the chart']);
   });
 });
 
@@ -77,9 +87,14 @@ describe('messages in another language', () => {
   addControlsStrings('de', (path) => strings[path]);
 
   it('are whole sentences, so their words can move, with numbers in that language', () => {
-    strings['messages.compare.next_growing'] = 'steigt in {point} um {difference} ({percent} %)';
-    expect(compareToNeighbors(points[3], chart, german))
-      .toBe('decreased by 335 (-30%) from 2002, 1234.5678 and steigt in 2004, 12345678.25 um 12 Millionen (1 Million %)');
+    strings['messages.compare.next_growing'] = 'Steigt in {point} um {change}, auf {value}';
+    const euros = measureOf({ units: 'EUR', multiplier: 1e6 });
+    const inGerman = { ...chart, measure: euros, valueText: (point: any, isShort?: boolean) =>
+      amountText(VALUES[point.datapointIndex], euros, german, isShort) } as QueryChart;
+    expect(compareToNeighbors(points[1], inGerman, german)[1]).toEqual({
+      text: 'Steigt in 2002 um 234,5678 Millionen\u00a0€ (23\u00a0%), auf 1.234,5678 Millionen\u00a0€',
+      short: 'Steigt in 2002 um 234,5678\u00a0Mio.\u00a0€ (23\u00a0%), auf 1.234,5678\u00a0Mio.\u00a0€',
+    });
   });
 
   it('use the form for the count, and English for a form that\'s missing', () => {
