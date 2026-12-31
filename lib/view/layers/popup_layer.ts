@@ -593,10 +593,11 @@ export class PopupLayer extends PlotLayer {
         if (index === -1 && options.text === undefined) {
             return [];
         }
-        const labels = this.paraview.paraState.model!.series[0].datapoints.map(
+        const points = this.paraview.paraState.model!.series.find(s => s.key === datapointViews[0].seriesKey)!.datapoints;
+        // Its own x values, since it can lack some that the first series has
+        const labels = points.map(
             (p) => formatBox(p.facetBox('x')!, this.paraview.paraState.getFormatType('horizTick'))
         );
-        const points = this.paraview.paraState.model!.series.find(s => s.key === datapointViews[0].seriesKey)!.datapoints;
         let text = '';
         // The usual text, built only when the caller didn't give one
         if (options.text === undefined) {
@@ -653,10 +654,11 @@ export class PopupLayer extends PlotLayer {
             y = leftDPView.y;
         }
         const seriesAnalysis = this.paraview.paraState.seriesAnalyses[firstDPView.seriesKey]!;
-        const labels = this.paraview.paraState.model!.series[0].datapoints.map(
+        const points = this.paraview.paraState.model!.series.find(s => s.key === datapointViews[0].seriesKey)!.datapoints;
+        // Its own x values, since it can lack some that the first series has
+        const labels = points.map(
             (p) => formatBox(p.facetBox('x')!, this.paraview.paraState.getFormatType('horizTick'))
         );
-        const points = this.paraview.paraState.model!.series.find(s => s.key === datapointViews[0].seriesKey)!.datapoints;
         // The series' name, then the same lines as a sequence's popup
         const text = describeRun(this.paraview.paraState.globalState.l10n,
             datapointViews[0].series.getLabel(), points as PlaneDatapoint[], labels.slice(0, points.length));

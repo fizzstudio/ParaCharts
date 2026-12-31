@@ -2860,10 +2860,11 @@ export class ParaState extends BaseState {
   ) {
     const seriesAnalysis = this.seriesAnalyses[seriesKey]!;
     const index = seriesAnalysis.sequences.findIndex(s => s.start === startIndex && s.end === endIndex);
-    const labels = this.model!.series[0].datapoints.map(
+    const points = this.model!.series.find(s => s.key === seriesKey)!.datapoints;
+    // Its own x values, since it can lack some that the first series has
+    const labels = points.map(
       (p) => formatBox(p.facetBox('x')!, this.getFormatType('horizTick'))
     );
-    const points = this.model!.series.find(s => s.key === seriesKey)!.datapoints;
     const { start, end, slopeInfo } = seriesAnalysis.sequences[index];
     const l10n = this._globalState.l10n;
     // The same text as the sequence's popup (popup_layer.ts)

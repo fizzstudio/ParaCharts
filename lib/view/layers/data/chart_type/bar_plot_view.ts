@@ -176,18 +176,16 @@ export class BarPlotView extends PlanePlotView {
 
   protected _createDatapoints() {
     const chartInfo = this.paraview.paraState.chartInfo as BarChartInfo;
-    const seriesViews: { [key: string]: PlaneSeriesView } = {};
-    Object.entries(chartInfo.clusteredData).forEach(([clusterKey, cluster], i) => {
-      for (const [stackKey, stack] of Object.entries(cluster.stacks)) {
-        for (const [colName, item] of Object.entries(stack.bars)) {
-          if (!seriesViews[colName]) {
-            seriesViews[colName] = new PlaneSeriesView(this, colName);
-            this._chartLandingView.append(seriesViews[colName]);
-          }
-          seriesViews[colName].append(this._newDatapointView(seriesViews[colName], stack));
-        }
-      }
-    });
+    const stacks = Object.values(chartInfo.clusteredData).flatMap(cluster => Object.values(cluster.stacks));
+    for (const seriesKey of chartInfo.seriesInStackOrder) {
+      const seriesView = new PlaneSeriesView(this, seriesKey);
+      this._chartLandingView.append(seriesView);
+      // In the series' own order: a datapoint view finds its datapoint by its
+      // place among its siblings
+      stacks.filter(stack => stack.bars[seriesKey])
+        .sort((a, b) => a.bars[seriesKey].index - b.bars[seriesKey].index)
+        .forEach(stack => seriesView.append(this._newDatapointView(seriesView, stack)));
+    }
     if (this._isSeriesReversed) {
       this._chartLandingView.reverseChildren();
     }
@@ -204,16 +202,12 @@ export class BarPlotView extends PlanePlotView {
 
       const angle = this.isHorizontal ? 0 : this.parent.orientation === 'east' ? -90 : 0;
 
-      let i = 0;
       for (const [clusterKey, cluster] of Object.entries(this._chartInfo.clusteredData)) {
         for (const [stackKey, stack] of Object.entries(cluster.stacks)) {
           const bar0 = Object.values(stack.bars).at(-1)!;
           const seriesView = seriesViews.find(sv => sv.seriesKey === bar0.series)!;
-          const barView = seriesView.children[i++];
-          const sum = Object.values(stack.bars).map(barStackItem => {
-            const seriesView = seriesViews.find(sv => sv.seriesKey === barStackItem.series)!;
-            return seriesView.children[i - 1].datapoint;
-          }).reduce((a, b) => preciseAdd(a, b.facetValueAsNumber("y")!), 0);
+          const barView = seriesView.children[bar0.index];
+          const sum = Object.values(stack.bars).reduce((total, bar) => preciseAdd(total, bar.value.value), 0);
           this._totalLabels.push(new Label(this.paraview, {
             text: String(sum),
             classList: [`${this.paraview.paraState.type}-total-label`],
@@ -322,6 +316,17 @@ export class Bar extends PlaneDatapointView {
 
   get classInfo() {
     return { 'bar': true, ...super.classInfo };
+  }
+
+  // The other series' bars in the same group. Not the ones at the same place
+  // in their series, which are in other groups if any values are missing.
+  get cousins(): this[] {
+    return this.withCousins.filter(bar => bar !== this);
+  }
+
+  get withCousins(): this[] {
+    return this._parent.withSiblings.flatMap(series =>
+      (series.children as readonly this[]).filter(bar => bar._stack.cluster === this._stack.cluster));
   }
 
   get x() {

@@ -17,13 +17,14 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 import { Logger, getLogger } from '@fizz/logger';
 
 import { ChartType, strToId, enumerate, Box, Series, formatBox, formatXYDatapoint,
-  formatXYDatapointX, type PlaneDatapoint } from '@fizz/chartsignal-internal';
+  formatXYDatapointX, type Datatype, type PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { PlaneChartInfo, computeAxisRange, AxisRangeInfo } from './plane_chart';
 import { datapointIdToCursor, type ParaState, describeAdjacentDatapoints, describeSelections, getDatapointMinMax, SettingsManager } from '../state';
 import { ConfigSetting, DeepReadonly, LegendConfig, TypeBarConfig } from '../config/config_types';
 import { type Label } from '../view/label';
 import { LegendItemsWithPosition } from '../view/legend';
 import { type ChartColorUse } from '../common/contrast';
+import { mergeInOrder } from '../common/merge_order';
 import { NavMap, type NavNode } from '../view/layers';
 import { populateNavMap } from '../navigation/nav_map_builder';
 
@@ -32,6 +33,8 @@ type BarClusterMap = { [key: string]: BarCluster };
 export interface BarStackItem {
   series: string;
   value: Box<'number'>;
+  /** The datapoint's place in its series */
+  index: number;
 }
 
 /**
@@ -42,13 +45,19 @@ export class BarCluster {
   readonly id: string;
   readonly labelId: string;
   protected log: Logger = getLogger("BarCluster");
-  constructor(public readonly chartInfo: BarChartInfo, public readonly key: string) {
+  /**
+   * @param x - The x value its bars share
+   * @param index - Its place on the axis. (Not its place in `clusteredData`:
+   * an object puts keys such as "1960" in numeric order.)
+   */
+  constructor(
+    public readonly chartInfo: BarChartInfo,
+    public readonly key: string,
+    public readonly x: Box<Datatype>,
+    public readonly index: number
+  ) {
     this.id = `barcluster-${strToId(this.key)}`;
     this.labelId = `tick-x-${this.id}`;
-  }
-
-  get index() {
-    return Object.keys(this.chartInfo.clusteredData).indexOf(this.key);
   }
 }
 
@@ -87,6 +96,7 @@ export class BarStack {
  */
 export class BarChartInfo extends PlaneChartInfo {
   protected _clusteredData!: BarClusterMap;
+  protected _seriesInStackOrder!: string[];
   protected _stacksPerCluster!: number;
   protected _prevHighlightNavcode = '';
 
@@ -189,7 +199,9 @@ export class BarChartInfo extends PlaneChartInfo {
 
   protected _facetTickLabelValues(facetKey: string): string[] {
     if (facetKey === 'x') {
-      return this._paraState.model!.series[0].datapoints.map(dp => formatXYDatapointX(dp, 'raw'));
+      return Object.values(this._clusteredData)
+        .toSorted((a, b) => a.index - b.index)
+        .map(cluster => formatBox(cluster.x, 'raw'));
     } else if (facetKey === 'y') {
       const yValues = Object.values(this._clusteredData).flatMap(c =>
         Object.values(c.stacks).map(s =>
@@ -230,15 +242,24 @@ export class BarChartInfo extends PlaneChartInfo {
     return this._clusteredData;
   }
 
+  /** The series' keys, in the order that their bars are stacked */
+  get seriesInStackOrder(): readonly string[] {
+    return this._seriesInStackOrder;
+  }
+
   get stacksPerCluster() {
     return this._stacksPerCluster;
   }
 
+  // Groups the bars by their x values. A series can lack values that others
+  // have, so the groups come from all of the series, and each value goes in the
+  // one for its own x, never by its position in its series.
   protected _clusterData() {
     const clusterMap: BarClusterMap = {};
-    const xs = this._paraState.model!.series[0].datapoints.map(dp => dp.facetBox('x')!);
-
-    const clusters: BarCluster[] = [];
+    const clusterKey = (x: Box<Datatype>) => formatBox(x, this._paraState.getFormatType('barCluster'));
+    const xs = mergeInOrder(
+      this._paraState.model!.series.map(series => series.datapoints.map(dp => dp.facetBox('x')!)),
+      clusterKey, x => x.isString() ? null : x.asNumber());
 
     // if (this.paraview.paraState.settings.type.bar.clusterBy === 'facet') {
     //   for (const facet of this.paraview.paraState.model!.facets) {
@@ -256,16 +277,10 @@ export class BarChartInfo extends PlaneChartInfo {
     //   return clusterMap;
     // }
 
-    for (const [x, i] of enumerate(xs)) {
-      //const clusterKey = this._model.format(xSeries.atBoxed(i), 'barCluster');
-      const clusterKey = formatBox(x, this._paraState.getFormatType('barCluster'));
-      let cluster = clusterMap[clusterKey];
-      if (!cluster) {
-        cluster = new BarCluster(this, clusterKey);
-        clusterMap[clusterKey] = cluster;
-        clusters.push(cluster);
-      }
-    }
+    xs.forEach((x, i) => {
+      clusterMap[clusterKey(x)] = new BarCluster(this, clusterKey(x), x, i);
+    });
+    const clusters = Object.values(clusterMap);
 
     const allSeries = [...this._paraState.model!.series];
     if (this.hasVerticalBars && this._stacking === 'none') {
@@ -291,6 +306,7 @@ export class BarChartInfo extends PlaneChartInfo {
     const grouped = ['standard', 'none'].includes(this._stacking)
       ? [[...allSeries]]
       : groupSeries(this._normalizeStackCountsInput());
+    this._seriesInStackOrder = [];
     for (let group of grouped) {
       if (this.hasVerticalBars) {
         // Place the series into stacks in the reverse order to how they appear in the
@@ -298,24 +314,30 @@ export class BarChartInfo extends PlaneChartInfo {
         group = group.toReversed();
       }
       for (const series of group) {
-        for (const [value, k] of enumerate(series.datapoints.map(dp => dp.facetBox('y')))) {
-          let stack: BarStack;
-          let stackKey: string;
-          if (this._stacking === 'standard') {
-            stackKey = 'stack';
-          } else if (this._stacking === 'none') {
-            stackKey = series.key;
-          } else {
-            stackKey = group.map(series => series.key).join('+');
+        this._seriesInStackOrder.push(series.key);
+        let stackKey: string;
+        if (this._stacking === 'standard') {
+          stackKey = 'stack';
+        } else if (this._stacking === 'none') {
+          stackKey = series.key;
+        } else {
+          stackKey = group.map(series => series.key).join('+');
+        }
+        // In every group, even one that the series has no value for, so that
+        // the stacks beside it keep their places
+        for (const cluster of clusters) {
+          cluster.stacks[stackKey] ??= new BarStack(cluster, stackKey);
+        }
+        for (const [dp, k] of enumerate(series.datapoints)) {
+          const x = clusterKey(dp.facetBox('x')!);
+          const { bars } = clusterMap[x].stacks[stackKey];
+          if (bars[series.key]) {
+            throw new Error(`series '${series.key}' has more than one value for '${x}'`);
           }
-          stack = clusters[k].stacks[stackKey];
-          if (!stack) {
-            stack = new BarStack(clusters[k], stackKey);
-            clusters[k].stacks[stackKey] = stack;
-          }
-          stack.bars[series.key] = {
+          bars[series.key] = {
             series: series.key,
-            value: series.datapoints[k].facetBox('y') as Box<'number'>
+            value: dp.facetBox('y') as Box<'number'>,
+            index: k
           };
         }
       }
