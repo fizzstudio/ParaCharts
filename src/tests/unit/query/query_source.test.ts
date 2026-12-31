@@ -80,7 +80,7 @@ describe('Source', () => {
 
   it('is offered with no source, and says so, with nothing to do next', async () => {
     const { text, next, operations } = await ask(manifestOf('demo-site/public/tools/localization/data/median-age.json'));
-    expect(operations).toEqual(['describe', 'compare', 'source']);
+    expect(operations).toEqual(['details', 'compare', 'source']);
     expect(text).toEqual(['Source not given']);
     expect(next).toEqual([]);
   });

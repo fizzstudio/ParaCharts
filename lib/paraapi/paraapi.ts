@@ -118,7 +118,7 @@ export class ParaAPI {
       },
       /**
        * Open the list of what can be asked about where the reader is. With an
-       * `operation` ('compare', 'describe', or 'source'), answer that at once instead.
+       * `operation` ('details', 'compare', 'summarize', or 'source'), answer that at once instead.
        */
       queryData(args?: ActionArgumentMap) {
         if (args?.operation || !paraView.openQueryMenu()) {

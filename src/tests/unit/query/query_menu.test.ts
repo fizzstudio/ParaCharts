@@ -6,7 +6,7 @@ import { itemForKey, placeMenu } from '../../../../lib/query/menu_logic';
 import { GlobalState } from '../../../../lib/state';
 
 describe('which item a key moves to', () => {
-  const labels = ['Compare', 'Describe', 'Source', 'Open Source Details', 'Open sport.example'];
+  const labels = ['Compare', 'Details', 'Source', 'Open Source Details', 'Open sport.example'];
 
   it('goes around with Up and Down, and to the ends with Home and End', () => {
     expect(['ArrowDown', 'ArrowUp', 'Home', 'End'].map(key => itemForKey(key, 0, labels))).toEqual([1, 4, 0, 4]);
@@ -57,7 +57,7 @@ describe('the list', () => {
   const spoken: string[] = [];
   const returnFocus = vi.fn();
   const chosen: string[] = [];
-  const items = ['Compare', 'Describe', 'Source'].map(label => ({ label, choose: () => chosen.push(label) }));
+  const items = ['Compare', 'Details', 'Source'].map(label => ({ label, choose: () => chosen.push(label) }));
   const elements = () => [...menu.shadowRoot!.querySelectorAll<HTMLElement>('[role="menuitem"]')];
   const focused = () => menu.shadowRoot!.activeElement?.textContent;
   const press = (key: string) => {
@@ -91,15 +91,15 @@ describe('the list', () => {
 
   it('can open on another item, such as Compare when there\'s a selection', async () => {
     await menu.show('Ask about 2027 and 1 selected datapoint', items, undefined, 1);
-    expect(focused()).toBe('Describe');
-    expect(spoken.at(-1)).toBe('Ask about 2027 and 1 selected datapoint\r\nDescribe');
+    expect(focused()).toBe('Details');
+    expect(spoken.at(-1)).toBe('Ask about 2027 and 1 selected datapoint\r\nDetails');
   });
 
   it('speaks each item as focus moves to it, and keeps the key from the chart', () => {
     expect(press('ArrowDown').defaultPrevented).toBe(true);
     press('s');
     expect(focused()).toBe('Source');
-    expect(spoken.slice(1)).toEqual(['Describe', 'Source']);
+    expect(spoken.slice(1)).toEqual(['Details', 'Source']);
     expect(press('x').defaultPrevented).toBe(false);
   });
 
@@ -107,7 +107,7 @@ describe('the list', () => {
     returnFocus.mockImplementationOnce(() => chosen.push('focus returned'));
     elements()[1].click();
     await menu.updateComplete;
-    expect(chosen).toEqual(['focus returned', 'Describe']);
+    expect(chosen).toEqual(['focus returned', 'Details']);
     expect(menu.isOpen).toBe(false);
     expect(elements()).toEqual([]);
   });

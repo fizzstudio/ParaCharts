@@ -117,7 +117,7 @@ describe('where the questions are', () => {
     paraState.updateConfig(draft => { draft.ui.isAnnouncementEnabled = false; });
     view.openQueryMenu();
     await settle();
-    expect([isShown(), focused()]).toEqual([true, 'Describe']);
+    expect([isShown(), focused()]).toEqual([true, 'Details']);
     vi.spyOn(document, 'hasFocus').mockReturnValue(true);
     bar()!.dispatchEvent(new FocusEvent('focusout'));
     await settle();
@@ -129,9 +129,9 @@ describe('where the questions are', () => {
     const glass = named('Questions (Q)');
     glass.click();
     await settle();
-    expect(labels()).toEqual(['Describe', 'Compare', 'Summarize', 'Source', 'Questions (Q)']);
+    expect(labels()).toEqual(['Details', 'Compare', 'Summarize', 'Source', 'Questions (Q)']);
     expect(glass.getAttribute('aria-expanded')).toBe('true');
-    expect([focused(), title()]).toEqual(['Describe', 'Describe']);
+    expect([focused(), title()]).toEqual(['Details', 'Details']);
     expect(events).toEqual(['announced']);
   });
 
@@ -139,7 +139,7 @@ describe('where the questions are', () => {
     const { view, focused, events, settle, title, marked, text } = await setUp();
     expect(view.openQueryMenu()).toBe(true);
     await settle();
-    expect([focused(), title(), marked()]).toEqual(['Describe', 'Describe', ['Describe']]);
+    expect([focused(), title(), marked()]).toEqual(['Details', 'Details', ['Details']]);
     expect(text()).toContain('208.2');
     // Said once, with nothing before it for self-voicing to be cut off by
     expect(events).toEqual(['announced']);
@@ -151,7 +151,7 @@ describe('where the questions are', () => {
     view.openQueryMenu();
     await settle();
     // Only the one that the reader is on
-    expect(title()).toBe('Describe');
+    expect(title()).toBe('Details');
     select(0, 2);
     await settle();
     view.openQueryMenu();
@@ -178,7 +178,7 @@ describe('asking from the bar', () => {
     const { paraState, box, named, open, settle, select } = await setUp();
     await open();
     const items = () => [...box.shadowRoot.querySelectorAll('#exploration-bar-text li')].map((item: any) => item.textContent);
-    named('Describe').click();
+    named('Details').click();
     await settle();
     expect(items()).toEqual(['2022, $208.2M.', 'Datapoint 1 of 6.', 'Lowest in the chart.']);
     expect(paraState.announcement.text.split(/\s*\r\n/)).toEqual(['2022, $208.2 million.', 'Datapoint 1 of 6.', 'Lowest in the chart.']);
@@ -210,25 +210,25 @@ describe('asking from the bar', () => {
     expect([title(), marked()]).toEqual(['Compare', ['Compare']]);
     press('ArrowLeft');
     await settle();
-    named('Describe').click();
+    named('Details').click();
     await settle();
-    expect([focused(), title(), marked()]).toEqual(['Describe', 'Describe', ['Describe']]);
+    expect([focused(), title(), marked()]).toEqual(['Details', 'Details', ['Details']]);
     expect(events).not.toContain('chart focused');
-    expect(labels()).toEqual(['Describe', 'Compare', 'Summarize', 'Source', 'Questions (Q)']);
+    expect(labels()).toEqual(['Details', 'Compare', 'Summarize', 'Source', 'Questions (Q)']);
   });
 
   it('takes the title away once something else is said, or the reader moves', async () => {
     const { open, named, settle, title, marked, moveTo, paraState } = await setUp();
     await open();
-    named('Describe').click();
+    named('Details').click();
     await settle();
-    expect(title()).toBe('Describe');
+    expect(title()).toBe('Details');
     paraState.announce('Dark mode on');
     await settle();
     expect([title(), marked()]).toEqual([undefined, []]);
-    named('Describe').click();
+    named('Details').click();
     await settle();
-    expect(title()).toBe('Describe');
+    expect(title()).toBe('Details');
     await moveTo('datapoint', 1);
     expect([title(), marked()]).toEqual([undefined, []]);
   });
@@ -237,7 +237,7 @@ describe('asking from the bar', () => {
     const { open, named, settle, title, paraState } = await setUp();
     paraState.updateConfig(draft => { draft.ui.isAnnouncementEnabled = false; });
     await open();
-    named('Describe').click();
+    named('Details').click();
     await settle();
     expect(title()).toBeUndefined();
   });
@@ -257,7 +257,7 @@ describe('asking from the bar', () => {
     // Only a link to another site has the icon that says it opens in a new tab
     expect(buttons().map(button => !!button.querySelector('.new-tab'))).toEqual([false, false, false, false, false, true, false]);
     await moveTo('datapoint', 1);
-    expect(labels()).toEqual(['Describe', 'Compare', 'Summarize', 'Source', 'Questions (Q)']);
+    expect(labels()).toEqual(['Details', 'Compare', 'Summarize', 'Source', 'Questions (Q)']);
     expect(buttons()[0].tabIndex).toBe(0);
   });
 
@@ -281,7 +281,7 @@ describe('asking from the bar', () => {
     await moveTo('top');
     view.openQueryMenu();
     await settle();
-    expect(focused()).toBe('Describe');
+    expect(focused()).toBe('Details');
     expect(buttons().map(button => button.getAttribute('aria-disabled'))).toEqual([null, 'true', null, null, null]);
     expect(bar()!.shadowRoot!.querySelector('[role="toolbar"]')!.getAttribute('aria-label')).toBe('Ask about this chart');
     named('Compare').click();
@@ -320,7 +320,7 @@ describe('keys in the bar', () => {
       await settle();
       seen.push(focused());
     }
-    expect(seen).toEqual(['Compare', 'Summarize', 'Compare', 'Questions (Q)', 'Describe', 'Summarize', 'Source']);
+    expect(seen).toEqual(['Compare', 'Summarize', 'Compare', 'Questions (Q)', 'Details', 'Summarize', 'Source']);
     expect(events.at(-1)).toBe('speak: Source');
     expect(buttons().map(({ tabIndex }) => tabIndex)).toEqual([-1, -1, -1, 0, -1]);
     expect(press('Tab').defaultPrevented).toBe(false);

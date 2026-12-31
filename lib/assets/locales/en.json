@@ -1278,7 +1278,7 @@
                 },
                 "operations": {
                     "compare": "Compare",
-                    "describe": "Describe",
+                    "details": "Details",
                     "summarize": "Summarize",
                     "source": "Source"
                 },

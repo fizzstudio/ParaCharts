@@ -73,7 +73,7 @@ export interface QueryFollowUp {
 }
 
 export interface QueryOperation {
-  id: 'compare' | 'describe' | 'source' | 'summarize';
+  id: 'compare' | 'details' | 'source' | 'summarize';
   /** Whether it can be asked about this target */
   isFor(target: QueryTarget, chart: QueryChart): boolean;
   /** Its answer: a list, if it's more than one fact */
@@ -110,8 +110,8 @@ const compare: QueryOperation = {
   },
 };
 
-const describe: QueryOperation = {
-  id: 'describe',
+const details: QueryOperation = {
+  id: 'details',
   isFor: () => true,
   answer: (target, chart, words) => [
     ...chart.describeTarget(target),
@@ -152,7 +152,7 @@ export function queryHeading({ kind, points, selected }: QueryTarget, chart: Que
 }
 
 /** In the order that they're offered in, starting with the one that's always available. It doesn't change, so that it can be learned */
-export const QUERY_OPERATIONS: readonly QueryOperation[] = [describe, compare, summarize, source];
+export const QUERY_OPERATIONS: readonly QueryOperation[] = [details, compare, summarize, source];
 
 /** The operations that can be used on a target: always at least one */
 export const operationsFor = (target: QueryTarget, chart: QueryChart): QueryOperation[] =>
@@ -163,4 +163,4 @@ export const operationsFor = (target: QueryTarget, chart: QueryChart): QueryOper
  * compare with, or else describing
  */
 export const usualOperation = (target: QueryTarget, chart: QueryChart): QueryOperation =>
-  target.selected.length && compare.isFor(target, chart) ? compare : describe;
+  target.selected.length && compare.isFor(target, chart) ? compare : details;

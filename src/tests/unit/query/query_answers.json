@@ -73,7 +73,7 @@
       },
       "1.7 years more than 1960, with 21.9 years"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "1955, 23.6 years",
       "Datapoint 2 of 21"
     ],
@@ -86,7 +86,7 @@
       "Decreased by 0.9 years (3.7%) from 1950, 24.5 years",
       "Will decrease by 1.7 years (7.2%) in 1960, to 21.9 years"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "1955, 23.6 years",
       "Datapoint 2 of 21"
     ],
@@ -201,7 +201,7 @@
       },
       "0.48 percentage points less than Industry 2010, with 46.72%"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "Industry 2009, 46.24%",
       "Datapoint 2 of 11",
       "Third highest in Industry"
@@ -215,7 +215,7 @@
       "Decreased by 1.21 percentage points (2.6%) from 2008, 47.45%",
       "Will grow by 0.48 percentage points (1%) in 2010, to 46.72%"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "Industry 2009, 46.24%",
       "Datapoint 2 of 11",
       "Third highest in Industry"
@@ -331,7 +331,7 @@
       },
       "0.48 percentage points less than Industry 2010, with 46.72%"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "Industry 2009, 46.24%",
       "Datapoint 2 of 11",
       "Third highest in Industry"
@@ -345,7 +345,7 @@
       "Decreased by 1.21 percentage points (2.6%) from 2008, 47.45%",
       "Will grow by 0.48 percentage points (1%) in 2010, to 46.72%"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "Industry 2009, 46.24%",
       "Datapoint 2 of 11",
       "Third highest in Industry"
@@ -431,7 +431,7 @@
       },
       "0.79 percentage points more than 2001, with 10.46%"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "2000, 11.25%",
       "Datapoint 2 of 21"
     ],
@@ -444,7 +444,7 @@
       "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
       "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "2000, 11.25%",
       "Datapoint 2 of 21"
     ]
@@ -541,7 +541,7 @@
       },
       "5.63 percentage points more than Services 2008, with 41.82%"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "Industry 2008, 47.45%",
       "Datapoint 1 of 11",
       "Highest in Industry"
@@ -554,7 +554,7 @@
       },
       "Will decrease by 1.21 percentage points (2.6%) in 2009, to 46.24%"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "Industry 2008, 47.45%",
       "Datapoint 1 of 11",
       "Highest in Industry"
@@ -640,7 +640,7 @@
       },
       "0.79 percentage points more than 2001, with 10.46%"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "2000, 11.25%",
       "Datapoint 2 of 21"
     ],
@@ -653,7 +653,7 @@
       "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
       "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "2000, 11.25%",
       "Datapoint 2 of 21"
     ]
@@ -733,7 +733,7 @@
       },
       "0.79 percentage points more than 2001, with 10.46%"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "2000, 11.25%",
       "Datapoint 2 of 21"
     ],
@@ -746,7 +746,7 @@
       "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
       "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "2000, 11.25%",
       "Datapoint 2 of 21"
     ]
@@ -817,7 +817,7 @@
       },
       "70 more than Mar, with 30"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "Feb, 100",
       "Datapoint 2 of 6",
       "Third highest in the chart"
@@ -831,7 +831,7 @@
       "Grew by 50 (100%) from Jan, 50",
       "Will decrease by 70 (70%) in Mar, to 30"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "Feb, 100",
       "Datapoint 2 of 6",
       "Third highest in the chart"
@@ -894,7 +894,7 @@
       },
       "19.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "Dark Matter is 23% of the total",
       "Datapoint 2 of 4",
       "Second highest in the chart"
@@ -904,7 +904,7 @@
       "Datapoint 2 of 4",
       "Second highest in the chart"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "Dark Matter is 23% of the total",
       "Datapoint 2 of 4",
       "Second highest in the chart"
@@ -962,7 +962,7 @@
       },
       "19.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "Dark Matter is 23% of the total",
       "Datapoint 2 of 4",
       "Second highest in the chart"
@@ -972,7 +972,7 @@
       "Datapoint 2 of 4",
       "Second highest in the chart"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "Dark Matter is 23% of the total",
       "Datapoint 2 of 4",
       "Second highest in the chart"
@@ -1032,7 +1032,7 @@
       "membership: included",
       "Datapoint 2 of 5"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "Flying Animals",
       "item: Butterfly",
       "membership: included",
@@ -1044,7 +1044,7 @@
       "membership: included",
       "Datapoint 2 of 5"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "Flying Animals",
       "item: Butterfly",
       "membership: included",
@@ -1108,7 +1108,7 @@
       },
       "Height is 1.6 centimeters more than at 7.5, 25.0"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "Sunlight: 7.4 hours",
       "Height: 26.6 centimeters",
       "Datapoint 57 of 80"
@@ -1118,7 +1118,7 @@
       "Height: 26.6 centimeters",
       "Datapoint 57 of 80"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "Sunlight: 7.4 hours",
       "Height: 26.6 centimeters",
       "Datapoint 57 of 80"
@@ -1197,7 +1197,7 @@
       },
       "Log GDP per capita is 0.053 less than at Asia 5.173, 9.575"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "Asia",
       "Life Ladder: 5.488",
       "Log GDP per capita: 9.522",
@@ -1211,7 +1211,7 @@
       "Social support: 0.782",
       "Datapoint 2 of 26"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "Asia",
       "Life Ladder: 5.488",
       "Log GDP per capita: 9.522",
@@ -1281,7 +1281,7 @@
       },
       "The same as 1.9, 97, with 0"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "Eruption duration time in minutes: 1.7",
       "Time since last eruption in minutes: 97",
       "Datapoint count: 0",
@@ -1295,7 +1295,7 @@
       "Datapoint 2 of 400",
       "Lowest in the chart"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "Eruption duration time in minutes: 1.7",
       "Time since last eruption in minutes: 97",
       "Datapoint count: 0",
@@ -1366,7 +1366,7 @@
       },
       "14 more than 1.9, with 23"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "Eruption duration time in minutes: 1.7",
       "Count of Eruption duration time in minutes: 37",
       "Datapoint 2 of 20",
@@ -1381,7 +1381,7 @@
       "34 more than 1.5, with 3",
       "14 more than 1.9, with 23"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "Eruption duration time in minutes: 1.7",
       "Count of Eruption duration time in minutes: 37",
       "Datapoint 2 of 20",
@@ -1433,7 +1433,7 @@
       },
       "$1 more than 2014, with $3"
     ],
-    "it and another selected, described": [
+    "it and another selected, details": [
       "2013, $4",
       "Datapoint 2 of 9"
     ],
@@ -1441,7 +1441,7 @@
       "2013, $4",
       "Datapoint 2 of 9"
     ],
-    "only it selected, described": [
+    "only it selected, details": [
       "2013, $4",
       "Datapoint 2 of 9"
     ]
