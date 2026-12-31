@@ -199,11 +199,11 @@ export class QueryBar extends ParaComponent {
       cursor: default;
     }
     /* The name, on hover and keyboard focus, as the gears have (ui/gear.ts), but
-       below the icon, so that it doesn't cover the next one */
+       above the icon, so that it covers neither the next one nor the answer */
     .pill button::after {
       content: attr(aria-label);
       position: absolute;
-      inset-block-start: calc(100% + 0.45em);
+      inset-block-end: calc(100% + 0.45em);
       left: 50%;
       translate: -50% 0;
       padding: 0.15em 0.4em;

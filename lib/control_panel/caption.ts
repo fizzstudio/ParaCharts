@@ -123,7 +123,7 @@ export class ParaCaptionBox extends ParaComponent {
       #exploration-bar {
         grid-area: bar;
         background-color: var(--theme-color-light);
-        padding: 0.2rem;
+        padding: 0.7rem;
         display: var(--exploration-bar-display);
         flex-direction: column;
         gap: 1rem;
