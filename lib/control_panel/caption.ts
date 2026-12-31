@@ -29,6 +29,8 @@ export class ParaCaptionBox extends ParaComponent {
   protected _paraStateChangeUnsub!: Unsubscribe;
   protected _spans: HTMLSpanElement[] = [];
   protected _isEBarVisible = false;
+  /** Whether the reader has come to the questions, which shows the bar even if it has nothing to say */
+  @state() protected _isAsking = false;
   protected _captionRef = createRef<HTMLElement>();
   protected _queryBarRef = createRef<QueryBar>();
   // WORD HIGHLIGHT: the Range this caption box contributes to the shared
@@ -133,10 +135,6 @@ export class ParaCaptionBox extends ParaComponent {
       para-query-bar {
         align-self: stretch;
       }
-      /* Shown in the empty bar while the Control Panel is open */
-      #exploration-bar-text .placeholder {
-        font-style: italic;
-      }
       #caption span.highlight {
         /* Configurable (controlPanel.caption.phraseHighlightColor); was
            var(--theme-color-light) */
@@ -226,9 +224,19 @@ export class ParaCaptionBox extends ParaComponent {
       : this._paraState.config.controlPanel.isCaptionVisible;
   }
 
+  protected _stopAsking = () => {
+    // Not when the whole window loses focus, which comes back to the same place
+    if (this.ownerDocument.hasFocus()) this._isAsking = false;
+  };
+
   /** Move to what the reader can ask, if it's here, and in view */
   enterQueryBar(): boolean {
-    return this._hasQueryBar && this._isInView && !!this._queryBarRef.value?.enter();
+    const bar = this._queryBarRef.value;
+    if (!this._hasQueryBar || !this._isInView || !bar) return false;
+    this._isAsking = true;
+    // Shown first, or it can't be focused
+    void this.updateComplete.then(() => bar.enter());
+    return true;
   }
 
   clearStatusBar() {
@@ -401,14 +409,11 @@ export class ParaCaptionBox extends ParaComponent {
     this._isEBarVisible = sendToEBar
       && !!this._paraState.announcement.text
       && this._paraState.announcement.text !== this._paraState.caption.text;
-    // The bar shows when it's on and has something to say, or, while the
-    // Control Panel is open, always, with an "Exploration bar" placeholder
-    // when it's empty
-    // With what the reader can ask in it, it always shows, so that nothing on
-    // the page moves when it's used
+    // The bar shows when it's on and has something to say, or while the reader
+    // is choosing what to ask. Empty, it's not shown, nor the magnifying glass.
     const queries = this._hasQueryBar ? this.parachart.paraView?.queryControls : undefined;
     const isBarShown = this._paraState.config.controlPanel.isExplorationBarVisible
-      && (this._isEBarVisible || this.parachart.isControlPanelOpen || !!queries);
+      && (this._isEBarVisible || (this._isAsking && !!queries));
     const isCaptionSolo = !isBarShown;
     // Where the bar goes. With the bar hidden, the caption is solo: one
     // column, the full width.
@@ -418,12 +423,7 @@ export class ParaCaptionBox extends ParaComponent {
         id="exploration-bar-text"
         aria-hidden="true"
       >
-        ${
-          // Empty (shown while the panel is open, or with the questions in
-          // it): the italic placeholder, until there's something to say
-          !this._isEBarVisible
-          ? html`<span class="placeholder">${this._globalState.l10n.localize('cpanel.tabs.description.exploration_bar')}</span>`
-          : this.renderSummary(this._paraState.announcement, 'statusbar')}
+        ${this._isEBarVisible ? this.renderSummary(this._paraState.announcement, 'statusbar') : ''}
       </div>`;
     return html`
       <figcaption class=${this.parachart.isControlPanelOpen ? '' : 'external'}>
@@ -443,6 +443,7 @@ export class ParaCaptionBox extends ParaComponent {
                 ${ref(this._queryBarRef)}
                 .globalState=${this._globalState}
                 .controls=${queries}
+                @focusout=${this._stopAsking}
               >${barText}</para-query-bar>` : barText}
             <!-- The History button moved to the Captions tab
                  (description.ts), under the caption -->

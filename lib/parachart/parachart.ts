@@ -682,7 +682,7 @@ export class ParaChart extends ParaComponent {
     }
     // The caption box is its own element, moved in and out of the Control
     // Panel, so it doesn't redraw with this one: tell it the panel opened or
-    // closed (it shows the exploration bar, empty, only while it's open)
+    // closed (its border depends on that)
     if (changedProperties.has('isControlPanelOpen')) {
       this.captionBox?.requestUpdate();
     }

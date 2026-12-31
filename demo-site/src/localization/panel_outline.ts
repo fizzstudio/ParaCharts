@@ -80,7 +80,6 @@ const PALETTE_NAMES = ['Warm', 'warm hues (color-blind safe)', 'Cold', 'cold hue
 const OUTLINE: Draft[] = [
   {
     ...text('description.title',
-      text('description.exploration_bar'),
       text('description.captions_and_descriptions',
         dialog('chart.caption_dialog.title',
           ...settings('description.caption.dialog'),

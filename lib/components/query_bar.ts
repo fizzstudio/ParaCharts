@@ -4,7 +4,8 @@
 //
 // A magnifying glass, also a Q, is always there, for readers with a mouse or by
 // touch. It's in the corner, with the text around it. It's also the end of a pill,
-// which opens beside it with the questions' icons, and has a row of its own then.
+// which opens beside it with the questions' icons. The pill is above the text then,
+// on the same line as the answer's title.
 //
 // THE KEYS. `q` in the chart comes here, and opens the pill if it's closed. `q`
 // here closes it, and goes back. So it opens and closes, but doesn't take two
@@ -75,7 +76,8 @@ export class QueryBar extends ParaComponent {
   @state() protected _current = 0;
 
   static styles = css`
-    /* The caption's colors, which go with the chart's in every mode */
+    /* The theme's colors, as the Control Panel's tabs have. The text has the
+       caption's font. */
     :host {
       display: block;
     }
@@ -90,58 +92,77 @@ export class QueryBar extends ParaComponent {
     button, a {
       box-sizing: border-box;
       border: 1px solid currentColor;
-      background: var(--caption-background, Canvas);
-      color: var(--chart-text-color, CanvasText);
+      background: var(--theme-contrast-color, Canvas);
+      color: var(--theme-color, CanvasText);
       font: inherit;
       letter-spacing: inherit;
       word-spacing: inherit;
       cursor: pointer;
     }
     :is(button, a):focus-visible {
-      outline: 2px solid var(--chart-text-color, CanvasText);
-      outline-offset: 2px;
+      outline: 2px solid var(--theme-color, CanvasText);
+      /* Inside the pill's padding */
+      outline-offset: 1px;
     }
 
-    /* Closed, it's only the magnifying glass, which the text goes around. Open,
-       it's above the text. The magnifying glass stays in the same place. */
+    /* Closed, the pill is only the magnifying glass, which the title and text go
+       around. Open, it's on a line with the title, above the text. The magnifying
+       glass stays in the same place. */
+    .head {
+      display: contents;
+    }
+    .head.open {
+      display: flex;
+      /* The pill comes first, for the closed one to float beside the title */
+      flex-direction: row-reverse;
+      align-items: center;
+      gap: 0.4em;
+      margin-block-end: 0.2em;
+    }
     .pill {
       display: flex;
-      gap: 0.2em;
-      inline-size: fit-content;
-      margin-block-end: 0.2em;
-      margin-inline-start: auto;
-      border: 1px solid var(--chart-text-color, CanvasText);
+      position: relative;
+      /* In whole pixels, so that rounding doesn't put the buttons off center */
+      gap: 4px;
+      padding: 4px;
+      /* Only seen in forced colors, which take the background away */
+      border: 1px solid transparent;
       border-radius: 2em;
-      background: var(--caption-background, Canvas);
+      background: var(--theme-contrast-color, Canvas);
     }
-    .pill.closed {
+    .head:not(.open) > .pill {
       float: inline-end;
       margin-inline-start: 0.4em;
+      margin-block-end: 0.2em;
+    }
+    .open > .pill {
+      flex: none;
     }
     .pill button {
-      position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       /* 24 pixels is the least that WCAG allows, for touch */
       inline-size: max(1.4em, 24px);
       block-size: max(1.4em, 24px);
+      margin: 0;
       padding: 0;
       border-color: transparent;
       border-radius: 50%;
       line-height: 0;
     }
     .pill svg {
-      inline-size: 0.85em;
-      block-size: 0.85em;
+      display: block;
+      inline-size: 0.875em;
+      block-size: 0.875em;
     }
     .pill button:hover {
       border-color: currentColor;
     }
     /* The one whose answer is showing: reversed */
     [aria-current] {
-      background: var(--chart-text-color, CanvasText);
-      color: var(--caption-background, Canvas);
+      background: var(--theme-color, CanvasText);
+      color: var(--theme-contrast-color, Canvas);
     }
     @media (forced-colors: active) {
       [aria-current] {
@@ -151,24 +172,25 @@ export class QueryBar extends ParaComponent {
       }
     }
     /* Not only dimmed, so that it can be told without seeing the difference in color */
-    [aria-disabled="true"] {
+    .pill [aria-disabled="true"] {
       border: 1px dashed currentColor;
-      color: color-mix(in srgb, var(--chart-text-color, CanvasText) 65%, var(--caption-background, Canvas));
+      color: color-mix(in srgb, var(--theme-color, CanvasText) 65%, var(--theme-contrast-color, Canvas));
       cursor: default;
     }
     /* The name, on hover and keyboard focus, as the gears have (ui/gear.ts), but
-       below, so that it doesn't cover the next icon */
+       beside the pill, on the title's line, so that it doesn't cover the answer
+       or the other icons */
     .pill button::after {
       content: attr(aria-label);
       position: absolute;
-      inset-block-start: calc(100% + 0.45em);
-      /* Toward the middle of the chart, since the pill is at the end */
-      inset-inline-end: 0;
+      inset-block-start: 50%;
+      inset-inline-end: calc(100% + 0.4em);
+      translate: 0 -50%;
       padding: 0.15em 0.4em;
       border: 1px solid currentColor;
       border-radius: 0.2em;
-      background: var(--caption-background, Canvas);
-      color: var(--chart-text-color, CanvasText);
+      background: var(--theme-contrast-color, Canvas);
+      color: var(--theme-color, CanvasText);
       font-size: 0.8em;
       line-height: 1.3;
       white-space: nowrap;
@@ -184,6 +206,13 @@ export class QueryBar extends ParaComponent {
     p {
       margin: 0;
       font-weight: bold;
+      /* Our Atkinson Hyperlegible has no bold, and a browser's imitation is faint */
+      -webkit-text-stroke: 0.025em currentColor;
+    }
+    .open > p {
+      flex: 1;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
     }
 
     /* What can be done next, in words, below the answer */
@@ -331,14 +360,16 @@ export class QueryBar extends ParaComponent {
     // The text and its title are hidden from screen readers, which have heard them
     return html`
       <div role="toolbar" aria-label=${heading} @keydown=${this._onKeydown}>
-        <div class="pill${this._isOpen ? '' : ' closed'}">
-          ${this._isOpen ? operations.map(({ id, label, isAvailable }, i) => html`
-            <button tabindex=${tabIndex(i)} aria-label=${label} aria-disabled=${isAvailable ? nothing : 'true'}
-              aria-current=${id === shown?.id ? 'true' : nothing} @click=${() => this._ask(id)}>${unsafeSVG(ICONS[id])}</button>`) : nothing}
-          <button tabindex=${tabIndex(toggle)} aria-label=${toggleLabel} aria-expanded=${this._isOpen ? 'true' : 'false'}
-            @click=${this._toggle}>${unsafeSVG(queryIcon)}</button>
+        <div class="head${this._isOpen ? ' open' : ''}">
+          <div class="pill">
+            ${this._isOpen ? operations.map(({ id, label, isAvailable }, i) => html`
+              <button tabindex=${tabIndex(i)} aria-label=${label} aria-disabled=${isAvailable ? nothing : 'true'}
+                aria-current=${id === shown?.id ? 'true' : nothing} @click=${() => this._ask(id)}>${unsafeSVG(ICONS[id])}</button>`) : nothing}
+            <button tabindex=${tabIndex(toggle)} aria-label=${toggleLabel} aria-expanded=${this._isOpen ? 'true' : 'false'}
+              @click=${this._toggle}>${unsafeSVG(queryIcon)}</button>
+          </div>
+          ${shown ? html`<p aria-hidden="true">${shown.label}</p>` : nothing}
         </div>
-        ${shown ? html`<p aria-hidden="true">${shown.label}</p>` : nothing}
         <slot></slot>
         ${followUps.length ? html`
           <div role="group">

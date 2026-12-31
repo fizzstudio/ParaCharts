@@ -62,6 +62,7 @@ async function setUp({ queryPlace = 'explorationBar', isBarOn = true, isPanelOpe
     title: () => bar()!.shadowRoot!.querySelector('p')?.textContent,
     marked: () => buttons().filter(button => button.getAttribute('aria-current') === 'true').map(nameOf),
     named,
+    isShown: () => !box.shadowRoot.querySelector('#exploration-bar').classList.contains('hidden'),
     open: async () => { named('Questions (Q)').click(); await settle(); },
     text: () => box.shadowRoot.querySelector('#exploration-bar-text article')?.textContent.trim(),
     press: (key: string) => {
@@ -96,11 +97,26 @@ describe('where the questions are', () => {
     expect(globalState.paraState.config.controlPanel.caption.queryPlace).toBe('explorationBar');
   });
 
-  it('shows the bar with only the magnifying glass, before anything has been said', async () => {
-    const { box, labels, buttons } = await setUp();
-    expect(box.shadowRoot.querySelector('#exploration-bar').className).toBe('');
-    expect(labels()).toEqual(['Questions (Q)']);
-    expect(buttons()[0].getAttribute('aria-expanded')).toBe('false');
+  it('isn\'t shown while there\'s nothing to say, even in the Control Panel, and then has only the magnifying glass', async () => {
+    for (const isPanelOpen of [false, true]) {
+      const { isShown, paraState, settle, labels } = await setUp({ isPanelOpen });
+      expect(isShown()).toBe(false);
+      paraState.announce('2022, 208.2');
+      await settle();
+      expect(isShown()).toBe(true);
+      expect(labels()).toEqual(['Questions (Q)']);
+    }
+  });
+
+  it('shows with nothing to say while the reader is choosing, and goes if they leave without asking', async () => {
+    const { view, isShown, settle, bar, focused } = await setUp();
+    view.openQueryMenu();
+    await settle();
+    expect([isShown(), focused()]).toEqual([true, 'Describe']);
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+    bar()!.dispatchEvent(new FocusEvent('focusout'));
+    await settle();
+    expect(isShown()).toBe(false);
   });
 
   it('opens and closes the pill with the magnifying glass', async () => {
