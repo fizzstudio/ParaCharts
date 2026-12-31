@@ -172,9 +172,9 @@ export class ScatterChartInfo extends PointChartInfo {
     return ['x', 'y'].map(key => point.facetBox(key)!.raw).join(', ');
   }
 
-  // Which has its value already
-  shortText(point: Datapoint): string {
-    return this.nameOf(point);
+  // "7.7 hours, 22.2 centimeters"
+  shortText(point: Datapoint, isShort = false): string {
+    return ['x', 'y'].map(key => this._facetText(point, key, isShort, this._paraState.globalState.l10n)).join(', ');
   }
 
   protected _describePoint(point: Datapoint): Fact[] {

@@ -133,8 +133,10 @@ export class ParaCaptionBox extends ParaComponent {
         align-self: flex-start;
       }
       /* Several facts */
-      #exploration-bar-text ul {
+      #exploration-bar-text :is(p, ul) {
         margin: 0;
+      }
+      #exploration-bar-text ul {
         padding-inline-start: 1.25em;
       }
       para-query-bar {

@@ -24,11 +24,11 @@ import type { StatusLegendItem, StatusSwatchKind } from '../view/status_legend';
 import { AxisOrientation } from '../view/axis';
 import { NavMap, type NavNode, NavNodeType, DatapointNavNodeType, ChordNavNodeOptions } from '../view/layers/data/navigation';
 import { type ParaState, type SparkBrailleInfo, type SeriesPropertyManager, datapointIdToCursor, makeDatapointId, SettingsManager } from '../state';
-import { type Fact, factWith } from '../common/fact';
+import { type Fact, factText, factWith } from '../common/fact';
 import type { Place } from '../common/json_path';
 import { facetText, inSeries, isSamePoint, isUnitInName, type Measure, measureOf, operationsFor, type QueryChart, type QueryOperation, type QueryTarget } from '../query';
 import { type ChartColorUse } from '../common/contrast';
-import { pointStatus, withoutStatus, uncertainStatuses } from '../common/point_status';
+import { pointStatus, withoutStatus, withValues, uncertainStatuses } from '../common/point_status';
 import { Sonifier } from '../audio/sonifier';
 import { ThresholdNames, type NamedThreshold } from '../audio/threshold_names';
 
@@ -170,10 +170,27 @@ export abstract class BaseChartInfo {
    * it's estimated or projected, that's said first, since the rest can be long.
    */
   datapointText(datapoint: Datapoint): string {
+    return this.datapointFacts(datapoint).map(factText).join(' ');
+  }
+
+  /** The same, as facts: the point, then ChartSignal's remarks on it, if any, such as "Highest value." */
+  datapointFacts(datapoint: Datapoint): Fact[] {
     const status = pointStatus(datapoint);
-    const point = this._summarizer.getDatapointSummary(withoutStatus(datapoint), 'statusBar');
-    return status === 'observed' ? point
-      : this._descriptionWords.message(`messages.status.${status}.point`, { point });
+    // ChartSignal's sentences start with the values, rounded and without
+    // their units, so it's given a stand-in for them, which is taken off
+    const remarks = this._summarizer.getDatapointSummary(withValues(datapoint, 'X'), 'raw').replace(/^X\.?\s*/, '');
+    const point = factWith(isShort => {
+      const values = `${this._valuesText(withoutStatus(datapoint), isShort)}.`;
+      return status === 'observed' ? values : this._descriptionWords.message(`messages.status.${status}.point`, { point: values });
+    });
+    return remarks ? [point, remarks] : [point];
+  }
+
+  /** All of a point's values, in order: "2023, $224.8 million", or only as they are in the data, "2023, 224.8" (description.isValueRaw) */
+  protected _valuesText(point: Datapoint, isShort: boolean): string {
+    const isRaw = this._paraState.config.description?.isValueRaw;
+    return [...point.entries()].map(([key, box]) => !box.isNumber() ? formatBox(box, 'value', this._descriptionLanguage)
+      : isRaw ? box.raw : this._facetText(point, key, isShort, this._descriptionWords)).join(', ');
   }
 
   /** A point's value as the data table shows it, which also says if it's estimated or projected */
@@ -752,9 +769,19 @@ export abstract class BaseChartInfo {
   protected _namedValue(point: Datapoint, facetKey: string, isShort: boolean): string {
     const { l10n } = this._paraState.globalState;
     const name = this.model!.getFacet(facetKey)!.label;
-    const measure = this._measureOf(facetKey);
     return l10n.message('messages.explore.named_value', { name,
-      value: facetText(point, facetKey, isUnitInName(name, measure) ? { ...measure, unit: undefined } : measure, l10n, isShort) });
+      value: this._facetText(point, facetKey, isShort, l10n, isUnitInName(name, this._measureOf(facetKey))) });
+  }
+
+  /** A facet's value, with its unit, unless that's been said */
+  protected _facetText(point: Datapoint, facetKey: string, isShort: boolean, words: Localization, isUnitSaid = false): string {
+    const facet = this.model!.getFacet(facetKey);
+    // A place on an axis, such as the year 1950, not an amount: not "1,950 years"
+    if (facet?.variableType === 'independent' && (facet.measure === 'interval' || /^years?$/i.test(facet.units ?? ''))) {
+      return point.facetBox(facetKey)?.raw ?? '';
+    }
+    const measure = this._measureOf(facetKey);
+    return facetText(point, facetKey, isUnitSaid ? { ...measure, unit: undefined } : measure, words, isShort);
   }
 
   get sourceManifest(): unknown {
@@ -957,7 +984,7 @@ export abstract class BaseChartInfo {
       const datapoint = this.model!.atKeyAndIndex(cursor.options.seriesKey, cursor.options.index)!;
       // At every point, not only where the side changes: the reader may have
       // jumped here, to the highest value, say
-      const announcements = [this.datapointText(datapoint), ...thresholdsAt(datapoint, this._describedThresholds, this.model!,
+      const announcements: Fact[] = [...this.datapointFacts(datapoint), ...thresholdsAt(datapoint, this._describedThresholds, this.model!,
         this._descriptionWords, value => valueText(value, this.model!, this._summarizer))];
       const annotations = datapoint.annotations;
       if (annotations.length > 0) {
@@ -968,7 +995,12 @@ export abstract class BaseChartInfo {
       }
       const isSeriesChange = !this._paraState.wasVisitedSeries(cursor.options.seriesKey);
       if (isSeriesChange) {
-        announcements[0] = `${this.model!.atKey(cursor.options.seriesKey)!.getLabel()}: ${announcements[0]}`;
+        // Which series, if there's more than one
+        if (this.model!.multi) {
+          const label = this.model!.atKey(cursor.options.seriesKey)!.getLabel();
+          const [first] = announcements;
+          announcements[0] = typeof first === 'string' ? `${label}: ${first}` : { text: `${label}: ${first.text}`, short: `${label}: ${first.short}` };
+        }
         if (!seriesPreviouslyVisited) {
           const seriesSummary = await this._summarizer.getSeriesSummary(cursor.options.seriesKey);
           announcements.push(seriesSummary.text);

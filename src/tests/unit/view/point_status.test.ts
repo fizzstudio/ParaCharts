@@ -87,15 +87,22 @@ describe('what\'s said about a point', () => {
   const cell = (model: typeof cap, index: number) => infoFor(model).cellText(pointsOf(model).at(index)!, '35');
 
   it('says first that it\'s estimated or projected, once', () => {
-    expect(text(cap, -1)).toMatch(/^Projected value\. 2027, 320\. Highest value\./);
+    expect(text(cap, -1)).toMatch(/^Projected value\. 2027, \$320 million\. Highest value\./);
     expect(text(cap, -1).match(/projected/gi)).toHaveLength(1);
-    expect(text(tickets, -2)).toMatch(/^Estimated value\. 2026, 36\./);
+    expect(text(tickets, -2)).toMatch(/^Estimated value\. 2026, \$3\d(\.\d+)? billion\./);
     expect(cell(tickets, -1)).toBe('35 (projected)');
     expect(cell(tickets, -2)).toBe('35 (estimated)');
   });
 
+  it('has only the value as it is in the data, if that\'s chosen, and the rest still', () => {
+    const raw = infoFor(cap) as any;
+    raw._paraState = { ...raw._paraState, config: { ...raw._paraState.config, description: { isValueRaw: true } } };
+    expect(raw.datapointText(pointsOf(cap).at(1)!)).toBe('2023, 224.8.');
+    expect(raw.datapointText(pointsOf(cap).at(-1)!)).toMatch(/^Projected value\. 2027, 320\. Highest value\./);
+  });
+
   it('doesn\'t say that a value is observed', () => {
-    expect(text(cap, 1)).toBe('2023, 225.');
+    expect(text(cap, 1)).toBe('2023, $224.8 million.');
     expect(cell(cap, 1)).toBe('35');
   });
 });

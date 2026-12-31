@@ -1073,6 +1073,7 @@
                         "expl_bar_position": "exploration bar position",
                         "caption_share": "caption width beside the bar (%)",
                         "query_place": "questions about the chart (Q)",
+                        "value_raw": "raw datapoint values, with no units",
                         "text_options": "Text Options"
                     },
                     "tactile_dialog": {

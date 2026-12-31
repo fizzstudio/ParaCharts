@@ -692,6 +692,8 @@ export interface CrosshairConfig extends ConfigGroup {
 export interface DescriptionConfig extends ConfigGroup {
   /** Use concise or full captions */
   captionFormat: 'full' | 'concise';
+  /** For brevity, give a datapoint's value as it is in the data, with no unit or multiplier ('224.8', not '$224.8 million'), in its popup, and on moving to it. Answers to questions about the chart (Q) always have the units */
+  isValueRaw: boolean;
 }
 /**
  * Grid line display settings.

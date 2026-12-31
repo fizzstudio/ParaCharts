@@ -7,13 +7,28 @@
       "21 datapoints"
     ],
     "datapoint 1 of 21": [
+      {
+        "text": "1950, 24.5 years",
+        "short": "1950, 24.5 years",
+        "isLead": true
+      },
       "Will decrease by 0.9 years (3.7%) in 1955, to 23.6 years"
     ],
     "datapoint 2 of 21": [
+      {
+        "text": "1955, 23.6 years",
+        "short": "1955, 23.6 years",
+        "isLead": true
+      },
       "Decreased by 0.9 years (3.7%) from 1950, 24.5 years",
       "Will decrease by 1.7 years (7.2%) in 1960, to 21.9 years"
     ],
     "datapoint 21 of 21": [
+      {
+        "text": "2050*, 41.2 years",
+        "short": "2050*, 41.2 years",
+        "isLead": true
+      },
       "Grew by 0.8 years (2%) from 2045*, 40.4 years"
     ],
     "sequence 1 of 2": [
@@ -24,14 +39,33 @@
       "From 1970, 18.2 years to 2050*, 41.2 years",
       "17 datapoints"
     ],
+    "a datapoint's message": [
+      "1950, 24.5 years.",
+      "First datapoint in Median age in years."
+    ],
     "another selected": [
+      {
+        "text": "1950, 24.5 years",
+        "short": "1950, 24.5 years",
+        "isLead": true
+      },
       "2.6 years more than 1960, with 21.9 years"
     ],
     "two others selected": [
+      {
+        "text": "1950, 24.5 years",
+        "short": "1950, 24.5 years",
+        "isLead": true
+      },
       "0.9 years more than 1955, with 23.6 years",
       "2.6 years more than 1960, with 21.9 years"
     ],
     "it and another selected": [
+      {
+        "text": "1955, 23.6 years",
+        "short": "1955, 23.6 years",
+        "isLead": true
+      },
       "1.7 years more than 1960, with 21.9 years"
     ],
     "it and another selected, described": [
@@ -40,6 +74,11 @@
       "Selected: 1960, 21.9 years"
     ],
     "only it selected": [
+      {
+        "text": "1955, 23.6 years",
+        "short": "1955, 23.6 years",
+        "isLead": true
+      },
       "Decreased by 0.9 years (3.7%) from 1950, 24.5 years",
       "Will decrease by 1.7 years (7.2%) in 1960, to 21.9 years"
     ],
@@ -65,13 +104,28 @@
       "11 datapoints"
     ],
     "datapoint 1 of 33": [
+      {
+        "text": "Industry 2008, 47.45%",
+        "short": "Industry 2008, 47.45%",
+        "isLead": true
+      },
       "Will decrease by 1.21 percentage points (2.6%) in 2009, to 46.24%"
     ],
     "datapoint 2 of 33": [
+      {
+        "text": "Industry 2009, 46.24%",
+        "short": "Industry 2009, 46.24%",
+        "isLead": true
+      },
       "Decreased by 1.21 percentage points (2.6%) from 2008, 47.45%",
       "Will grow by 0.48 percentage points (1%) in 2010, to 46.72%"
     ],
     "datapoint 33 of 33": [
+      {
+        "text": "Agriculture 2018, 7.2%",
+        "short": "Agriculture 2018, 7.2%",
+        "isLead": true
+      },
       "Decreased by 0.4 percentage points (5.3%) from 2017, 7.6%"
     ],
     "sequence 1 of 3": [
@@ -104,14 +158,33 @@
       "Services 2018, 52.2%",
       "Agriculture 2018, 7.2%"
     ],
+    "a datapoint's message": [
+      "2008, 47.45%.",
+      "Series high. First datapoint in Industry."
+    ],
     "another selected": [
+      {
+        "text": "Industry 2008, 47.45%",
+        "short": "Industry 2008, 47.45%",
+        "isLead": true
+      },
       "0.73 percentage points more than Industry 2010, with 46.72%"
     ],
     "two others selected": [
+      {
+        "text": "Industry 2008, 47.45%",
+        "short": "Industry 2008, 47.45%",
+        "isLead": true
+      },
       "0.73 percentage points more than Industry 2010, with 46.72%",
       "1.21 percentage points more than Industry 2009, with 46.24%"
     ],
     "it and another selected": [
+      {
+        "text": "Industry 2009, 46.24%",
+        "short": "Industry 2009, 46.24%",
+        "isLead": true
+      },
       "0.48 percentage points less than Industry 2010, with 46.72%"
     ],
     "it and another selected, described": [
@@ -120,6 +193,11 @@
       "Selected: Industry 2010, 46.72%"
     ],
     "only it selected": [
+      {
+        "text": "Industry 2009, 46.24%",
+        "short": "Industry 2009, 46.24%",
+        "isLead": true
+      },
       "Decreased by 1.21 percentage points (2.6%) from 2008, 47.45%",
       "Will grow by 0.48 percentage points (1%) in 2010, to 46.72%"
     ],
@@ -145,13 +223,28 @@
       "11 datapoints"
     ],
     "datapoint 1 of 33": [
+      {
+        "text": "Industry 2008, 47.45%",
+        "short": "Industry 2008, 47.45%",
+        "isLead": true
+      },
       "Will decrease by 1.21 percentage points (2.6%) in 2009, to 46.24%"
     ],
     "datapoint 2 of 33": [
+      {
+        "text": "Industry 2009, 46.24%",
+        "short": "Industry 2009, 46.24%",
+        "isLead": true
+      },
       "Decreased by 1.21 percentage points (2.6%) from 2008, 47.45%",
       "Will grow by 0.48 percentage points (1%) in 2010, to 46.72%"
     ],
     "datapoint 33 of 33": [
+      {
+        "text": "Agriculture 2018, 7.2%",
+        "short": "Agriculture 2018, 7.2%",
+        "isLead": true
+      },
       "Decreased by 0.4 percentage points (5.3%) from 2017, 7.6%"
     ],
     "sequence 1 of 3": [
@@ -184,14 +277,33 @@
       "Services 2018, 52.2%",
       "Agriculture 2018, 7.2%"
     ],
+    "a datapoint's message": [
+      "2008, 47.45%.",
+      "Series high. First datapoint in Industry."
+    ],
     "another selected": [
+      {
+        "text": "Industry 2008, 47.45%",
+        "short": "Industry 2008, 47.45%",
+        "isLead": true
+      },
       "0.73 percentage points more than Industry 2010, with 46.72%"
     ],
     "two others selected": [
+      {
+        "text": "Industry 2008, 47.45%",
+        "short": "Industry 2008, 47.45%",
+        "isLead": true
+      },
       "0.73 percentage points more than Industry 2010, with 46.72%",
       "1.21 percentage points more than Industry 2009, with 46.24%"
     ],
     "it and another selected": [
+      {
+        "text": "Industry 2009, 46.24%",
+        "short": "Industry 2009, 46.24%",
+        "isLead": true
+      },
       "0.48 percentage points less than Industry 2010, with 46.72%"
     ],
     "it and another selected, described": [
@@ -200,6 +312,11 @@
       "Selected: Industry 2010, 46.72%"
     ],
     "only it selected": [
+      {
+        "text": "Industry 2009, 46.24%",
+        "short": "Industry 2009, 46.24%",
+        "isLead": true
+      },
       "Decreased by 1.21 percentage points (2.6%) from 2008, 47.45%",
       "Will grow by 0.48 percentage points (1%) in 2010, to 46.72%"
     ],
@@ -213,13 +330,28 @@
       "Displaying Chart: Unemployment rate in Greece 1999-2019"
     ],
     "datapoint 1 of 21": [
+      {
+        "text": "1999, 11.85%",
+        "short": "1999, 11.85%",
+        "isLead": true
+      },
       "Will decrease by 0.6 percentage points (5.1%) in 2000, to 11.25%"
     ],
     "datapoint 2 of 21": [
+      {
+        "text": "2000, 11.25%",
+        "short": "2000, 11.25%",
+        "isLead": true
+      },
       "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
       "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
     "datapoint 21 of 21": [
+      {
+        "text": "2019, 18.08%",
+        "short": "2019, 18.08%",
+        "isLead": true
+      },
       "Decreased by 1.13 percentage points (5.9%) from 2018, 19.21%"
     ],
     "sequence 1 of 3": [
@@ -234,14 +366,33 @@
       "From 2013, 27.47% to 2019, 18.08%",
       "7 datapoints"
     ],
+    "a datapoint's message": [
+      "1999, 11.85%.",
+      "First datapoint in Unemployment rate."
+    ],
     "another selected": [
+      {
+        "text": "1999, 11.85%",
+        "short": "1999, 11.85%",
+        "isLead": true
+      },
       "1.39 percentage points more than 2001, with 10.46%"
     ],
     "two others selected": [
+      {
+        "text": "1999, 11.85%",
+        "short": "1999, 11.85%",
+        "isLead": true
+      },
       "0.6 percentage points more than 2000, with 11.25%",
       "1.39 percentage points more than 2001, with 10.46%"
     ],
     "it and another selected": [
+      {
+        "text": "2000, 11.25%",
+        "short": "2000, 11.25%",
+        "isLead": true
+      },
       "0.79 percentage points more than 2001, with 10.46%"
     ],
     "it and another selected, described": [
@@ -250,6 +401,11 @@
       "Selected: 2001, 10.46%"
     ],
     "only it selected": [
+      {
+        "text": "2000, 11.25%",
+        "short": "2000, 11.25%",
+        "isLead": true
+      },
       "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
       "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
@@ -281,12 +437,27 @@
       "Services 2018, 52.2%"
     ],
     "datapoint 1 of 33": [
+      {
+        "text": "Agriculture 2008, 10.73%",
+        "short": "Agriculture 2008, 10.73%",
+        "isLead": true
+      },
       "Will decrease by 0.4 percentage points (3.7%) in 2009, to 10.33%"
     ],
     "datapoint 2 of 33": [
+      {
+        "text": "Industry 2008, 47.45%",
+        "short": "Industry 2008, 47.45%",
+        "isLead": true
+      },
       "Will decrease by 1.21 percentage points (2.6%) in 2009, to 46.24%"
     ],
     "datapoint 33 of 33": [
+      {
+        "text": "Services 2018, 52.2%",
+        "short": "Services 2018, 52.2%",
+        "isLead": true
+      },
       "Grew by 0.3 percentage points (0.58%) from 2017, 51.9%"
     ],
     "series 1 of 3": [
@@ -301,14 +472,33 @@
       "Services",
       "11 datapoints"
     ],
+    "a datapoint's message": [
+      "2008, 10.73%.",
+      "Series high. First datapoint in Agriculture."
+    ],
     "another selected": [
+      {
+        "text": "Agriculture 2008, 10.73%",
+        "short": "Agriculture 2008, 10.73%",
+        "isLead": true
+      },
       "31.09 percentage points less than Services 2008, with 41.82%"
     ],
     "two others selected": [
+      {
+        "text": "Agriculture 2008, 10.73%",
+        "short": "Agriculture 2008, 10.73%",
+        "isLead": true
+      },
       "36.72 percentage points less than Industry 2008, with 47.45%",
       "31.09 percentage points less than Services 2008, with 41.82%"
     ],
     "it and another selected": [
+      {
+        "text": "Industry 2008, 47.45%",
+        "short": "Industry 2008, 47.45%",
+        "isLead": true
+      },
       "5.63 percentage points more than Services 2008, with 41.82%"
     ],
     "it and another selected, described": [
@@ -318,6 +508,11 @@
       "Selected: Services 2008, 41.82%"
     ],
     "only it selected": [
+      {
+        "text": "Industry 2008, 47.45%",
+        "short": "Industry 2008, 47.45%",
+        "isLead": true
+      },
       "Will decrease by 1.21 percentage points (2.6%) in 2009, to 46.24%"
     ],
     "only it selected, described": [
@@ -331,13 +526,28 @@
       "Displaying Chart: Unemployment rate in Greece 1999-2019"
     ],
     "datapoint 1 of 21": [
+      {
+        "text": "1999, 11.85%",
+        "short": "1999, 11.85%",
+        "isLead": true
+      },
       "Will decrease by 0.6 percentage points (5.1%) in 2000, to 11.25%"
     ],
     "datapoint 2 of 21": [
+      {
+        "text": "2000, 11.25%",
+        "short": "2000, 11.25%",
+        "isLead": true
+      },
       "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
       "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
     "datapoint 21 of 21": [
+      {
+        "text": "2019, 18.08%",
+        "short": "2019, 18.08%",
+        "isLead": true
+      },
       "Decreased by 1.13 percentage points (5.9%) from 2018, 19.21%"
     ],
     "sequence 1 of 3": [
@@ -352,14 +562,33 @@
       "From 2013, 27.47% to 2019, 18.08%",
       "7 datapoints"
     ],
+    "a datapoint's message": [
+      "1999, 11.85%.",
+      "First datapoint in Unemployment rate."
+    ],
     "another selected": [
+      {
+        "text": "1999, 11.85%",
+        "short": "1999, 11.85%",
+        "isLead": true
+      },
       "1.39 percentage points more than 2001, with 10.46%"
     ],
     "two others selected": [
+      {
+        "text": "1999, 11.85%",
+        "short": "1999, 11.85%",
+        "isLead": true
+      },
       "0.6 percentage points more than 2000, with 11.25%",
       "1.39 percentage points more than 2001, with 10.46%"
     ],
     "it and another selected": [
+      {
+        "text": "2000, 11.25%",
+        "short": "2000, 11.25%",
+        "isLead": true
+      },
       "0.79 percentage points more than 2001, with 10.46%"
     ],
     "it and another selected, described": [
@@ -368,6 +597,11 @@
       "Selected: 2001, 10.46%"
     ],
     "only it selected": [
+      {
+        "text": "2000, 11.25%",
+        "short": "2000, 11.25%",
+        "isLead": true
+      },
       "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
       "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
@@ -381,13 +615,28 @@
       "Displaying Chart: Unemployment rate in Greece 1999-2019"
     ],
     "datapoint 1 of 21": [
+      {
+        "text": "1999, 11.85%",
+        "short": "1999, 11.85%",
+        "isLead": true
+      },
       "Will decrease by 0.6 percentage points (5.1%) in 2000, to 11.25%"
     ],
     "datapoint 2 of 21": [
+      {
+        "text": "2000, 11.25%",
+        "short": "2000, 11.25%",
+        "isLead": true
+      },
       "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
       "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
     "datapoint 21 of 21": [
+      {
+        "text": "2019, 18.08%",
+        "short": "2019, 18.08%",
+        "isLead": true
+      },
       "Decreased by 1.13 percentage points (5.9%) from 2018, 19.21%"
     ],
     "sequence 1 of 3": [
@@ -402,14 +651,33 @@
       "From 2013, 27.47% to 2019, 18.08%",
       "7 datapoints"
     ],
+    "a datapoint's message": [
+      "1999, 11.85%.",
+      "First datapoint in Unemployment rate."
+    ],
     "another selected": [
+      {
+        "text": "1999, 11.85%",
+        "short": "1999, 11.85%",
+        "isLead": true
+      },
       "1.39 percentage points more than 2001, with 10.46%"
     ],
     "two others selected": [
+      {
+        "text": "1999, 11.85%",
+        "short": "1999, 11.85%",
+        "isLead": true
+      },
       "0.6 percentage points more than 2000, with 11.25%",
       "1.39 percentage points more than 2001, with 10.46%"
     ],
     "it and another selected": [
+      {
+        "text": "2000, 11.25%",
+        "short": "2000, 11.25%",
+        "isLead": true
+      },
       "0.79 percentage points more than 2001, with 10.46%"
     ],
     "it and another selected, described": [
@@ -418,6 +686,11 @@
       "Selected: 2001, 10.46%"
     ],
     "only it selected": [
+      {
+        "text": "2000, 11.25%",
+        "short": "2000, 11.25%",
+        "isLead": true
+      },
       "Decreased by 0.6 percentage points (5.1%) from 1999, 11.85%",
       "Will decrease by 0.79 percentage points (7%) in 2001, to 10.46%"
     ],
@@ -434,23 +707,57 @@
       "6 datapoints"
     ],
     "datapoint 1 of 6": [
+      {
+        "text": "Jan, 50",
+        "short": "Jan, 50",
+        "isLead": true
+      },
       "Will grow by 50 (100%) in Feb, to 100"
     ],
     "datapoint 2 of 6": [
+      {
+        "text": "Feb, 100",
+        "short": "Feb, 100",
+        "isLead": true
+      },
       "Grew by 50 (100%) from Jan, 50",
       "Will decrease by 70 (70%) in Mar, to 30"
     ],
     "datapoint 6 of 6": [
+      {
+        "text": "Jun, 150",
+        "short": "Jun, 150",
+        "isLead": true
+      },
       "Grew by 63 (72%) from May, 87"
     ],
+    "a datapoint's message": [
+      "Jan, 50.",
+      "First datapoint in Units Sold."
+    ],
     "another selected": [
+      {
+        "text": "Jan, 50",
+        "short": "Jan, 50",
+        "isLead": true
+      },
       "20 more than Mar, with 30"
     ],
     "two others selected": [
+      {
+        "text": "Jan, 50",
+        "short": "Jan, 50",
+        "isLead": true
+      },
       "50 less than Feb, with 100",
       "20 more than Mar, with 30"
     ],
     "it and another selected": [
+      {
+        "text": "Feb, 100",
+        "short": "Feb, 100",
+        "isLead": true
+      },
       "70 more than Mar, with 30"
     ],
     "it and another selected, described": [
@@ -459,6 +766,11 @@
       "Selected: Mar, 30"
     ],
     "only it selected": [
+      {
+        "text": "Feb, 100",
+        "short": "Feb, 100",
+        "isLead": true
+      },
       "Grew by 50 (100%) from Jan, 50",
       "Will decrease by 70 (70%) in Mar, to 30"
     ],
@@ -485,14 +797,33 @@
       "Datapoint 4 of 4",
       "Lowest in the chart"
     ],
+    "a datapoint's message": [
+      "Dark Energy, 73%.",
+      "Highest value. First datapoint in Proportion of total energy in the Universe."
+    ],
     "another selected": [
+      {
+        "text": "Dark Energy, 73%",
+        "short": "Dark Energy, 73%",
+        "isLead": true
+      },
       "69.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
     "two others selected": [
+      {
+        "text": "Dark Energy, 73%",
+        "short": "Dark Energy, 73%",
+        "isLead": true
+      },
       "50 percentage points more than Dark Matter, with 23%",
       "69.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
     "it and another selected": [
+      {
+        "text": "Dark Matter, 23%",
+        "short": "Dark Matter, 23%",
+        "isLead": true
+      },
       "19.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
     "it and another selected, described": [
@@ -527,14 +858,33 @@
       "Datapoint 4 of 4",
       "Lowest in the chart"
     ],
+    "a datapoint's message": [
+      "Dark Energy, 73%.",
+      "Highest value. First datapoint in Proportion of total energy in the Universe."
+    ],
     "another selected": [
+      {
+        "text": "Dark Energy, 73%",
+        "short": "Dark Energy, 73%",
+        "isLead": true
+      },
       "69.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
     "two others selected": [
+      {
+        "text": "Dark Energy, 73%",
+        "short": "Dark Energy, 73%",
+        "isLead": true
+      },
       "50 percentage points more than Dark Matter, with 23%",
       "69.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
     "it and another selected": [
+      {
+        "text": "Dark Matter, 23%",
+        "short": "Dark Matter, 23%",
+        "isLead": true
+      },
       "19.4 percentage points more than Nonluminous Matter, with 3.6%"
     ],
     "it and another selected, described": [
@@ -652,21 +1002,40 @@
       "Datapoint 36 of 80",
       "Highest in the chart"
     ],
+    "a datapoint's message": [
+      "7.7 hours, 22.2 centimeters.",
+      "First datapoint in Plant height and sunlight."
+    ],
     "another selected": [
+      {
+        "text": "7.7 hours, 22.2 centimeters",
+        "short": "7.7 hours, 22.2 centimeters",
+        "isLead": true
+      },
       "Height is 2.8 centimeters less than at 7.5, 25.0"
     ],
     "two others selected": [
+      {
+        "text": "7.7 hours, 22.2 centimeters",
+        "short": "7.7 hours, 22.2 centimeters",
+        "isLead": true
+      },
       "Height is 4.4 centimeters less than at 7.4, 26.6",
       "Height is 2.8 centimeters less than at 7.5, 25.0"
     ],
     "it and another selected": [
+      {
+        "text": "7.4 hours, 26.6 centimeters",
+        "short": "7.4 hours, 26.6 centimeters",
+        "isLead": true
+      },
       "Height is 1.6 centimeters more than at 7.5, 25.0"
     ],
     "it and another selected, described": [
       "Sunlight: 7.4 hours",
       "Height: 26.6 centimeters",
       "Datapoint 57 of 80",
-      "Selected: 7.5, 25.0"
+      "Selected: 7.5 hours, 25.0 centimeters"
     ],
     "only it selected": [
       "Sunlight: 7.4 hours",
@@ -718,14 +1087,33 @@
       "Datapoint 11 of 11",
       "Highest in North America"
     ],
+    "a datapoint's message": [
+      "Afghanistan, 2019, 2.375, 7.697, 0.420, 52.400 years, 0.394, -0.108, 0.924, 0.351, 0.502, 2.375, 7.697, 0.420.",
+      "Series low. First datapoint in Asia."
+    ],
     "another selected": [
+      {
+        "text": "Asia 2.375, 7.697",
+        "short": "Asia 2.375, 7.697",
+        "isLead": true
+      },
       "Log GDP per capita is 1.878 less than at Asia 5.173, 9.575"
     ],
     "two others selected": [
+      {
+        "text": "Asia 2.375, 7.697",
+        "short": "Asia 2.375, 7.697",
+        "isLead": true
+      },
       "Log GDP per capita is 1.878 less than at Asia 5.173, 9.575",
       "Log GDP per capita is 1.825 less than at Asia 5.488, 9.522"
     ],
     "it and another selected": [
+      {
+        "text": "Asia 5.488, 9.522",
+        "short": "Asia 5.488, 9.522",
+        "isLead": true
+      },
       "Log GDP per capita is 0.053 less than at Asia 5.173, 9.575"
     ],
     "it and another selected, described": [
@@ -776,14 +1164,33 @@
       "Datapoint 400 of 400",
       "Lowest in the chart"
     ],
+    "a datapoint's message": [
+      "1.5 minutes, 97 minutes, 0.",
+      "Highest value. First datapoint in Eruptions of Old Faithful."
+    ],
     "another selected": [
+      {
+        "text": "1.5, 97, 0",
+        "short": "1.5, 97, 0",
+        "isLead": true
+      },
       "The same as 1.9, 97, with 0"
     ],
     "two others selected": [
+      {
+        "text": "1.5, 97, 0",
+        "short": "1.5, 97, 0",
+        "isLead": true
+      },
       "The same as 1.7, 97, with 0",
       "The same as 1.9, 97, with 0"
     ],
     "it and another selected": [
+      {
+        "text": "1.7, 97, 0",
+        "short": "1.7, 97, 0",
+        "isLead": true
+      },
       "The same as 1.9, 97, with 0"
     ],
     "it and another selected, described": [
@@ -814,23 +1221,57 @@
       "Displaying Chart: Old Faithful Geyser Eruptions"
     ],
     "datapoint 1 of 20": [
+      {
+        "text": "1.5, 3",
+        "short": "1.5, 3",
+        "isLead": true
+      },
       "34 less than 1.7, with 37"
     ],
     "datapoint 2 of 20": [
+      {
+        "text": "1.7, 37",
+        "short": "1.7, 37",
+        "isLead": true
+      },
       "34 more than 1.5, with 3",
       "14 more than 1.9, with 23"
     ],
     "datapoint 20 of 20": [
+      {
+        "text": "5.3, 0",
+        "short": "5.3, 0",
+        "isLead": true
+      },
       "1 less than 5.1, with 1"
     ],
+    "a datapoint's message": [
+      "1.5, 3.",
+      "First datapoint in Eruptions of Old Faithful."
+    ],
     "another selected": [
+      {
+        "text": "1.5, 3",
+        "short": "1.5, 3",
+        "isLead": true
+      },
       "20 less than 1.9, with 23"
     ],
     "two others selected": [
+      {
+        "text": "1.5, 3",
+        "short": "1.5, 3",
+        "isLead": true
+      },
       "34 less than 1.7, with 37",
       "20 less than 1.9, with 23"
     ],
     "it and another selected": [
+      {
+        "text": "1.7, 37",
+        "short": "1.7, 37",
+        "isLead": true
+      },
       "14 more than 1.9, with 23"
     ],
     "it and another selected, described": [
@@ -841,6 +1282,11 @@
       "Selected: 1.9, 23"
     ],
     "only it selected": [
+      {
+        "text": "1.7, 37",
+        "short": "1.7, 37",
+        "isLead": true
+      },
       "34 more than 1.5, with 3",
       "14 more than 1.9, with 23"
     ],
@@ -867,14 +1313,33 @@
       "December 31, 2019, $12",
       "Datapoint 9 of 9"
     ],
+    "a datapoint's message": [
+      "January 1, 2013, $10.",
+      "First datapoint in Acme Corp Share Price."
+    ],
     "another selected": [
+      {
+        "text": "January 1, 2013, $10",
+        "short": "January 1, 2013, $10",
+        "isLead": true
+      },
       "$7 more than 2014, with $3"
     ],
     "two others selected": [
+      {
+        "text": "January 1, 2013, $10",
+        "short": "January 1, 2013, $10",
+        "isLead": true
+      },
       "$6 more than 2013, with $4",
       "$7 more than 2014, with $3"
     ],
     "it and another selected": [
+      {
+        "text": "2013, $4",
+        "short": "2013, $4",
+        "isLead": true
+      },
       "$1 more than 2014, with $3"
     ],
     "it and another selected, described": [

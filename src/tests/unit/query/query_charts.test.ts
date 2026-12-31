@@ -83,6 +83,10 @@ function answersOf(paraState: ParaState) {
     for (const i of new Set([0, 1, nodes.length - 1])) if (nodes[i]) answers[`${type} ${i + 1} of ${nodes.length}`] = answerAt(nodes[i]);
   }
   const points = byType.get('datapoint') ?? byType.get('scatterpoint') ?? [];
+  // What its popup says, and moving to it. A Venn diagram has messages of its own.
+  if (points.length && chartInfo.type !== 'venn') {
+    answers['a datapoint\'s message'] = chartInfo.datapointFacts((points[0] as any).datapoints[0]);
+  }
   if (points.length > 2) {
     const idOf = (node: any) => makeDatapointId(node.options.seriesKey, node.options.index);
     const selected = vi.spyOn(paraState, 'selectedDatapoints', 'get');

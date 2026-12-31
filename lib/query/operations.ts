@@ -17,7 +17,7 @@ import type { Localization } from '../l10n/l10n';
 import type { NavNodeType } from '../view/layers/data/navigation';
 import type { Place } from '../common/json_path';
 import type { SourceGroup } from '../common/provenance';
-import { type Fact, factWith } from '../common/fact';
+import { type Fact, factWith, leadWith } from '../common/fact';
 import type { Measure } from './amount';
 import { compareToNeighbors, compareToSelected, extremesOf, isSamePoint, neighborsOf, valueOf } from './compare';
 import { sourceFollowUps, sourceText } from './source';
@@ -101,7 +101,11 @@ const compare: QueryOperation = {
   },
   answer: (target, chart, words) => {
     const [point] = target.points;
-    return target.selected.length ? compareToSelected(point, target.selected, chart, words) : compareToNeighbors(point, chart, words);
+    return [
+      // What's compared, and then what with
+      leadWith(isShort => inSeries(point, chart, chart.shortText(point, isShort), words)),
+      ...target.selected.length ? compareToSelected(point, target.selected, chart, words) : compareToNeighbors(point, chart, words),
+    ];
   },
 };
 

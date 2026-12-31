@@ -15,6 +15,16 @@
             "parentView": "controlPanel.tabs.description.caption.dialog",
             "keywords": ["description"],
             "refresh": "description"
+        },
+        "isValueRaw": {
+            "label": "cpanel.tabs.chart.caption_dialog.value_raw",
+            "description": "For brevity, give a datapoint's value as it is in the data, with no unit or multiplier ('224.8', not '$224.8 million'), in its popup, and on moving to it. Answers to questions about the chart (Q) always have the units",
+            "type": "boolean",
+            "default": false,
+            "control": "checkbox",
+            "panel": "description",
+            "parentView": "controlPanel.tabs.description.caption.dialog",
+            "keywords": ["description", "datapoint", "units", "popup"]
         }
     }
 }

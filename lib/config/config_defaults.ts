@@ -242,6 +242,7 @@ export const defaultConfig: Config = {
     },
     description: {
       captionFormat: "full",
+      isValueRaw: false,
     },
     grid: {
       horizStrokeWidth: "1",

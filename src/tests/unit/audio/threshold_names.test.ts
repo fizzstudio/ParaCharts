@@ -152,7 +152,7 @@ function chart({ thresholds = [{ ...TARGET, orientation: 'horiz', align: 32, lin
     _paraView: { documentView: { chartLayers: { dataLayer: {
       datapointView: (_key: string, index: number) => ({ centerX: index * 100 }),
     } } } },
-    datapointText: () => '', playDatapoints: async () => {}, _sparkBrailleInfo: () => null,
+    datapointFacts: () => [''], playDatapoints: async () => {}, _sparkBrailleInfo: () => null,
   });
   Object.defineProperties(info, {
     config: { value: { stacking } },
@@ -176,7 +176,7 @@ describe('moving through a chart', () => {
     const { info, go } = chart({ isSonified: false });
     const announce = vi.fn();
     Object.assign(info._paraState, { announce });
-    Object.assign(info, { _descriptionLanguage: 'en', datapointText: ({ datapointIndex }: any) => `Point ${datapointIndex}` });
+    Object.assign(info, { _descriptionLanguage: 'en', datapointFacts: ({ datapointIndex }: any) => [`Point ${datapointIndex}`] });
     Object.defineProperty(info, '_describedThresholds', { value: [{ axis: 'y', value: 32, text: 'Target' }] });
     const { model } = info;
     Object.assign(model, { atKeyAndIndex: (key: string, index: number) => Object.assign(point(index, key), { annotations: [] }) });

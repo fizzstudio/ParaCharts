@@ -43,6 +43,9 @@ const CAPTION_KEYS = [
   'controlPanel.caption.explorationBarPosition',
   'controlPanel.caption.captionShare',
   'controlPanel.caption.queryPlace',
+  // Here for now, until there's a better place for it (Doug, 2026-12-31): it's
+  // for popups too
+  'description.isValueRaw',
 ];
 
 /**
@@ -80,6 +83,7 @@ export class CaptionDialog extends SettingControlContainer {
     paraState.settingControls.insert('controlPanel.caption.explorationBarPosition');
     paraState.settingControls.insert('controlPanel.caption.captionShare');
     paraState.settingControls.insert('controlPanel.caption.queryPlace');
+    paraState.settingControls.insert('description.isValueRaw');
   }
 
   render() {

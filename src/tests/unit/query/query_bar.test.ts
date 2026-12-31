@@ -175,21 +175,23 @@ describe('where the questions are', () => {
 
 describe('asking from the bar', () => {
   it('shows several facts as a list, with amounts shortened, and says them in full', async () => {
-    const { paraState, box, named, open, settle, select, text } = await setUp();
+    const { paraState, box, named, open, settle, select } = await setUp();
     await open();
     const items = () => [...box.shadowRoot.querySelectorAll('#exploration-bar-text li')].map((item: any) => item.textContent);
     named('Describe').click();
     await settle();
     expect(items()).toEqual(['2022, $208.2M.', 'Datapoint 1 of 6.', 'Lowest in the chart.']);
     expect(paraState.announcement.text.split(/\s*\r\n/)).toEqual(['2022, $208.2 million.', 'Datapoint 1 of 6.', 'Lowest in the chart.']);
-    // Only one, so it's not a list, and there's room
+    // What's compared, on a line of its own. After it, there's only one, so it's not a list.
+    const lines = () => [...box.shadowRoot.querySelectorAll('#exploration-bar-text p')].map((line: any) => line.textContent);
     named('Compare').click();
     await settle();
-    expect([items(), text()]).toEqual([[], 'Will grow by $16.6 million (8%) in 2023, to $224.8 million']);
+    expect([lines(), items()]).toEqual([['2022, $208.2M.', 'Will grow by $16.6M (8%) in 2023, to $224.8M.'], []]);
     select(1, 5);
     await settle();
     named('Compare').click();
     await settle();
+    expect(lines()).toEqual(['2022, $208.2M.']);
     expect(items()).toEqual(['$111.8M less than 2027, with $320M.', '$16.6M less than 2023, with $224.8M.']);
   });
 
@@ -200,7 +202,7 @@ describe('asking from the bar', () => {
     await settle();
     expect(events).toEqual(['announced']);
     expect(focused()).toBe('Compare');
-    expect(text()).toContain('Will grow by $16.6 million');
+    expect(text()).toContain('Will grow by $16.6M');
     expect([title(), marked()]).toEqual(['Compare', ['Compare']]);
     press('ArrowLeft');
     await settle();

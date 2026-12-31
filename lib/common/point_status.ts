@@ -23,7 +23,7 @@
 // It goes after the facets for the axes, and is dependent, since charts take
 // the first dependent facet, and the only independent one, for their axes.
 
-import type { Datapoint } from '@fizz/chartsignal-internal';
+import type { Box, Datapoint, Datatype } from '@fizz/chartsignal-internal';
 
 const STATUS_FACET = 'status';
 const STATUSES = ['observed', 'estimated', 'projected'] as const;
@@ -64,6 +64,13 @@ export function withoutStatus(datapoint: Datapoint): Datapoint {
   if (!isPointStatus(datapoint.facetBox(STATUS_FACET)?.raw)) return datapoint;
   return Object.create(datapoint, {
     entries: { value: () => [...datapoint.entries()].filter(([key]) => key !== STATUS_FACET)[Symbol.iterator]() },
+  });
+}
+
+/** A point with only this in place of its values, for what ChartSignal says about it after them */
+export function withValues(datapoint: Datapoint, text: string): Datapoint {
+  return Object.create(datapoint, {
+    entries: { value: () => ([['x', { raw: text }]] as [string, Box<Datatype>][])[Symbol.iterator]() },
   });
 }
 
