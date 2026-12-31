@@ -439,7 +439,7 @@ export const defaultConfig: Config = {
       lollipop: {
         minYValue: "unset",
         maxYValue: "unset",
-        stacking: "none",
+        stacking: "shared",
         lineWidth: 5,
         lowVisionLineWidth: 8,
         lineHighlightScale: 1.6,

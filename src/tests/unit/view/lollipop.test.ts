@@ -1,7 +1,9 @@
 // LOLLIPOPS: where the parts go, and the gap between groups
 // (lib/view/lollipop.ts).
 import { describe, it, expect } from 'vitest';
-import { lollipopParts, lollipopHeadRadius, lollipopGroupGap } from '../../../../lib/view/lollipop';
+import {
+  fitLollipop, lollipopParts, lollipopHeadRadius, lollipopGroupGap, MIN_HEAD_RADIUS, sharedLineWidth, sharedSpan,
+} from '../../../../lib/view/lollipop';
 
 describe('lollipopParts', () => {
   // The space of a bar 20 wide, from the value at 50 to the baseline at 150
@@ -55,5 +57,47 @@ describe('lollipopGroupGap', () => {
 
   it('is never less than the setting', () => {
     expect(lollipopGroupGap(100, 10, 4, 5)).toBe(5);
+  });
+});
+
+describe('fitLollipop', () => {
+  it('changes nothing where there is room', () => {
+    expect(fitLollipop(8, 5, 40)).toEqual({ headRadius: 8, lineWidth: 5 });
+  });
+
+  it('shrinks the head and line together, so that heads side by side stay apart', () => {
+    const { headRadius, lineWidth } = fitLollipop(8, 5, 10);
+    expect(headRadius).toBe(4);
+    expect(lineWidth).toBe(2.5);
+    expect(headRadius * 2).toBeLessThan(10);
+  });
+
+  it('keeps both big enough to see', () => {
+    const { headRadius, lineWidth } = fitLollipop(8, 2, 1);
+    expect(headRadius).toBe(MIN_HEAD_RADIUS);
+    expect(lineWidth).toBe(1);
+  });
+});
+
+describe('a line several series share', () => {
+  it('is thin, but never under a pixel', () => {
+    expect(sharedLineWidth(5)).toBe(2);
+    expect(sharedLineWidth(1)).toBe(1);
+  });
+
+  it('gives the pointer to the nearest head, with nothing left over', () => {
+    // Heads at 50, 80, and 140, on a line up from 200
+    const span = (y: number) => sharedSpan(y, [50, 80, 140].filter(other => other !== y), 8, 200);
+    expect([50, 80, 140].map(span)).toEqual([
+      { top: 42, bottom: 65 }, { top: 65, bottom: 110 }, { top: 110, bottom: 200 },
+    ]);
+  });
+
+  it('reaches past the heads of negative values too', () => {
+    // The baseline is at 100
+    expect(sharedSpan(60, [150], 8, 100)).toEqual({ top: 52, bottom: 105 });
+    expect(sharedSpan(150, [60], 8, 100)).toEqual({ top: 105, bottom: 158 });
+    // All of them negative: the top one reaches up to the baseline
+    expect(sharedSpan(150, [180], 8, 100)).toEqual({ top: 100, bottom: 165 });
   });
 });

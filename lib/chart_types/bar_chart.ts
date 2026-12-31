@@ -103,6 +103,11 @@ export class BarChartInfo extends PlaneChartInfo {
     return this._paraState.config.type.bar.colorByDatapoint;
   }
 
+  // How the series are stacked. Overridden by LollipopChartInfo.
+  protected get _stacking(): string {
+    return this.config.stacking;
+  }
+
   protected _init(): void {
     // XXX HACK _clusterData() needs to get called before _init()
     this._clusteredData = this._clusterData();
@@ -128,9 +133,9 @@ export class BarChartInfo extends PlaneChartInfo {
     //   isXVertical: this._paraState.type === 'bar'
     // });
     const numSeries = this._paraState.model!.numSeries;
-    if (this.config.stacking === 'standard') {
+    if (this._stacking === 'standard') {
       this._stacksPerCluster = 1;
-    } else if (this.config.stacking === 'none') {
+    } else if (this._stacking === 'none') {
       const seriesPerStack = 1;
       this._stacksPerCluster = Math.ceil(numSeries / seriesPerStack);
     } else {
@@ -142,9 +147,9 @@ export class BarChartInfo extends PlaneChartInfo {
     super.noticePosted(key, value, count);
     if (key === 'navOkay') {
       if (this._navMap!.cursor!.isNodeType('stack')) {
-        const numStacks = Object.values(this._clusteredData)
-          .map(cluster => Object.values(cluster.stacks).length)
-          .reduce((a, b) => a + b, 0);
+        // One for each record, however many places its series have (the
+        // navigation's stacks: buildStacks in nav_map_builder.ts)
+        const numStacks = this._navMap!.cursor.layer.query('stack').length;
         // As text, so that they stay plain digits: message() shortens a number
         // ("1.2 thousand")
         this._paraState.announce(this._paraState.globalState.l10n.message('messages.visit.stack', {
@@ -155,7 +160,7 @@ export class BarChartInfo extends PlaneChartInfo {
   }
 
   protected _normalizeStackCountsInput(): string {
-    let counts = this.config.stacking.split(/\s/).map(tok => parseInt(tok));
+    let counts = this._stacking.split(/\s/).map(tok => parseInt(tok));
     const sumCounts = counts.reduce((a, b) => a + b, 0);
     const numSeries = this._paraState.model!.series.length;
     if (sumCounts < numSeries) {
@@ -230,7 +235,6 @@ export class BarChartInfo extends PlaneChartInfo {
   }
 
   protected _clusterData() {
-    const settings = this._paraState.config.type[this.configType] as TypeBarConfig;
     const clusterMap: BarClusterMap = {};
     const xs = this._paraState.model!.series[0].datapoints.map(dp => dp.facetBox('x')!);
 
@@ -264,7 +268,7 @@ export class BarChartInfo extends PlaneChartInfo {
     }
 
     const allSeries = [...this._paraState.model!.series];
-    if (this.hasVerticalBars && settings.stacking === 'none') {
+    if (this.hasVerticalBars && this._stacking === 'none') {
       allSeries.reverse();
     }
     const groupSeries = (countsInput: string) => {
@@ -284,7 +288,7 @@ export class BarChartInfo extends PlaneChartInfo {
     // const getSeriesGroup = (series: Series, groups: Series[][]) => {
     //   return groups.findIndex(group => group.includes(series));
     // };
-    const grouped = ['standard', 'none'].includes(this.config.stacking)
+    const grouped = ['standard', 'none'].includes(this._stacking)
       ? [[...allSeries]]
       : groupSeries(this._normalizeStackCountsInput());
     for (let group of grouped) {
@@ -297,9 +301,9 @@ export class BarChartInfo extends PlaneChartInfo {
         for (const [value, k] of enumerate(series.datapoints.map(dp => dp.facetBox('y')))) {
           let stack: BarStack;
           let stackKey: string;
-          if (settings.stacking === 'standard') {
+          if (this._stacking === 'standard') {
             stackKey = 'stack';
-          } else if (settings.stacking === 'none') {
+          } else if (this._stacking === 'none') {
             stackKey = series.key;
           } else {
             stackKey = group.map(series => series.key).join('+');

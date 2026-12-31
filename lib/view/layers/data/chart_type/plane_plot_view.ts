@@ -93,6 +93,15 @@ export abstract class PlanePlotView extends DataLayer {
     return points[distances.indexOf(Math.min(...distances))];
   }
 
+  /**
+   * Which of the vertical bars at one place a pointer at `y` is on.
+   * Overridden by LollipopPlotView.
+   */
+  protected _stackedAtY(stacked: PlaneDatapointView[], y: number): PlaneDatapointView {
+    return stacked.find(p => p.y < y && p.y + p.height + this.paraview.paraState.config.type.bar.barGap > y)
+      ?? stacked.toSorted((a, b) => a.y - b.y)[0];
+  }
+
   pointerMove() {
     const coords = this.paraview.paraState.pointerCoords;
     const type = this.paraview.paraState.type;
@@ -134,8 +143,7 @@ export abstract class PlanePlotView extends DataLayer {
             // Only the ones stacked with it. Side by side, the others are in
             // places of their own.
             const stacked = nearestPoint.withCousins.filter(p => Math.abs(p.x - nearestPoint.x) < 0.5);
-            nearestPoint = stacked.filter(p => p.y < coords.y && p.y + p.height + this.paraview.paraState.config.type.bar.barGap > coords.y)[0]
-              ?? stacked.sort((a, b) => a.y - b.y)[0];
+            nearestPoint = this._stackedAtY(stacked, coords.y);
           } else if (type === 'bar') {
             nearestPoint = nearestPoint.withCousins.find(p =>
               p.x <= coords.x && p.right >= coords.x

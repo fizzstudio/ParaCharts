@@ -14,15 +14,21 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
-import { type StyleInfo } from 'lit/directives/style-map.js';
+import { svg, nothing } from 'lit';
+import { classMap } from 'lit/directives/class-map.js';
+import { styleMap, type StyleInfo } from 'lit/directives/style-map.js';
 import { BarPlotView, Bar } from './bar_plot_view';
-import { type PlaneSeriesView } from './plane_plot_view';
+import { type PlaneDatapointView, type PlaneSeriesView } from './plane_plot_view';
 import { type BarStack } from '../../../../chart_types/bar_chart';
 import { type ConfigSetting } from '../../../../config/config_types';
+import { type LollipopChartInfo } from '../../../../chart_types/lollipop_chart';
+import { fixed } from '../../../../common/utils';
 import { Vec2 } from '../../../../common/vector';
 import { PathShape } from '../../../shape/path';
 import { RectShape } from '../../../shape/rect';
-import { lollipopGroupGap, lollipopHeadRadius, lollipopParts } from '../../../lollipop';
+import {
+  fitLollipop, lollipopGroupGap, lollipopHeadRadius, lollipopParts, sharedLineWidth, sharedSpan,
+} from '../../../lollipop';
 import { symbolTypeWithFill } from '../../../symbol_style';
 
 /** Between a head and its value label, in pixels */
@@ -30,10 +36,21 @@ const LABEL_GAP = 4;
 
 /**
  * Class for drawing lollipop charts. Lollipops are laid out as vertical bars,
- * and drawn as a line with the series' symbol at the value.
+ * and drawn as a line with the series' symbol at the value. With several
+ * series, their heads share one line, unless type.lollipop.stacking says
+ * otherwise.
  * @public
  */
 export class LollipopPlotView extends BarPlotView {
+  declare protected _chartInfo: LollipopChartInfo;
+
+  get datapointViews() {
+    return super.datapointViews as Lollipop[];
+  }
+
+  get isLineShared(): boolean {
+    return this._chartInfo.isLineShared;
+  }
 
   get lollipopConfig() {
     return this.paraview.paraState.config.type.lollipop;
@@ -52,10 +69,27 @@ export class LollipopPlotView extends BarPlotView {
     super.settingDidChange(path, oldValue, newValue);
   }
 
-  get effectiveLineWidth(): number {
-    return this.paraview.paraState.config.ui.isLowVisionModeEnabled
+  // The heads' radius and the lines' width, smaller where several series have
+  // little room
+  protected get _size() {
+    const config = this.paraview.paraState.config;
+    const lineWidth = config.ui.isLowVisionModeEnabled
       ? this.lollipopConfig.lowVisionLineWidth
       : this.lollipopConfig.lineWidth;
+    const headRadius = lollipopHeadRadius(config.chart.symbolRadius, this.lollipopConfig.headScale, lineWidth);
+    // (No room to go by before the layout)
+    return this.paraview.paraState.model!.multi && this._numStacks
+      ? fitLollipop(headRadius, lineWidth, this._stackWidth + this._availSpace / this._numStacks)
+      : { headRadius, lineWidth };
+  }
+
+  get headRadius(): number {
+    return this._size.headRadius;
+  }
+
+  get effectiveLineWidth(): number {
+    const { lineWidth } = this._size;
+    return this.isLineShared ? sharedLineWidth(lineWidth) : lineWidth;
   }
 
   get visitedStrokeWidth(): number {
@@ -73,15 +107,47 @@ export class LollipopPlotView extends BarPlotView {
       this._chartInfo.stacksPerCluster, super.clusterGap);
   }
 
-  // Stacked, navigation starts at the top; side by side, at the left
+  // Stacked, navigation starts at the top; otherwise with the first series
   protected get _isSeriesReversed(): boolean {
-    return this.lollipopConfig.stacking !== 'none';
+    return !['shared', 'none'].includes(this.lollipopConfig.stacking);
+  }
+
+  // On a shared line, the nearest head
+  protected _stackedAtY(stacked: PlaneDatapointView[], y: number): PlaneDatapointView {
+    return this.isLineShared
+      ? stacked.toSorted((a, b) => Math.abs(a.symbolY - y) - Math.abs(b.symbolY - y))[0]
+      : super._stackedAtY(stacked, y);
+  }
+
+  // All of the lines are behind all of the heads, so that no series' lines
+  // cover another's heads. On a shared line, the visited heads are in front.
+  content() {
+    return svg`
+      <g class=${classMap({ 'lollipop-stems': true, 'shared': this.isLineShared })} aria-hidden="true">
+        ${this._chartLandingView.children.map(series => svg`
+          <g
+            class=${classMap(series.classInfo)}
+            style=${styleMap(series.styleInfo)}
+          >${(series.children as readonly Lollipop[]).map(lollipop => lollipop.renderStem())}</g>
+        `)}
+        ${this.isLineShared
+          // Again on top, or the other series' lines would cover their color
+          ? this.datapointViews.filter(lollipop => lollipop.isVisited).map(lollipop => lollipop.renderStem())
+          : nothing}
+      </g>
+      ${super.content()}
+      ${this.isLineShared
+        ? svg`<g class="lollipop-front" aria-hidden="true">
+            ${this.datapointViews.map(lollipop => lollipop.renderFrontHead())}
+          </g>`
+        : nothing}
+    `;
   }
 }
 
 /**
- * A lollipop: a see-through area that takes the pointer, the line, and the
- * head (the datapoint's symbol).
+ * A lollipop: a see-through area that takes the pointer, and the head (the
+ * datapoint's symbol). LollipopPlotView draws its line, behind every head.
  */
 export class Lollipop extends Bar {
   declare readonly chart: LollipopPlotView;
@@ -101,13 +167,16 @@ export class Lollipop extends Bar {
   }
 
   protected get _symbolRadius(): number {
-    return lollipopHeadRadius(super._symbolRadius, this.chart.lollipopConfig.headScale,
-      this.chart.effectiveLineWidth);
+    return this.chart.headRadius;
   }
 
   // A lollipop without its head is only a line, so the head always shows
   protected get _isSymbolShown(): boolean {
     return true;
+  }
+
+  protected get _stackIndex(): number {
+    return this.chart.isLineShared ? 0 : super._stackIndex;
   }
 
   protected get _parts() {
@@ -118,6 +187,53 @@ export class Lollipop extends Bar {
     }, this._symbolRadius, isHeadEmpty);
   }
 
+  // Where the pointer is on this lollipop. On a shared line, that's only the
+  // part nearest to its head.
+  protected get _pointerArea() {
+    const { area, head, stem } = this._parts;
+    if (!this.chart.isLineShared) {
+      return area;
+    }
+    const { top, bottom } = sharedSpan(head.y, this.cousins.map(cousin => cousin.symbolY),
+      this._symbolRadius, stem.from);
+    return { x: area.x, y: top, width: area.width, height: bottom - top };
+  }
+
+  // What the focus ring and the selection box go around: all of it, or only
+  // the head on a shared line
+  protected get _ownBox() {
+    if (!this.chart.isLineShared) {
+      return this._parts.area;
+    }
+    const { x, y } = this._parts.head;
+    const radius = this._symbolRadius;
+    return { x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 };
+  }
+
+  get isVisited(): boolean {
+    return this.paraview.paraState.isVisited(this.seriesKey, this.index);
+  }
+
+  /** The line, for LollipopPlotView, with this datapoint's own look */
+  renderStem() {
+    const { x, from, to } = this._parts.stem;
+    return svg`
+      <g class=${classMap(this.classInfo)}>
+        <path class="lollipop-stem" d=${fixed`M${x},${from}V${to}`}></path>
+      </g>`;
+  }
+
+  /** A copy of the head while it's visited, to go in front of the others */
+  renderFrontHead() {
+    if (!this.isVisited || !this._symbol) {
+      return nothing;
+    }
+    const head = this._symbol.clone();
+    head.scale = this.symbolScale;
+    head.colorIndex = this._symbolColorIndex;
+    return svg`<g class=${classMap(this.classInfo)}>${head.render()}</g>`;
+  }
+
   get symbolX() {
     return this._parts.head.x;
   }
@@ -126,9 +242,8 @@ export class Lollipop extends Bar {
     return this._parts.head.y;
   }
 
-  // With the head, for the focus ring
   get outerBbox() {
-    const { x, y, width, height } = this._parts.area;
+    const { x, y, width, height } = this._ownBox;
     return new DOMRect(x, y, width, height);
   }
 
@@ -149,7 +264,11 @@ export class Lollipop extends Bar {
       const { head } = this._parts;
       const gap = this._symbolRadius + LABEL_GAP;
       this._dataLabel.styleInfo = {};
-      if (this._isNegative) {
+      if (this.chart.isLineShared) {
+        // Beside it: there can be heads above and below
+        this._dataLabel.left = head.x + gap;
+        this._dataLabel.centerY = head.y;
+      } else if (this._isNegative) {
         this._dataLabel.top = head.y + gap;
       } else {
         this._dataLabel.bottom = head.y - gap;
@@ -166,7 +285,7 @@ export class Lollipop extends Bar {
     this._shapes.forEach(shape => {
       shape.remove();
     });
-    const { stem, area } = this._parts;
+    const area = this._pointerArea;
     this._shapes = [
       // Not a RectShape, which the Pattern palette always fills
       new PathShape(this.paraview, {
@@ -185,26 +304,18 @@ export class Lollipop extends Bar {
           this.chart.removeDatapointPopup(this);
         },
       }),
-      new PathShape(this.paraview, {
-        x: stem.x,
-        y: stem.from,
-        points: [new Vec2(), new Vec2(0, stem.to - stem.from)],
-      }),
     ];
     this._shapes[0].classInfo = { 'lollipop-area': true };
-    this._shapes[1].classInfo = { 'lollipop-stem': true };
     this._appendShapes();
   }
 
-  // None of their own: the line takes its series' width, and the visited one
-  // from ParaView's styles. With colorByDatapoint, a datapoint's own style
-  // would be the width of a bar's outline.
+  // The area has no style of its own: it's only for the pointer
   protected _shapeStyleInfo(_shapeIndex: number): StyleInfo {
     return {};
   }
 
   get selectedMarker() {
-    const { x, y, width, height } = this._parts.area;
+    const { x, y, width, height } = this._ownBox;
     return new RectShape(this.paraview, {
       width: width + 4,
       height: height + 4,

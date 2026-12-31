@@ -29,6 +29,21 @@ export class LollipopChartInfo extends BarChartInfo {
     this._paraState.settingControls.insert('type.lollipop.lineWidth');
   }
 
+  /** Whether each group's heads are all on one line, each at its own value */
+  get isLineShared(): boolean {
+    return this.config.stacking === 'shared' && this._paraState.model!.multi;
+  }
+
+  // On a shared line, every series starts from the baseline, as side by side
+  protected get _stacking(): string {
+    return this.config.stacking === 'shared' ? 'none' : this.config.stacking;
+  }
+
+  // They all share one place, though
+  get stacksPerCluster(): number {
+    return this.isLineShared ? 1 : super.stacksPerCluster;
+  }
+
   protected get _isColorByDatapoint(): boolean {
     return this._paraState.config.type.lollipop.colorByDatapoint;
   }

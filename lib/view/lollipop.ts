@@ -53,3 +53,42 @@ export function lollipopGroupGap(
     ? Math.max(smallest, plotWidth / numGroups / (numPerGroup + 1))
     : smallest;
 }
+
+/** The smallest a head's radius gets, in pixels, however little room there is */
+export const MIN_HEAD_RADIUS = 3;
+
+/** How wide a line that several series share is, as a part of their own lines' width */
+const SHARED_LINE_SCALE = 0.4;
+
+/**
+ * A head's radius and a line's width where each lollipop has `room` pixels
+ * across. Both shrink together, so that heads don't cover their neighbors (the
+ * widest symbols are wider than a circle of that radius).
+ */
+export function fitLollipop(
+  headRadius: number, lineWidth: number, room: number
+): { headRadius: number, lineWidth: number } {
+  const scale = Math.min(1, Math.max(MIN_HEAD_RADIUS, room * 0.4) / headRadius);
+  return { headRadius: headRadius * scale, lineWidth: Math.max(1, lineWidth * scale) };
+}
+
+/** The width of a line that several series share: thin, since the heads are what counts */
+export function sharedLineWidth(lineWidth: number): number {
+  return Math.max(1, lineWidth * SHARED_LINE_SCALE);
+}
+
+/**
+ * The part of a shared line, from `top` to `bottom`, where the pointer is on
+ * the head at `y`: halfway to the heads above and below it. The outermost ones
+ * reach past their own edge, and to the baseline if there's no head on the way.
+ */
+export function sharedSpan(
+  y: number, otherYs: readonly number[], headRadius: number, baseY: number
+): { top: number, bottom: number } {
+  const above = otherYs.filter(other => other < y);
+  const below = otherYs.filter(other => other > y);
+  return {
+    top: above.length ? (y + Math.max(...above)) / 2 : Math.min(y - headRadius, baseY),
+    bottom: below.length ? (y + Math.min(...below)) / 2 : Math.max(y + headRadius, baseY),
+  };
+}

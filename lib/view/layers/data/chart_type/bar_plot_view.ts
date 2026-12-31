@@ -378,6 +378,11 @@ export class Bar extends PlaneDatapointView {
   //   return style;
   // }
 
+  // Which place in its cluster this bar's stack has. Overridden by Lollipop.
+  protected get _stackIndex(): number {
+    return this._stack.index;
+  }
+
   computeLocation() {
     const chartInfo = this.chart.chartInfo as BarChartInfo;
     const idealWidth = this.chart.stackWidth;
@@ -387,9 +392,9 @@ export class Bar extends PlaneDatapointView {
     const barGap = this.chart.availSpace / this.chart.numStacks;
     const clusterGap = this.chart.clusterGap;
     const stackPosition = clusterGap / 2 + barGap / 2
-      + idealWidth * (chartInfo.stacksPerCluster * this._stack.cluster.index + this._stack.index)
+      + idealWidth * (chartInfo.stacksPerCluster * this._stack.cluster.index + this._stackIndex)
       + clusterGap * this._stack.cluster.index
-      + barGap * (chartInfo.stacksPerCluster * this._stack.cluster.index + this._stack.index);
+      + barGap * (chartInfo.stacksPerCluster * this._stack.cluster.index + this._stackIndex);
     if (horizontal) {
       this._y = stackPosition;
     } else {

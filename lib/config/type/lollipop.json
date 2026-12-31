@@ -4,13 +4,13 @@
     "family": "bar",
     "settings": {
         "stacking": {
-            "description": "How several series are placed: 'none' puts their lollipops side by side, and 'standard' stacks them",
-            "type": "'none' | 'standard' | string",
-            "default": "none"
+            "description": "How several series are placed: 'shared' puts their heads on one line, each at its own value; 'none' puts their lollipops side by side; and 'standard' stacks them",
+            "type": "'shared' | 'none' | 'standard' | string",
+            "default": "shared"
         },
         "lineWidth": {
             "label": "cpanel.tabs.chart.line_width",
-            "description": "Width of each lollipop's line, in pixels",
+            "description": "Width of each lollipop's line, in pixels. Thinner on a line that several series share, and where side by side lollipops have little room",
             "type": "number",
             "default": 5,
             "control": "textfield",
@@ -32,7 +32,7 @@
             "default": 1.6
         },
         "headScale": {
-            "description": "Radius of each lollipop's head, as a multiple of chart.symbolRadius. The head is always wider than the line",
+            "description": "Radius of each lollipop's head, as a multiple of chart.symbolRadius. The head is always wider than the line, and smaller where several series have little room",
             "type": "number",
             "default": 1.5
         },

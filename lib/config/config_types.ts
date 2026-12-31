@@ -1088,15 +1088,15 @@ export interface TypeLineConfig extends TypePlaneConfig {
  * @public
  */
 export interface TypeLollipopConfig extends TypePlaneConfig {
-  /** How several series are placed: 'none' puts their lollipops side by side, and 'standard' stacks them */
-  stacking: 'none' | 'standard' | string;
-  /** Width of each lollipop's line, in pixels */
+  /** How several series are placed: 'shared' puts their heads on one line, each at its own value; 'none' puts their lollipops side by side; and 'standard' stacks them */
+  stacking: 'shared' | 'none' | 'standard' | string;
+  /** Width of each lollipop's line, in pixels. Thinner on a line that several series share, and where side by side lollipops have little room */
   lineWidth: number;
   /** Width of each lollipop's line in low vision mode, in pixels */
   lowVisionLineWidth: number;
   /** How many times thicker a visited lollipop's line is */
   lineHighlightScale: number;
-  /** Radius of each lollipop's head, as a multiple of chart.symbolRadius. The head is always wider than the line */
+  /** Radius of each lollipop's head, as a multiple of chart.symbolRadius. The head is always wider than the line, and smaller where several series have little room */
   headScale: number;
   /** Color each lollipop individually vs by series */
   colorByDatapoint: boolean;
