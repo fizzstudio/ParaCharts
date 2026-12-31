@@ -35,7 +35,6 @@ export const FORMAT_CONTEXT_SETTINGS = {
   pieSliceValue: 'type.pie.sliceValueFormat',
   donutSliceLabel: 'type.donut.sliceLabelFormat',
   gaugeSliceLabel: 'type.gauge.sliceLabelFormat',
-  steplinePoint: 'type.stepline.pointLabelFormat',
   lollipopPoint: 'type.lollipop.pointLabelFormat',
   lollipopCluster: 'type.lollipop.clusterLabelFormat',
   jimX: 'jim.xValueFormat',

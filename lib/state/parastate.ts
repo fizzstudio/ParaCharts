@@ -2023,7 +2023,7 @@ export class ParaState extends BaseState {
         let xFacetKey: string | undefined = findFacet(facets, ['number', 'string', 'date']);
         const chartKind = dataType == 'line' ? 'Line chart' :
           (dataType == 'bar' || dataType == 'column') ? 'Bar chart' :
-            dataType == 'stepline' ? 'Stepline chart' :
+            dataType == 'stepline' ? 'Step line chart' :
               dataType == 'waterfall' ? 'Waterfall chart' :
                 dataType == 'lollipop' ? 'Lollipop chart' : 'Combo chart'
         if (xFacetKey == undefined || yFacetKey == undefined) {
@@ -3237,7 +3237,7 @@ export class ParaState extends BaseState {
 
   }
   async showMDRAnnotations() {
-    if (this.type === 'line') {
+    if (this.chartInfo.drawsSeriesLines) {
       if (this.config.controlPanel.isMDRAnnotationsVisible) {
         let seriesAnalysis;
         let seriesKey: string;
@@ -3312,7 +3312,7 @@ export class ParaState extends BaseState {
     if (!visitedDatapoints) {
       visitedDatapoints = this.visitedDatapoints;
     }
-    if (this.type !== 'line') {
+    if (!this.chartInfo.drawsSeriesLines) {
       // No MDR annotations need to be removed
     } else if (visitedDatapoints.size > 0) {
       seriesKey = datapointIdToCursor(visitedDatapoints.keys().next().value!).seriesKey;

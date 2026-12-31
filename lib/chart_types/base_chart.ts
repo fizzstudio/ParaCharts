@@ -288,11 +288,19 @@ export abstract class BaseChartInfo {
   }
 
   /**
+   * Whether this chart draws each series as a line between its datapoints.
+   * Overridden by LineChartInfo and StepLineChartInfo.
+   */
+  get drawsSeriesLines(): boolean {
+    return false;
+  }
+
+  /**
    * Whether this chart can draw direct labels (the series names at the ends
    * of the lines): only line charts with more than one series do.
    */
   canDrawDirectLabels(): boolean {
-    return this._paraState.type === 'line' && !!this._paraState.model?.multi;
+    return this.drawsSeriesLines && !!this._paraState.model?.multi;
   }
 
   /**

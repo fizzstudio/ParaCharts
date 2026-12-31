@@ -821,7 +821,7 @@
                     "chart_type_settings_for": "{type} options",
                     "chart_type_names": {
                         "line": "line",
-                        "stepline": "stepline",
+                        "stepline": "step line",
                         "bar": "bar",
                         "column": "column",
                         "lollipop": "lollipop",

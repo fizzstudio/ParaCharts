@@ -67,7 +67,9 @@ export abstract class PlanePlotView extends DataLayer {
   }
 
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting): void {
-    if ([`type.${this.paraview.paraState.type}.minYValue`, `type.${this.paraview.paraState.type}.maxYValue`].includes(path)) {
+    // Under the settings this chart uses: a step line chart's are type.line's
+    const configType = this.paraview.paraState.chartInfo.configType;
+    if ([`type.${configType}.minYValue`, `type.${configType}.maxYValue`].includes(path)) {
       this.paraview.paraState.createChartInfo();
       this.paraview.paraState.chartInfo.setParaView(this.paraview as ParaView);
       this.paraview.paraState.comboChartInfo?.setParaView(this.paraview as ParaView);
@@ -79,6 +81,16 @@ export abstract class PlanePlotView extends DataLayer {
       })
     }
     super.settingDidChange(path, oldValue, newValue);
+  }
+
+  /**
+   * The datapoint (of the first series) a pointer at `x` is on, for charts
+   * where only the horizontal distance counts. Overridden by StepLinePlotView.
+   */
+  protected _datapointAtX(x: number): PlaneDatapointView {
+    const points = this.datapointViews;
+    const distances = points.map(dp => Math.abs(dp.x - x));
+    return points[distances.indexOf(Math.min(...distances))];
   }
 
   pointerMove() {
@@ -97,9 +109,10 @@ export abstract class PlanePlotView extends DataLayer {
     ) {
       if (coords.x > 0 && coords.x < this.width && coords.y > 0 && coords.y < this.height) {
         const points = this.datapointViews;
-        let distances;
-        if (['line'].includes(type)) {
-          distances = points.map((dp, i) => Number(Math.abs((dp.x - coords.x) ** 2)));
+        const isLine = this.paraview.paraState.chartInfo.drawsSeriesLines;
+        let distances: number[] = [];
+        if (isLine) {
+          // Found by _datapointAtX() below
         }
         else if (['column', 'waterfall', 'histogram'].includes(type)) {
           distances = points.map((dp, i) => Number(Math.abs((dp.x + dp.width / 2 - coords.x) ** 2)));
@@ -113,7 +126,9 @@ export abstract class PlanePlotView extends DataLayer {
         else {
           distances = points.map((dp, i) => Number(Math.abs((dp.x - coords.x) ** 2 + (dp.y - coords.y) ** 2)));
         }
-        let nearestPoint = points[distances.indexOf(Math.min(...distances))];
+        let nearestPoint = isLine
+          ? this._datapointAtX(coords.x)
+          : points[distances.indexOf(Math.min(...distances))];
         if (nearestPoint.cousins.length > 0) {
           if (['column', 'histogram'].includes(type)) {
             nearestPoint = nearestPoint.withCousins.filter(p => p.y < coords.y && p.y + p.height + this.paraview.paraState.config.type.bar.barGap > coords.y)[0]
@@ -137,7 +152,7 @@ export abstract class PlanePlotView extends DataLayer {
             // multi-series line charts (chord mode); 'closestDatapoint' only
             // the nearest one
             const isChord = config.crosshair.target === 'allDatapoints'
-              && (type == 'line') && (this.paraview.paraState.model!.series.length > 1);
+              && isLine && (this.paraview.paraState.model!.series.length > 1);
             this.removeDatapointPopup(nearestPoint);
             // The pointer's crosshair replaces the pointer's last one, and
             // only that: a crosshair locked by keyboard or placed by the

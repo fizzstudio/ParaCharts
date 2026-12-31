@@ -187,15 +187,6 @@ export const settingRanges: Record<string, NumericRange> = {
   'type.line.leaderLineLength': { min: 0, type: 'int' },
 
   // ============================================
-  // Step Line Chart Settings
-  // ============================================
-  'type.stepline.lineWidth': { type: 'float' },
-  'type.stepline.lineWidthMax': { type: 'float' },
-  'type.stepline.baseSymbolSize': { type: 'int' },
-  'type.stepline.seriesLabelPadding': { min: 0, type: 'int' },
-  'type.stepline.leaderLineLength': { min: 0, type: 'int' },
-
-  // ============================================
   // Lollipop Chart Settings
   // ============================================
   'type.lollipop.barWidth': { min: 0, type: 'float' },

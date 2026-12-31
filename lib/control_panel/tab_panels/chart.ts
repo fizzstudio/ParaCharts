@@ -25,7 +25,7 @@ import { PlaneChartInfo } from '../../chart_types/plane_chart';
 import { ChartTypeSettingsDialog, CHART_TYPE_VIEW, chartTypeOptionsText } from '../dialogs/chart_type_dialog';
 
 // Chart types that draw a crosshair
-const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'waterfall', 'scatter', 'histogram', 'heatmap'];
+const CROSSHAIR_TYPES: string[] = ['bar', 'column', 'line', 'stepline', 'waterfall', 'scatter', 'histogram', 'heatmap'];
 
 
 /**

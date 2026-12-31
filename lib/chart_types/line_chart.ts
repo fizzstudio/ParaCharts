@@ -36,6 +36,12 @@ export class LineChartInfo extends PointChartInfo {
     this.log = getLogger('LineChartInfo');
   }
 
+  // Not for the types that only borrow this class (graph, and a combo chart's
+  // line)
+  get drawsSeriesLines(): boolean {
+    return this._paraState.type === 'line';
+  }
+
   protected _addSettingControls(): void {
     if (!this._paraState.comboModel) {
       super._addSettingControls();
