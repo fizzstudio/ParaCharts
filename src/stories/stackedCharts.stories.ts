@@ -1,5 +1,5 @@
 // Stacked vertical bars, with the other column charts that have several series.
-// Titanic: the same data as the 100% bars in percentCharts.stories.ts, to
+// Titanic: the same data as the 100% bars in columnPercent.stories.ts, to
 // compare. GDP: positive and negative values in the same stacks.
 import { Chart, type ChartProps } from './Chart';
 
