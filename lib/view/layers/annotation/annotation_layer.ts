@@ -338,7 +338,9 @@ export class AnnotationLayer extends PlotLayer {
 
       const sym = DataSymbol.fromType(this.paraview, 'circle.empty', { colorIndex: -1 });
       const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
-      const { x, y } = planeChart.crossingPosition(intersection.intersection);
+      const position = planeChart.crossingPosition(intersection.intersection);
+      if (!position) continue;
+      const { x, y } = position;
       sym.x = x;
       sym.y = y
       sym.scale = 3;
@@ -490,12 +492,9 @@ export class AnnotationLayer extends PlotLayer {
         this.addGroup('trend-lines', true);
         this.group('trend-lines')!.clearChildren();
         for (const tl of this.paraview.paraState.modelTrendLines) {
-          const series = this.paraview.paraState.model!.series.filter(s => s[0].seriesKey == tl.seriesKey)[0];
-          const range = this.paraview.paraState.chartInfo.yRangeInfo!;
-          const minValue = range.interval.start;
-          const maxValue = range.interval.end;
-          const startHeight = this.height - (series.datapoints[tl.startIndex].facetValueNumericized("y")! - minValue) / (maxValue - minValue) * this.height;
-          const endHeight = this.height - (series.datapoints[tl.endIndex - 1].facetValueNumericized("y")! - minValue) / (maxValue - minValue) * this.height;
+          const planeChart = this.paraview.documentView!.chartLayers.dataLayer as PlanePlotView;
+          const startHeight = planeChart.lineY(tl.seriesKey, tl.startIndex);
+          const endHeight = planeChart.lineY(tl.seriesKey, tl.endIndex - 1);
           const startPx = this.width * tl.startPortion;
           const endPx = this.width * tl.endPortion;
           const colorValue = this.paraview.paraState.colors.colorValue('visit');
@@ -525,12 +524,9 @@ export class AnnotationLayer extends PlotLayer {
           tls = tls.filter(a => a.seriesKey == cursor.seriesKey)
         }
         for (const tl of tls) {
-          const series = this.paraview.paraState.model!.series.filter(s => s[0].seriesKey == tl.seriesKey)[0]
-          const range = this.paraview.paraState.chartInfo.yRangeInfo!;
-          const minValue = range.interval.start;
-          const maxValue = range.interval.end;
-          const startHeight = this.height - (series.datapoints[tl.startIndex].facetValueNumericized("y")! - minValue) / (maxValue - minValue) * this.height;
-          const endHeight = this.height - (series.datapoints[tl.endIndex - 1].facetValueNumericized("y")! - minValue) / (maxValue - minValue) * this.height;
+          const planeChart = this.paraview.documentView!.chartLayers.dataLayer as PlanePlotView;
+          const startHeight = planeChart.lineY(tl.seriesKey, tl.startIndex);
+          const endHeight = planeChart.lineY(tl.seriesKey, tl.endIndex - 1);
           const startPx = this.width * tl.startPortion;
           const endPx = this.width * tl.endPortion;
           const colorValue = this.paraview.paraState.colors.colorValueAt(-1);

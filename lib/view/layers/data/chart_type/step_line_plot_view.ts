@@ -48,7 +48,7 @@ export class StepLinePlotView extends LinePlotView {
   crossingPosition(intersection: Intersection): Vec2 {
     const index = this.chartInfo.crossingIndex(intersection)!;
     const x = this.datapointViews.find(view => view.index === index)!.x;
-    return new Vec2(x, super.crossingPosition(intersection).y);
+    return new Vec2(x, super.crossingPosition(intersection)!.y);
   }
 
   lineThrough(datapointViews: readonly { x: number, y: number }[]): Vec2[] {

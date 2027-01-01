@@ -11,8 +11,12 @@ import { type AreaChartInfo } from '../../../../lib/chart_types/area_chart';
 import { manifestForChartSignal } from '../../../../lib/chart_types/chart_type';
 import { chartTypeDefaults } from '../../../../lib/state/settings_defaults';
 import { navSchemas } from '../../../../lib/navigation';
-import { areaCorners } from '../../../../lib/view/area';
+import { type AreaRun, cornerAt, stackAreas } from '../../../../lib/view/area';
 import { AreaPlotView, AreaSection } from '../../../../lib/view/layers/data/chart_type';
+import { AreaLinePath } from '../../../../lib/view/layers/data/chart_type/area_plot_view';
+import { Vec2 } from '../../../../lib/common/vector';
+import gdp from '../../../stories/stacked/gdp.json';
+import electricity from '../../../stories/percent/electricity.json';
 
 function manifest(subtype: string, values: number[][]) {
   const facet = (label: string, variableType: string, measure: string, orientation: string) =>
@@ -86,69 +90,221 @@ describe('the value axis', () => {
   });
 });
 
-describe('the fill', () => {
-  it('goes along the line, and back along zero', () => {
-    const corners = areaCorners([{ x: 0, y: 30 }, { x: 10, y: 80 }, { x: 20, y: 40 }], 50);
-    expect(corners.map(({ x, y }) => [x, y])).toEqual([[0, 30], [10, 80], [20, 40], [20, 50], [0, 50]]);
+/** Each run's corners as [index, inner, outer] */
+const plain = (runs: AreaRun[]) => runs.map(run =>
+  run.map(corner => [corner.index, corner.inner, corner.outer].map(n => +n.toFixed(6) + 0)));
+
+describe('stacking', () => {
+  it('puts each area on the one before it', () => {
+    const [below, above] = stackAreas([[1, 2, 3], [4, 1, 5]]);
+    expect(plain(below)).toEqual([[[0, 0, 1], [1, 0, 2], [2, 0, 3]]]);
+    expect(plain(above)).toEqual([[[0, 1, 5], [1, 2, 3], [2, 3, 8]]]);
   });
 
-  it('needs at least two datapoints', () => {
-    expect(areaCorners([], 50)).toEqual([]);
-    expect(areaCorners([{ x: 0, y: 30 }], 50)).toEqual([]);
+  it('stacks negative values down from zero, without changing the positive ones', () => {
+    const [a, b, c] = stackAreas([[2, 2], [-3, -3], [-1, -1]]);
+    expect(plain(a)).toEqual([[[0, 0, 2], [1, 0, 2]]]);
+    expect(plain(b)).toEqual([[[0, 0, -3], [1, 0, -3]]]);
+    expect(plain(c)).toEqual([[[0, -3, -4], [1, -3, -4]]]);
   });
 
-  /** What the plot view draws behind the lines, for a plot 200 by 100 */
-  async function fills(values: number[][], { dimmed = false, clip = false } = {}) {
-    const { state, chart } = await load('area', values);
-    const { start, end } = chart.yRangeInfo!.interval;
-    const view = Object.create(AreaPlotView.prototype, {
-      paraview: { value: { paraState: state } },
-      model: { value: state.model },
-      _chartInfo: { value: chart },
-      _height: { value: 100 },
-      height: { value: 100 },
-      _chartLandingView: {
-        value: {
-          children: values.map((ys, s) => ({
-            classInfo: { series: true, [`series-${s}`]: true, lowlighted: dimmed, hidden: false },
-            children: ys.map((y, i) => ({
-              x: i * 200 / (ys.length - 1), y: 100 * (end - y) / (end - start), shouldClip: clip,
-            })),
-          })),
-        },
-      },
-    });
-    const svgElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    render(svg`${view._fills()}`, svgElement as unknown as HTMLElement);
-    return { view, groups: [...svgElement.querySelectorAll('g')], paths: [...svgElement.querySelectorAll('path')] };
-  }
-
-  it('is in the series\' color, and isn\'t taken for its datapoints', async () => {
-    const { groups, paths } = await fills([[2, 10, 4]]);
-    expect(groups.map(group => group.getAttribute('class')!.trim())).toEqual(['series-0']);
-    expect(paths.map(path => path.getAttribute('class')!.trim())).toEqual(['area-fill']);
+  it('ends an area at zero, and starts it again on the other side', () => {
+    const [, mixed] = stackAreas([[5, 5], [1, -1]]);
+    expect(plain(mixed)).toEqual([
+      [[0, 5, 6], [0.5, 5, 5]],
+      [[0.5, 0, 0], [1, 0, -1]],
+    ]);
   });
 
-  it('is dimmed with its series, and revealed with its line', async () => {
-    const { groups, paths } = await fills([[2, 10, 4]], { dimmed: true, clip: true });
-    expect(groups[0].classList.contains('lowlighted')).toBe(true);
-    expect(paths[0].getAttribute('clip-path')).toBe('url(#clip-path)');
-    expect((await fills([[2, 10, 4]])).paths[0].hasAttribute('clip-path')).toBe(false);
+  it('bends an area where the one under it goes through zero', () => {
+    const [, above] = stackAreas([[2, -2], [4, 4]]);
+    expect(plain(above)).toEqual([[[0, 2, 6], [0.5, 0, 4], [1, 0, 4]]]);
   });
 
-  it('ends at zero: the bottom of the plot, or inside it if there are negative values', async () => {
-    expect((await fills([[2, 10, 4]])).view.baselineY).toBe(100);
-    expect((await fills([[-2, -10, -4]])).view.baselineY).toBe(0);
-    const { view } = await fills([[-5, 5, 5]]);
-    expect(view.baselineY).toBeCloseTo(50, 6);
+  it('keeps an area whole that touches zero and turns back, or that is always zero', () => {
+    expect(stackAreas([[3, 0, 3]])[0]).toHaveLength(1);
+    expect(plain(stackAreas([[5, 5], [0, 0]])[1])).toEqual([[[0, 5, 5], [1, 5, 5]]]);
+    expect(plain(stackAreas([[-5, -5], [0, -1]])[1])).toEqual([[[0, -5, -5], [1, -5, -6]]]);
   });
 
-  it('is left out for several series, until they can be stacked', async () => {
-    expect((await fills([[1, 2, 3], [3, 2, 1]])).paths).toEqual([]);
+  it('has nothing to draw for fewer than two datapoints', () => {
+    expect(stackAreas([])).toEqual([]);
+    expect(stackAreas([[5]])).toEqual([[]]);
+  });
+
+  // At random places, including between datapoints: no two areas overlap, and
+  // the ones on each side of zero add up to the values there
+  it('never overlaps, with real data that has positive and negative values', () => {
+    const values = gdp.jim.datasets[0].series.map(({ records }) => records.map(({ y }) => Number(y)));
+    const areas = stackAreas(values);
+    const count = values[0].length;
+    for (let index = 0.013; index < count - 1; index += 0.037) {
+      const spans = areas.map(runs => runs.map(run => cornerAt(run, index)).find(corner => corner)!)
+        .map(({ inner, outer }) => [Math.min(inner, outer), Math.max(inner, outer)])
+        .sort((a, b) => a[0] - b[0]);
+      spans.slice(1).forEach(([start], i) => expect(start).toBeGreaterThanOrEqual(spans[i][1] - 1e-9));
+      const i = Math.floor(index);
+      const sizes = values.map(ys => Math.abs(ys[i] + (ys[i + 1] - ys[i]) * (index - i)));
+      expect(spans.reduce((sum, [start, end]) => sum + end - start, 0))
+        .toBeCloseTo(sizes.reduce((a, b) => a + b, 0), 9);
+    }
   });
 });
 
-it('grows up from zero, in the animation that starts at the baseline', () => {
-  const section = Object.create(AreaSection.prototype, { chart: { value: { baselineY: 40, height: 100 } } });
-  expect(section._baselineY).toBe(40);
+describe('the value axis of a stack', () => {
+  it('goes to the largest total, on both sides of zero', async () => {
+    const { interval } = await load('area', [[10, 60], [20, 50], [-5, -30]]);
+    expect(interval.end).toBeGreaterThanOrEqual(110);
+    expect(interval.start).toBeLessThanOrEqual(-30);
+  });
+
+  it('measures each datapoint to where it is drawn, with the first series on top', async () => {
+    const { chart } = await load('area', [[1, 2], [10, 20], [-5, -5]]);
+    expect(['a', 'b', 'c'].map(key => chart.valueOnAxis(key, 1, 'y'))).toEqual([22, 20, -5]);
+  });
+
+  it('leaves what a datapoint says, and how its trend is analyzed, to its own value', async () => {
+    const { state, chart } = await load('area', [[1, 2], [10, 20]]);
+    expect(chart.datapointText(state.model!.series[0].datapoints[1])).toContain('2');
+    expect(chart.datapointText(state.model!.series[0].datapoints[1])).not.toContain('22');
+    expect(chart.analysisInterval).toEqual({ start: 0, end: 20 });
+    expect(chart.yRangeInfo!.interval.end).toBeGreaterThanOrEqual(22);
+  });
+});
+
+describe('drawing', () => {
+  const WIDTH = 200;
+  const HEIGHT = 100;
+
+  /** A chart's plot view, 200 by 100, with real datapoint views in it */
+  async function draw(values: number[][], { dimmed = false, clip = false, progress = 1, settings = {} } = {}) {
+    const { state, chart } = await load('area', values, settings);
+    const view = Object.create(AreaPlotView.prototype, {
+      paraview: { value: { paraState: state } }, model: { value: state.model },
+      _chartInfo: { value: chart }, width: { value: WIDTH }, height: { value: HEIGHT },
+    });
+    const seriesViews = state.model!.series.map((series, s) => {
+      const children: any[] = series.datapoints.map((_, index) => Object.create(AreaSection.prototype, {
+        paraview: { value: view.paraview }, chart: { value: view }, seriesKey: { value: series.key },
+        index: { value: index }, shouldClip: { value: clip },
+        _animStartState: { value: {} }, _animEndState: { value: {} },
+        _x: { writable: true }, _y: { writable: true }, _progress: { writable: true },
+        x: { get() { return this._x; } }, y: { get() { return this._y; } },
+      }));
+      const seriesView = {
+        seriesKey: series.key, children,
+        classInfo: { series: true, [`series-${s}`]: true, lowlighted: dimmed, hidden: false },
+      };
+      children.forEach(child => {
+        Object.defineProperty(child, '_parent', { value: seriesView });
+        child.computeLocation();
+        if (progress < 1) {
+          child._progress = progress;
+          child._y = child._animStartState.y * (1 - progress) + child._animEndState.y * progress;
+        } else {
+          child._progress = 1;
+          child._y = child.computeY();
+        }
+      });
+      return seriesView;
+    });
+    Object.defineProperty(view, '_chartLandingView', { value: { children: seriesViews } });
+    const svgElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    render(svg`${view._fills()}`, svgElement as unknown as HTMLElement);
+    return {
+      view, seriesViews,
+      groups: [...svgElement.querySelectorAll('g')], paths: [...svgElement.querySelectorAll('path')],
+    };
+  }
+  const corners = (d: string) => [...d.matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)].map(([, x, y]) => [+x, +y]);
+
+  it('fills from the line to zero, in the series\' color, apart from its datapoints', async () => {
+    const { groups, paths } = await draw([[2, 10, 4]]);
+    expect(groups.map(group => group.getAttribute('class')!.trim())).toEqual(['series-0']);
+    expect(paths.map(path => path.getAttribute('class')!.trim())).toEqual(['area-fill']);
+    expect(corners(paths[0].getAttribute('d')!))
+      .toEqual([[0, 80], [100, 0], [200, 60], [200, 100], [100, 100], [0, 100]]);
+  });
+
+  it('fills on both sides of zero', async () => {
+    const { view, paths } = await draw([[-5, 5, 5]]);
+    expect(view.yOf(0)).toBeCloseTo(50, 6);
+    expect(paths).toHaveLength(2);
+    expect(corners(paths[0].getAttribute('d')!)).toEqual([[0, 100], [50, 50], [50, 50], [0, 50]]);
+  });
+
+  it('dims a fill with its series, and reveals it with its line', async () => {
+    const { groups, paths } = await draw([[2, 10, 4]], { dimmed: true, clip: true });
+    expect(groups[0].classList.contains('lowlighted')).toBe(true);
+    expect(paths[0].getAttribute('clip-path')).toBe('url(#clip-path)');
+    expect((await draw([[2, 10, 4]])).paths[0].hasAttribute('clip-path')).toBe(false);
+  });
+
+  it('draws each line along the top of its fill, in halves that meet', async () => {
+    const { view, seriesViews } = await draw([[4, -4, 2], [6, 6, -6]]);
+    for (const { seriesKey, children } of seriesViews) {
+      const runs = view.chartInfo.areas.get(seriesKey)!;
+      children.forEach((section, i) => {
+        const { left, right } = section._legs;
+        expect([!!left, !!right]).toEqual([i > 0, i < children.length - 1]);
+        const at = (point: Vec2) => [point.x + section.x, point.y + section.y];
+        for (const point of [...left ?? [], ...right ?? []]) {
+          const [x, y] = at(point);
+          // Just before and after too, since a run can end right there
+          expect(runs.some((run: AreaRun) => [-1e-6, 0, 1e-6].some(nudge => {
+            const corner = cornerAt(run, x / 100 + nudge);
+            return corner && Math.abs(view.yOf(corner.outer) - y) < 1e-2;
+          }))).toBe(true);
+        }
+        if (left) expect(at(left.at(-1)!)[0]).toBeCloseTo(section.x, 6);
+        if (right && children[i + 1]) {
+          const next = children[i + 1];
+          const start = next._legs.left![0];
+          expect(at(right.at(-1)!)[0]).toBeCloseTo(start.x + next.x, 6);
+        }
+      });
+    }
+  });
+
+  it('leaves a gap where a stacked line goes through zero, and nowhere else', () => {
+    const pathOf = (points: number[][]) => Object.create(AreaLinePath.prototype, {
+      _points: { value: points.map(([x, y]) => new Vec2(x, y)) }, _loc: { value: new Vec2() },
+    })._pathD.match(/[ML]/g).join('');
+    expect(pathOf([[0, 0], [10, 5], [20, 0]])).toBe('MLL');
+    expect(pathOf([[0, 0], [10, 5], [10, 50], [20, 60]])).toBe('MLML');
+    expect(pathOf([[0, 0], [10, 5], [10, 5], [20, 60]])).toBe('MLLL');
+  });
+
+  it('is on a datapoint if the pointer is in its area, and not if only its line is nearer', async () => {
+    const { view, seriesViews } = await draw([[10, 10, 10], [90, 90, 90]]);
+    const points = seriesViews.map(({ children }) => children[1]);
+    const at = (x: number, y: number) => view._closestInY(points, x, y).seriesKey;
+    // b is from 0 to 90, and a from 90 to 100
+    expect([at(100, 95), at(100, 12), at(100, 8), at(100, 2)]).toEqual(['b', 'b', 'a', 'a']);
+    // Above both, the nearest line
+    const short = await draw([[1, 1, 1], [10, 10, 10]]);
+    expect(short.view._closestInY(short.seriesViews.map(({ children }) => children[1]), 100, 0).seriesKey).toBe('a');
+  });
+
+  it('marks no crossings, and draws trend lines where the datapoints are', async () => {
+    const { view, seriesViews } = await draw([[1, 9], [5, 5]]);
+    expect(view.crossingPosition({} as any)).toBeNull();
+    expect(view.lineY('a', 1)).toBe(seriesViews[0].children[1].y);
+  });
+
+  it.each(['initialValue', 'baseline'])('keeps areas together while they\'re animated from %s', async origin => {
+    const { paths } = await draw([[1, 9, 3], [5, 2, 5]], {
+      progress: 0.4,
+      settings: { 'animation.isAnimationEnabled': true, 'animation.animationType': 'yAxis', 'animation.animationOrigin': origin },
+    });
+    const [above, below] = paths.map(path => corners(path.getAttribute('d')!));
+    // The upper one's bottom edge is the lower one's top edge
+    expect(above.slice(3).reverse()).toEqual(below.slice(0, 3));
+  });
+});
+
+it('stacks the electricity chart to its totals', async () => {
+  const values = electricity.jim.datasets[0].series.map(({ records }) => records.map(({ y }) => Number(y)));
+  const areas = stackAreas(values.toReversed());
+  expect(cornerAt(areas.at(-1)![0], 0)!.outer).toBe(values.reduce((sum, ys) => sum + ys[0], 0));
 });

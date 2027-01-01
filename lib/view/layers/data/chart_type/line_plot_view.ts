@@ -87,7 +87,7 @@ export class LinePlotView extends PointPlotView {
     if (!(coords.x > 0 && coords.x < this.width && coords.y > 0 && coords.y < this.height)) return null;
     const nearestPoint = this._datapointAtX(coords.x);
     return nearestPoint.cousins.length > 0
-      ? nearestPoint.withCousins.sort((a, b) => Math.abs(a.y - coords.y) - Math.abs(b.y - coords.y))[0]
+      ? this._closestInY(nearestPoint.withCousins, coords.x, coords.y)
       : nearestPoint;
   }
 
@@ -315,6 +315,18 @@ export class LineSection extends PointDatapointView {
     return super._shapeStyleInfo(shapeIndex);
   }
 
+  /** The line on either side of this datapoint, where there is one. Overridden by AreaSection. */
+  protected get _legs(): { left?: Vec2[], right?: Vec2[] } {
+    const points = this._points;
+    if (points.length === 3) return { left: points.slice(0, -1), right: points.slice(1) };
+    if (points.length === 2) return this._prevMidY !== undefined ? { left: points } : { right: points };
+    return {};
+  }
+
+  protected _newLeg(points: Vec2[]): LinePath {
+    return new LinePath(this.paraview, { x: this._x, y: this._y, points, isClip: true });
+  }
+
   protected _createShapes() {
     // If datapoints are laid out again after the initial layout,
     // we need to replace the original shape and symbol
@@ -322,45 +334,16 @@ export class LineSection extends PointDatapointView {
       shape.remove();
     });
     this._shapes = [];
-    const points = this._points;
-    if (points.length === 3) {
-      const slices = [points.slice(0, -1), points.slice(1)];
-      // XXX We can't do this until the series analysis completes!
-      // const seq = this.paraview.paraState.seriesAnalyses[this.seriesKey]?.sequences?.find(seqInfo =>
-      //   seqInfo.start <= this.index && this.index < seqInfo.end);
-      // if (seq) {
-      //   if (this.index === seq.start) {
-      //     slices.reverse();
-      //   }
-      // }
-      this._shapes.push(
-        new LinePath(this.paraview, {
-          x: this._x,
-          y: this._y,
-          points: slices[0],
-          isClip: true
-        }),
-        new LinePath(this.paraview, {
-          x: this._x,
-          y: this._y,
-          points: slices[1],
-          isClip: true
-        })
-      );
-      this._shapes[0].classInfo = { 'leg-left': true };
-      this._shapes[1].classInfo = { 'leg-right': true };
-    } else if (points.length === 2) {
-      this._shapes.push(
-        new LinePath(this.paraview, {
-          x: this._x,
-          y: this._y,
-          points: points,
-          isClip: true
-        })
-      );
-      this._shapes[0].classInfo = this._prevMidY !== undefined
-        ? { 'leg-left': true }
-        : { 'leg-right': true };
+    // XXX We can't put the legs in order by sequence until the series analysis
+    // completes!
+    const { left, right } = this._legs;
+    if (left) {
+      this._shapes.push(this._newLeg(left));
+      this._shapes.at(-1)!.classInfo = { 'leg-left': true };
+    }
+    if (right) {
+      this._shapes.push(this._newLeg(right));
+      this._shapes.at(-1)!.classInfo = { 'leg-right': true };
     }
     this._shapes.forEach(shape => {
       (shape as LinePath).isClip = this.shouldClip;

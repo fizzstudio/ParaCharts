@@ -1,5 +1,5 @@
-// AREA CHARTS: a line, with the area between it and zero filled in. Only
-// charts with one series are filled until they can be stacked.
+// AREA CHARTS: a line, with the area between it and zero filled in. Several
+// series are stacked, positive values up from zero, and negative ones down.
 import { Chart, type ChartProps } from './Chart';
 import gdp from './stacked/gdp.json';
 
@@ -53,6 +53,26 @@ export const Unemployment: Story = {
   name: '3. Unemployment in Spain',
   args: {
     filename: 'manifests/autogen/line-single/line-single-manifest-1107.json',
+    forcecharttype: 'area',
+  },
+};
+
+/** Coal, the first series, should be on top, and the totals about 4 million */
+export const Electricity: Story = {
+  name: '4. US electricity by source, stacked',
+  args: {
+    filename: new URL('./percent/electricity.json', import.meta.url).href,
+    manifestType: 'url',
+    forcecharttype: 'area',
+  },
+};
+
+/** All four series go through zero, where their lines should break */
+export const Gdp: Story = {
+  name: '5. US GDP growth, stacked with negative values',
+  args: {
+    filename: new URL('./stacked/gdp.json', import.meta.url).href,
+    manifestType: 'url',
     forcecharttype: 'area',
   },
 };

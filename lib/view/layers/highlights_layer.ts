@@ -106,7 +106,9 @@ export class HighlightsLayer extends PlotLayer {
 
     const sym = DataSymbol.fromType(this.paraview, 'circle.empty', { colorIndex: -1 });
     const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
-    const { x, y } = planeChart.crossingPosition(isect);
+    const position = planeChart.crossingPosition(isect);
+    if (!position) return;
+    const { x, y } = position;
     sym.x = x;
     sym.y = y
     overlays.push(sym);

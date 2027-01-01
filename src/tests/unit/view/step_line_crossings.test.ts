@@ -13,6 +13,7 @@ import { AnnotationLayer } from '../../../../lib/view/layers/annotation/annotati
 import { HighlightsLayer } from '../../../../lib/view/layers/highlights_layer';
 import { LinePlotView } from '../../../../lib/view/layers/data/chart_type/line_plot_view';
 import { StepLinePlotView } from '../../../../lib/view/layers/data/chart_type/step_line_plot_view';
+import { ComboPlotView } from '../../../../lib/view/layers/data/chart_type/combo_plot_view';
 import { stepCorners } from '../../../../lib/view/step_line';
 
 const WIDTH = 200;
@@ -57,6 +58,7 @@ async function load(type: Type, a: number[], b: number[]) {
     paraview: { value: { paraState: state } },
     chartInfo: { value: state.chartInfo },
     parent: { value: { logicalWidth: WIDTH, logicalHeight: HEIGHT } },
+    width: { value: WIDTH }, height: { value: HEIGHT },
     datapointViews: { value: seriesViews.flatMap(series => series.children) },
     chartLandingView: { value: { getSeriesView: (key: string) => seriesViews.find(s => s.seriesKey === key) } },
     makeCrosshairsAtPixelsCoords: { value: (x: number, y: number) => crosshairs.push({ x, y }) },
@@ -156,4 +158,14 @@ it('stepCorners holds each value until the next point', () => {
   expect(stepCorners([{ x: 0, y: 1 }, { x: 10, y: 4 }]))
     .toEqual([{ x: 0, y: 1 }, { x: 10, y: 1 }, { x: 10, y: 4 }]);
   expect(stepCorners([])).toEqual([]);
+});
+
+// The combo chart's own view has no value axis to go by, so it asks its bars'
+it('a combo chart marks a crossing where its bars\' view says', () => {
+  const at = { x: 1, y: 2 };
+  const combo = Object.create(ComboPlotView.prototype, {
+    _barPlotView: { value: { crossingPosition: () => at, lineY: () => 3 } },
+  });
+  expect(combo.crossingPosition({})).toBe(at);
+  expect(combo.lineY('a', 0)).toBe(3);
 });
