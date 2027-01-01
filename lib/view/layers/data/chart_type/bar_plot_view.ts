@@ -20,7 +20,7 @@ import { type DataLayerContext } from '../../../view_context';
 import { RectShape } from '../../../shape/rect';
 import { Label } from '../../../label';
 import { BarStack, BarChartInfo } from '../../../../chart_types/bar_chart';
-import { formatDatapointValue, preciseAdd } from '../../../../common';
+import { formatDatapointValue } from '../../../../common';
 import { ConfigSetting } from '../../../../config/config_types';
 import { PlanePlotView, PlaneSeriesView, PlaneDatapointView } from './plane_plot_view';
 import { type BaseChartInfo } from '../../../../chart_types/base_chart';
@@ -113,6 +113,17 @@ export class BarPlotView extends PlanePlotView {
     return this._availSpace;
   }
 
+  /** The gap between clusters, in pixels */
+  get clusterGap(): number {
+    return this._chartInfo.config.clusterGap;
+  }
+
+  // First child of chart landing is bottom-most series, so we reverse them
+  // so that navigation starts at the top
+  protected get _isSeriesReversed(): boolean {
+    return this.paraview.paraState.type === 'column';
+  }
+
   get isHorizontal() {
     return this.paraview.paraState.type === 'bar';
   }
@@ -132,7 +143,7 @@ export class BarPlotView extends PlanePlotView {
 
     this._numStacks = numClusters * this._chartInfo.stacksPerCluster;
     const stackAxisLength = this.isHorizontal ? this._height : this._width;
-    const maxStackWidth = (stackAxisLength - numClusters * this._chartInfo.config.clusterGap) / this._numStacks;
+    const maxStackWidth = (stackAxisLength - numClusters * this.clusterGap) / this._numStacks;
     let gapWidth = 0;
     let stackWidth = Math.min(this._chartInfo.config.barWidth, maxStackWidth);
     stackWidth ||= maxStackWidth;
@@ -165,28 +176,24 @@ export class BarPlotView extends PlanePlotView {
 
   protected _createDatapoints() {
     const chartInfo = this.paraview.paraState.chartInfo as BarChartInfo;
-    const seriesViews: { [key: string]: PlaneSeriesView } = {};
-    Object.entries(chartInfo.clusteredData).forEach(([clusterKey, cluster], i) => {
-      for (const [stackKey, stack] of Object.entries(cluster.stacks)) {
-        for (const [colName, item] of Object.entries(stack.bars)) {
-          if (!seriesViews[colName]) {
-            seriesViews[colName] = new PlaneSeriesView(this, colName);
-            this._chartLandingView.append(seriesViews[colName]);
-          }
-          seriesViews[colName].append(this._newDatapointView(seriesViews[colName], stack));
-        }
-      }
-    });
-    if (this.paraview.paraState.type === 'column') {
-      // First child of chart landing is bottom-most series, so we reverse them
-      // so that navigation starts at the top
+    const stacks = Object.values(chartInfo.clusteredData).flatMap(cluster => Object.values(cluster.stacks));
+    for (const seriesKey of chartInfo.seriesInStackOrder) {
+      const seriesView = new PlaneSeriesView(this, seriesKey);
+      this._chartLandingView.append(seriesView);
+      // In the series' own order: a datapoint view finds its datapoint by its
+      // place among its siblings
+      stacks.filter(stack => stack.bars[seriesKey])
+        .sort((a, b) => a.bars[seriesKey].index - b.bars[seriesKey].index)
+        .forEach(stack => seriesView.append(this._newDatapointView(seriesView, stack)));
+    }
+    if (this._isSeriesReversed) {
       this._chartLandingView.reverseChildren();
     }
   }
 
   protected _completeDatapointLayout() {
     super._completeDatapointLayout();
-    if (this._chartInfo.config.stacking === 'standard' && this._chartInfo.config.isDrawTotalLabels) {
+    if (['standard', 'percent'].includes(this._chartInfo.config.stacking) && this._chartInfo.config.isDrawTotalLabels) {
       this._totalLabels.forEach(label => {
         label.remove();
       });
@@ -195,16 +202,12 @@ export class BarPlotView extends PlanePlotView {
 
       const angle = this.isHorizontal ? 0 : this.parent.orientation === 'east' ? -90 : 0;
 
-      let i = 0;
       for (const [clusterKey, cluster] of Object.entries(this._chartInfo.clusteredData)) {
         for (const [stackKey, stack] of Object.entries(cluster.stacks)) {
           const bar0 = Object.values(stack.bars).at(-1)!;
           const seriesView = seriesViews.find(sv => sv.seriesKey === bar0.series)!;
-          const barView = seriesView.children[i++];
-          const sum = Object.values(stack.bars).map(barStackItem => {
-            const seriesView = seriesViews.find(sv => sv.seriesKey === barStackItem.series)!;
-            return seriesView.children[i - 1].datapoint;
-          }).reduce((a, b) => preciseAdd(a, b.facetValueAsNumber("y")!), 0);
+          const barView = seriesView.children[bar0.index];
+          const sum = stack.total;
           this._totalLabels.push(new Label(this.paraview, {
             text: String(sum),
             classList: [`${this.paraview.paraState.type}-total-label`],
@@ -315,6 +318,17 @@ export class Bar extends PlaneDatapointView {
     return { 'bar': true, ...super.classInfo };
   }
 
+  // The other series' bars in the same group. Not the ones at the same place
+  // in their series, which are in other groups if any values are missing.
+  get cousins(): this[] {
+    return this.withCousins.filter(bar => bar !== this);
+  }
+
+  get withCousins(): this[] {
+    return this._parent.withSiblings.flatMap(series =>
+      (series.children as readonly this[]).filter(bar => bar._stack.cluster === this._stack.cluster));
+  }
+
   get x() {
     return super.x;
   }
@@ -369,6 +383,11 @@ export class Bar extends PlaneDatapointView {
   //   return style;
   // }
 
+  // Which place in its cluster this bar's stack has. Overridden by Lollipop.
+  protected get _stackIndex(): number {
+    return this._stack.index;
+  }
+
   computeLocation() {
     const chartInfo = this.chart.chartInfo as BarChartInfo;
     const idealWidth = this.chart.stackWidth;
@@ -376,11 +395,11 @@ export class Bar extends PlaneDatapointView {
     this._width = horizontal ? 0 : idealWidth;
     this._height = horizontal ? idealWidth : 0;
     const barGap = this.chart.availSpace / this.chart.numStacks;
-    const clusterGap = chartInfo.config.clusterGap;
+    const clusterGap = this.chart.clusterGap;
     const stackPosition = clusterGap / 2 + barGap / 2
-      + idealWidth * (chartInfo.stacksPerCluster * this._stack.cluster.index + this._stack.index)
+      + idealWidth * (chartInfo.stacksPerCluster * this._stack.cluster.index + this._stackIndex)
       + clusterGap * this._stack.cluster.index
-      + barGap * (chartInfo.stacksPerCluster * this._stack.cluster.index + this._stack.index);
+      + barGap * (chartInfo.stacksPerCluster * this._stack.cluster.index + this._stackIndex);
     if (horizontal) {
       this._y = stackPosition;
     } else {
@@ -400,10 +419,10 @@ export class Bar extends PlaneDatapointView {
     const yRange = chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start;
     const pxPerYUnit = valueAxisLength / yRange;
     const distFromXAxis = Object.values(this._stack.bars).slice(0, orderIdx)
-      .map(bar => bar.value.value * pxPerYUnit - delta)
+      .map(bar => chartInfo.lengthOf(this._stack, bar.series) * pxPerYUnit - delta)
       .reduce((a, b) => a + b, 0);
     const zeroOffset = valueAxisLength - (chartInfo.yRangeInfo!.interval.end * valueAxisLength / yRange);
-    const value = this.datapoint.facetValueAsNumber('y')!;
+    const value = chartInfo.lengthOf(this._stack, this.series.key);
     const barLength = progress === 0
       ? 0
       : Math.max(1, Math.abs(value * pxPerYUnit * progress) - delta);
@@ -411,7 +430,10 @@ export class Bar extends PlaneDatapointView {
       this._width = barLength;
       this._x = value < 0
         ? distFromXAxis * progress + zeroOffset - barLength
-        : distFromXAxis * progress + zeroOffset + orderIdx * delta;
+        // Percent bars have the whole gap between them, as vertical bars do, or
+        // they'd end just short of 100%
+        : distFromXAxis * progress + zeroOffset
+          + orderIdx * (chartInfo.isPercent ? chartInfo.config.stackInsideGap : delta);
     } else {
       this._height = barLength;
       if (value < 0) {
@@ -423,6 +445,12 @@ export class Bar extends PlaneDatapointView {
           - zeroOffset
           - orderIdx * chartInfo.config.stackInsideGap;
       }
+    }
+    if (chartInfo.isPercent) {
+      // A part too small to draw is drawn 1 pixel long, which mustn't put the
+      // end of its stack past 100%
+      this._x = horizontal ? Math.min(this._x, this.chart.width - barLength) : this._x;
+      this._y = horizontal ? this._y : Math.max(this._y, 0);
     }
   }
 
@@ -460,7 +488,7 @@ export class Bar extends PlaneDatapointView {
     if (chartInfo.config.isDrawDataLabels) {
       this._dataLabel?.remove();
       this._dataLabel = new Label(this.paraview, {
-        text: formatDatapointValue(this.datapoint, chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start, this.paraview.paraState.model!),
+        text: chartInfo.isPercent ? chartInfo.valueLabel(this.datapoint) : formatDatapointValue(this.datapoint, chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start, this.paraview.paraState.model!),
         //text: formatDataValue(this.datapoint.facetValueAsNumber('y')!, chartInfo.yInterval!.end - chartInfo.yInterval!.start),
         classList: [`${this.paraview.paraState.type}-label`],
      //   textAnchor,

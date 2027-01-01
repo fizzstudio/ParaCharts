@@ -263,6 +263,7 @@ const OUTLINE: Draft[] = [
       venn_other: 'In a Venn diagram, in place of a circle with no name',
     }),
     messages('Thresholds', 'messages.threshold', 'In a data point\'s popup, on a chart with markers'),
+    messages('Percent bars', 'messages.share', 'In a bar\'s popup, and when a reader moves to a bar, on a chart whose bars are parts of 100%'),
     messages('Asking about a point', 'messages.explore', 'When a reader asks what they\'re on (Q)', {
       percent_of_chart: 'In a pie or donut chart',
       percent_of_series: 'In a pie or donut chart',

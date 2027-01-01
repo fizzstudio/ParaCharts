@@ -1,0 +1,75 @@
+{
+    "description": "Lollipop chart settings.",
+    "ref": "type.plane",
+    "family": "bar",
+    "settings": {
+        "stacking": {
+            "description": "How several series are placed: 'shared' puts their heads on one line, each at its own value; 'none' puts their lollipops side by side; and 'standard' stacks them",
+            "type": "'shared' | 'none' | 'standard' | string",
+            "default": "shared"
+        },
+        "lineWidth": {
+            "label": "cpanel.tabs.chart.line_width",
+            "description": "Width of each lollipop's line, in pixels. Thinner on a line that several series share, and where side by side lollipops have little room",
+            "type": "number",
+            "default": 5,
+            "control": "textfield",
+            "controlOptions": {
+                "inputType": "number",
+                "min": 1,
+                "max": 15
+            },
+            "parentView": "controlPanel.tabs.chart.chart"
+        },
+        "lowVisionLineWidth": {
+            "description": "Width of each lollipop's line in low vision mode, in pixels",
+            "type": "number",
+            "default": 8
+        },
+        "lineHighlightScale": {
+            "description": "How many times thicker a visited lollipop's line is",
+            "type": "number",
+            "default": 1.6
+        },
+        "headScale": {
+            "description": "Radius of each lollipop's head, as a multiple of chart.symbolRadius. The head is always wider than the line, and smaller where several series have little room",
+            "type": "number",
+            "default": 1.5
+        },
+        "colorByDatapoint": {
+            "description": "Color each lollipop individually vs by series",
+            "type": "boolean",
+            "default": false
+        },
+        "isDrawTotalLabels": {
+            "description": "Show total value labels on stacked lollipops",
+            "type": "boolean",
+            "default": false
+        },
+        "totalLabelGap": {
+            "description": "Gap between total value labels and stacks",
+            "type": "number",
+            "default": 15
+        },
+        "isDrawDataLabels": {
+            "description": "Show each lollipop's value beyond its head",
+            "type": "boolean",
+            "default": false
+        },
+        "clusterGap": {
+            "description": "Smallest gap between groups of lollipops, in pixels. Side by side, groups are always at least one lollipop's space apart",
+            "type": "number",
+            "default": 5
+        },
+        "stackInsideGap": {
+            "description": "Gap inside stacked lollipops",
+            "type": "number",
+            "default": 2
+        },
+        "labelFontSize": {
+            "description": "Font size for lollipop labels",
+            "type": "string",
+            "default": "8pt"
+        }
+    }
+}

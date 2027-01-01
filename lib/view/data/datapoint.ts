@@ -341,12 +341,21 @@ export class DatapointView extends DataView {
    * Otherwise, override with an empty method.
    */
   protected _createShapes() {
+    this._appendShapes();
+  }
+
+  protected _appendShapes() {
     this._shapes.forEach(shape => {
       this.append(shape);
     })
   }
 
   protected _createSymbol() {
+    this._createSeriesSymbol();
+  }
+
+  // Apart from _createSymbol() for Lollipop, whose base class (Bar) has no symbol
+  protected _createSeriesSymbol() {
     const series = this.seriesProps;
     const chart = this.paraview.paraState.config.chart;
     // The series' symbol, with chart.symbolFill's fill if it sets one
@@ -360,7 +369,7 @@ export class DatapointView extends DataView {
     this._halo = null;
     this._symbol = DataSymbol.fromType(this.paraview, symbolType,
       { blackBorder: this.paraview.paraState.config.ui.isLowVisionModeEnabled, borderStrokeWidth: 3,
-        datapoint: this.datapoint, baseSize: symbolScaleForRadius(chart.symbolRadius) });
+        datapoint: this.datapoint, baseSize: symbolScaleForRadius(this._symbolRadius) });
     this.append(this._symbol);
   }
 
@@ -370,15 +379,36 @@ export class DatapointView extends DataView {
     })
   }
 
+  /** The symbol's radius, in pixels */
+  protected get _symbolRadius(): number {
+    return this.paraview.paraState.config.chart.symbolRadius;
+  }
+
+  protected get _isSymbolShown(): boolean {
+    return this.paraview.paraState.config.chart.isDrawSymbols;
+  }
+
+  /**
+   * The middle of the symbol, which is where the value is: for popups and
+   * crosshairs too. Overridden where that isn't the view's own location.
+   */
+  get symbolX(): number {
+    return this._x;
+  }
+
+  get symbolY(): number {
+    return this._y;
+  }
+
   layoutSymbol() {
     if (this._symbol) {
-      this._symbol.x = this._x;
-      this._symbol.y = this._y;
+      this._symbol.x = this.symbolX;
+      this._symbol.y = this.symbolY;
     }
     // The halo stays centered on the point
     if (this._halo) {
-      this._halo.x = this._x;
-      this._halo.y = this._y;
+      this._halo.x = this.symbolX;
+      this._halo.y = this.symbolY;
     }
   }
 
@@ -426,8 +456,8 @@ export class DatapointView extends DataView {
       if (this._symbol.colorIndex !== symbolColorIndex) {
         this._symbol.colorIndex = symbolColorIndex;
       }
-      if (this._symbol.hidden !== !this.paraview.paraState.config.chart.isDrawSymbols) {
-        this._symbol.hidden = !this.paraview.paraState.config.chart.isDrawSymbols;
+      if (this._symbol.hidden !== !this._isSymbolShown) {
+        this._symbol.hidden = !this._isSymbolShown;
       }
     }
   }
@@ -448,8 +478,8 @@ export class DatapointView extends DataView {
       return;
     }
     this._halo ??= this._symbol!.clone();
-    this._halo.x = this._x;
-    this._halo.y = this._y;
+    this._halo.x = this.symbolX;
+    this._halo.y = this.symbolY;
     this._halo.fill = 'empty';
     this._halo.colorIndex = this.colorIndex;
     this._halo.scale = HALO_SCALE * this._baseSymbolScale;
@@ -528,7 +558,7 @@ export class DatapointView extends DataView {
     // navigation never announced it either. Kept here, commented out, in
     // case it's wanted back as an option:
     // let datapointText = `${this.index + 1}/${this.series.datapoints.length}: ${this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar')}`;
-    let datapointText = this.chart.chartInfo.summarizer.getDatapointSummary(this.datapoint, 'statusBar');
+    let datapointText = this.chart.chartInfo.datapointText(this.datapoint);
     if (this.paraview.paraState.model!.multi) {
       // A colon after the series name, now that the position no longer
       // separates the two ("Toyota: 2005, 41,000"), as the chord popup
@@ -592,14 +622,14 @@ export class DatapointView extends DataView {
     }
 
     let x = this.x;
-    let y = this.y;
+    let y = this.symbolY;
     let color = this.colorIndex;
     let fill = undefined;
     // The popup shape setting (default 'boxWithArrow'); this was always a
     // box with an arrow, so popup.shape did nothing for a point's popup
     let shape = this.paraview.paraState.config.popup.shape;
     let pointerControlled = false;
-    if (['bar', 'column', 'waterfall', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
+    if (['bar', 'column', 'lollipop', 'waterfall', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
       x = this.x + this.width / 2
       if (this.paraview.paraState.type === 'bar') {
         y = this.y + this.height / 2;
@@ -675,7 +705,7 @@ export class DatapointView extends DataView {
     // a datapoint target, PlanePlotView.pointerMove() draws the crosshair
     // and, when popups are on, the datapoint's popup. A crosshair that
     // follows the pointer leaves the popups to hover, as with no crosshair.
-    if (['bar', 'column', 'scatter', 'waterfall', 'histogram', 'heatmap', 'bubble'].includes(this.paraview.paraState.type)) {
+    if (['bar', 'column', 'lollipop', 'scatter', 'waterfall', 'histogram', 'heatmap', 'bubble'].includes(this.paraview.paraState.type)) {
       return (this.paraview.paraState.config.chart.isShowPopups
         // Popups on hover? (one shared check: popup_activation.ts)
         && popupsOn(this.paraview.paraState.config, 'onHover')
@@ -697,7 +727,7 @@ export class DatapointView extends DataView {
     if (this._popup) {
       this._popup.remove()
       this.chart.removeDatapointPopup(this)
-      if (['column', 'waterfall', 'pie', 'donut', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
+      if (['column', 'lollipop', 'waterfall', 'pie', 'donut', 'histogram', 'heatmap'].includes(this.paraview.paraState.type)) {
         this.addDatapointPopup({ xInput: this.paraview.paraState.pointerCoords.x, yInput: this.paraview.paraState.pointerCoords.y })
         this._popup.horizShift = this.paraview.paraState.pointerCoords.x - (this._popup.grid.x + this._popup.grid.width / 2)
       }

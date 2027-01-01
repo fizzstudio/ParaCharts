@@ -821,7 +821,7 @@
                     "chart_type_settings_for": "{type} options",
                     "chart_type_names": {
                         "line": "line",
-                        "stepline": "stepline",
+                        "stepline": "step line",
                         "bar": "bar",
                         "column": "column",
                         "lollipop": "lollipop",
@@ -1102,6 +1102,9 @@
                 "series_and_chart_low": "Series low and chart low",
                 "series_high": "Series high",
                 "series_and_chart_high": "Series high and chart high"
+            },
+            "share": {
+                "datapoint": "{label}: {percent}%, {amount} of {total}."
             },
             "compare": {
                 "selected": "Comparison to selected datapoints",

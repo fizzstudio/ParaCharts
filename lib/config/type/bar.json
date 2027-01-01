@@ -4,8 +4,8 @@
     "family": "bar",
     "settings": {
         "stacking": {
-            "description": "How bars are stacked",
-            "type": "'none' | 'standard' | string",
+            "description": "How bars are stacked. 'percent' makes every stack the same length, and shows each bar's share of it",
+            "type": "'none' | 'standard' | 'percent' | string",
             "default": "standard"
         },
         "barWidth": {

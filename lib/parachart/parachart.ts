@@ -543,6 +543,7 @@ export class ParaChart extends ParaComponent {
       '--legend-label-font-size': () => this._paraState.config.legend.fontSize,
       '--bar-label-font-size': () => this._paraState.config.type.bar.labelFontSize,
       '--column-label-font-size': () => this._paraState.config.type.column.labelFontSize,
+      '--lollipop-label-font-size': () => this._paraState.config.type.lollipop.labelFontSize,
       '--waterfall-label-font-size': () => this._paraState.config.type.waterfall.labelFontSize,
       // CAPTION: consumed by ParaCaptionBox styles (caption.ts)
       // FONT UNIFICATION (Plan A): stacks now come from lib/common/fonts.ts

@@ -37,11 +37,13 @@ docs/scripts/docs/
 ## A good safeguard against accidentally publishing
 ##  private information, including security keys
 .vscode/
-.env.           
-.env.test
+.env
+.env.*
 
 # Logs
-*.log logs npm-debug.log*
+*.log
+logs/
+npm-debug.log*
 
 # Misc files
 ## experiments and references _ignore/        

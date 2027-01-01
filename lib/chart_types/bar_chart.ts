@@ -17,13 +17,16 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 import { Logger, getLogger } from '@fizz/logger';
 
 import { ChartType, strToId, enumerate, Box, Series, formatBox, formatXYDatapoint,
-  formatXYDatapointX, type PlaneDatapoint } from '@fizz/chartsignal-internal';
+  formatXYDatapointX, type Datapoint, type Datatype, type Interval, type PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { PlaneChartInfo, computeAxisRange, AxisRangeInfo } from './plane_chart';
 import { datapointIdToCursor, type ParaState, describeAdjacentDatapoints, describeSelections, getDatapointMinMax, SettingsManager } from '../state';
 import { ConfigSetting, DeepReadonly, LegendConfig, TypeBarConfig } from '../config/config_types';
 import { type Label } from '../view/label';
 import { LegendItemsWithPosition } from '../view/legend';
+import { preciseAdd } from '../common/utils';
 import { type ChartColorUse } from '../common/contrast';
+import { mergeInOrder } from '../common/merge_order';
+import { formatAmount, formatShare, percentShares } from '../common/shares';
 import { NavMap, type NavNode } from '../view/layers';
 import { populateNavMap } from '../navigation/nav_map_builder';
 
@@ -32,6 +35,8 @@ type BarClusterMap = { [key: string]: BarCluster };
 export interface BarStackItem {
   series: string;
   value: Box<'number'>;
+  /** The datapoint's place in its series */
+  index: number;
 }
 
 /**
@@ -42,13 +47,19 @@ export class BarCluster {
   readonly id: string;
   readonly labelId: string;
   protected log: Logger = getLogger("BarCluster");
-  constructor(public readonly chartInfo: BarChartInfo, public readonly key: string) {
+  /**
+   * @param x - The x value its bars share
+   * @param index - Its place on the axis. (Not its place in `clusteredData`:
+   * an object puts keys such as "1960" in numeric order.)
+   */
+  constructor(
+    public readonly chartInfo: BarChartInfo,
+    public readonly key: string,
+    public readonly x: Box<Datatype>,
+    public readonly index: number
+  ) {
     this.id = `barcluster-${strToId(this.key)}`;
     this.labelId = `tick-x-${this.id}`;
-  }
-
-  get index() {
-    return Object.keys(this.chartInfo.clusteredData).indexOf(this.key);
   }
 }
 
@@ -72,6 +83,18 @@ export class BarStack {
     return Object.keys(this.cluster.stacks).indexOf(this.key);
   }
 
+  /** All of its bars' values, added up */
+  get total(): number {
+    return Object.values(this.bars).reduce((total, bar) => preciseAdd(total, bar.value.value), 0);
+  }
+
+  /** A bar's share of the stack, from 0 to 100, or null if it has none */
+  shareOf(seriesKey: string): number | null {
+    const bars = Object.values(this.bars);
+    return percentShares(bars.map(bar => bar.value.value))
+      ?.[bars.findIndex(bar => bar.series === seriesKey)] ?? null;
+  }
+
   get label() {
     return this._label;
   }
@@ -87,6 +110,8 @@ export class BarStack {
  */
 export class BarChartInfo extends PlaneChartInfo {
   protected _clusteredData!: BarClusterMap;
+  protected _seriesInStackOrder!: string[];
+  protected _isPercent!: boolean;
   protected _stacksPerCluster!: number;
   protected _prevHighlightNavcode = '';
 
@@ -94,7 +119,87 @@ export class BarChartInfo extends PlaneChartInfo {
     super(type, paraState);
   }
 
+  get hasVerticalBars(): boolean {
+    return ['column', 'lollipop'].includes(this._paraState.type);
+  }
+
+  // Each bar in its own color, not its series'
+  protected get _isColorByDatapoint(): boolean {
+    return this._paraState.config.type.bar.colorByDatapoint;
+  }
+
+  // How the series are stacked. As shares, they're stacked as usual, only
+  // drawn to another scale. Overridden by LollipopChartInfo.
+  protected get _stacking(): string {
+    return this.config.stacking === 'percent' ? 'standard' : this.config.stacking;
+  }
+
+  /** Whether each stack is a whole (100%), and its bars are drawn as shares of it */
+  get isPercent(): boolean {
+    return this._isPercent;
+  }
+
+  // Negative values can't be parts of a whole, so a chart that has any gets
+  // ordinary stacks, with an axis of amounts
+  protected _canShowPercent(): boolean {
+    if (this.config.stacking !== 'percent' || !['bar', 'column'].includes(this._paraState.type)) {
+      return false;
+    }
+    const hasNegative = this._paraState.model!.series.some(series =>
+      series.datapoints.some(dp => dp.facetValueAsNumber('y')! < 0));
+    if (hasNegative) {
+      this.log.warn("negative values can't be shares of 100%, so the bars are stacked by amount");
+    }
+    return !hasNegative;
+  }
+
+  /** How far a bar reaches on the value axis: its value, or its share */
+  lengthOf(stack: BarStack, seriesKey: string): number {
+    return this._isPercent ? stack.shareOf(seriesKey) ?? 0 : stack.bars[seriesKey].value.value;
+  }
+
+  protected _stackOf(datapoint: Datapoint): BarStack {
+    return Object.values(this._clusteredData).flatMap(cluster => Object.values(cluster.stacks))
+      .find(stack => stack.bars[datapoint.seriesKey]?.index === datapoint.datapointIndex)!;
+  }
+
+  datapointText(datapoint: Datapoint): string {
+    const stack = this._isPercent ? this._stackOf(datapoint) : null;
+    const share = stack?.shareOf(datapoint.seriesKey) ?? null;
+    if (stack === null || share === null) {
+      return super.datapointText(datapoint);
+    }
+    // Not ChartSignal's sentence with the share added: it can say "series
+    // high", which goes by amount, of a small share
+    const l10n = this._paraState.globalState.l10n;
+    return l10n.message('messages.share.datapoint', {
+      label: formatXYDatapointX(datapoint, 'statusBar'),
+      percent: formatShare(share, l10n.language),
+      amount: formatAmount(datapoint.facetValueAsNumber('y')!, l10n.language),
+      total: formatAmount(stack.total, l10n.language),
+    });
+  }
+
+  valueLabel(datapoint: Datapoint): string {
+    const share = this._isPercent ? this._stackOf(datapoint).shareOf(datapoint.seriesKey) : null;
+    return share === null
+      ? super.valueLabel(datapoint)
+      : `${formatShare(share, this._paraState.globalState.l10n.language)}%`;
+  }
+
+  get isValueAxisPercent(): boolean {
+    return this._isPercent;
+  }
+
+  get totalLabels(): string[] {
+    return this._isPercent && this.config.isDrawTotalLabels
+      ? Object.values(this._clusteredData).flatMap(cluster =>
+        Object.values(cluster.stacks).map(stack => String(stack.total)))
+      : [];
+  }
+
   protected _init(): void {
+    this._isPercent = this._canShowPercent();
     // XXX HACK _clusterData() needs to get called before _init()
     this._clusteredData = this._clusterData();
     super._init();
@@ -119,9 +224,9 @@ export class BarChartInfo extends PlaneChartInfo {
     //   isXVertical: this._paraState.type === 'bar'
     // });
     const numSeries = this._paraState.model!.numSeries;
-    if (this.config.stacking === 'standard') {
+    if (this._stacking === 'standard') {
       this._stacksPerCluster = 1;
-    } else if (this.config.stacking === 'none') {
+    } else if (this._stacking === 'none') {
       const seriesPerStack = 1;
       this._stacksPerCluster = Math.ceil(numSeries / seriesPerStack);
     } else {
@@ -133,9 +238,9 @@ export class BarChartInfo extends PlaneChartInfo {
     super.noticePosted(key, value, count);
     if (key === 'navOkay') {
       if (this._navMap!.cursor!.isNodeType('stack')) {
-        const numStacks = Object.values(this._clusteredData)
-          .map(cluster => Object.values(cluster.stacks).length)
-          .reduce((a, b) => a + b, 0);
+        // One for each record, however many places its series have (the
+        // navigation's stacks: buildStacks in nav_map_builder.ts)
+        const numStacks = this._navMap!.cursor.layer.query('stack').length;
         // As text, so that they stay plain digits: message() shortens a number
         // ("1.2 thousand")
         this._paraState.announce(this._paraState.globalState.l10n.message('messages.visit.stack', {
@@ -146,7 +251,7 @@ export class BarChartInfo extends PlaneChartInfo {
   }
 
   protected _normalizeStackCountsInput(): string {
-    let counts = this.config.stacking.split(/\s/).map(tok => parseInt(tok));
+    let counts = this._stacking.split(/\s/).map(tok => parseInt(tok));
     const sumCounts = counts.reduce((a, b) => a + b, 0);
     const numSeries = this._paraState.model!.series.length;
     if (sumCounts < numSeries) {
@@ -175,7 +280,9 @@ export class BarChartInfo extends PlaneChartInfo {
 
   protected _facetTickLabelValues(facetKey: string): string[] {
     if (facetKey === 'x') {
-      return this._paraState.model!.series[0].datapoints.map(dp => formatXYDatapointX(dp, 'raw'));
+      return Object.values(this._clusteredData)
+        .toSorted((a, b) => a.index - b.index)
+        .map(cluster => formatBox(cluster.x, 'raw'));
     } else if (facetKey === 'y') {
       const yValues = Object.values(this._clusteredData).flatMap(c =>
         Object.values(c.stacks).map(s =>
@@ -191,17 +298,32 @@ export class BarChartInfo extends PlaneChartInfo {
     if (facetKey === 'x') {
       return super._numericYAxisRange(facetKey);
     } else if (facetKey === 'y') {
-      const yValues = Object.values(this._clusteredData).flatMap(c =>
-        Object.values(c.stacks).map(s =>
-          Object.values(s.bars).map(item => item.value.value).reduce((a, b) => a + b, 0)
-        ));
-      const minY = Math.min(0, ...yValues);
-      const maxY = Math.max(...yValues);
-      this._yExtremes = { start: minY, end: maxY };
-      return computeAxisRange(minY, maxY);
+      if (this._isPercent) {
+        this._yExtremes = { start: 0, end: 100 };
+        return computeAxisRange(0, 100);
+      }
+      return this._amountRange();
     } else {
       throw new Error("facet key must be 'x' or 'y'");
     }
+  }
+
+  // The analysis is of the amounts, whatever the axis shows
+  get analysisInterval(): Interval {
+    return this._isPercent ? this._amountRange(false).interval : super.analysisInterval;
+  }
+
+  protected _amountRange(isShown = true): AxisRangeInfo {
+    const yValues = Object.values(this._clusteredData).flatMap(c =>
+      Object.values(c.stacks).map(s =>
+        Object.values(s.bars).map(item => item.value.value).reduce((a, b) => a + b, 0)
+      ));
+    const minY = Math.min(0, ...yValues);
+    const maxY = Math.max(...yValues);
+    if (isShown) {
+      this._yExtremes = { start: minY, end: maxY };
+    }
+    return computeAxisRange(minY, maxY);
   }
 
   get isIntertick(): boolean {
@@ -216,16 +338,24 @@ export class BarChartInfo extends PlaneChartInfo {
     return this._clusteredData;
   }
 
+  /** The series' keys, in the order that their bars are stacked */
+  get seriesInStackOrder(): readonly string[] {
+    return this._seriesInStackOrder;
+  }
+
   get stacksPerCluster() {
     return this._stacksPerCluster;
   }
 
+  // Groups the bars by their x values. A series can lack values that others
+  // have, so the groups come from all of the series, and each value goes in the
+  // one for its own x, never by its position in its series.
   protected _clusterData() {
-    const settings = this._paraState.config.type[this.configType] as TypeBarConfig;
     const clusterMap: BarClusterMap = {};
-    const xs = this._paraState.model!.series[0].datapoints.map(dp => dp.facetBox('x')!);
-
-    const clusters: BarCluster[] = [];
+    const clusterKey = (x: Box<Datatype>) => formatBox(x, this._paraState.getFormatType('barCluster'));
+    const xs = mergeInOrder(
+      this._paraState.model!.series.map(series => series.datapoints.map(dp => dp.facetBox('x')!)),
+      clusterKey, x => x.isString() ? null : x.asNumber());
 
     // if (this.paraview.paraState.settings.type.bar.clusterBy === 'facet') {
     //   for (const facet of this.paraview.paraState.model!.facets) {
@@ -243,19 +373,13 @@ export class BarChartInfo extends PlaneChartInfo {
     //   return clusterMap;
     // }
 
-    for (const [x, i] of enumerate(xs)) {
-      //const clusterKey = this._model.format(xSeries.atBoxed(i), 'barCluster');
-      const clusterKey = formatBox(x, this._paraState.getFormatType('barCluster'));
-      let cluster = clusterMap[clusterKey];
-      if (!cluster) {
-        cluster = new BarCluster(this, clusterKey);
-        clusterMap[clusterKey] = cluster;
-        clusters.push(cluster);
-      }
-    }
+    xs.forEach((x, i) => {
+      clusterMap[clusterKey(x)] = new BarCluster(this, clusterKey(x), x, i);
+    });
+    const clusters = Object.values(clusterMap);
 
     const allSeries = [...this._paraState.model!.series];
-    if ((this._paraState.type === 'column') && settings.stacking === 'none') {
+    if (this.hasVerticalBars && this._stacking === 'none') {
       allSeries.reverse();
     }
     const groupSeries = (countsInput: string) => {
@@ -275,34 +399,41 @@ export class BarChartInfo extends PlaneChartInfo {
     // const getSeriesGroup = (series: Series, groups: Series[][]) => {
     //   return groups.findIndex(group => group.includes(series));
     // };
-    const grouped = ['standard', 'none'].includes(this.config.stacking)
+    const grouped = ['standard', 'none'].includes(this._stacking)
       ? [[...allSeries]]
       : groupSeries(this._normalizeStackCountsInput());
+    this._seriesInStackOrder = [];
     for (let group of grouped) {
-      if (this._paraState.type === 'column') {
+      if (this.hasVerticalBars) {
         // Place the series into stacks in the reverse order to how they appear in the
         // model (i.e., first series will be topmost onscreen in 'standard' mode)
         group = group.toReversed();
       }
       for (const series of group) {
-        for (const [value, k] of enumerate(series.datapoints.map(dp => dp.facetBox('y')))) {
-          let stack: BarStack;
-          let stackKey: string;
-          if (settings.stacking === 'standard') {
-            stackKey = 'stack';
-          } else if (settings.stacking === 'none') {
-            stackKey = series.key;
-          } else {
-            stackKey = group.map(series => series.key).join('+');
+        this._seriesInStackOrder.push(series.key);
+        let stackKey: string;
+        if (this._stacking === 'standard') {
+          stackKey = 'stack';
+        } else if (this._stacking === 'none') {
+          stackKey = series.key;
+        } else {
+          stackKey = group.map(series => series.key).join('+');
+        }
+        // In every group, even one that the series has no value for, so that
+        // the stacks beside it keep their places
+        for (const cluster of clusters) {
+          cluster.stacks[stackKey] ??= new BarStack(cluster, stackKey);
+        }
+        for (const [dp, k] of enumerate(series.datapoints)) {
+          const x = clusterKey(dp.facetBox('x')!);
+          const { bars } = clusterMap[x].stacks[stackKey];
+          if (bars[series.key]) {
+            throw new Error(`series '${series.key}' has more than one value for '${x}'`);
           }
-          stack = clusters[k].stacks[stackKey];
-          if (!stack) {
-            stack = new BarStack(clusters[k], stackKey);
-            clusters[k].stacks[stackKey] = stack;
-          }
-          stack.bars[series.key] = {
+          bars[series.key] = {
             series: series.key,
-            value: series.datapoints[k].facetBox('y') as Box<'number'>
+            value: dp.facetBox('y') as Box<'number'>,
+            index: k
           };
         }
       }
@@ -346,7 +477,7 @@ export class BarChartInfo extends PlaneChartInfo {
   // With colorByDatapoint, each bar takes the palette color of its datapoint index
   // (see PlaneDatapointView.colorIndex)
   colorsInUse(): ChartColorUse[] {
-    if (!this._paraState.config.type.bar.colorByDatapoint) {
+    if (!this._isColorByDatapoint) {
       return super.colorsInUse();
     }
     const model = this._paraState.model;
@@ -408,7 +539,7 @@ export class BarChartInfo extends PlaneChartInfo {
 
       msgArray.push(l10n.message('messages.explore.datapoint', {
         series: seriesLabel,
-        point: formatXYDatapoint(datapoint, 'raw'),
+        point: this._isPercent ? this.datapointText(datapoint) : formatXYDatapoint(datapoint, 'raw'),
         index: queriedNode.options.index + 1,
         count: series.length,
       }));
@@ -431,14 +562,16 @@ export class BarChartInfo extends PlaneChartInfo {
         msgArray.push(datapointMsg);
       }
 
-      // also add the high or low indicators
-      const minMaxMsgArray = getDatapointMinMax(
-        l10n,
-        this._paraState.model!,
-        datapoint.facetValueAsNumber('y')!,
-        seriesKey
-      );
-      msgArray.push(...minMaxMsgArray);
+      // also add the high or low indicators. They go by amount, so not on a
+      // chart of shares, where the highest amount can be a small share.
+      if (!this._isPercent) {
+        msgArray.push(...getDatapointMinMax(
+          l10n,
+          this._paraState.model!,
+          datapoint.facetValueAsNumber('y')!,
+          seriesKey
+        ));
+      }
     }
     this._paraState.announce(msgArray);
   }

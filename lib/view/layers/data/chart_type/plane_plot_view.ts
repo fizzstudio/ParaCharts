@@ -67,7 +67,9 @@ export abstract class PlanePlotView extends DataLayer {
   }
 
   settingDidChange(path: string, oldValue?: ConfigSetting, newValue?: ConfigSetting): void {
-    if ([`type.${this.paraview.paraState.type}.minYValue`, `type.${this.paraview.paraState.type}.maxYValue`].includes(path)) {
+    // Under the settings this chart uses: a step line chart's are type.line's
+    const configType = this.paraview.paraState.chartInfo.configType;
+    if ([`type.${configType}.minYValue`, `type.${configType}.maxYValue`].includes(path)) {
       this.paraview.paraState.createChartInfo();
       this.paraview.paraState.chartInfo.setParaView(this.paraview as ParaView);
       this.paraview.paraState.comboChartInfo?.setParaView(this.paraview as ParaView);
@@ -79,6 +81,25 @@ export abstract class PlanePlotView extends DataLayer {
       })
     }
     super.settingDidChange(path, oldValue, newValue);
+  }
+
+  /**
+   * The datapoint (of the first series) a pointer at `x` is on, for charts
+   * where only the horizontal distance counts. Overridden by StepLinePlotView.
+   */
+  protected _datapointAtX(x: number): PlaneDatapointView {
+    const points = this.datapointViews;
+    const distances = points.map(dp => Math.abs(dp.x - x));
+    return points[distances.indexOf(Math.min(...distances))];
+  }
+
+  /**
+   * Which of the vertical bars at one place a pointer at `y` is on.
+   * Overridden by LollipopPlotView.
+   */
+  protected _stackedAtY(stacked: PlaneDatapointView[], y: number): PlaneDatapointView {
+    return stacked.find(p => p.y < y && p.y + p.height + this.paraview.paraState.config.type.bar.barGap > y)
+      ?? stacked.toSorted((a, b) => a.y - b.y)[0];
   }
 
   pointerMove() {
@@ -97,11 +118,12 @@ export abstract class PlanePlotView extends DataLayer {
     ) {
       if (coords.x > 0 && coords.x < this.width && coords.y > 0 && coords.y < this.height) {
         const points = this.datapointViews;
-        let distances;
-        if (['line'].includes(type)) {
-          distances = points.map((dp, i) => Number(Math.abs((dp.x - coords.x) ** 2)));
+        const { drawsSeriesLines: isLine, hasVerticalBars } = this.paraview.paraState.chartInfo;
+        let distances: number[] = [];
+        if (isLine) {
+          // Found by _datapointAtX() below
         }
-        else if (['column', 'waterfall', 'histogram'].includes(type)) {
+        else if (hasVerticalBars || ['waterfall', 'histogram'].includes(type)) {
           distances = points.map((dp, i) => Number(Math.abs((dp.x + dp.width / 2 - coords.x) ** 2)));
         }
         else if (['bar'].includes(type)) {
@@ -113,11 +135,15 @@ export abstract class PlanePlotView extends DataLayer {
         else {
           distances = points.map((dp, i) => Number(Math.abs((dp.x - coords.x) ** 2 + (dp.y - coords.y) ** 2)));
         }
-        let nearestPoint = points[distances.indexOf(Math.min(...distances))];
+        let nearestPoint = isLine
+          ? this._datapointAtX(coords.x)
+          : points[distances.indexOf(Math.min(...distances))];
         if (nearestPoint.cousins.length > 0) {
-          if (['column', 'histogram'].includes(type)) {
-            nearestPoint = nearestPoint.withCousins.filter(p => p.y < coords.y && p.y + p.height + this.paraview.paraState.config.type.bar.barGap > coords.y)[0]
-              ?? nearestPoint.withCousins.sort((a, b) => a.y - b.y)[0];
+          if (hasVerticalBars || type === 'histogram') {
+            // Only the ones stacked with it. Side by side, the others are in
+            // places of their own.
+            const stacked = nearestPoint.withCousins.filter(p => Math.abs(p.x - nearestPoint.x) < 0.5);
+            nearestPoint = this._stackedAtY(stacked, coords.y);
           } else if (type === 'bar') {
             nearestPoint = nearestPoint.withCousins.find(p =>
               p.x <= coords.x && p.right >= coords.x
@@ -137,7 +163,7 @@ export abstract class PlanePlotView extends DataLayer {
             // multi-series line charts (chord mode); 'closestDatapoint' only
             // the nearest one
             const isChord = config.crosshair.target === 'allDatapoints'
-              && (type == 'line') && (this.paraview.paraState.model!.series.length > 1);
+              && isLine && (this.paraview.paraState.model!.series.length > 1);
             this.removeDatapointPopup(nearestPoint);
             // The pointer's crosshair replaces the pointer's last one, and
             // only that: a crosshair locked by keyboard or placed by the
@@ -301,7 +327,7 @@ export abstract class PlanePlotView extends DataLayer {
         fill: "black",
         stroke: "black"
       });
-      if (['bar', 'waterfall', 'column', 'histogram', 'heatmap'].includes(type)) {
+      if (['bar', 'waterfall', 'column', 'lollipop', 'histogram', 'heatmap'].includes(type)) {
         vertLine = new PathShape(this.paraview, {
           points: [new Vec2(nearestPoint.x + nearestPoint.width / 2, 0),
           new Vec2(nearestPoint.x + nearestPoint.width / 2, this.height),],
@@ -311,8 +337,8 @@ export abstract class PlanePlotView extends DataLayer {
       }
       let horizLine = new PathShape(this.paraview, {
         points: [
-          new Vec2(0, nearestPoint.y),
-          new Vec2(this.width, nearestPoint.y),
+          new Vec2(0, nearestPoint.symbolY),
+          new Vec2(this.width, nearestPoint.symbolY),
         ],
         fill: "black",
         stroke: "black"
@@ -334,7 +360,7 @@ export abstract class PlanePlotView extends DataLayer {
         });
         horizLines = [horizLine];
         // Horizontal bars: the value runs across, the category down
-        xLabel = { text: String(nearestPoint.datapoint.facetBox("y")!.raw), x: valueX };
+        xLabel = { text: chartInfo.valueLabel(nearestPoint.datapoint), x: valueX };
         yLabels.push({ text: String(nearestPoint.datapoint.facetBox("x")!.raw), y: nearestPoint.centerY });
       }
       else if (type == 'waterfall') {
@@ -366,7 +392,7 @@ export abstract class PlanePlotView extends DataLayer {
         });
       }
       else {
-        const isColumn = ['column', 'histogram'].includes(this.paraview.paraState.type);
+        const isColumn = ['column', 'lollipop', 'histogram'].includes(this.paraview.paraState.type);
         // Every other chart: the point's x-value where the vertical line
         // meets the plot's edge (from a column's middle), and its y-value
         // where the horizontal line does
@@ -374,7 +400,7 @@ export abstract class PlanePlotView extends DataLayer {
           text: String(nearestPoint.datapoint.facetBox("x")!.raw),
           x: isColumn ? nearestPoint.x + nearestPoint.width / 2 : nearestPoint.x,
         };
-        yLabels.push({ text: String(nearestPoint.datapoint.facetBox("y")!.raw), y: nearestPoint.y });
+        yLabels.push({ text: chartInfo.valueLabel(nearestPoint.datapoint), y: nearestPoint.symbolY });
         if (chord) {
           for (let cousin of nearestPoint.cousins) {
             // Each other series at this x-value gets its own line and label
@@ -441,10 +467,12 @@ export abstract class PlanePlotView extends DataLayer {
       horizText = String(nearestPoint.datapoint.facetBox("x")!.raw);
     }
 
+    const valueText = vertProportion.toFixed(2) + (chartInfo.isValueAxisPercent ? '%' : '');
+
     // The labels, on the sides crosshair.labelSide picks
     const labels = this._crosshairLabels(
-      { text: isBar ? vertProportion.toFixed(2) : horizText, x },
-      [{ text: isBar ? String(nearestPoint.datapoint.facetBox("x")!.raw) : vertProportion.toFixed(2), y }]);
+      { text: isBar ? valueText : horizText, x },
+      [{ text: isBar ? String(nearestPoint.datapoint.facetBox("x")!.raw) : valueText, y }]);
     // The crosshair that follows the pointer replaces the pointer's last
     // crosshair, and only that (it replaced every crosshair before)
     this.paraview.paraState.crosshairStore.clear('hover');
@@ -517,7 +545,7 @@ export abstract class PlanePlotView extends DataLayer {
     let datapointViews = datapoint.withCousins;
     let text = '';
     for (let dpView of datapointViews) {
-      text = text.concat(`${dpView.series.label}: ${this.paraview.documentView!.chartLayers!.dataLayer.chartInfo.summarizer.getDatapointSummary(dpView.datapoint, 'statusBar')}\n`);
+      text = text.concat(`${dpView.series.label}: ${this.paraview.documentView!.chartLayers!.dataLayer.chartInfo.datapointText(dpView.datapoint)}\n`);
     }
     const dpView = datapointViews[0];
     const items = this.paraview.documentView?.chartLayers.dataLayer.chartInfo.popuplegend()!;

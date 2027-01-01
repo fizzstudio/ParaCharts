@@ -1948,7 +1948,7 @@ export class ParaState extends BaseState {
       await Promise.all(
         this._model.seriesKeys.map(async (seriesKey) => {
           this._seriesAnalyses = {
-            [seriesKey]: await (this._model as PlaneModel).getSeriesAnalysis(seriesKey, { maxError: maxError, maxSegments: maxSegments, extremumWeight: extremumWeight, yAxis: (this.chartInfo as PlaneChartInfo).yRangeInfo!.interval }),
+            [seriesKey]: await (this._model as PlaneModel).getSeriesAnalysis(seriesKey, { maxError: maxError, maxSegments: maxSegments, extremumWeight: extremumWeight, yAxis: (this.chartInfo as PlaneChartInfo).analysisInterval }),
             ...this._seriesAnalyses
           };
         }));
@@ -2023,7 +2023,7 @@ export class ParaState extends BaseState {
         let xFacetKey: string | undefined = findFacet(facets, ['number', 'string', 'date']);
         const chartKind = dataType == 'line' ? 'Line chart' :
           (dataType == 'bar' || dataType == 'column') ? 'Bar chart' :
-            dataType == 'stepline' ? 'Stepline chart' :
+            dataType == 'stepline' ? 'Step line chart' :
               dataType == 'waterfall' ? 'Waterfall chart' :
                 dataType == 'lollipop' ? 'Lollipop chart' : 'Combo chart'
         if (xFacetKey == undefined || yFacetKey == undefined) {
@@ -2742,8 +2742,8 @@ export class ParaState extends BaseState {
   }
 
   highlightDatapoint(seriesKey: string, index: number, creator: 'User' | 'ParaCharts' = 'ParaCharts') {
-    const highlightText = this.chartInfo ? this.chartInfo.summarizer.getDatapointSummary(this.model!.series.filter(s =>
-      s.key == seriesKey)[0].datapoints[index], 'statusBar') : '';
+    const highlightText = this.chartInfo ? this.chartInfo.datapointText(this.model!.series.filter(s =>
+      s.key == seriesKey)[0].datapoints[index]) : '';
     this.annotatePoint(highlightText, seriesKey, index, 0, true, creator);
   }
 
@@ -2860,10 +2860,11 @@ export class ParaState extends BaseState {
   ) {
     const seriesAnalysis = this.seriesAnalyses[seriesKey]!;
     const index = seriesAnalysis.sequences.findIndex(s => s.start === startIndex && s.end === endIndex);
-    const labels = this.model!.series[0].datapoints.map(
+    const points = this.model!.series.find(s => s.key === seriesKey)!.datapoints;
+    // Its own x values, since it can lack some that the first series has
+    const labels = points.map(
       (p) => formatBox(p.facetBox('x')!, this.getFormatType('horizTick'))
     );
-    const points = this.model!.series.find(s => s.key === seriesKey)!.datapoints;
     const { start, end, slopeInfo } = seriesAnalysis.sequences[index];
     const l10n = this._globalState.l10n;
     // The same text as the sequence's popup (popup_layer.ts)
@@ -3237,7 +3238,7 @@ export class ParaState extends BaseState {
 
   }
   async showMDRAnnotations() {
-    if (this.type === 'line') {
+    if (this.chartInfo.drawsSeriesLines) {
       if (this.config.controlPanel.isMDRAnnotationsVisible) {
         let seriesAnalysis;
         let seriesKey: string;
@@ -3312,7 +3313,7 @@ export class ParaState extends BaseState {
     if (!visitedDatapoints) {
       visitedDatapoints = this.visitedDatapoints;
     }
-    if (this.type !== 'line') {
+    if (!this.chartInfo.drawsSeriesLines) {
       // No MDR annotations need to be removed
     } else if (visitedDatapoints.size > 0) {
       seriesKey = datapointIdToCursor(visitedDatapoints.keys().next().value!).seriesKey;

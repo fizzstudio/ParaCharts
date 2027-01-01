@@ -35,7 +35,7 @@ export class DataPanel extends ControlPanelTabPanel {
     this._controlPanel.paraChart.api.getSeries(seriesKey).getPoints(...indices).visit();
     const { model, chartInfo } = this._paraState;
     this._paraState.announce(indices.map(index =>
-      chartInfo.summarizer.getDatapointSummary(model!.atKeyAndIndex(seriesKey, index)!, 'statusBar')));
+      chartInfo.datapointText(model!.atKeyAndIndex(seriesKey, index)!)));
   }
 
   // SAVE MENU ------------------------------------------------------------

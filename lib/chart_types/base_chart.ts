@@ -155,7 +155,6 @@ export abstract class BaseChartInfo {
     const aliases: Partial<Record<ChartType, ChartType>> = {
       candlestick: 'bar',
       graph: 'line',
-      lollipop: 'bar',
       stepline: 'line',
     };
     return aliases[this._type] ?? this._type;
@@ -288,11 +287,27 @@ export abstract class BaseChartInfo {
   }
 
   /**
+   * Whether this chart draws each series as a line between its datapoints.
+   * Overridden by LineChartInfo and StepLineChartInfo.
+   */
+  get drawsSeriesLines(): boolean {
+    return false;
+  }
+
+  /**
+   * Whether this chart is laid out as vertical bars, from a baseline to each
+   * value. Overridden by BarChartInfo.
+   */
+  get hasVerticalBars(): boolean {
+    return false;
+  }
+
+  /**
    * Whether this chart can draw direct labels (the series names at the ends
    * of the lines): only line charts with more than one series do.
    */
   canDrawDirectLabels(): boolean {
-    return this._paraState.type === 'line' && !!this._paraState.model?.multi;
+    return this.drawsSeriesLines && !!this._paraState.model?.multi;
   }
 
   /**
@@ -695,7 +710,7 @@ export abstract class BaseChartInfo {
       //   ever been visited before this point
       const seriesPreviouslyVisited = this._paraState.everVisitedSeries(cursor.options.seriesKey);
       const datapoint = this.model!.atKeyAndIndex(cursor.options.seriesKey, cursor.options.index)!;
-      const announcements = [this._summarizer.getDatapointSummary(datapoint, 'statusBar')];
+      const announcements = [this.datapointText(datapoint)];
       const annotations = datapoint.annotations;
       if (annotations.length > 0) {
         const annotationsText = annotations.filter((a) => 'text' in a).map((a) => a.text).join(', ');
@@ -764,6 +779,16 @@ export abstract class BaseChartInfo {
         records: String(numRecords), count: String(numSeries), names: seriesNames,
       }));
     }
+  }
+
+  /** What a popup or an announcement says about a datapoint */
+  datapointText(datapoint: Datapoint): string {
+    return this._summarizer.getDatapointSummary(datapoint, 'statusBar');
+  }
+
+  /** Labels past the end of the value axis, which the plot leaves room for */
+  get totalLabels(): string[] {
+    return [];
   }
 
   /** Can be overridden by subclasses. */

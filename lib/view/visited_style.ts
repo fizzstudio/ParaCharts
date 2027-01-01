@@ -19,7 +19,7 @@ export type VisitedStyle = 'color' | 'halo';
  * bars, slices and the rest keep the color change until they have a halo of
  * their own (each chart type has its own style plans).
  */
-export const HALO_CHART_TYPES: readonly string[] = ['line', 'stepline', 'scatter'];
+export const HALO_CHART_TYPES: readonly string[] = ['line', 'stepline', 'scatter', 'lollipop'];
 
 /** The halo's size, a multiple of the symbol's, as the annotation overlay's */
 export const HALO_SCALE = 3;

@@ -43,6 +43,7 @@ import TypeDonutOutsidelabelsJson from "./type/donut/outsideLabels.json" with { 
 import TypeHeatmapJson from "./type/heatmap.json" with { type: "json" };
 import TypeHistogramJson from "./type/histogram.json" with { type: "json" };
 import TypeLineJson from "./type/line.json" with { type: "json" };
+import TypeLollipopJson from "./type/lollipop.json" with { type: "json" };
 import TypePastryJson from "./type/pastry/index.json" with { type: "json" };
 import TypePastryInsidelabelsJson from "./type/pastry/insideLabels.json" with { type: "json" };
 import TypePastryOutsidelabelsJson from "./type/pastry/outsideLabels.json" with { type: "json" };
@@ -104,6 +105,7 @@ export const configMetadata: ConfigMetadata = {
   'type.heatmap': TypeHeatmapJson as unknown as ConfigGroupMetadata,
   'type.histogram': TypeHistogramJson as unknown as ConfigGroupMetadata,
   'type.line': TypeLineJson as unknown as ConfigGroupMetadata,
+  'type.lollipop': TypeLollipopJson as unknown as ConfigGroupMetadata,
   'type.pastry': TypePastryJson as unknown as ConfigGroupMetadata,
   'type.pastry.insideLabels': TypePastryInsidelabelsJson as unknown as ConfigGroupMetadata,
   'type.pastry.outsideLabels': TypePastryOutsidelabelsJson as unknown as ConfigGroupMetadata,

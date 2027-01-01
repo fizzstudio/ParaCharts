@@ -179,6 +179,21 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
     return this._yExtremes;
   }
 
+  /** Whether the value axis has percentages that the chart worked out */
+  get isValueAxisPercent(): boolean {
+    return false;
+  }
+
+  /** The range of the data's own values, for analyzing its trends */
+  get analysisInterval(): Interval {
+    return this._yRangeInfo!.interval;
+  }
+
+  /** A datapoint's value, as a crosshair shows it on the value axis */
+  valueLabel(datapoint: Datapoint): string {
+    return String(datapoint.facetBox('y')!.raw);
+  }
+
   get config() {
     return super.config as DeepReadonly<TypePlaneConfig>;
   }
@@ -254,7 +269,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
         ? this._numericXAxisRange(facetKey)
         : this._numericYAxisRange(facetKey);
       const computed = computeAxisLabels(
-        rangeInfo, false, true, isStagger);
+        rangeInfo, facet.variableType === 'dependent' && this.isValueAxisPercent, true, isStagger);
       const ret: AxisLabelTier[] = [];
       ret.push({ labels: computed[0] });
       if (isStagger) {
@@ -427,7 +442,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
   protected _sparkBrailleInfo() {
     return {
       data: this._sparkBrailleData(),
-      isBar: this._type === 'bar' || this._type === 'column',
+      isBar: ['bar', 'column', 'lollipop'].includes(this._type),
       // Only a multi-series chart needs its series named
       currentSeries: this.model!.multi ? this._sparkBrailleSeriesKey() ?? '' : '',
       seriesKey: this._sparkBrailleSeriesKey()

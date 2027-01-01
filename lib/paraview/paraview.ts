@@ -302,6 +302,12 @@ export class ParaView extends ParaComponent implements ViewContext {
         font-size: calc(var(--column-label-font-size)*var(--chart-font-scale));
                 background-color: red;
       }
+      .lollipop-label,
+      .lollipop-total-label {
+        font-size: calc(var(--lollipop-label-font-size)*var(--chart-font-scale));
+        fill: var(--label-color);
+        stroke: none;
+      }
       .waterfall-label {
         font-size: calc(var(--waterfall-label-font-size)*var(--chart-font-scale));
       }
@@ -400,6 +406,23 @@ export class ParaView extends ParaComponent implements ViewContext {
       }
       .bar {
         stroke-width: 0;
+      }
+      .lollipop-stem {
+        fill: none;
+      }
+      /* A line that several series share has none of their colors, but the
+         visit color still shows how far up the visited value is */
+      .shared .lollipop:is(:not(.visited), .visited-halo) .lollipop-stem {
+        stroke: var(--axis-line-color);
+      }
+      /* The area around a lollipop takes the pointer, and nothing else in it
+         does, so that a popup stays up from the line to the head */
+      .lollipop-area {
+        fill: transparent;
+        stroke: none;
+      }
+      .lollipop > :not(.lollipop-area) {
+        pointer-events: none;
       }
       .data-line {
         fill: none;

@@ -21,7 +21,9 @@ import { PlaneChartInfo } from '../chart_types';
 import { View, Container, Padding } from './base_view';
 import { Label } from './label';
 import { ParaState, SettingsManager } from '../state';
-import { CardinalDirection, ConfigSetting, LegendConfig } from '../config/config_types';
+import {
+  CardinalDirection, ConfigSetting, DeepReadonly, LegendConfig, type TypeBarConfig,
+} from '../config/config_types';
 import { PlotLayerManager } from './layers';
 import { HorizAxis, LabelOverlapError, VertAxis, type AxisCoord } from './axis';
 import { Legend } from './legend';
@@ -50,6 +52,7 @@ export class DocumentView extends Container(View) {
   protected _vertAxis?: VertAxis;
   protected _secondaryVertAxis?: VertAxis;
   protected _titleText!: string;
+  protected _totalsRoom = { right: 0, top: 0 };
   protected _legends: Legends = { east: [], west: [], north: [], south: [] };
   protected _closeX: CloseXView;
 
@@ -144,7 +147,24 @@ export class DocumentView extends Container(View) {
     }
   }
 
+  /**
+   * Room beside the plot for the chart's total labels, in pixels: at the
+   * right for horizontal bars, or else at the top. Only 100% bars need it,
+   * since they always reach the end of the axis.
+   */
+  protected _measureTotalsRoom() {
+    const { totalLabels, config } = this._paraState.chartInfo;
+    const type = this._paraState.type;
+    const labels = totalLabels.map(text =>
+      new Label(this.paraview, { text, classList: [`${type}-total-label`] }));
+    const gap = labels.length ? (config as DeepReadonly<TypeBarConfig>).totalLabelGap : 0;
+    return type === 'bar'
+      ? { right: Math.max(0, ...labels.map(label => label.width)) + gap, top: 0 }
+      : { right: 0, top: Math.max(0, ...labels.map(label => label.height)) + gap };
+  }
+
   protected _populate() {
+    this._totalsRoom = this._measureTotalsRoom();
     if (this._paraState.chartInfo.shouldDrawTitle()) {
       this.createTitle();
     }
@@ -167,12 +187,14 @@ export class DocumentView extends Container(View) {
 
     if (this._paraState.config.axis.horiz.isDrawAxis && horizFacet) {
       this._createHorizAxis(horizFacet, this.paraview.paraState.chartInfo as PlaneChartInfo, this._width
+        - this._totalsRoom.right
         - (this._legends.east?.reduce((accum, lgnd) => accum + lgnd.paddedWidth, 0) ?? 0)
         - (this._legends.west?.reduce((accum, lgnd) => accum + lgnd.paddedWidth, 0) ?? 0)
       );
     }
     if (this._paraState.config.axis.vert.isDrawAxis && vertFacet) {
       this._createVertAxis(vertFacet, this.paraview.paraState.chartInfo as PlaneChartInfo, this._height
+        - this._totalsRoom.top
         - (this._titleLabel?.paddedHeight ?? 0)
         - (this._subtitleLabel?.paddedHeight ?? 0)
         - (this._legends.north?.reduce((accum, lgnd) => accum + lgnd.paddedHeight, 0) ?? 0)
@@ -203,6 +225,7 @@ export class DocumentView extends Container(View) {
     // Do the horiz axis first in case it needs to stagger and change its height
     if (this._paraState.config.axis.horiz.isDrawAxis && horizFacet) {
       this._createHorizAxis(horizFacet, this.paraview.paraState.chartInfo as PlaneChartInfo, this._width
+        - this._totalsRoom.right
         - (this._vertAxis?.width ?? 0)
         - (this._secondaryVertAxis?.width ?? 0)
         - (this._directLabelStrip?.width ?? 0)
@@ -214,6 +237,7 @@ export class DocumentView extends Container(View) {
 
     if (this._paraState.config.axis.vert.isDrawAxis && vertFacet) {
       this._createVertAxis(vertFacet, this.paraview.paraState.chartInfo as PlaneChartInfo, this._height
+        - this._totalsRoom.top
         - (this._titleLabel?.paddedHeight ?? 0)
         - (this._subtitleLabel?.paddedHeight ?? 0)
         - (this._legends.north?.map(l => l.paddedHeight).reduce((acc, curr) => acc + curr, 0) ?? 0)
@@ -233,12 +257,14 @@ export class DocumentView extends Container(View) {
     }
 
     const plotWidth = this._width
+      - this._totalsRoom.right
       - (this._vertAxis?.width ?? 0)
       - (this._secondaryVertAxis?.width ?? 0)
       - (this._directLabelStrip?.width ?? 0)
       - (this._legends.east?.map(l => l.paddedWidth).reduce((acc, curr) => acc + curr, 0) ?? 0)
       - (this._legends.west?.map(l => l.paddedWidth).reduce((acc, curr) => acc + curr, 0) ?? 0)
     const plotHeight = this._height
+      - this._totalsRoom.top
       - (this._titleLabel?.paddedHeight ?? 0)
       - (this._subtitleLabel?.paddedHeight ?? 0)
       - (this._horizAxis?.height ?? 0)
@@ -449,6 +475,7 @@ export class DocumentView extends Container(View) {
       } else {
         this._vertAxis.top = this.top;
       }
+      this._vertAxis.y += this._totalsRoom.top;
     }
     if (this._secondaryVertAxis) {
       this._secondaryVertAxis.right = this._legends.east?.at(-1)?.left ?? this.right;

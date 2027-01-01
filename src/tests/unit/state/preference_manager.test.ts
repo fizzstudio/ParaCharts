@@ -456,7 +456,7 @@ describe('UserPreferenceManager preferences import', () => {
     // every pie. Line width and the label lines' width are about seeing
     // the chart.
     expect(SAVED_SETTING_PATHS.filter(path => path.startsWith('type.')))
-      .toEqual(['type.line.lineWidth', 'type.line.leaderLineWidth']);
+      .toEqual(['type.line.lineWidth', 'type.line.leaderLineWidth', 'type.lollipop.lineWidth']);
   });
 
   it('saves line width and datapoint symbols, which are about seeing the chart', () => {
