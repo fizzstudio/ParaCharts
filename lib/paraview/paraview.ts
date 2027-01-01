@@ -232,6 +232,15 @@ export class ParaView extends ParaComponent implements ViewContext {
         stroke: var(--label-color);
         stroke-linecap: round;
       }
+      /* A value axis's labels, tick marks, and gridlines that don't show at
+         rest (axis.valueLabels). Invisible, not removed, so that they keep
+         their room. Two classes each, to win over the opacities above and
+         in forced colors. */
+      .tick-label.hidden-at-rest,
+      .tick.hidden-at-rest,
+      .grid.hidden-at-rest {
+        opacity: 0;
+      }
       .chart-title {
         font-size: calc(var(--chart-title-font-size)*var(--chart-font-scale));
       }

@@ -24,6 +24,7 @@ import { mapn } from '@fizz/chartsignal-internal';
 import {
   horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart, nearestIndex, isGridlineDrawn,
 } from './tick_indices';
+import { labelIndexAtTick, type RestingLabels } from './value_labels';
 
 import { svg, type TemplateResult } from 'lit';
 import { HorizGridLine, HorizTick, VertGridLine, VertTick } from './rule';
@@ -45,6 +46,8 @@ export interface TickStripOptions {
   zeroIndex: number;
   isChartIntertick: boolean;
   isFacetIndep: boolean;
+  /** The labels shown at rest (axis.valueLabels); null for all of them */
+  resting: RestingLabels | null;
 }
 
 /**
@@ -118,6 +121,21 @@ export abstract class TickStrip extends Container(View) {
   // Where each tick in _indices is along the axis, in the same order
   protected abstract get _rulePositions(): number[];
 
+  // Whether tick positions count from the same end of the axis as its labels
+  protected abstract get _isInLabelOrder(): boolean;
+
+  // Whether the label at tick `position` is hidden at rest
+  // (axis.valueLabels). Its gridline is hidden with it.
+  protected _isLabelHidden(position: number): boolean {
+    const { resting, tickCount } = this._options;
+    return !!resting && !resting.indices.includes(labelIndexAtTick(position, tickCount, this._isInLabelOrder));
+  }
+
+  // The tick mark too, unless axis.isTickHiddenWithLabel is off
+  protected _isTickHidden(position: number): boolean {
+    return this.paraview.paraState.config.axis.isTickHiddenWithLabel && this._isLabelHidden(position);
+  }
+
   /**
    * The id of the gridline at `position` along the axis (in the strip's
    * coordinates, which its tick labels and the plot share), within
@@ -186,6 +204,11 @@ export class HorizTickStrip extends TickStrip {
     return this._ruleXs;
   }
 
+  // Ticks count from the vertical axis's side
+  protected get _isInLabelOrder() {
+    return (this._options.orthoAxisPosition !== 'east') === (this._axisSettings.labelOrder === 'westToEast');
+  }
+
   protected _updateSizeFromLength(length: number) {
     this._width = length;
     super._updateSizeFromLength(length);
@@ -236,9 +259,11 @@ export class HorizTickStrip extends TickStrip {
     this._ruleXs = horizTickXs(this._indices, this._interval, this.width, isOrthoEast,
       this._axisSettings.ticks.isOnDatapoint && isXIntertick);
     this._indices.forEach((idx, i) => {
-      this.append(new HorizTick(
+      const tick = new HorizTick(
         this._axisSettings.position as VertCardinalDirection,
-        this.paraview, idx % this._majorModulus === 0, tickLength));
+        this.paraview, idx % this._majorModulus === 0, tickLength);
+      tick.isHiddenAtRest = this._isTickHidden(idx);
+      this.append(tick);
       this._children.at(-1)!.x = this._ruleXs[i];
       this._children.at(-1)!.y = tickMarkStart(this._ruleY, offsetGap,
         this._axisSettings.position === 'north');
@@ -255,11 +280,13 @@ export class HorizTickStrip extends TickStrip {
       // (isEmphasizedZero()). With ticks on bands, none is on the axis.
       const axisPosition = (this._axisSettings.ticks.isOnDatapoint
         && this._options.isChartIntertick && this._options.isFacetIndep) ? -1 : 0;
-      this.append(new HorizGridLine(
+      const gridline = new HorizGridLine(
         this._axisSettings.position as VertCardinalDirection,
         this.paraview, undefined, length, isEmphasizedZero(idx, this._options.zeroIndex, axisPosition,
           this.paraview.paraState.config.grid.zeroLineEmphasis),
-        this._gridLineId(idx), this._options.coord));
+        this._gridLineId(idx), this._options.coord);
+      gridline.isHiddenAtRest = this._isLabelHidden(idx);
+      this.append(gridline);
       this._children.at(-1)!.x = this._ruleXs[i];
       this._children.at(-1)!.y = this._ruleY;
       // Off when both its widths are 0 (isGridlineDrawn())
@@ -279,6 +306,11 @@ export class VertTickStrip extends TickStrip {
   // _ruleYs is by tick index; _indices holds the indices drawn
   protected get _rulePositions() {
     return this._indices.map(i => this._ruleYs[i]);
+  }
+
+  // Ticks count from the top, unless the horizontal axis is there
+  protected get _isInLabelOrder() {
+    return (this._options.orthoAxisPosition === 'north') === (this._axisSettings.labelOrder === 'southToNorth');
   }
 
   constructor(paraview: ViewContext,
@@ -347,9 +379,11 @@ export class VertTickStrip extends TickStrip {
       ? this.height - i * this._interval
       : i * this._interval + yOffset);
     this._indices.forEach(i => {
-      this.append(new VertTick(
+      const tick = new VertTick(
         this._axisSettings.position as HorizCardinalDirection,
-        this.paraview, i % this._majorModulus === 0, tickLength));
+        this.paraview, i % this._majorModulus === 0, tickLength);
+      tick.isHiddenAtRest = this._isTickHidden(i);
+      this.append(tick);
       this._children.at(-1)!.x = tickMarkStart(this._ruleX, offsetGap,
         this._axisSettings.position !== 'east');
       this._children.at(-1)!.y = this._ruleYs[i];
@@ -359,7 +393,7 @@ export class VertTickStrip extends TickStrip {
 
   addRules(length: number) {
     this._indices.forEach(i => {
-      this.append(new VertGridLine(
+      const gridline = new VertGridLine(
         this._axisSettings.position as HorizCardinalDirection,
         // XXX don't use `plotWidth` here
         this.paraview, undefined, length,
@@ -369,7 +403,9 @@ export class VertTickStrip extends TickStrip {
         // from the other end.
         isEmphasizedZero(i, this._options.zeroIndex < 0 ? -1 : this._indices.length - 1 - this._options.zeroIndex,
           this._options.tickCount - 1, this.paraview.paraState.config.grid.zeroLineEmphasis),
-        this._gridLineId(i), this._options.coord));
+        this._gridLineId(i), this._options.coord);
+      gridline.isHiddenAtRest = this._isLabelHidden(i);
+      this.append(gridline);
       this._children.at(-1)!.x = this._ruleX;
       this._children.at(-1)!.y = this._ruleYs[i];
       // Off when both its widths are 0 (isGridlineDrawn())

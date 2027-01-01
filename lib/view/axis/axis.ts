@@ -364,7 +364,8 @@ export class HorizAxis extends Axis<'horiz'> {
           numTicks: this._tickLabelTierValues[0].labels.length,
           isChartIntertick: this._chartInfo.isIntertick,
           datatype: this.datatype,
-          isFacetIndep: this._facet.variableType === 'independent'
+          isFacetIndep: this._facet.variableType === 'independent',
+          resting: this._chartInfo.restingLabels(this.coord)
         },
         this._isPrimary
       ));
@@ -405,7 +406,8 @@ export class HorizAxis extends Axis<'horiz'> {
       // now matches by position, since the origin's tick is now kept
       zeroIndex: this._tickLabelTierValues[0].labels.findIndex(label => label === '0'),
       isChartIntertick: this._chartInfo.isIntertick,
-      isFacetIndep: this._facet.variableType === 'independent'
+      isFacetIndep: this._facet.variableType === 'independent',
+      resting: this._chartInfo.restingLabels(this.coord)
     },);
   }
 
@@ -517,7 +519,8 @@ export class VertAxis extends Axis<'vert'> {
         numTicks: this._tickLabelTierValues[0].labels.length,
         isChartIntertick: this._chartInfo.isIntertick,
         datatype: this.datatype,
-        isFacetIndep: this._facet.variableType === 'independent'
+        isFacetIndep: this._facet.variableType === 'independent',
+        resting: this._chartInfo.restingLabels(this.coord)
       },
         this._isPrimary
       ));
@@ -547,7 +550,8 @@ export class VertAxis extends Axis<'vert'> {
       // zeroIndex: this._labelInfo.labelTiers[0].findIndex(label => label === '0')
       zeroIndex: this._tickLabelTierValues[0].labels.findIndex(label => label === '0'),
       isChartIntertick: this._chartInfo.isIntertick,
-      isFacetIndep: this._facet.variableType === 'independent'
+      isFacetIndep: this._facet.variableType === 'independent',
+      resting: this._chartInfo.restingLabels(this.coord)
     });
   }
 

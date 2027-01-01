@@ -27,6 +27,7 @@ import { Bezier, loopParaviewRefresh } from '../common';
 import { computeLabels } from '../common';
 import { NOTE_LENGTH } from '../audio/sonifier';
 import { type AxisOrientation } from '../view/axis/axis';
+import { extendForMiddleLabel, restingLabels, type RestingLabels } from '../view/axis/value_labels';
 
 // Soni Constants
 export const SONI_PLAY_SPEEDS = [1000, 250, 100, 50, 25];
@@ -93,9 +94,9 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
   protected _soniSequenceIndex = 0;
   protected _soniNoteIndex = 0;
   protected _soniSpeedRateIndex = 1;
-  /** X-axis interval, if axis is numeric */
+  /** X-axis interval, if axis is numeric, before _shownRange() */
   protected _xRangeInfo!: AxisRangeInfo | null;
-  /** Y-axis interval, if axis is numeric */
+  /** Y-axis interval, if axis is numeric, before _shownRange() */
   protected _yRangeInfo!: AxisRangeInfo | null;
   /** Min and max chart y values, if y is numeric */
   protected _yExtremes!: Interval | null;
@@ -133,7 +134,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
       `type.${this.configType}.minYValue`,
       undefined,
       (value: any) => value === 'unset'
-        ? min
+        ? this.yRangeInfo!.interval.start
         : value,
       value => {
         const min = this.config.maxYValue === 'unset'
@@ -149,7 +150,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
       `type.${this.configType}.maxYValue`,
       undefined,
       (value: any) => value === 'unset'
-        ? max
+        ? this.yRangeInfo!.interval.end
         : value,
       value => {
         const max = this.config.minYValue === 'unset'
@@ -168,11 +169,57 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
   }
 
   get xRangeInfo(): AxisRangeInfo | null {
-    return this._xRangeInfo;
+    return this._xRangeInfo && this._shownRange('x', this._xRangeInfo);
   }
 
   get yRangeInfo(): AxisRangeInfo | null {
-    return this._yRangeInfo;
+    return this._yRangeInfo && this._shownRange('y', this._yRangeInfo);
+  }
+
+  /**
+   * Whether a facet's axis is a value axis, which axis.valueLabels applies to,
+   * not a category or time axis
+   */
+  protected _isValueAxis(facetKey: string): boolean {
+    const facet = this.model!.getFacet(facetKey);
+    return facet?.datatype === 'number' && facet.variableType === 'dependent';
+  }
+
+  /** A numeric facet's range, before _shownRange() */
+  protected _numericAxisRange(facetKey: string): AxisRangeInfo {
+    return this.model!.getFacet(facetKey)!.variableType === 'independent'
+      ? this._numericXAxisRange(facetKey)
+      : this._numericYAxisRange(facetKey);
+  }
+
+  /**
+   * The range that a facet's axis shows: one step longer than `range`, if it
+   * needs that for a middle label (axis.isExtendedForMiddleLabel). Worked out
+   * each time, not saved, so that it follows the settings. The axis's labels
+   * and the data's positions must both use it.
+   */
+  protected _shownRange(facetKey: string, range: AxisRangeInfo): AxisRangeInfo {
+    const { valueLabels, isExtendedForMiddleLabel } = this._paraState.config.axis;
+    if (valueLabels !== 'endsAndMiddle' || !isExtendedForMiddleLabel || !this._isValueAxis(facetKey)) {
+      return range;
+    }
+    // minYValue and maxYValue are for the dependent facet's axis, not a
+    // scatter plot's other one
+    const isDependent = this.model!.getFacet(facetKey)!.variableType === 'dependent';
+    return extendForMiddleLabel(range,
+      isDependent && this.config.minYValue !== 'unset',
+      isDependent && this.config.maxYValue !== 'unset');
+  }
+
+  /**
+   * Called by `Axis` instances to find which labels show at rest
+   * (axis.valueLabels). Null if they all do.
+   */
+  restingLabels(facetKey: string): RestingLabels | null {
+    return this._isValueAxis(facetKey)
+      ? restingLabels(this._shownRange(facetKey, this._numericAxisRange(facetKey)),
+        this._paraState.config.axis.valueLabels)
+      : null;
   }
 
   get yExtremes(): Interval | null {
@@ -265,9 +312,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
         return [{ labels: rawVals }];
       }
     } else if (facet.datatype === 'number') {
-      const rangeInfo = facet.variableType === 'independent'
-        ? this._numericXAxisRange(facetKey)
-        : this._numericYAxisRange(facetKey);
+      const rangeInfo = this._shownRange(facetKey, this._numericAxisRange(facetKey));
       const computed = computeAxisLabels(
         rangeInfo, facet.variableType === 'dependent' && this.isValueAxisPercent, true, isStagger);
       const ret: AxisLabelTier[] = [];

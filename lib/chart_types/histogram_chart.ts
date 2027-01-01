@@ -68,7 +68,7 @@ export class HistogramChartInfo extends PlaneChartInfo {
       `type.${this.configType}.minYValue`,
       undefined,
       (value: any) => value === 'unset'
-        ? min
+        ? this.yRangeInfo!.interval.start
         : value,
       value => {
         const min = this.config.maxYValue === 'unset'
@@ -84,7 +84,7 @@ export class HistogramChartInfo extends PlaneChartInfo {
       `type.${this.configType}.maxYValue`,
       undefined,
       (value: any) => value === 'unset'
-        ? max
+        ? this.yRangeInfo!.interval.end
         : value,
       value => {
         const max = this.config.minYValue === 'unset'

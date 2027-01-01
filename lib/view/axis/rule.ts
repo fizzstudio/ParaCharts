@@ -35,6 +35,8 @@ export abstract class AxisRule extends View {
   declare protected _parent: TickStrip;
   protected _move?: string;
   protected _line?: string;
+  /** Invisible, as the tick label here is (axis.valueLabels) */
+  isHiddenAtRest = false;
 
   constructor(
     paraview: ViewContext,
@@ -122,7 +124,7 @@ export abstract class AxisRule extends View {
     return svg`
       <path
         id=${this._id || nothing}
-        class=${classMap(this.classInfo)}
+        class=${classMap({ ...this.classInfo, 'hidden-at-rest': this.isHiddenAtRest })}
         d=${move + ' ' + line}
         stroke-width=${this._strokeWidth}
       ></path>

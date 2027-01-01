@@ -172,6 +172,12 @@ export interface AnimationConfig extends ConfigGroup {
  * @public
  */
 export interface AxisConfig extends ConfigGroup {
+  /** Which labels a value axis shows at rest: 'all'; 'endsAndMiddle', the lowest, middle, and highest; or 'ends', the lowest and highest. Zero always shows if it's inside the plot, in place of the middle label. Category and time axes aren't affected */
+  valueLabels: 'all' | 'endsAndMiddle' | 'ends';
+  /** With valueLabels 'endsAndMiddle', make a value axis one step longer if it would have no middle label otherwise. An axis whose highest value is set keeps its range */
+  isExtendedForMiddleLabel: boolean;
+  /** Hide a value axis's tick marks where valueLabels hides their labels */
+  isTickHiddenWithLabel: boolean;
   /** Horizontal axis display and layout. */
   horiz: AxisHorizConfig;
   /** Vertical axis display and layout. */

@@ -28,6 +28,7 @@ import { type AxisLabelTier } from '../../chart_types';
 import { type AxisHorizConfig, type AxisVertConfig } from '../../config/config_types';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../popup_activation';
+import { labelsThatFit, type RestingLabels } from './value_labels';
 
 export interface TickLabelTierOptions {
   orientation: AxisOrientation;
@@ -41,6 +42,8 @@ export interface TickLabelTierOptions {
   isChartIntertick: boolean;
   datatype: Datatype;
   isFacetIndep: boolean;
+  /** The labels shown at rest (axis.valueLabels); null for all of them */
+  resting: RestingLabels | null;
 }
 
 export class LabelOverlapError extends Error {}
@@ -55,6 +58,12 @@ export abstract class TickLabelTier extends Container(View) {
   /** Distance between label centers (or starts or ends) */
   protected _labelDistance!: number;
   protected _tickDistance!: number;
+  /**
+   * With axis.valueLabels, the indices of the labels shown at rest. The
+   * others are made too, so that the axis keeps the room they need, but are
+   * invisible (.hidden-at-rest).
+   */
+  protected _restingIndices: readonly number[] | null = null;
 
   constructor(
     paraview: ViewContext,
@@ -63,6 +72,11 @@ export abstract class TickLabelTier extends Container(View) {
     protected _axisIsPrimary: boolean
   ) {
     super(paraview);
+    if (this._options.resting) {
+      this._restingIndices = this._options.resting.indices;
+      // Make every label: hidden ones don't crowd each other
+      this._options.step = 1;
+    }
     this._updateSizeFromLength(this._options.length);
     this.createTickLabels();
   }
@@ -132,7 +146,8 @@ export abstract class TickLabelTier extends Container(View) {
         id: `tick-label-${this._options.orientation}-${i}`,
         classList: [
           'tick-label', `tick-label-${this._options.orientation}`,
-          this._axisSettings.position as string],
+          this._axisSettings.position as string,
+          ...(this._restingIndices && !this._restingIndices.includes(i) ? ['hidden-at-rest'] : [])],
         role: 'axislabel',
         text: labelText,
         wrapWidth: this._labelWrapWidth,
@@ -174,6 +189,20 @@ export abstract class TickLabelTier extends Container(View) {
   }
 
   addPopup(text: string, index: number): void{}
+
+  /**
+   * With axis.valueLabels, hides any label at rest that would touch another
+   * (labelsThatFit()). It's used instead of _optimizeLabelSpacing(), which
+   * keeps every nth label, and so could drop the highest or the middle one.
+   */
+  protected _fitRestingLabels(span: (label: Label) => { start: number, end: number }) {
+    const { indices, isZeroInside } = this._options.resting!;
+    // A staggered tier has blanks where the other tier has labels
+    const spans = indices
+      .filter(i => this._options.content.labels[i])
+      .map(index => ({ index, ...span(this._children[index]) }));
+    this._restingIndices = labelsThatFit(spans, this._axisSettings.ticks.labels.gap, isZeroInside);
+  }
 
   // GRIDLINE HOVER: show the gridline at this label's place along the axis
   // at its hover width while the label is hovered (grid.horizStrokeWidth,
@@ -231,7 +260,9 @@ export class HorizTickLabelTier extends TickLabelTier {
   }
 
   protected get _labelWrapWidth() {
-    return this._axisSettings.isWrapLabels ? this._labelDistance : undefined;
+    // With axis.valueLabels, the labels have more room than the distance
+    // between ticks, since most are hidden
+    return this._axisSettings.isWrapLabels && !this._options.resting ? this._labelDistance : undefined;
   }
 
   computeSize(): [number, number] {
@@ -294,7 +325,10 @@ export class HorizTickLabelTier extends TickLabelTier {
     });
     this.updateSize();
     if (checkLabels) {
-      if (this._options.datatype === 'string') {
+      if (this._options.resting) {
+        this._fitRestingLabels(({ bbox }) => ({ start: bbox.left, end: bbox.right }));
+        this.createTickLabels(false);
+      } else if (this._options.datatype === 'string') {
         if (this._labelsDoOverlap() && !this._axisSettings.isStaggerLabels) {
           throw new LabelOverlapError();
         }
@@ -442,7 +476,11 @@ export class VertTickLabelTier extends TickLabelTier {
       kid.y = this._tickLabelY(i);
     });
     if (checkLabels) {
-      this._options.step = this._optimizeLabelSpacing();
+      if (this._options.resting) {
+        this._fitRestingLabels(({ bbox }) => ({ start: bbox.top, end: bbox.bottom }));
+      } else {
+        this._options.step = this._optimizeLabelSpacing();
+      }
       this.createTickLabels(false);
     }
   }
