@@ -888,6 +888,8 @@ export interface TypeConfig extends ConfigGroup {
  * @public
  */
 export interface TypeAreaConfig extends TypePlaneConfig {
+  /** How several series are stacked. 'percent' makes the whole stack the same height everywhere, and shows each series' share of it */
+  stacking: 'standard' | 'percent';
   /** Opacity of the fill between each line and zero, from 0 to 1 */
   fillOpacity: number;
 }

@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 /**
- * Each amount's share of their total, from 0 to 100, for 100% bar charts.
+ * Each amount's share of their total, from 0 to 100, for 100% bar and area charts.
  * @returns null if they aren't parts of a whole: they add up to 0, or some
  * are negative
  */

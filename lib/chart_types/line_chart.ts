@@ -224,7 +224,7 @@ export class LineChartInfo extends PointChartInfo {
       const datapointView = this._paraView.documentView!.chartLayers.dataLayer.datapointView(seriesKey, index)!;
       msgArray.push(l10n.message('messages.explore.datapoint', {
         series: seriesLabel,
-        point: formatXYDatapoint(datapoint, 'raw'),
+        point: this.isValueAxisPercent ? this.datapointText(datapoint) : formatXYDatapoint(datapoint, 'raw'),
         index: queriedNode.options.index + 1,
         count: this.model!.atKey(seriesKey)!.length,
       }));
@@ -248,14 +248,16 @@ export class LineChartInfo extends PointChartInfo {
         msgArray.push(datapointMsg);
       }
 
-      // also add the high or low indicators
-      const minMaxMsgArray = getDatapointMinMax(
-        l10n,
-        this.model!,
-        datapoint.facetValueAsNumber('y')!,
-        seriesKey
-      );
-      msgArray.push(...minMaxMsgArray);
+      // also add the high or low indicators. They go by amount, so not on a
+      // chart of shares, where the highest amount can be a small share.
+      if (!this.isValueAxisPercent) {
+        msgArray.push(...getDatapointMinMax(
+          l10n,
+          this.model!,
+          datapoint.facetValueAsNumber('y')!,
+          seriesKey
+        ));
+      }
     }
     this._paraState.announce(msgArray);
   }

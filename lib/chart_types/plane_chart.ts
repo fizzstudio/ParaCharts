@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { Decimal } from 'decimal.js';
-import { type Facet, type Interval, numberToScaledNumberRounded, type Datapoint, type PlaneDatapoint, type Intersection, PlaneModel } from '@fizz/chartsignal-internal';
+import { type Facet, type Interval, numberToScaledNumberRounded, type Datapoint, type PlaneDatapoint, type Intersection, PlaneModel, formatXYDatapointX } from '@fizz/chartsignal-internal';
 import { type ChartType } from './chart_type';
 import { BaseChartInfo } from './base_chart';
 import { DatapointNavNodeType, NavNode, NavNodeOptionsType, type NavMap } from '../view/layers/data/navigation';
@@ -26,6 +26,7 @@ import { type TypePlaneConfig, type HorizDirection } from '../config/config_type
 
 import { Bezier, loopParaviewRefresh } from '../common';
 import { computeLabels } from '../common';
+import { formatPartOfTotal, formatShare } from '../common/shares';
 import { NOTE_LENGTH } from '../audio/sonifier';
 import { type AxisOrientation } from '../view/axis/axis';
 import { fitToLabels, restingLabels, type RestingLabels } from '../view/axis/value_labels';
@@ -286,6 +287,20 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
   /** Whether the value axis has percentages that the chart worked out */
   get isValueAxisPercent(): boolean {
     return false;
+  }
+
+  // What a datapoint says when the chart shows shares of a whole. Not
+  // ChartSignal's sentence with the share added: it can say "series high",
+  // which goes by amount, of a small share.
+  protected _shareText(datapoint: Datapoint, share: number, whole: number): string {
+    const l10n = this._paraState.globalState.l10n;
+    const [amount, total] = formatPartOfTotal(datapoint.facetValueAsNumber('y')!, whole, l10n.language);
+    return l10n.message('messages.share.datapoint', {
+      label: formatXYDatapointX(datapoint as PlaneDatapoint, 'statusBar'),
+      percent: formatShare(share, l10n.language),
+      amount,
+      total,
+    });
   }
 
   /** The range of the data's own values, for analyzing its trends */

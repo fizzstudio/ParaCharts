@@ -172,6 +172,87 @@ describe('the value axis of a stack', () => {
   });
 });
 
+describe('100% areas', () => {
+  const PERCENT = { 'type.area.stacking': 'percent' };
+  const loadPercent = (values: number[][]) => load('area', values, PERCENT);
+
+  it('fill the axis, from 0% to 100%, at every datapoint and between them', async () => {
+    const { chart, interval } = await loadPercent([[1, 5, 30], [3, 5, 10], [4, 0, 20]]);
+    expect(interval).toEqual({ start: 0, end: 100 });
+    const labels = chart.computeAxisLabelTiers('y', false)[0].labels;
+    expect([labels[0], labels.at(-1)]).toEqual(['0%', '100%']);
+    for (const index of [0, 0.3, 1, 1.7, 2]) {
+      expect(cornerAt(chart.areas.get('a')![0], index)!.outer).toBeCloseTo(100, 9);
+    }
+    expect(chart.valueOnAxis('b', 0, 'y')).toBeCloseTo(87.5, 9);
+  });
+
+  it('say the share, then the amount, and not whether the amount is high', async () => {
+    const { state, chart } = await loadPercent([[1, 5, 30], [3, 5, 10]]);
+    const [a] = state.model!.series;
+    expect(chart.datapointText(a.datapoints[2])).toMatch(/: 75%, 30 of 40\.$/);
+    expect(chart.valueLabel(a.datapoints[0])).toBe('25%');
+  });
+
+  it('are analyzed by amount', async () => {
+    const values = [[1, 5, 30], [3, 5, 10]];
+    expect((await loadPercent(values)).chart.analysisInterval)
+      .toEqual((await load('area', values)).chart.analysisInterval);
+  });
+
+  it('are stacked by amount, axis and all, if any value is negative', async () => {
+    const { state, chart } = await loadPercent([[10, 20], [-5, 5]]);
+    expect(chart.isValueAxisPercent).toBe(false);
+    expect(chart.computeAxisLabelTiers('y', false)[0].labels.join()).not.toContain('%');
+    expect(chart.datapointText(state.model!.series[0].datapoints[0])).not.toContain('%');
+    expect(chart.valueOnAxis('b', 0, 'y')).toBe(-5);
+  });
+
+  it('shrink to nothing where the values add up to 0', async () => {
+    const { state, chart } = await loadPercent([[1, 0, 1], [3, 0, 1]]);
+    const [a] = state.model!.series;
+    expect(chart.valueOnAxis('a', 1, 'y')).toBe(0);
+    expect(chart.datapointText(a.datapoints[1])).not.toContain('%');
+    expect(chart.datapointText(a.datapoints[0])).toContain('25%');
+  });
+
+  it('say the same as 100% bars for the electricity chart', async () => {
+    const [areas, bars] = await Promise.all(['area', 'column'].map(async type => {
+      const data = structuredClone(electricity) as any;
+      data.jim.datasets[0].representation.subtype = type;
+      const globalState = new GlobalState({});
+      globalState.init();
+      const state = new ParaState(globalState, PERCENT);
+      await state.setManifest(data);
+      const points = state.model!.series.flatMap(({ datapoints }) => datapoints);
+      return points.map(point => (state.chartInfo as AreaChartInfo).datapointText(point));
+    }));
+    expect(areas[0]).toBe('2015: 33%, 1.35 million of 4.08 million.');
+    expect(areas).toEqual(bars);
+  });
+
+  // What the chart answers when it's asked about the datapoint the reader is on
+  it.each([['percent', true], ['standard', false]])('answer a query with shares, only if stacking is %s', async (stacking, hasShares) => {
+    const { state, chart } = await load('area', [[1, 5, 30], [3, 5, 10]], { 'type.area.stacking': stacking });
+    const said: string[] = [];
+    const series = state.model!.series[0];
+    const fake = Object.create(chart, {
+      _navMap: { value: { cursor: {
+        isNodeType: (type: string) => type === 'datapoint', options: { seriesKey: 'a', index: 2 },
+      } } },
+      _paraView: { value: { documentView: { chartLayers: { dataLayer: {
+        datapointView: () => ({ seriesKey: 'a', index: 2, series, datapoint: series.datapoints[2] }),
+      } } } } },
+      _paraState: { value: Object.create(state, {
+        announce: { value: (messages: string[]) => said.push(...messages) },
+      }) },
+    });
+    fake.queryData();
+    expect(said[0].includes('75%, 30 of 40')).toBe(hasShares);
+    expect(said.length).toBe(hasShares ? 2 : 3);
+  });
+});
+
 describe('drawing', () => {
   const WIDTH = 200;
   const HEIGHT = 100;

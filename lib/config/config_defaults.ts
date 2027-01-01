@@ -316,6 +316,7 @@ export const defaultConfig: Config = {
       area: {
         minYValue: "unset",
         maxYValue: "unset",
+        stacking: "standard",
         fillOpacity: 0.3,
       },
       bar: {

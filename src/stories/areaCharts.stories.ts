@@ -67,6 +67,17 @@ export const Electricity: Story = {
   },
 };
 
+/** The same data as shares: 2015 should start with 33% coal, on top, and the top edge be flat */
+export const ElectricityShares: Story = {
+  name: '6. US electricity by source, 100%',
+  args: {
+    filename: new URL('./percent/electricity.json', import.meta.url).href,
+    manifestType: 'url',
+    forcecharttype: 'area',
+    config: { 'type.area.stacking': 'percent' },
+  },
+};
+
 /** All four series go through zero, where their lines should break */
 export const Gdp: Story = {
   name: '5. US GDP growth, stacked with negative values',

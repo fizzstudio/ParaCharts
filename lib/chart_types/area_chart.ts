@@ -21,15 +21,22 @@ import { LineChartInfo } from './line_chart';
 import { type AxisRangeInfo, computeAxisRange } from './plane_chart';
 import { type ParaState } from '../state';
 import { type AreaRun, cornerAt, stackAreas } from '../view/area';
+import { formatShare, percentShares } from '../common/shares';
+import { preciseAdd } from '../common/utils';
+import { type DeepReadonly, type TypeAreaConfig } from '../config/config_types';
 
 /**
  * Business logic for area charts: a line, with the area between it and zero
  * filled in. Several series are stacked, the first one furthest from zero, as
- * in vertical bar charts. They're navigated as line charts are.
+ * in vertical bar charts. With `stacking` set to 'percent', they're drawn as
+ * shares of their total. They're navigated as line charts are.
  * @public
  */
 export class AreaChartInfo extends LineChartInfo {
+  // These are worked out when they're first needed, which is while the axis is
+  // made, in the superclass's constructor
   declare protected _areas?: ReadonlyMap<string, AreaRun[]>;
+  declare protected _isPercent?: boolean;
 
   constructor(type: ChartType, paraState: ParaState) {
     super(type, paraState);
@@ -40,14 +47,64 @@ export class AreaChartInfo extends LineChartInfo {
     return true;
   }
 
+  get config() {
+    return super.config as DeepReadonly<TypeAreaConfig>;
+  }
+
+  /** Whether the areas are drawn as shares of their total (100%) */
+  get isValueAxisPercent(): boolean {
+    this._isPercent ??= this._canShowPercent();
+    return this._isPercent;
+  }
+
+  // Negative values can't be parts of a whole, so a chart that has any is
+  // stacked by amount
+  protected _canShowPercent(): boolean {
+    if (this.config.stacking !== 'percent') return false;
+    const hasNegative = this.model!.series.some(series =>
+      series.datapoints.some(datapoint => datapoint.facetValueAsNumber('y')! < 0));
+    if (hasNegative) {
+      this.log.warn("negative values can't be shares of 100%, so the areas are stacked by amount");
+    }
+    return !hasNegative;
+  }
+
+  // Every series' value at a datapoint's place, in the series' order
+  protected _amountsAt(index: number): number[] {
+    return this.model!.series.map(({ datapoints }) => datapoints[index].facetValueAsNumber('y')!);
+  }
+
+  // A datapoint's share of the total, from 0 to 100, or null if it has none:
+  // the chart shows amounts, or they add up to 0 there
+  protected _shareOf(datapoint: Datapoint): number | null {
+    return this.isValueAxisPercent
+      ? percentShares(this._amountsAt(datapoint.datapointIndex))
+        ?.[this.model!.seriesKeys.indexOf(datapoint.seriesKey)] ?? null
+      : null;
+  }
+
+  datapointText(datapoint: Datapoint): string {
+    const share = this._shareOf(datapoint);
+    return share === null
+      ? super.datapointText(datapoint)
+      : this._shareText(datapoint, share, this._amountsAt(datapoint.datapointIndex).reduce(preciseAdd, 0));
+  }
+
+  valueLabel(datapoint: Datapoint): string {
+    const share = this._shareOf(datapoint);
+    return share === null
+      ? super.valueLabel(datapoint)
+      : `${formatShare(share, this._paraState.globalState.l10n.language)}%`;
+  }
+
   /** Each series' area, by its key, with its edges in the value axis's units */
   get areas(): ReadonlyMap<string, AreaRun[]> {
-    // Worked out when it's first needed, which is while the axis is made, in
-    // the superclass's constructor
     if (!this._areas) {
       const series = this.model!.series.toReversed();
       const runs = stackAreas(series.map(({ datapoints }) =>
-        datapoints.map(datapoint => datapoint.facetValueAsNumber('y')!)));
+        datapoints.map(datapoint => this.isValueAxisPercent
+          ? this._shareOf(datapoint) ?? 0
+          : datapoint.facetValueAsNumber('y')!)));
       this._areas = new Map(series.map(({ key }, i) => [key, runs[i]]));
     }
     return this._areas;
@@ -63,8 +120,8 @@ export class AreaChartInfo extends LineChartInfo {
     return datapoint.facetValueAsNumber(facetKey);
   }
 
-  // The values' own range, not their totals', so that a series' trends are the
-  // same as on a line chart
+  // The values' own range, not that of their totals or shares, so that a
+  // series' trends are the same as on a line chart
   get analysisInterval(): Interval {
     const { start, end } = this.model!.getFacetInterval('y')!;
     return computeAxisRange(Math.min(0, start), Math.max(0, end)).interval;
@@ -73,6 +130,10 @@ export class AreaChartInfo extends LineChartInfo {
   // An area is read by its size, so it always starts at zero, even if the
   // chart's minimum or maximum would leave zero out
   protected _numericYAxisRange(facetKey: string): AxisRangeInfo {
+    if (this.isValueAxisPercent) {
+      this._yExtremes = { start: 0, end: 100 };
+      return computeAxisRange(0, 100);
+    }
     const edges = [...this.areas.values()].flat(2).map(({ outer }) => outer);
     const { start, end } = edges.length
       ? { start: Math.min(...edges), end: Math.max(...edges) }

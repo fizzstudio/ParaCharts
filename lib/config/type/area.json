@@ -3,6 +3,11 @@
     "ref": "type.plane",
     "family": "line",
     "settings": {
+        "stacking": {
+            "description": "How several series are stacked. 'percent' makes the whole stack the same height everywhere, and shows each series' share of it",
+            "type": "'standard' | 'percent'",
+            "default": "standard"
+        },
         "fillOpacity": {
             "description": "Opacity of the fill between each line and zero, from 0 to 1",
             "type": "number",
