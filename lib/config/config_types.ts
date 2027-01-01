@@ -180,6 +180,8 @@ export interface AxisConfig extends ConfigGroup {
   isLabelShownNearDatapoint: boolean;
   /** Hide a value axis's tick marks where valueLabels hides their labels */
   isTickHiddenWithLabel: boolean;
+  /** Draw the axis line at the edge of the plot even if the value axis's zero line (grid.zeroLineEmphasis) is drawn inside it. Otherwise, only the axis's tick marks and labels are at the edge, since the zero line is what the values are measured from. No effect if the axis line is off (axis.*.line.isDrawAxisLine) */
+  isLineDrawnWithZeroLine: boolean;
   /** Horizontal axis display and layout. */
   horiz: AxisHorizConfig;
   /** Vertical axis display and layout. */

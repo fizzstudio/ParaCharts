@@ -138,6 +138,7 @@ export class AxesDialog extends SettingControlContainer {
     paraState.settingControls.insert('axis.isExtendedForLabels');
     paraState.settingControls.insert('axis.isTickHiddenWithLabel');
     paraState.settingControls.insert('axis.isLabelShownNearDatapoint');
+    paraState.settingControls.insert('axis.isLineDrawnWithZeroLine');
     paraState.settingControls.insert('grid.opacity');
   }
 
@@ -197,7 +198,8 @@ export class AxesDialog extends SettingControlContainer {
   }
 
   // VALUE AXIS: which labels it shows, and the options that go with hiding
-  // some, disabled while there's nothing for them to do
+  // some, disabled while there's nothing for them to do. Last, whether the
+  // other axis's line is drawn when this one has a zero line
   protected _valueAxis(key: (k: string) => string) {
     const { chartInfo, settingControls: controls } = this._paraState;
     if (!(chartInfo instanceof PlaneChartInfo) || !chartInfo.hasValueAxis) return nothing;
@@ -210,6 +212,7 @@ export class AxesDialog extends SettingControlContainer {
         ${controls.info('axis.isExtendedForLabels')?.render({ disabled: isAll || valueLabels === 'ends' })}
         ${controls.info('axis.isTickHiddenWithLabel')?.render({ disabled: isAll })}
         ${controls.info('axis.isLabelShownNearDatapoint')?.render({ disabled: isAll })}
+        ${controls.info('axis.isLineDrawnWithZeroLine')?.render()}
       </fieldset>
     `;
   }

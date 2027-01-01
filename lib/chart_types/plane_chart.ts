@@ -200,6 +200,16 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
     return facet?.datatype === 'number' && facet.variableType === 'dependent';
   }
 
+  /**
+   * Whether a facet's axis is a value axis with zero above its lowest value, so
+   * that its zero line is away from the other axis's line. Goes by the label,
+   * as the zero line does.
+   */
+  isZeroAboveStart(facetKey: string): boolean {
+    return this._isValueAxis(facetKey)
+      && this.computeAxisLabelTiers(facetKey, false)[0].labels.indexOf('0') > 0;
+  }
+
   /** Whether the chart has a value axis, which a heat map doesn't */
   get hasValueAxis(): boolean {
     return !!this.model?.facetKeys.some(key => this._isValueAxis(key));

@@ -57,6 +57,7 @@ export const defaultConfig: Config = {
       isExtendedForLabels: true,
       isLabelShownNearDatapoint: false,
       isTickHiddenWithLabel: true,
+      isLineDrawnWithZeroLine: false,
       vert: {
         isDrawAxis: true,
         position: "west",
