@@ -20,7 +20,7 @@ import { type DataLayerContext } from '../../../view_context';
 import { RectShape } from '../../../shape/rect';
 import { Label } from '../../../label';
 import { BarStack, BarChartInfo } from '../../../../chart_types/bar_chart';
-import { formatDatapointValue, preciseAdd } from '../../../../common';
+import { formatDatapointValue } from '../../../../common';
 import { ConfigSetting } from '../../../../config/config_types';
 import { PlanePlotView, PlaneSeriesView, PlaneDatapointView } from './plane_plot_view';
 import { type BaseChartInfo } from '../../../../chart_types/base_chart';
@@ -193,7 +193,7 @@ export class BarPlotView extends PlanePlotView {
 
   protected _completeDatapointLayout() {
     super._completeDatapointLayout();
-    if (this._chartInfo.config.stacking === 'standard' && this._chartInfo.config.isDrawTotalLabels) {
+    if (['standard', 'percent'].includes(this._chartInfo.config.stacking) && this._chartInfo.config.isDrawTotalLabels) {
       this._totalLabels.forEach(label => {
         label.remove();
       });
@@ -207,7 +207,7 @@ export class BarPlotView extends PlanePlotView {
           const bar0 = Object.values(stack.bars).at(-1)!;
           const seriesView = seriesViews.find(sv => sv.seriesKey === bar0.series)!;
           const barView = seriesView.children[bar0.index];
-          const sum = Object.values(stack.bars).reduce((total, bar) => preciseAdd(total, bar.value.value), 0);
+          const sum = stack.total;
           this._totalLabels.push(new Label(this.paraview, {
             text: String(sum),
             classList: [`${this.paraview.paraState.type}-total-label`],
@@ -419,10 +419,10 @@ export class Bar extends PlaneDatapointView {
     const yRange = chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start;
     const pxPerYUnit = valueAxisLength / yRange;
     const distFromXAxis = Object.values(this._stack.bars).slice(0, orderIdx)
-      .map(bar => bar.value.value * pxPerYUnit - delta)
+      .map(bar => chartInfo.lengthOf(this._stack, bar.series) * pxPerYUnit - delta)
       .reduce((a, b) => a + b, 0);
     const zeroOffset = valueAxisLength - (chartInfo.yRangeInfo!.interval.end * valueAxisLength / yRange);
-    const value = this.datapoint.facetValueAsNumber('y')!;
+    const value = chartInfo.lengthOf(this._stack, this.series.key);
     const barLength = progress === 0
       ? 0
       : Math.max(1, Math.abs(value * pxPerYUnit * progress) - delta);
@@ -430,7 +430,10 @@ export class Bar extends PlaneDatapointView {
       this._width = barLength;
       this._x = value < 0
         ? distFromXAxis * progress + zeroOffset - barLength
-        : distFromXAxis * progress + zeroOffset + orderIdx * delta;
+        // Percent bars have the whole gap between them, as vertical bars do, or
+        // they'd end just short of 100%
+        : distFromXAxis * progress + zeroOffset
+          + orderIdx * (chartInfo.isPercent ? chartInfo.config.stackInsideGap : delta);
     } else {
       this._height = barLength;
       if (value < 0) {
@@ -442,6 +445,12 @@ export class Bar extends PlaneDatapointView {
           - zeroOffset
           - orderIdx * chartInfo.config.stackInsideGap;
       }
+    }
+    if (chartInfo.isPercent) {
+      // A part too small to draw is drawn 1 pixel long, which mustn't put the
+      // end of its stack past 100%
+      this._x = horizontal ? Math.min(this._x, this.chart.width - barLength) : this._x;
+      this._y = horizontal ? this._y : Math.max(this._y, 0);
     }
   }
 
@@ -479,7 +488,7 @@ export class Bar extends PlaneDatapointView {
     if (chartInfo.config.isDrawDataLabels) {
       this._dataLabel?.remove();
       this._dataLabel = new Label(this.paraview, {
-        text: formatDatapointValue(this.datapoint, chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start, this.paraview.paraState.model!),
+        text: chartInfo.isPercent ? chartInfo.valueLabel(this.datapoint) : formatDatapointValue(this.datapoint, chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start, this.paraview.paraState.model!),
         //text: formatDataValue(this.datapoint.facetValueAsNumber('y')!, chartInfo.yInterval!.end - chartInfo.yInterval!.start),
         classList: [`${this.paraview.paraState.type}-label`],
      //   textAnchor,

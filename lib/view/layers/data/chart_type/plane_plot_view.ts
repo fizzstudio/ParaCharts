@@ -360,7 +360,7 @@ export abstract class PlanePlotView extends DataLayer {
         });
         horizLines = [horizLine];
         // Horizontal bars: the value runs across, the category down
-        xLabel = { text: String(nearestPoint.datapoint.facetBox("y")!.raw), x: valueX };
+        xLabel = { text: chartInfo.valueLabel(nearestPoint.datapoint), x: valueX };
         yLabels.push({ text: String(nearestPoint.datapoint.facetBox("x")!.raw), y: nearestPoint.centerY });
       }
       else if (type == 'waterfall') {
@@ -400,7 +400,7 @@ export abstract class PlanePlotView extends DataLayer {
           text: String(nearestPoint.datapoint.facetBox("x")!.raw),
           x: isColumn ? nearestPoint.x + nearestPoint.width / 2 : nearestPoint.x,
         };
-        yLabels.push({ text: String(nearestPoint.datapoint.facetBox("y")!.raw), y: nearestPoint.symbolY });
+        yLabels.push({ text: chartInfo.valueLabel(nearestPoint.datapoint), y: nearestPoint.symbolY });
         if (chord) {
           for (let cousin of nearestPoint.cousins) {
             // Each other series at this x-value gets its own line and label
@@ -467,10 +467,12 @@ export abstract class PlanePlotView extends DataLayer {
       horizText = String(nearestPoint.datapoint.facetBox("x")!.raw);
     }
 
+    const valueText = vertProportion.toFixed(2) + (chartInfo.isValueAxisPercent ? '%' : '');
+
     // The labels, on the sides crosshair.labelSide picks
     const labels = this._crosshairLabels(
-      { text: isBar ? vertProportion.toFixed(2) : horizText, x },
-      [{ text: isBar ? String(nearestPoint.datapoint.facetBox("x")!.raw) : vertProportion.toFixed(2), y }]);
+      { text: isBar ? valueText : horizText, x },
+      [{ text: isBar ? String(nearestPoint.datapoint.facetBox("x")!.raw) : valueText, y }]);
     // The crosshair that follows the pointer replaces the pointer's last
     // crosshair, and only that (it replaced every crosshair before)
     this.paraview.paraState.crosshairStore.clear('hover');
@@ -543,7 +545,7 @@ export abstract class PlanePlotView extends DataLayer {
     let datapointViews = datapoint.withCousins;
     let text = '';
     for (let dpView of datapointViews) {
-      text = text.concat(`${dpView.series.label}: ${this.paraview.documentView!.chartLayers!.dataLayer.chartInfo.summarizer.getDatapointSummary(dpView.datapoint, 'statusBar')}\n`);
+      text = text.concat(`${dpView.series.label}: ${this.paraview.documentView!.chartLayers!.dataLayer.chartInfo.datapointText(dpView.datapoint)}\n`);
     }
     const dpView = datapointViews[0];
     const items = this.paraview.documentView?.chartLayers.dataLayer.chartInfo.popuplegend()!;

@@ -1,0 +1,790 @@
+{
+  "jim": {
+    "sources": [
+      {
+        "id": "eia-3-1-a",
+        "title": "Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025",
+        "publisher": {
+          "name": "US Energy Information Administration"
+        },
+        "url": "https://www.eia.gov/electricity/annual/html/epa_03_01_a.html",
+        "accessed": "2026-12-31"
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2015')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2015 1,352,398 17,372 10,877 1,334,668 13,117 797,178 249,080 24,893 270,268"
+            }
+          }
+        ],
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. The quotation is the start of the row for 2015. After the year, its numbers are Coal, Petroleum Liquids, Petroleum Coke, Natural Gas, Other Fossil Gas, Nuclear, Hydroelectric Conventional, Solar, and Renewable Sources Excluding Hydroelectric and Solar."
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2016')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2016 1,239,149 13,008 11,197 1,379,271 12,807 805,694 267,812 36,054 305,579"
+            }
+          }
+        ],
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. The quotation is the start of the row for 2016. After the year, its numbers are Coal, Petroleum Liquids, Petroleum Coke, Natural Gas, Other Fossil Gas, Nuclear, Hydroelectric Conventional, Solar, and Renewable Sources Excluding Hydroelectric and Solar."
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2017')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2017 1,205,835 12,414 8,976 1,297,703 12,469 804,950 300,333 53,287 332,963"
+            }
+          }
+        ],
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. The quotation is the start of the row for 2017. After the year, its numbers are Coal, Petroleum Liquids, Petroleum Coke, Natural Gas, Other Fossil Gas, Nuclear, Hydroelectric Conventional, Solar, and Renewable Sources Excluding Hydroelectric and Solar."
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2018')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2018 1,149,487 16,245 8,981 1,471,843 13,463 807,084 292,524 63,825 350,467"
+            }
+          }
+        ],
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. The quotation is the start of the row for 2018. After the year, its numbers are Coal, Petroleum Liquids, Petroleum Coke, Natural Gas, Other Fossil Gas, Nuclear, Hydroelectric Conventional, Solar, and Renewable Sources Excluding Hydroelectric and Solar."
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2019')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2019 964,957 11,522 6,819 1,588,533 12,591 809,409 287,874 71,937 368,862"
+            }
+          }
+        ],
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. The quotation is the start of the row for 2019. After the year, its numbers are Coal, Petroleum Liquids, Petroleum Coke, Natural Gas, Other Fossil Gas, Nuclear, Hydroelectric Conventional, Solar, and Renewable Sources Excluding Hydroelectric and Solar."
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2020')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2020 773,393 9,662 7,679 1,626,790 11,818 789,879 285,274 89,199 408,539"
+            }
+          }
+        ],
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. The quotation is the start of the row for 2020. After the year, its numbers are Coal, Petroleum Liquids, Petroleum Coke, Natural Gas, Other Fossil Gas, Nuclear, Hydroelectric Conventional, Solar, and Renewable Sources Excluding Hydroelectric and Solar."
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2021')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2021 897,999 11,663 7,511 1,579,190 11,397 779,645 251,585 115,258 448,424"
+            }
+          }
+        ],
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. The quotation is the start of the row for 2021. After the year, its numbers are Coal, Petroleum Liquids, Petroleum Coke, Natural Gas, Other Fossil Gas, Nuclear, Hydroelectric Conventional, Solar, and Renewable Sources Excluding Hydroelectric and Solar."
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2022')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2022 831,512 15,805 7,126 1,687,065 11,722 771,537 254,789 143,792 502,234"
+            }
+          }
+        ],
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. The quotation is the start of the row for 2022. After the year, its numbers are Coal, Petroleum Liquids, Petroleum Coke, Natural Gas, Other Fossil Gas, Nuclear, Hydroelectric Conventional, Solar, and Renewable Sources Excluding Hydroelectric and Solar."
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2023')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2023 675,115 11,397 4,836 1,806,063 11,778 774,873 245,002 165,530 484,708"
+            }
+          }
+        ],
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. The quotation is the start of the row for 2023. After the year, its numbers are Coal, Petroleum Liquids, Petroleum Coke, Natural Gas, Other Fossil Gas, Nuclear, Hydroelectric Conventional, Solar, and Renewable Sources Excluding Hydroelectric and Solar."
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2024')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2024 652,156 11,456 3,629 1,869,902 10,845 781,865 242,896 219,834 513,733"
+            }
+          }
+        ],
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. The quotation is the start of the row for 2024. After the year, its numbers are Coal, Petroleum Liquids, Petroleum Coke, Natural Gas, Other Fossil Gas, Nuclear, Hydroelectric Conventional, Solar, and Renewable Sources Excluding Hydroelectric and Solar."
+      },
+      {
+        "json": "$.jim.datasets[0].series[*].records[?(@.x=='2025')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2025 734,928 14,551 4,694 1,811,004 9,528 785,304 241,303 300,303 522,497"
+            }
+          }
+        ],
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. The quotation is the start of the row for 2025. After the year, its numbers are Coal, Petroleum Liquids, Petroleum Coke, Natural Gas, Other Fossil Gas, Nuclear, Hydroelectric Conventional, Solar, and Renewable Sources Excluding Hydroelectric and Solar."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Everything else')].records[?(@.x=='2015')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2015 1,352,398 17,372 10,877 1,334,668 13,117 797,178 249,080 24,893 270,268 -5,091 13,955"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "17,372 + 10,877 + 13,117 + 13,955",
+          "note": "Petroleum Liquids, Petroleum Coke, Other Fossil Gas, and Other, added together."
+        },
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. In the row for 2015, these are the second, third, fifth, and last numbers quoted after the year. Hydroelectric Pumped Storage, the one before the last, is left out of the chart: it's negative, so it can't be a part of a whole."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Everything else')].records[?(@.x=='2016')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2016 1,239,149 13,008 11,197 1,379,271 12,807 805,694 267,812 36,054 305,579 -6,686 13,689"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "13,008 + 11,197 + 12,807 + 13,689",
+          "note": "Petroleum Liquids, Petroleum Coke, Other Fossil Gas, and Other, added together."
+        },
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. In the row for 2016, these are the second, third, fifth, and last numbers quoted after the year. Hydroelectric Pumped Storage, the one before the last, is left out of the chart: it's negative, so it can't be a part of a whole."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Everything else')].records[?(@.x=='2017')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2017 1,205,835 12,414 8,976 1,297,703 12,469 804,950 300,333 53,287 332,963 -6,495 13,008"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "12,414 + 8,976 + 12,469 + 13,008",
+          "note": "Petroleum Liquids, Petroleum Coke, Other Fossil Gas, and Other, added together."
+        },
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. In the row for 2017, these are the second, third, fifth, and last numbers quoted after the year. Hydroelectric Pumped Storage, the one before the last, is left out of the chart: it's negative, so it can't be a part of a whole."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Everything else')].records[?(@.x=='2018')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2018 1,149,487 16,245 8,981 1,471,843 13,463 807,084 292,524 63,825 350,467 -5,905 12,973"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "16,245 + 8,981 + 13,463 + 12,973",
+          "note": "Petroleum Liquids, Petroleum Coke, Other Fossil Gas, and Other, added together."
+        },
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. In the row for 2018, these are the second, third, fifth, and last numbers quoted after the year. Hydroelectric Pumped Storage, the one before the last, is left out of the chart: it's negative, so it can't be a part of a whole."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Everything else')].records[?(@.x=='2019')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2019 964,957 11,522 6,819 1,588,533 12,591 809,409 287,874 71,937 368,862 -5,261 13,331"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "11,522 + 6,819 + 12,591 + 13,331",
+          "note": "Petroleum Liquids, Petroleum Coke, Other Fossil Gas, and Other, added together."
+        },
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. In the row for 2019, these are the second, third, fifth, and last numbers quoted after the year. Hydroelectric Pumped Storage, the one before the last, is left out of the chart: it's negative, so it can't be a part of a whole."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Everything else')].records[?(@.x=='2020')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2020 773,393 9,662 7,679 1,626,790 11,818 789,879 285,274 89,199 408,539 -5,321 12,855"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "9,662 + 7,679 + 11,818 + 12,855",
+          "note": "Petroleum Liquids, Petroleum Coke, Other Fossil Gas, and Other, added together."
+        },
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. In the row for 2020, these are the second, third, fifth, and last numbers quoted after the year. Hydroelectric Pumped Storage, the one before the last, is left out of the chart: it's negative, so it can't be a part of a whole."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Everything else')].records[?(@.x=='2021')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2021 897,999 11,663 7,511 1,579,190 11,397 779,645 251,585 115,258 448,424 -5,112 12,140"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "11,663 + 7,511 + 11,397 + 12,140",
+          "note": "Petroleum Liquids, Petroleum Coke, Other Fossil Gas, and Other, added together."
+        },
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. In the row for 2021, these are the second, third, fifth, and last numbers quoted after the year. Hydroelectric Pumped Storage, the one before the last, is left out of the chart: it's negative, so it can't be a part of a whole."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Everything else')].records[?(@.x=='2022')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2022 831,512 15,805 7,126 1,687,065 11,722 771,537 254,789 143,792 502,234 -6,028 11,114"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "15,805 + 7,126 + 11,722 + 11,114",
+          "note": "Petroleum Liquids, Petroleum Coke, Other Fossil Gas, and Other, added together."
+        },
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. In the row for 2022, these are the second, third, fifth, and last numbers quoted after the year. Hydroelectric Pumped Storage, the one before the last, is left out of the chart: it's negative, so it can't be a part of a whole."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Everything else')].records[?(@.x=='2023')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2023 675,115 11,397 4,836 1,806,063 11,778 774,873 245,002 165,530 484,708 -5,990 9,957"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "11,397 + 4,836 + 11,778 + 9,957",
+          "note": "Petroleum Liquids, Petroleum Coke, Other Fossil Gas, and Other, added together."
+        },
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. In the row for 2023, these are the second, third, fifth, and last numbers quoted after the year. Hydroelectric Pumped Storage, the one before the last, is left out of the chart: it's negative, so it can't be a part of a whole."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Everything else')].records[?(@.x=='2024')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2024 652,156 11,456 3,629 1,869,902 10,845 781,865 242,896 219,834 513,733 -5,852 8,170"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "11,456 + 3,629 + 10,845 + 8,170",
+          "note": "Petroleum Liquids, Petroleum Coke, Other Fossil Gas, and Other, added together."
+        },
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. In the row for 2024, these are the second, third, fifth, and last numbers quoted after the year. Hydroelectric Pumped Storage, the one before the last, is left out of the chart: it's negative, so it can't be a part of a whole."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Everything else')].records[?(@.x=='2025')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "eia-3-1-a",
+            "selector": {
+              "type": "text-quote",
+              "match": "2025 734,928 14,551 4,694 1,811,004 9,528 785,304 241,303 300,303 522,497 -5,362 6,279"
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "14,551 + 4,694 + 9,528 + 6,279",
+          "note": "Petroleum Liquids, Petroleum Coke, Other Fossil Gas, and Other, added together."
+        },
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours. In the row for 2025, these are the second, third, fifth, and last numbers quoted after the year. Hydroelectric Pumped Storage, the one before the last, is left out of the chart: it's negative, so it can't be a part of a whole."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Solar')].records[*]",
+        "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours, the column Solar. It covers only utility-scale facilities. The page gives a separate estimate for small-scale solar, which isn't in the chart: 93,041 in 2025, for example."
+      }
+    ],
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column"
+        },
+        "title": "US utility-scale electricity by source, 2015 to 2025",
+        "topic": {
+          "baseQuantity": "electricity output",
+          "baseKind": "dimensioned"
+        },
+        "facets": {
+          "x": {
+            "label": "Year",
+            "variableType": "independent",
+            "measure": "interval",
+            "datatype": "date",
+            "units": "year",
+            "displayType": {
+              "type": "axis",
+              "orientation": "horizontal"
+            }
+          },
+          "y": {
+            "label": "Net generation (thousand megawatt-hours)",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "displayType": {
+              "type": "axis",
+              "orientation": "vertical"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Coal",
+            "topic": {
+              "baseQuantity": "electricity from coal",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "2015",
+                "y": "1352398"
+              },
+              {
+                "x": "2016",
+                "y": "1239149"
+              },
+              {
+                "x": "2017",
+                "y": "1205835"
+              },
+              {
+                "x": "2018",
+                "y": "1149487"
+              },
+              {
+                "x": "2019",
+                "y": "964957"
+              },
+              {
+                "x": "2020",
+                "y": "773393"
+              },
+              {
+                "x": "2021",
+                "y": "897999"
+              },
+              {
+                "x": "2022",
+                "y": "831512"
+              },
+              {
+                "x": "2023",
+                "y": "675115"
+              },
+              {
+                "x": "2024",
+                "y": "652156"
+              },
+              {
+                "x": "2025",
+                "y": "734928"
+              }
+            ]
+          },
+          {
+            "key": "Natural gas",
+            "topic": {
+              "baseQuantity": "electricity from natural gas",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "2015",
+                "y": "1334668"
+              },
+              {
+                "x": "2016",
+                "y": "1379271"
+              },
+              {
+                "x": "2017",
+                "y": "1297703"
+              },
+              {
+                "x": "2018",
+                "y": "1471843"
+              },
+              {
+                "x": "2019",
+                "y": "1588533"
+              },
+              {
+                "x": "2020",
+                "y": "1626790"
+              },
+              {
+                "x": "2021",
+                "y": "1579190"
+              },
+              {
+                "x": "2022",
+                "y": "1687065"
+              },
+              {
+                "x": "2023",
+                "y": "1806063"
+              },
+              {
+                "x": "2024",
+                "y": "1869902"
+              },
+              {
+                "x": "2025",
+                "y": "1811004"
+              }
+            ]
+          },
+          {
+            "key": "Nuclear",
+            "topic": {
+              "baseQuantity": "electricity from nuclear power",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "2015",
+                "y": "797178"
+              },
+              {
+                "x": "2016",
+                "y": "805694"
+              },
+              {
+                "x": "2017",
+                "y": "804950"
+              },
+              {
+                "x": "2018",
+                "y": "807084"
+              },
+              {
+                "x": "2019",
+                "y": "809409"
+              },
+              {
+                "x": "2020",
+                "y": "789879"
+              },
+              {
+                "x": "2021",
+                "y": "779645"
+              },
+              {
+                "x": "2022",
+                "y": "771537"
+              },
+              {
+                "x": "2023",
+                "y": "774873"
+              },
+              {
+                "x": "2024",
+                "y": "781865"
+              },
+              {
+                "x": "2025",
+                "y": "785304"
+              }
+            ]
+          },
+          {
+            "key": "Hydroelectric",
+            "topic": {
+              "baseQuantity": "electricity from hydroelectric power",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "2015",
+                "y": "249080"
+              },
+              {
+                "x": "2016",
+                "y": "267812"
+              },
+              {
+                "x": "2017",
+                "y": "300333"
+              },
+              {
+                "x": "2018",
+                "y": "292524"
+              },
+              {
+                "x": "2019",
+                "y": "287874"
+              },
+              {
+                "x": "2020",
+                "y": "285274"
+              },
+              {
+                "x": "2021",
+                "y": "251585"
+              },
+              {
+                "x": "2022",
+                "y": "254789"
+              },
+              {
+                "x": "2023",
+                "y": "245002"
+              },
+              {
+                "x": "2024",
+                "y": "242896"
+              },
+              {
+                "x": "2025",
+                "y": "241303"
+              }
+            ]
+          },
+          {
+            "key": "Solar",
+            "topic": {
+              "baseQuantity": "electricity from solar power",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "2015",
+                "y": "24893"
+              },
+              {
+                "x": "2016",
+                "y": "36054"
+              },
+              {
+                "x": "2017",
+                "y": "53287"
+              },
+              {
+                "x": "2018",
+                "y": "63825"
+              },
+              {
+                "x": "2019",
+                "y": "71937"
+              },
+              {
+                "x": "2020",
+                "y": "89199"
+              },
+              {
+                "x": "2021",
+                "y": "115258"
+              },
+              {
+                "x": "2022",
+                "y": "143792"
+              },
+              {
+                "x": "2023",
+                "y": "165530"
+              },
+              {
+                "x": "2024",
+                "y": "219834"
+              },
+              {
+                "x": "2025",
+                "y": "300303"
+              }
+            ]
+          },
+          {
+            "key": "Wind and other renewables",
+            "topic": {
+              "baseQuantity": "electricity from wind and other renewables",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "2015",
+                "y": "270268"
+              },
+              {
+                "x": "2016",
+                "y": "305579"
+              },
+              {
+                "x": "2017",
+                "y": "332963"
+              },
+              {
+                "x": "2018",
+                "y": "350467"
+              },
+              {
+                "x": "2019",
+                "y": "368862"
+              },
+              {
+                "x": "2020",
+                "y": "408539"
+              },
+              {
+                "x": "2021",
+                "y": "448424"
+              },
+              {
+                "x": "2022",
+                "y": "502234"
+              },
+              {
+                "x": "2023",
+                "y": "484708"
+              },
+              {
+                "x": "2024",
+                "y": "513733"
+              },
+              {
+                "x": "2025",
+                "y": "522497"
+              }
+            ]
+          },
+          {
+            "key": "Everything else",
+            "topic": {
+              "baseQuantity": "electricity from everything else",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "2015",
+                "y": "55321"
+              },
+              {
+                "x": "2016",
+                "y": "50701"
+              },
+              {
+                "x": "2017",
+                "y": "46867"
+              },
+              {
+                "x": "2018",
+                "y": "51662"
+              },
+              {
+                "x": "2019",
+                "y": "44263"
+              },
+              {
+                "x": "2020",
+                "y": "42014"
+              },
+              {
+                "x": "2021",
+                "y": "42711"
+              },
+              {
+                "x": "2022",
+                "y": "45767"
+              },
+              {
+                "x": "2023",
+                "y": "37968"
+              },
+              {
+                "x": "2024",
+                "y": "34100"
+              },
+              {
+                "x": "2025",
+                "y": "35052"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "extensions": {
+    "paracharts": {
+      "settings": {
+        "type.column.stacking": "percent",
+        "type.bar.stacking": "percent"
+      }
+    }
+  }
+}

@@ -710,7 +710,7 @@ export abstract class BaseChartInfo {
       //   ever been visited before this point
       const seriesPreviouslyVisited = this._paraState.everVisitedSeries(cursor.options.seriesKey);
       const datapoint = this.model!.atKeyAndIndex(cursor.options.seriesKey, cursor.options.index)!;
-      const announcements = [this._summarizer.getDatapointSummary(datapoint, 'statusBar')];
+      const announcements = [this.datapointText(datapoint)];
       const annotations = datapoint.annotations;
       if (annotations.length > 0) {
         const annotationsText = annotations.filter((a) => 'text' in a).map((a) => a.text).join(', ');
@@ -779,6 +779,16 @@ export abstract class BaseChartInfo {
         records: String(numRecords), count: String(numSeries), names: seriesNames,
       }));
     }
+  }
+
+  /** What a popup or an announcement says about a datapoint */
+  datapointText(datapoint: Datapoint): string {
+    return this._summarizer.getDatapointSummary(datapoint, 'statusBar');
+  }
+
+  /** Labels past the end of the value axis, which the plot leaves room for */
+  get totalLabels(): string[] {
+    return [];
   }
 
   /** Can be overridden by subclasses. */

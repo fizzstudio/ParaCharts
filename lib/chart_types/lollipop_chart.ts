@@ -36,7 +36,7 @@ export class LollipopChartInfo extends BarChartInfo {
 
   // On a shared line, every series starts from the baseline, as side by side
   protected get _stacking(): string {
-    return this.config.stacking === 'shared' ? 'none' : this.config.stacking;
+    return this.config.stacking === 'shared' ? 'none' : super._stacking;
   }
 
   // They all share one place, though

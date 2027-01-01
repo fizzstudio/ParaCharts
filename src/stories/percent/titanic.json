@@ -1,0 +1,241 @@
+{
+  "jim": {
+    "sources": [
+      {
+        "id": "inquiry-saved",
+        "title": "TIP | British Wreck Commissioner's Inquiry | Report | Account of the Saving and Rescue of those who Survived - Numbers Saved",
+        "publisher": {
+          "name": "Titanic Inquiry Project"
+        },
+        "url": "https://www.titanicinquiry.org/BOTInq/BOTReport/botRepSaved.php",
+        "accessed": "2026-12-31"
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Saved')].records[?(@.x=='First class')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "inquiry-saved",
+            "selector": {
+              "type": "text-quote",
+              "match": "Total 203 out of 325, or 62.46 percent."
+            }
+          }
+        ],
+        "note": "From the figures under the heading \"1st Class.\"."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Lost')].records[?(@.x=='First class')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "inquiry-saved",
+            "selector": {
+              "type": "text-quote",
+              "match": "Total 203 out of 325, or 62.46 percent."
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "325 - 203",
+          "note": "The number on board, minus the number saved."
+        },
+        "note": "From the figures under the heading \"1st Class.\"."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Saved')].records[?(@.x=='Second class')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "inquiry-saved",
+            "selector": {
+              "type": "text-quote",
+              "match": "Total 118 out of 285, or 41.40 percent."
+            }
+          }
+        ],
+        "note": "From the figures under the heading \"2nd Class.\"."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Lost')].records[?(@.x=='Second class')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "inquiry-saved",
+            "selector": {
+              "type": "text-quote",
+              "match": "Total 118 out of 285, or 41.40 percent."
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "285 - 118",
+          "note": "The number on board, minus the number saved."
+        },
+        "note": "From the figures under the heading \"2nd Class.\"."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Saved')].records[?(@.x=='Third class')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "inquiry-saved",
+            "selector": {
+              "type": "text-quote",
+              "match": "Total 178 out of 706, or 25.21 percent."
+            }
+          }
+        ],
+        "note": "From the figures under the heading \"3rd Class.\"."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Lost')].records[?(@.x=='Third class')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "inquiry-saved",
+            "selector": {
+              "type": "text-quote",
+              "match": "Total 178 out of 706, or 25.21 percent."
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "706 - 178",
+          "note": "The number on board, minus the number saved."
+        },
+        "note": "From the figures under the heading \"3rd Class.\"."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Saved')].records[?(@.x=='Crew')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "inquiry-saved",
+            "selector": {
+              "type": "text-quote",
+              "match": "Total 212 out of 885, or 23.95 percent."
+            }
+          }
+        ],
+        "note": "From the figures under the heading \"Crew Saved.\"."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Lost')].records[?(@.x=='Crew')]",
+        "method": "derived",
+        "sources": [
+          {
+            "source": "inquiry-saved",
+            "selector": {
+              "type": "text-quote",
+              "match": "Total 212 out of 885, or 23.95 percent."
+            }
+          }
+        ],
+        "derivation": {
+          "formula": "885 - 212",
+          "note": "The number on board, minus the number saved."
+        },
+        "note": "From the figures under the heading \"Crew Saved.\"."
+      }
+    ],
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column"
+        },
+        "title": "People saved and lost on the Titanic, by class",
+        "topic": {
+          "baseQuantity": "people",
+          "baseKind": "number"
+        },
+        "facets": {
+          "x": {
+            "label": "Group",
+            "variableType": "independent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "axis",
+              "orientation": "horizontal"
+            }
+          },
+          "y": {
+            "label": "People on board",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "displayType": {
+              "type": "axis",
+              "orientation": "vertical"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Saved",
+            "topic": {
+              "baseQuantity": "survivor",
+              "baseKind": "number"
+            },
+            "records": [
+              {
+                "x": "First class",
+                "y": "203"
+              },
+              {
+                "x": "Second class",
+                "y": "118"
+              },
+              {
+                "x": "Third class",
+                "y": "178"
+              },
+              {
+                "x": "Crew",
+                "y": "212"
+              }
+            ]
+          },
+          {
+            "key": "Lost",
+            "topic": {
+              "baseQuantity": "death",
+              "baseKind": "number"
+            },
+            "records": [
+              {
+                "x": "First class",
+                "y": "122"
+              },
+              {
+                "x": "Second class",
+                "y": "167"
+              },
+              {
+                "x": "Third class",
+                "y": "528"
+              },
+              {
+                "x": "Crew",
+                "y": "673"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "extensions": {
+    "paracharts": {
+      "settings": {
+        "type.column.stacking": "percent",
+        "type.column.isDrawTotalLabels": true,
+        "type.bar.stacking": "percent"
+      }
+    }
+  }
+}

@@ -1103,6 +1103,9 @@
                 "series_high": "Series high",
                 "series_and_chart_high": "Series high and chart high"
             },
+            "share": {
+                "datapoint": "{label}: {percent}%, {amount} of {total}."
+            },
             "compare": {
                 "selected": "Comparison to selected datapoints",
                 "other_selected": "Comparison to other selected datapoints",

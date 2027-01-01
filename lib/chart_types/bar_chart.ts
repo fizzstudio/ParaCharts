@@ -17,14 +17,16 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 import { Logger, getLogger } from '@fizz/logger';
 
 import { ChartType, strToId, enumerate, Box, Series, formatBox, formatXYDatapoint,
-  formatXYDatapointX, type Datatype, type PlaneDatapoint } from '@fizz/chartsignal-internal';
+  formatXYDatapointX, type Datapoint, type Datatype, type Interval, type PlaneDatapoint } from '@fizz/chartsignal-internal';
 import { PlaneChartInfo, computeAxisRange, AxisRangeInfo } from './plane_chart';
 import { datapointIdToCursor, type ParaState, describeAdjacentDatapoints, describeSelections, getDatapointMinMax, SettingsManager } from '../state';
 import { ConfigSetting, DeepReadonly, LegendConfig, TypeBarConfig } from '../config/config_types';
 import { type Label } from '../view/label';
 import { LegendItemsWithPosition } from '../view/legend';
+import { preciseAdd } from '../common/utils';
 import { type ChartColorUse } from '../common/contrast';
 import { mergeInOrder } from '../common/merge_order';
+import { formatAmount, formatShare, percentShares } from '../common/shares';
 import { NavMap, type NavNode } from '../view/layers';
 import { populateNavMap } from '../navigation/nav_map_builder';
 
@@ -81,6 +83,18 @@ export class BarStack {
     return Object.keys(this.cluster.stacks).indexOf(this.key);
   }
 
+  /** All of its bars' values, added up */
+  get total(): number {
+    return Object.values(this.bars).reduce((total, bar) => preciseAdd(total, bar.value.value), 0);
+  }
+
+  /** A bar's share of the stack, from 0 to 100, or null if it has none */
+  shareOf(seriesKey: string): number | null {
+    const bars = Object.values(this.bars);
+    return percentShares(bars.map(bar => bar.value.value))
+      ?.[bars.findIndex(bar => bar.series === seriesKey)] ?? null;
+  }
+
   get label() {
     return this._label;
   }
@@ -97,6 +111,7 @@ export class BarStack {
 export class BarChartInfo extends PlaneChartInfo {
   protected _clusteredData!: BarClusterMap;
   protected _seriesInStackOrder!: string[];
+  protected _isPercent!: boolean;
   protected _stacksPerCluster!: number;
   protected _prevHighlightNavcode = '';
 
@@ -113,12 +128,78 @@ export class BarChartInfo extends PlaneChartInfo {
     return this._paraState.config.type.bar.colorByDatapoint;
   }
 
-  // How the series are stacked. Overridden by LollipopChartInfo.
+  // How the series are stacked. As shares, they're stacked as usual, only
+  // drawn to another scale. Overridden by LollipopChartInfo.
   protected get _stacking(): string {
-    return this.config.stacking;
+    return this.config.stacking === 'percent' ? 'standard' : this.config.stacking;
+  }
+
+  /** Whether each stack is a whole (100%), and its bars are drawn as shares of it */
+  get isPercent(): boolean {
+    return this._isPercent;
+  }
+
+  // Negative values can't be parts of a whole, so a chart that has any gets
+  // ordinary stacks, with an axis of amounts
+  protected _canShowPercent(): boolean {
+    if (this.config.stacking !== 'percent' || !['bar', 'column'].includes(this._paraState.type)) {
+      return false;
+    }
+    const hasNegative = this._paraState.model!.series.some(series =>
+      series.datapoints.some(dp => dp.facetValueAsNumber('y')! < 0));
+    if (hasNegative) {
+      this.log.warn("negative values can't be shares of 100%, so the bars are stacked by amount");
+    }
+    return !hasNegative;
+  }
+
+  /** How far a bar reaches on the value axis: its value, or its share */
+  lengthOf(stack: BarStack, seriesKey: string): number {
+    return this._isPercent ? stack.shareOf(seriesKey) ?? 0 : stack.bars[seriesKey].value.value;
+  }
+
+  protected _stackOf(datapoint: Datapoint): BarStack {
+    return Object.values(this._clusteredData).flatMap(cluster => Object.values(cluster.stacks))
+      .find(stack => stack.bars[datapoint.seriesKey]?.index === datapoint.datapointIndex)!;
+  }
+
+  datapointText(datapoint: Datapoint): string {
+    const stack = this._isPercent ? this._stackOf(datapoint) : null;
+    const share = stack?.shareOf(datapoint.seriesKey) ?? null;
+    if (stack === null || share === null) {
+      return super.datapointText(datapoint);
+    }
+    // Not ChartSignal's sentence with the share added: it can say "series
+    // high", which goes by amount, of a small share
+    const l10n = this._paraState.globalState.l10n;
+    return l10n.message('messages.share.datapoint', {
+      label: formatXYDatapointX(datapoint, 'statusBar'),
+      percent: formatShare(share, l10n.language),
+      amount: formatAmount(datapoint.facetValueAsNumber('y')!, l10n.language),
+      total: formatAmount(stack.total, l10n.language),
+    });
+  }
+
+  valueLabel(datapoint: Datapoint): string {
+    const share = this._isPercent ? this._stackOf(datapoint).shareOf(datapoint.seriesKey) : null;
+    return share === null
+      ? super.valueLabel(datapoint)
+      : `${formatShare(share, this._paraState.globalState.l10n.language)}%`;
+  }
+
+  get isValueAxisPercent(): boolean {
+    return this._isPercent;
+  }
+
+  get totalLabels(): string[] {
+    return this._isPercent && this.config.isDrawTotalLabels
+      ? Object.values(this._clusteredData).flatMap(cluster =>
+        Object.values(cluster.stacks).map(stack => String(stack.total)))
+      : [];
   }
 
   protected _init(): void {
+    this._isPercent = this._canShowPercent();
     // XXX HACK _clusterData() needs to get called before _init()
     this._clusteredData = this._clusterData();
     super._init();
@@ -217,17 +298,32 @@ export class BarChartInfo extends PlaneChartInfo {
     if (facetKey === 'x') {
       return super._numericYAxisRange(facetKey);
     } else if (facetKey === 'y') {
-      const yValues = Object.values(this._clusteredData).flatMap(c =>
-        Object.values(c.stacks).map(s =>
-          Object.values(s.bars).map(item => item.value.value).reduce((a, b) => a + b, 0)
-        ));
-      const minY = Math.min(0, ...yValues);
-      const maxY = Math.max(...yValues);
-      this._yExtremes = { start: minY, end: maxY };
-      return computeAxisRange(minY, maxY);
+      if (this._isPercent) {
+        this._yExtremes = { start: 0, end: 100 };
+        return computeAxisRange(0, 100);
+      }
+      return this._amountRange();
     } else {
       throw new Error("facet key must be 'x' or 'y'");
     }
+  }
+
+  // The analysis is of the amounts, whatever the axis shows
+  get analysisInterval(): Interval {
+    return this._isPercent ? this._amountRange(false).interval : super.analysisInterval;
+  }
+
+  protected _amountRange(isShown = true): AxisRangeInfo {
+    const yValues = Object.values(this._clusteredData).flatMap(c =>
+      Object.values(c.stacks).map(s =>
+        Object.values(s.bars).map(item => item.value.value).reduce((a, b) => a + b, 0)
+      ));
+    const minY = Math.min(0, ...yValues);
+    const maxY = Math.max(...yValues);
+    if (isShown) {
+      this._yExtremes = { start: minY, end: maxY };
+    }
+    return computeAxisRange(minY, maxY);
   }
 
   get isIntertick(): boolean {
@@ -443,7 +539,7 @@ export class BarChartInfo extends PlaneChartInfo {
 
       msgArray.push(l10n.message('messages.explore.datapoint', {
         series: seriesLabel,
-        point: formatXYDatapoint(datapoint, 'raw'),
+        point: this._isPercent ? this.datapointText(datapoint) : formatXYDatapoint(datapoint, 'raw'),
         index: queriedNode.options.index + 1,
         count: series.length,
       }));
@@ -466,14 +562,16 @@ export class BarChartInfo extends PlaneChartInfo {
         msgArray.push(datapointMsg);
       }
 
-      // also add the high or low indicators
-      const minMaxMsgArray = getDatapointMinMax(
-        l10n,
-        this._paraState.model!,
-        datapoint.facetValueAsNumber('y')!,
-        seriesKey
-      );
-      msgArray.push(...minMaxMsgArray);
+      // also add the high or low indicators. They go by amount, so not on a
+      // chart of shares, where the highest amount can be a small share.
+      if (!this._isPercent) {
+        msgArray.push(...getDatapointMinMax(
+          l10n,
+          this._paraState.model!,
+          datapoint.facetValueAsNumber('y')!,
+          seriesKey
+        ));
+      }
     }
     this._paraState.announce(msgArray);
   }

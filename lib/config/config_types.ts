@@ -876,8 +876,8 @@ export interface TypeConfig extends ConfigGroup {
  * @public
  */
 export interface TypeBarConfig extends TypePlaneConfig {
-  /** How bars are stacked */
-  stacking: 'none' | 'standard' | string;
+  /** How bars are stacked. 'percent' makes every stack the same length, and shows each bar's share of it */
+  stacking: 'none' | 'standard' | 'percent' | string;
   /** Width of individual bars */
   barWidth: number;
   /** Color each bar individually vs by series */
@@ -940,8 +940,8 @@ export interface TypeCandlestickConfig extends TypePlaneConfig {
  * @public
  */
 export interface TypeColumnConfig extends TypePlaneConfig {
-  /** How bars are stacked */
-  stacking: 'none' | 'standard' | string;
+  /** How bars are stacked. 'percent' makes every stack the same length, and shows each bar's share of it */
+  stacking: 'none' | 'standard' | 'percent' | string;
   /** Width of individual bars */
   barWidth: number;
   /** Color each bar individually vs by series */
