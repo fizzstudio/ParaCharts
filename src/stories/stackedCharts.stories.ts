@@ -1,6 +1,6 @@
-// The Titanic chart, stacked by amount: the same data as the 100% bars in
-// percentCharts.stories.ts, to compare. It's an ordinary stacked chart, so
-// it's with the other column charts that have several series.
+// Stacked vertical bars, with the other column charts that have several series.
+// Titanic: the same data as the 100% bars in percentCharts.stories.ts, to
+// compare. GDP: positive and negative values in the same stacks.
 import { Chart, type ChartProps } from './Chart';
 
 import type { Meta, StoryObj } from '@storybook/web-components';
@@ -20,5 +20,13 @@ export const TitanicAmounts: Story = {
     filename: new URL('./percent/titanic.json', import.meta.url).href,
     manifestType: 'url',
     config: { 'type.column.stacking': 'standard' },
+  },
+};
+
+export const GdpVertical: Story = {
+  name: 'US GDP growth, stacked with negative values',
+  args: {
+    filename: new URL('./stacked/gdp.json', import.meta.url).href,
+    manifestType: 'url',
   },
 };

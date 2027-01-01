@@ -88,6 +88,13 @@ export class BarStack {
     return Object.values(this.bars).reduce((total, bar) => preciseAdd(total, bar.value.value), 0);
   }
 
+  /** How far its bars reach: the negative values added up, and the positive ones */
+  get ends(): Interval {
+    const sum = (values: number[]) => values.reduce((total, value) => preciseAdd(total, value), 0);
+    const values = Object.values(this.bars).map(bar => bar.value.value);
+    return { start: sum(values.filter(v => v < 0)), end: sum(values.filter(v => v >= 0)) };
+  }
+
   /** A bar's share of the stack, from 0 to 100, or null if it has none */
   shareOf(seriesKey: string): number | null {
     const bars = Object.values(this.bars);
@@ -180,11 +187,13 @@ export class BarChartInfo extends PlaneChartInfo {
     });
   }
 
-  // The end of the whole stack, which is what the axis measures
+  // The end of the whole stack, on the datapoint's side of the baseline, which
+  // is what the axis measures
   protected _axisValue(datapoint: Datapoint, facetKey: string): number | null {
     if (facetKey !== 'y') return super._axisValue(datapoint, facetKey);
     const stack = this._stackOf(datapoint);
-    return this._isPercent && stack.total ? 100 : stack.total;
+    if (this._isPercent && stack.total) return 100;
+    return datapoint.facetValueAsNumber('y')! < 0 ? stack.ends.start : stack.ends.end;
   }
 
   valueLabel(datapoint: Datapoint): string {
@@ -320,13 +329,13 @@ export class BarChartInfo extends PlaneChartInfo {
     return this._isPercent ? this._amountRange(false).interval : super.analysisInterval;
   }
 
+  // Room for every bar: a stack can reach further than its total, if it has
+  // both positive and negative values. Always with the baseline.
   protected _amountRange(isShown = true): AxisRangeInfo {
-    const yValues = Object.values(this._clusteredData).flatMap(c =>
-      Object.values(c.stacks).map(s =>
-        Object.values(s.bars).map(item => item.value.value).reduce((a, b) => a + b, 0)
-      ));
-    const minY = Math.min(0, ...yValues);
-    const maxY = Math.max(...yValues);
+    const ends = Object.values(this._clusteredData).flatMap(cluster =>
+      Object.values(cluster.stacks).map(stack => stack.ends));
+    const minY = Math.min(...ends.map(({ start }) => start));
+    const maxY = Math.max(...ends.map(({ end }) => end));
     if (isShown) {
       this._yExtremes = { start: minY, end: maxY };
     }

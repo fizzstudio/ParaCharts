@@ -1,0 +1,864 @@
+{
+  "jim": {
+    "sources": [
+      {
+        "id": "dpcery2a224nbea",
+        "title": "Contributions to percent change in real gross domestic product: Personal consumption expenditures",
+        "creator": {
+          "name": "U.S. Bureau of Economic Analysis"
+        },
+        "publisher": {
+          "name": "Federal Reserve Bank of St. Louis"
+        },
+        "url": "https://fred.stlouisfed.org/data/DPCERY2A224NBEA",
+        "updated": "2026-09-30",
+        "accessed": "2027-01-01"
+      },
+      {
+        "id": "a006ry2a224nbea",
+        "title": "Contributions to percent change in real gross domestic product: Gross private domestic investment",
+        "creator": {
+          "name": "U.S. Bureau of Economic Analysis"
+        },
+        "publisher": {
+          "name": "Federal Reserve Bank of St. Louis"
+        },
+        "url": "https://fred.stlouisfed.org/data/A006RY2A224NBEA",
+        "updated": "2026-09-30",
+        "accessed": "2027-01-01"
+      },
+      {
+        "id": "a019ry2a224nbea",
+        "title": "Contributions to percent change in real gross domestic product: Net exports of goods and services",
+        "creator": {
+          "name": "U.S. Bureau of Economic Analysis"
+        },
+        "publisher": {
+          "name": "Federal Reserve Bank of St. Louis"
+        },
+        "url": "https://fred.stlouisfed.org/data/A019RY2A224NBEA",
+        "updated": "2026-09-30",
+        "accessed": "2027-01-01"
+      },
+      {
+        "id": "a822ry2a224nbea",
+        "title": "Contributions to percent change in real gross domestic product: Government consumption expenditures and gross investment",
+        "creator": {
+          "name": "U.S. Bureau of Economic Analysis"
+        },
+        "publisher": {
+          "name": "Federal Reserve Bank of St. Louis"
+        },
+        "url": "https://fred.stlouisfed.org/data/A822RY2A224NBEA",
+        "updated": "2026-09-30",
+        "accessed": "2027-01-01"
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Personal consumption')].records[?(@.x=='2016')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "dpcery2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2016-01-01 1.65"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Personal consumption expenditures\", in percentage points at annual rate. The quotation is the row for 2016: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Personal consumption')].records[?(@.x=='2017')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "dpcery2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2017-01-01 1.79"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Personal consumption expenditures\", in percentage points at annual rate. The quotation is the row for 2017: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Personal consumption')].records[?(@.x=='2018')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "dpcery2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2018-01-01 1.86"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Personal consumption expenditures\", in percentage points at annual rate. The quotation is the row for 2018: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Personal consumption')].records[?(@.x=='2019')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "dpcery2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2019-01-01 1.45"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Personal consumption expenditures\", in percentage points at annual rate. The quotation is the row for 2019: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Personal consumption')].records[?(@.x=='2020')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "dpcery2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2020-01-01 -1.69"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Personal consumption expenditures\", in percentage points at annual rate. The quotation is the row for 2020: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Personal consumption')].records[?(@.x=='2021')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "dpcery2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2021-01-01 5.87"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Personal consumption expenditures\", in percentage points at annual rate. The quotation is the row for 2021: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Personal consumption')].records[?(@.x=='2022')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "dpcery2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2022-01-01 1.97"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Personal consumption expenditures\", in percentage points at annual rate. The quotation is the row for 2022: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Personal consumption')].records[?(@.x=='2023')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "dpcery2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2023-01-01 1.56"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Personal consumption expenditures\", in percentage points at annual rate. The quotation is the row for 2023: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Personal consumption')].records[?(@.x=='2024')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "dpcery2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2024-01-01 1.95"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Personal consumption expenditures\", in percentage points at annual rate. The quotation is the row for 2024: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Personal consumption')].records[?(@.x=='2025')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "dpcery2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2025-01-01 1.77"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Personal consumption expenditures\", in percentage points at annual rate. The quotation is the row for 2025: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Private investment')].records[?(@.x=='2016')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a006ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2016-01-01 -0.02"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Gross private domestic investment\", in percentage points at annual rate. The quotation is the row for 2016: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Private investment')].records[?(@.x=='2017')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a006ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2017-01-01 0.77"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Gross private domestic investment\", in percentage points at annual rate. The quotation is the row for 2017: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Private investment')].records[?(@.x=='2018')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a006ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2018-01-01 1.02"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Gross private domestic investment\", in percentage points at annual rate. The quotation is the row for 2018: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Private investment')].records[?(@.x=='2019')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a006ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2019-01-01 0.57"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Gross private domestic investment\", in percentage points at annual rate. The quotation is the row for 2019: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Private investment')].records[?(@.x=='2020')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a006ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2020-01-01 -0.79"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Gross private domestic investment\", in percentage points at annual rate. The quotation is the row for 2020: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Private investment')].records[?(@.x=='2021')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a006ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2021-01-01 1.59"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Gross private domestic investment\", in percentage points at annual rate. The quotation is the row for 2021: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Private investment')].records[?(@.x=='2022')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a006ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2022-01-01 1.08"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Gross private domestic investment\", in percentage points at annual rate. The quotation is the row for 2022: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Private investment')].records[?(@.x=='2023')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a006ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2023-01-01 0.15"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Gross private domestic investment\", in percentage points at annual rate. The quotation is the row for 2023: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Private investment')].records[?(@.x=='2024')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a006ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2024-01-01 0.65"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Gross private domestic investment\", in percentage points at annual rate. The quotation is the row for 2024: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Private investment')].records[?(@.x=='2025')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a006ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2025-01-01 0.56"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Gross private domestic investment\", in percentage points at annual rate. The quotation is the row for 2025: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Net exports')].records[?(@.x=='2016')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a019ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2016-01-01 -0.16"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Net exports of goods and services\", in percentage points at annual rate. The quotation is the row for 2016: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Net exports')].records[?(@.x=='2017')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a019ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2017-01-01 -0.20"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Net exports of goods and services\", in percentage points at annual rate. The quotation is the row for 2017: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Net exports')].records[?(@.x=='2018')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a019ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2018-01-01 -0.26"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Net exports of goods and services\", in percentage points at annual rate. The quotation is the row for 2018: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Net exports')].records[?(@.x=='2019')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a019ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2019-01-01 -0.11"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Net exports of goods and services\", in percentage points at annual rate. The quotation is the row for 2019: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Net exports')].records[?(@.x=='2020')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a019ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2020-01-01 -0.21"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Net exports of goods and services\", in percentage points at annual rate. The quotation is the row for 2020: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Net exports')].records[?(@.x=='2021')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a019ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2021-01-01 -1.21"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Net exports of goods and services\", in percentage points at annual rate. The quotation is the row for 2021: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Net exports')].records[?(@.x=='2022')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a019ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2022-01-01 -0.35"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Net exports of goods and services\", in percentage points at annual rate. The quotation is the row for 2022: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Net exports')].records[?(@.x=='2023')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a019ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2023-01-01 0.44"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Net exports of goods and services\", in percentage points at annual rate. The quotation is the row for 2023: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Net exports')].records[?(@.x=='2024')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a019ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2024-01-01 -0.42"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Net exports of goods and services\", in percentage points at annual rate. The quotation is the row for 2024: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Net exports')].records[?(@.x=='2025')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a019ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2025-01-01 -0.27"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Net exports of goods and services\", in percentage points at annual rate. The quotation is the row for 2025: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Government')].records[?(@.x=='2016')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a822ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2016-01-01 0.35"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Government consumption expenditures and gross investment\", in percentage points at annual rate. The quotation is the row for 2016: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Government')].records[?(@.x=='2017')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a822ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2017-01-01 0.10"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Government consumption expenditures and gross investment\", in percentage points at annual rate. The quotation is the row for 2017: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Government')].records[?(@.x=='2018')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a822ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2018-01-01 0.35"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Government consumption expenditures and gross investment\", in percentage points at annual rate. The quotation is the row for 2018: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Government')].records[?(@.x=='2019')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a822ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2019-01-01 0.68"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Government consumption expenditures and gross investment\", in percentage points at annual rate. The quotation is the row for 2019: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Government')].records[?(@.x=='2020')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a822ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2020-01-01 0.60"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Government consumption expenditures and gross investment\", in percentage points at annual rate. The quotation is the row for 2020: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Government')].records[?(@.x=='2021')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a822ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2021-01-01 0.02"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Government consumption expenditures and gross investment\", in percentage points at annual rate. The quotation is the row for 2021: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Government')].records[?(@.x=='2022')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a822ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2022-01-01 -0.26"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Government consumption expenditures and gross investment\", in percentage points at annual rate. The quotation is the row for 2022: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Government')].records[?(@.x=='2023')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a822ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2023-01-01 0.76"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Government consumption expenditures and gross investment\", in percentage points at annual rate. The quotation is the row for 2023: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Government')].records[?(@.x=='2024')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a822ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2024-01-01 0.77"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Government consumption expenditures and gross investment\", in percentage points at annual rate. The quotation is the row for 2024: its date, and then its value."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Government')].records[?(@.x=='2025')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "a822ry2a224nbea",
+            "selector": {
+              "type": "text-quote",
+              "match": "2025-01-01 0.28"
+            }
+          }
+        ],
+        "note": "From the table \"Contributions to percent change in real gross domestic product: Government consumption expenditures and gross investment\", in percentage points at annual rate. The quotation is the row for 2025: its date, and then its value."
+      }
+    ],
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column"
+        },
+        "title": "Contributions to US GDP growth, 2016 to 2025",
+        "topic": {
+          "baseQuantity": "GDP growth contribution",
+          "baseKind": "dimensioned"
+        },
+        "facets": {
+          "x": {
+            "label": "Year",
+            "variableType": "independent",
+            "measure": "interval",
+            "datatype": "date",
+            "units": "year",
+            "displayType": {
+              "type": "axis",
+              "orientation": "horizontal"
+            }
+          },
+          "y": {
+            "label": "Contribution (percentage points)",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "displayType": {
+              "type": "axis",
+              "orientation": "vertical"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Personal consumption",
+            "topic": {
+              "baseQuantity": "growth from consumer spending",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "2016",
+                "y": "1.65"
+              },
+              {
+                "x": "2017",
+                "y": "1.79"
+              },
+              {
+                "x": "2018",
+                "y": "1.86"
+              },
+              {
+                "x": "2019",
+                "y": "1.45"
+              },
+              {
+                "x": "2020",
+                "y": "-1.69"
+              },
+              {
+                "x": "2021",
+                "y": "5.87"
+              },
+              {
+                "x": "2022",
+                "y": "1.97"
+              },
+              {
+                "x": "2023",
+                "y": "1.56"
+              },
+              {
+                "x": "2024",
+                "y": "1.95"
+              },
+              {
+                "x": "2025",
+                "y": "1.77"
+              }
+            ]
+          },
+          {
+            "key": "Private investment",
+            "topic": {
+              "baseQuantity": "growth from private investment",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "2016",
+                "y": "-0.02"
+              },
+              {
+                "x": "2017",
+                "y": "0.77"
+              },
+              {
+                "x": "2018",
+                "y": "1.02"
+              },
+              {
+                "x": "2019",
+                "y": "0.57"
+              },
+              {
+                "x": "2020",
+                "y": "-0.79"
+              },
+              {
+                "x": "2021",
+                "y": "1.59"
+              },
+              {
+                "x": "2022",
+                "y": "1.08"
+              },
+              {
+                "x": "2023",
+                "y": "0.15"
+              },
+              {
+                "x": "2024",
+                "y": "0.65"
+              },
+              {
+                "x": "2025",
+                "y": "0.56"
+              }
+            ]
+          },
+          {
+            "key": "Net exports",
+            "topic": {
+              "baseQuantity": "growth from net exports",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "2016",
+                "y": "-0.16"
+              },
+              {
+                "x": "2017",
+                "y": "-0.20"
+              },
+              {
+                "x": "2018",
+                "y": "-0.26"
+              },
+              {
+                "x": "2019",
+                "y": "-0.11"
+              },
+              {
+                "x": "2020",
+                "y": "-0.21"
+              },
+              {
+                "x": "2021",
+                "y": "-1.21"
+              },
+              {
+                "x": "2022",
+                "y": "-0.35"
+              },
+              {
+                "x": "2023",
+                "y": "0.44"
+              },
+              {
+                "x": "2024",
+                "y": "-0.42"
+              },
+              {
+                "x": "2025",
+                "y": "-0.27"
+              }
+            ]
+          },
+          {
+            "key": "Government",
+            "topic": {
+              "baseQuantity": "growth from government spending",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "2016",
+                "y": "0.35"
+              },
+              {
+                "x": "2017",
+                "y": "0.10"
+              },
+              {
+                "x": "2018",
+                "y": "0.35"
+              },
+              {
+                "x": "2019",
+                "y": "0.68"
+              },
+              {
+                "x": "2020",
+                "y": "0.60"
+              },
+              {
+                "x": "2021",
+                "y": "0.02"
+              },
+              {
+                "x": "2022",
+                "y": "-0.26"
+              },
+              {
+                "x": "2023",
+                "y": "0.76"
+              },
+              {
+                "x": "2024",
+                "y": "0.77"
+              },
+              {
+                "x": "2025",
+                "y": "0.28"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "extensions": {
+    "paracharts": {
+      "settings": {
+        "type.column.stacking": "standard",
+        "type.bar.stacking": "standard",
+        "type.column.isDrawTotalLabels": true,
+        "type.bar.isDrawTotalLabels": true
+      }
+    }
+  }
+}
