@@ -12,6 +12,11 @@
             "type": "boolean",
             "default": true
         },
+        "isLabelShownNearDatapoint": {
+            "description": "While the reader is on a datapoint, by keyboard, pointer, or touch, show the hidden labels (valueLabels) just below and above its value, the further one fainter. Not while the crosshair is on, since that shows the value on the axis",
+            "type": "boolean",
+            "default": false
+        },
         "isTickHiddenWithLabel": {
             "description": "Hide a value axis's tick marks where valueLabels hides their labels",
             "type": "boolean",

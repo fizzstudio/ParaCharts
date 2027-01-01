@@ -24,8 +24,8 @@ import { Label } from '../label';
 import { type AxisLine, HorizAxisLine, VertAxisLine } from './axis_line';
 import { type TickLabelTier, HorizTickLabelTier, VertTickLabelTier } from './tick_label_tier';
 import { type TickStrip, HorizTickStrip, VertTickStrip } from './tick_strip';
-import { isOverLabels } from './value_labels';
-import { type ParaState } from '../../state/parastate';
+import { isOverLabels, labelsNear } from './value_labels';
+import { datapointIdToCursor, type ParaState } from '../../state/parastate';
 import { Popup } from '../popup';
 import { type ViewContext } from '../view_context';
 import { type AxisLabelTier, type PlaneChartInfo } from '../../chart_types';
@@ -34,6 +34,11 @@ import { type AxisHorizConfig, type AxisVertConfig } from '../../config/config_t
 export type AxisOrientation = 'horiz' | 'vert';
 export type AxisCoord = 'x' | 'y';
 export type OrthoAxis<T> = T extends 'horiz' ? 'vert' : 'horiz';
+
+// The lowest opacity of the further of the two labels around a datapoint. It's
+// meant to be too faint to compete with the nearer one, which is always solid,
+// so it isn't held to a contrast ratio.
+const FAINTEST_NEAR_LABEL = 0.2;
 
 export class ChartTooDenseError extends Error {
   constructor(public readonly preferredWidth: number) {
@@ -294,6 +299,47 @@ export abstract class Axis<T extends AxisOrientation> extends Container(View) {
     this._tickStrip?.addRules(length);
   }
 
+  // nearLabels, and what it was worked out from: every label, tick mark, and
+  // gridline asks for it at each render
+  protected _near: { from: unknown[], labels: ReadonlyMap<number, number> } = { from: [], labels: new Map() };
+
+  /**
+   * With axis.isLabelShownNearDatapoint, the hidden labels to show near the
+   * datapoint that the pointer is on, or else the visited ones, by index, and
+   * their opacities (labelsNear())
+   */
+  get nearLabels(): ReadonlyMap<number, number> {
+    const { config, activeInput, hoveredDatapoints, visitedDatapoints } = this._paraState;
+    const isOn = config.axis.isLabelShownNearDatapoint && !config.crosshair.isShown
+      && !!this._tickStrip?.hasHiddenLabels;
+    const isPointed = activeInput === 'pointer' && hoveredDatapoints.length > 0;
+    const ids = !isOn ? null : isPointed ? hoveredDatapoints : visitedDatapoints;
+    // The labels are made again when the axis is resized
+    const from = [ids, config.color.contrastLevel, this._tickLabelTiers[0]?.children[0]];
+    if (from.some((value, i) => value !== this._near.from[i])) {
+      this._near = {
+        from,
+        labels: ids ? this._labelsNear([...ids]) : new Map()
+      };
+    }
+    return this._near.labels;
+  }
+
+  protected _labelsNear(datapointIds: string[]): Map<number, number> {
+    const values = datapointIds.map(id => {
+      const { seriesKey, index } = datapointIdToCursor(id);
+      return this._chartInfo.valueOnAxis(seriesKey, index, this.coord);
+    }).filter(value => value !== null);
+    return labelsNear(values, this._chartInfo.valueAxisRange(this.coord), {
+      resting: this._tickLabelTiers.length
+        ? this._tickLabelTiers.flatMap(tier => tier.restingIndices)
+        : this._chartInfo.restingLabels(this.coord)!.indices,
+      isTooClose: (a, b) => this._tickLabelTiers.some(tier => tier.isTooClose(a, b)),
+      // No fading at the highest contrast. (In forced colors, CSS stops it.)
+      minOpacity: this._paraState.config.color.contrastLevel >= 1 ? 1 : FAINTEST_NEAR_LABEL
+    });
+  }
+
   /**
    * With axis.valueLabels, the id of the gridline, drawn or not, at the label
    * nearest `point`, if that's over this axis's labels; otherwise null.
@@ -383,7 +429,8 @@ export class HorizAxis extends Axis<'horiz'> {
           datatype: this.datatype,
           isFacetIndep: this._facet.variableType === 'independent',
           resting: this._chartInfo.restingLabels(this.coord),
-          gridlineIdOfLabel: index => this._tickStrip?.gridlineIdOfLabel(index)
+          gridlineIdOfLabel: index => this._tickStrip?.gridlineIdOfLabel(index),
+          nearLabels: () => this.nearLabels
         },
         this._isPrimary
       ));
@@ -426,6 +473,7 @@ export class HorizAxis extends Axis<'horiz'> {
       isChartIntertick: this._chartInfo.isIntertick,
       isFacetIndep: this._facet.variableType === 'independent',
       resting: this._chartInfo.restingLabels(this.coord),
+      nearLabels: () => this.nearLabels,
       isPrimary: this._isPrimary
     },);
   }
@@ -540,7 +588,8 @@ export class VertAxis extends Axis<'vert'> {
         datatype: this.datatype,
         isFacetIndep: this._facet.variableType === 'independent',
         resting: this._chartInfo.restingLabels(this.coord),
-        gridlineIdOfLabel: index => this._tickStrip?.gridlineIdOfLabel(index)
+        gridlineIdOfLabel: index => this._tickStrip?.gridlineIdOfLabel(index),
+          nearLabels: () => this.nearLabels
       },
         this._isPrimary
       ));
@@ -572,6 +621,7 @@ export class VertAxis extends Axis<'vert'> {
       isChartIntertick: this._chartInfo.isIntertick,
       isFacetIndep: this._facet.variableType === 'independent',
       resting: this._chartInfo.restingLabels(this.coord),
+      nearLabels: () => this.nearLabels,
       isPrimary: this._isPrimary
     });
   }

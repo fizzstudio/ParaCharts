@@ -1,4 +1,4 @@
-import { type ChartType, enumerate } from "@fizz/chartsignal-internal";
+import { type ChartType, type Datapoint, enumerate } from "@fizz/chartsignal-internal";
 import { PlaneChartInfo } from './plane_chart';
 import { SettingsManager, type ParaState } from '../state';
 import { DeepReadonly, LegendConfig, type TypeHistogramConfig } from "../config/config_types";
@@ -47,6 +47,11 @@ export class HistogramChartInfo extends PlaneChartInfo {
     this._paraState.clearVisited();
     this._paraState.clearSelected();
     super._init();
+  }
+
+  // The end of the whole bar, which has every series' count
+  protected _axisValue(datapoint: Datapoint, _facetKey: string): number | null {
+    return this._grid.reduce((total, counts) => total + counts[datapoint.datapointIndex], 0);
   }
 
   async setup() {

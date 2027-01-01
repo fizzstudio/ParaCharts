@@ -11,7 +11,7 @@ import '../../../../lib/parachart/parachart';
 import { ParaView } from '../../../../lib/paraview/paraview';
 import { Axis } from '../../../../lib/view/axis/axis';
 import { VertTickStrip } from '../../../../lib/view/axis/tick_strip';
-import { ParaState } from '../../../../lib/state/parastate';
+import { makeDatapointId, ParaState } from '../../../../lib/state/parastate';
 import { GlobalState } from '../../../../lib/state';
 
 /**
@@ -21,6 +21,7 @@ import { GlobalState } from '../../../../lib/state';
  */
 function setUp({ gridlines = '1', isPrimary = true, resting = [0, 2, 4] as number[] | null } = {}) {
   const paraState = new ParaState(new GlobalState({}), { 'grid.horizStrokeWidth': gridlines });
+  const near = new Map<number, number>();
   const context: any = {
     requestUpdate: () => {}, registerView: () => {}, unregisterView: () => {}, paraState,
   };
@@ -30,7 +31,7 @@ function setUp({ gridlines = '1', isPrimary = true, resting = [0, 2, 4] as numbe
   } as any, 1, {
     orientation: 'vert', coord: 'y', length: 400, tickCount: 5, tickStep: 1, orthoAxisPosition: 'south',
     zeroIndex: 0, isChartIntertick: false, isFacetIndep: false, isPrimary,
-    resting: resting && { indices: resting, zeroIndex: -1 },
+    resting: resting && { indices: resting, zeroIndex: -1 }, nearLabels: () => near,
   } as any);
   strip._createTicks();
   const axis = Object.create(Axis.prototype, {
@@ -44,9 +45,9 @@ function setUp({ gridlines = '1', isPrimary = true, resting = [0, 2, 4] as numbe
     _plotHoveredGridlines: { value: [], writable: true },
   });
   strip.addRules(300);
-  const shown = (rules: any[]) => rules.filter(rule => !rule.isHiddenNow).map(rule => rule.y);
+  const shown = (rules: any[]) => rules.filter(rule => rule.opacityNow > 0).map(rule => rule.y);
   return {
-    paraState, strip,
+    paraState, strip, near,
     /** Move the pointer there, and get the y values of the tick marks and gridlines that show */
     moveTo(point: { x: number, y: number } | null) {
       view.updatePlotGridlineHover(point);
@@ -97,6 +98,18 @@ describe('a hidden label', () => {
   });
 });
 
+describe('a label near a datapoint', () => {
+  it('has its gridline and tick mark, as faint as it is, until it is hovered', () => {
+    const { strip, near, moveTo } = setUp();
+    near.set(3, 0.7);
+    expect(moveTo({ x: 150, y: 50 })).toEqual([0, 100, 200, 400]);
+    const at100 = () => strip.children.filter((rule: any) => rule.y === 100).map((rule: any) => rule.opacityNow);
+    expect(at100()).toEqual([0.7, 0.7]);
+    moveTo({ x: 150, y: 100 });
+    expect(at100()).toEqual([1, 1]);
+  });
+});
+
 describe('with every label shown', () => {
   it('nothing is hovered, as before, unless the hover width differs', () => {
     const { paraState, moveTo } = setUp({ resting: null });
@@ -118,5 +131,37 @@ describe('a label and its gridline', () => {
   it("aren't mixed up with a combo chart's second axis", () => {
     const [first, second] = [setUp(), setUp({ isPrimary: false })];
     expect(first.strip.gridlineIdOfLabel(3)).not.toBe(second.strip.gridlineIdOfLabel(3));
+  });
+});
+
+describe('the datapoint that the pointer is on', () => {
+  function point(config: Record<string, string | boolean>) {
+    const paraState = new ParaState(new GlobalState({}), config);
+    const found = { datapoint: { seriesKey: 'north', datapointIndex: 2 } };
+    const pointedDatapoints = (view: typeof found | null) => view ? [view.datapoint] : [];
+    const view = Object.create(ParaView.prototype, {
+      _paraState: { value: paraState },
+      _documentView: { value: { chartLayers: { dataLayer: { pointedDatapoints } } } },
+    });
+    return { paraState, view, found };
+  }
+
+  it('is kept until the pointer leaves it, or the chart', () => {
+    const { paraState, view, found } = point({ 'axis.valueLabels': 'ends', 'axis.isLabelShownNearDatapoint': true });
+    view.updateHoveredDatapoints(() => found);
+    expect(paraState.hoveredDatapoints).toEqual([makeDatapointId('north', 2)]);
+    view.updateHoveredDatapoints(() => null);
+    expect(paraState.hoveredDatapoints).toEqual([]);
+    view.updateHoveredDatapoints(() => found);
+    view.updateHoveredDatapoints(null);
+    expect(paraState.hoveredDatapoints).toEqual([]);
+  });
+
+  it("isn't looked for unless its labels can show", () => {
+    for (const config of [{ 'axis.valueLabels': 'ends' }, { 'axis.isLabelShownNearDatapoint': true }]) {
+      const { paraState, view, found } = point(config);
+      view.updateHoveredDatapoints(() => found);
+      expect(paraState.hoveredDatapoints).toEqual([]);
+    }
   });
 });

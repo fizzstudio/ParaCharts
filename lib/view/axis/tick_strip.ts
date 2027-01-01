@@ -48,6 +48,8 @@ export interface TickStripOptions {
   isFacetIndep: boolean;
   /** The labels shown at rest (axis.valueLabels); null for all of them */
   resting: RestingLabels | null;
+  /** The hidden labels shown near datapoints, by index, and their opacities (Axis.nearLabels) */
+  nearLabels: () => ReadonlyMap<number, number>;
   /** Not a combo chart's second vertical axis */
   isPrimary: boolean;
 }
@@ -156,6 +158,11 @@ export abstract class TickStrip extends Container(View) {
   protected _isLabelHidden(position: number): boolean {
     const { resting, tickCount } = this._options;
     return !!resting && !resting.indices.includes(labelIndexAtTick(position, tickCount, this._isInLabelOrder));
+  }
+
+  protected _nearOpacity(position: number): () => number | undefined {
+    const index = labelIndexAtTick(position, this._options.tickCount, this._isInLabelOrder);
+    return () => this._options.nearLabels().get(index);
   }
 
   // The tick mark too, unless axis.isTickHiddenWithLabel is off
@@ -295,6 +302,7 @@ export class HorizTickStrip extends TickStrip {
         this.paraview, idx % this._majorModulus === 0, tickLength);
       tick.isHiddenAtRest = this._isTickHidden(idx);
       tick.gridlineId = this._gridLineId(idx);
+      tick.nearOpacity = this._nearOpacity(idx);
       this.append(tick);
       this._children.at(-1)!.x = this._ruleXs[i];
       this._children.at(-1)!.y = tickMarkStart(this._ruleY, offsetGap,
@@ -319,6 +327,7 @@ export class HorizTickStrip extends TickStrip {
         this._gridLineId(idx), this._options.coord);
       gridline.isHiddenAtRest = this._isLabelHidden(idx);
       gridline.gridlineId = this._gridLineId(idx);
+      gridline.nearOpacity = this._nearOpacity(idx);
       this.append(gridline);
       this._children.at(-1)!.x = this._ruleXs[i];
       this._children.at(-1)!.y = this._ruleY;
@@ -421,6 +430,7 @@ export class VertTickStrip extends TickStrip {
         this.paraview, i % this._majorModulus === 0, tickLength);
       tick.isHiddenAtRest = this._isTickHidden(i);
       tick.gridlineId = this._gridLineId(i);
+      tick.nearOpacity = this._nearOpacity(i);
       this.append(tick);
       this._children.at(-1)!.x = tickMarkStart(this._ruleX, offsetGap,
         this._axisSettings.position !== 'east');
@@ -444,6 +454,7 @@ export class VertTickStrip extends TickStrip {
         this._gridLineId(i), this._options.coord);
       gridline.isHiddenAtRest = this._isLabelHidden(i);
       gridline.gridlineId = this._gridLineId(i);
+      gridline.nearOpacity = this._nearOpacity(i);
       this.append(gridline);
       this._children.at(-1)!.x = this._ruleX;
       this._children.at(-1)!.y = this._ruleYs[i];

@@ -309,6 +309,10 @@ export class ParaState extends BaseState {
   // (grid.horizStrokeWidth, grid.vertStrokeWidth). Replaced, never changed
   // in place, so setting it redraws.
   @property() hoveredGridlines: readonly string[] = [];
+  // The ids of the datapoints that the pointer is on, for the value axis
+  // labels near them (Axis.nearLabels). Kept only while those are in use
+  // (ParaView.updateHoveredDatapoints()). Replaced, as above.
+  @property() hoveredDatapoints: readonly string[] = [];
 
   // The input in use now, pointer or keyboard (popup_activation.ts,
   // ActiveInput). @property(), so a change redraws: under 'all' it decides

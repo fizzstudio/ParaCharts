@@ -30,6 +30,8 @@ import { HoverSpeech } from '../components/aria_live/hover_speech';
 import { readerIsAt } from '../components/aria_live/reader_presence';
 import { hostedVoices, hostedStatusNews, type HostedVoiceStatus } from '../speech/hosted_voice';
 import { type HotkeyEvent } from '../state';
+import { makeDatapointId } from '../state/parastate';
+import { type DatapointView } from '../view/data/datapoint';
 import { AvailableActions } from '../state/action_map';
 import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
@@ -599,6 +601,10 @@ export class ParaView extends ParaComponent implements ViewContext {
         .tick-label-horiz,
         .tick-label-vert  { fill: CanvasText; }
         .tick             { stroke: CanvasText; opacity: 0.25; }
+        /* No fading near a datapoint (axis.isLabelShownNearDatapoint) */
+        .tick-label       { fill-opacity: 1; }
+        .tick,
+        .grid             { stroke-opacity: 1; }
         .datapoint.visited { fill: GrayText; stroke: GrayText; }
         .series-0, .series-1, .series-2, .series-3,
         .series-4, .series-5, .series-6, .series-7,
@@ -1061,6 +1067,24 @@ export class ParaView extends ParaComponent implements ViewContext {
       this._paraState.setGridlineHovered(id, true);
     }
     this._plotHoveredGridlines = next;
+  }
+
+  /**
+   * Note the datapoints that the pointer is on, for the value axis labels near
+   * them (axis.isLabelShownNearDatapoint): `view` finds the one under it, if any.
+   * Only when that's in use, so that other charts don't redraw. Called by the
+   * pointer manager on each move; `view` is null when the pointer leaves.
+   */
+  updateHoveredDatapoints(view: (() => DatapointView | null) | null) {
+    const { valueLabels, isLabelShownNearDatapoint } = this._paraState.config.axis;
+    const dataLayer = this._documentView?.chartLayers?.dataLayer;
+    const ids = view && dataLayer && isLabelShownNearDatapoint && valueLabels !== 'all'
+      ? dataLayer.pointedDatapoints(view()).map(({ seriesKey, datapointIndex }) =>
+        makeDatapointId(seriesKey, datapointIndex))
+      : [];
+    if (ids.join() !== this._paraState.hoveredDatapoints.join()) {
+      this._paraState.hoveredDatapoints = ids;
+    }
   }
 
   // A settings change made by a mode, not the user, so it isn't saved as
@@ -1778,6 +1802,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         @pointerleave=${(ev: PointerEvent) => {
           // The pointer has left the chart: no gridline is near it any more
           this.updatePlotGridlineHover(null);
+          this.updateHoveredDatapoints(null);
           this.requestUpdate();
         }}
         @click=${(ev: PointerEvent | MouseEvent) => this._pointerEventManager?.handleClick(ev)}

@@ -2,7 +2,7 @@
 // step that let it show them (lib/view/axis/value_labels.ts)
 import { describe, it, expect } from 'vitest';
 import {
-  fitToLabels, isApart, isLabelHidden, isOverLabels, labelCount, labelIndexAtTick, labelsThatFit, nearestTick,
+  fitToLabels, isApart, isLabelHidden, isOverLabels, labelCount, labelIndexAtTick, labelsNear, labelsThatFit, nearestTick,
   restingLabels, type FitOptions, type ValueLabels,
 } from '../../../../lib/view/axis/value_labels';
 
@@ -165,8 +165,9 @@ describe('isLabelHidden', () => {
   const resting = [0, 5, 10];
   // Labels next to each other are too close
   const isTooClose = (a: number, b: number) => Math.abs(a - b) < 2;
-  const shownWith = (...hovered: number[]) =>
-    Array.from({ length: 11 }, (_, i) => i).filter(i => !isLabelHidden(i, resting, hovered, isTooClose));
+  const shownNear = (near: number[], ...hovered: number[]) => Array.from({ length: 11 }, (_, i) => i)
+    .filter(i => !isLabelHidden(i, resting, hovered, new Map(near.map(index => [index, 0.8])), isTooClose));
+  const shownWith = (...hovered: number[]) => shownNear([], ...hovered);
 
   it('shows only the labels at rest when nothing is hovered', () => {
     expect(shownWith()).toEqual([0, 5, 10]);
@@ -179,6 +180,12 @@ describe('isLabelHidden', () => {
 
   it('hides a label at rest that is too close to the hovered one', () => {
     expect(shownWith(4)).toEqual([0, 4, 10]);
+  });
+
+  it('adds the ones near a datapoint, which make way for the hovered one too', () => {
+    expect(shownNear([2, 3])).toEqual([0, 2, 3, 5, 10]);
+    expect(shownNear([2, 3], 8)).toEqual([0, 2, 3, 5, 8, 10]);
+    expect(shownNear([7], 8)).toEqual([0, 5, 8, 10]);
   });
 });
 
@@ -206,5 +213,51 @@ describe('nearestTick', () => {
 
   it('goes a little past each end, and no more', () => {
     expect([-30, 430, -70, 470].map(along => nearestTick(along, 400, 5, false))).toEqual([0, 4, -1, -1]);
+  });
+});
+
+describe('labelsNear', () => {
+  // 0 to 100 in tens, with 0, 50, and 100 at rest
+  function near(values: number[], { minOpacity = 0.6, closest = 1, resting = [0, 5, 10] } = {}) {
+    const labels = labelsNear(values, range(0, 100, 10),
+      { resting, minOpacity, isTooClose: (a, b) => Math.abs(a - b) < closest });
+    return Object.fromEntries([...labels].map(([index, opacity]) => [index * 10, Number(opacity.toFixed(3))]));
+  }
+
+  it('is the labels below and above the value, the further one fainter', () => {
+    expect(near([22.5])).toEqual({ 20: 1, 30: 0.8 });
+    expect(near([29.9999])).toEqual({ 20: 0.6, 30: 1 });
+  });
+
+  it('is both, solid, when the value is halfway', () => {
+    expect(near([25])).toEqual({ 20: 1, 30: 1 });
+  });
+
+  it('is the one label that the value is exactly at', () => {
+    expect(near([30])).toEqual({ 30: 1 });
+    expect(near([50])).toEqual({});
+  });
+
+  it('leaves out the ones that are there already', () => {
+    expect(near([42.5])).toEqual({ 40: 1 });
+  });
+
+  it('is for the lowest and the highest of several values', () => {
+    expect(Object.keys(near([12, 25, 33, 87]))).toEqual(['10', '20', '80', '90']);
+  });
+
+  it("doesn't fade at a lowest opacity of 1", () => {
+    expect(near([22])).toEqual({ 20: 1, 30: 0.76 });
+    expect(near([22], { minOpacity: 1 })).toEqual({ 20: 1, 30: 1 });
+  });
+
+  it('chooses from every second label when they are crowded, and never crowds one at rest', () => {
+    expect(near([25], { closest: 2, resting: [0, 10] })).toEqual({ 20: 1, 40: 0.8 });
+    expect(near([25], { closest: 2 })).toEqual({ 20: 1 });
+  });
+
+  it('is nothing for no values, or ones outside the axis', () => {
+    expect(near([])).toEqual({});
+    expect(near([-5, 120])).toEqual({});
   });
 });

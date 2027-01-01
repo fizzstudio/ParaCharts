@@ -5,8 +5,9 @@ import { describe, it, expect } from 'vitest';
 import '../../../../lib/common';
 import '../../../../lib/parachart/parachart';
 import { GlobalState } from '../../../../lib/state';
-import { ParaState } from '../../../../lib/state/parastate';
+import { makeDatapointId, ParaState } from '../../../../lib/state/parastate';
 import { type PlaneChartInfo } from '../../../../lib/chart_types/plane_chart';
+import { Axis } from '../../../../lib/view/axis/axis';
 import { HorizTickStrip, VertTickStrip } from '../../../../lib/view/axis/tick_strip';
 import titanic from '../../../stories/percent/titanic.json';
 import geyser from '../../../demo-data/scatter-manifest-geyser.json';
@@ -118,6 +119,109 @@ describe('which axes are value axes', () => {
   });
 });
 
+describe('where a datapoint is on its value axis', () => {
+  // First class: 203 saved and 122 lost, of 325
+  const firstClass = ({ chart, state }: Awaited<ReturnType<typeof load>>) =>
+    state.model!.seriesKeys.map(key => chart.valueOnAxis(key, 0, 'y'));
+
+  it('is the end of the whole bar, when bars are stacked', async () => {
+    expect(firstClass(await load(titanic, { 'type.column.stacking': 'standard' }, 'column'))).toEqual([325, 325]);
+    expect(firstClass(await load(titanic, { 'type.column.stacking': 'percent' }, 'column'))).toEqual([100, 100]);
+  });
+
+  it('is its own value, when they are side by side', async () => {
+    expect(firstClass(await load(titanic, { 'type.column.stacking': 'none' }, 'column'))).toEqual([203, 122]);
+    expect(firstClass(await load(titanic, {}, 'lollipop'))).toEqual([203, 122]);
+    expect(firstClass(await load(titanic, {}, 'line'))).toEqual([203, 122]);
+  });
+
+  it('is the running total, in a waterfall chart', async () => {
+    const { chart, state } = await load(titanic, {}, 'waterfall');
+    const [first] = state.model!.seriesKeys;
+    const values = state.model!.series[0].datapoints.map(dp => dp.facetValueAsNumber('y')!);
+    expect(chart.valueOnAxis(first, 1, 'y')).toBe(values[0] + values[1]);
+  });
+
+  it('is its count, in a histogram, and both of its values, in a scatter plot', async () => {
+    const counts = await load(histogram, {});
+    const [bar] = counts.state.model!.series[0].datapoints;
+    expect(counts.chart.valueOnAxis(bar.seriesKey, 0, 'y')).toBe(bar.facetValueAsNumber('y'));
+    const scatter = await load(geyser, {});
+    const [dot] = scatter.state.model!.series[0].datapoints;
+    for (const facet of ['x', 'y']) {
+      expect(scatter.chart.valueOnAxis(dot.seriesKey, 0, facet)).toBe(dot.facetValueAsNumber(facet));
+    }
+  });
+
+  it('is nowhere for a series that the chart does not have', async () => {
+    const { chart } = await load(titanic, {}, 'column');
+    expect(chart.valueOnAxis('nobody', 0, 'y')).toBeNull();
+  });
+});
+
+// The real Axis.nearLabels, on a stand-in for the axis
+describe('the labels near a datapoint', () => {
+  async function setUp(config: Record<string, string | number | boolean> = {}) {
+    // Side by side, from 0 to 700 in hundreds: 528 is the highest
+    const { state, chart } = await load(titanic, {
+      'type.column.stacking': 'none', 'axis.valueLabels': 'ends', 'axis.isLabelShownNearDatapoint': true,
+      'color.contrastLevel': 0.6, ...config
+    }, 'column');
+    const axis = Object.create(Axis.prototype, {
+      _paraState: { value: state }, _chartInfo: { value: chart }, coord: { value: 'y' },
+      _tickStrip: { value: { hasHiddenLabels: true } },
+      _tickLabelTiers: { value: [{ children: [], restingIndices: chart.restingLabels('y')!.indices, isTooClose: () => false }] },
+      _near: { value: { from: [], labels: new Map() }, writable: true },
+    });
+    const [saved, lost] = state.model!.series.map(series => series.datapoints[0]);
+    const { step } = chart.valueAxisRange('y');
+    const around = (value: number) => [Math.floor(value / step), Math.ceil(value / step)];
+    const near = () => [...(axis as any).nearLabels.keys()].sort((a, b) => a - b);
+    return { state, axis, saved, lost, around, near };
+  }
+
+  it('follow the visited one', async () => {
+    const { state, saved, lost, around, near } = await setUp();
+    state.visit([saved]);
+    expect(near()).toEqual(around(203));
+    state.visit([lost]);
+    expect(near()).toEqual(around(122));
+    state.clearVisited();
+    expect(near()).toEqual([]);
+  });
+
+  it('follow the one that the pointer is on, until the keyboard is used', async () => {
+    const { state, saved, lost, around, near } = await setUp();
+    state.visit([saved]);
+    state.setActiveInput('pointer');
+    state.hoveredDatapoints = [makeDatapointId(lost.seriesKey, 0)];
+    expect(near()).toEqual(around(122));
+    state.setActiveInput('keyboard');
+    expect(near()).toEqual(around(203));
+  });
+
+  it('fade, but not at the highest contrast', async () => {
+    const opacities = async (contrastLevel: number) => {
+      const { state, axis, saved } = await setUp({ 'color.contrastLevel': contrastLevel });
+      state.visit([saved]);
+      return [...(axis as any).nearLabels.values()] as number[];
+    };
+    // 203 is just above 200, so 300's label is nearly as faint as it gets
+    const faintest = Math.min(...await opacities(0.6));
+    expect(faintest).toBeLessThan(0.3);
+    expect(faintest).toBeGreaterThan(0);
+    expect(await opacities(1)).toEqual([1, 1]);
+  });
+
+  it("don't show with the option off, or with the crosshair on", async () => {
+    for (const config of [{ 'axis.isLabelShownNearDatapoint': false }, { 'crosshair.isShown': true }]) {
+      const { state, saved, near } = await setUp(config);
+      state.visit([saved]);
+      expect(near()).toEqual([]);
+    }
+  });
+});
+
 // Five ticks, whose labels at rest are the lowest, the next (zero), and the highest
 describe('tick marks and gridlines', () => {
   const resting = { indices: [0, 1, 4], zeroIndex: 1 };
@@ -141,7 +245,7 @@ describe('tick marks and gridlines', () => {
     };
     const options: any = {
       orientation: strip, coord: 'y', length: 400, tickCount: 5, tickStep: 1, orthoAxisPosition,
-      zeroIndex: 1, isChartIntertick: false, isFacetIndep: false, resting,
+      zeroIndex: 1, isChartIntertick: false, isFacetIndep: false, resting, nearLabels: () => new Map(),
     };
     const view: any = strip === 'horiz'
       ? new HorizTickStrip(paraview, settings, 1, options)

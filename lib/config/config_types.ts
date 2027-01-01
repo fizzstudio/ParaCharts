@@ -176,6 +176,8 @@ export interface AxisConfig extends ConfigGroup {
   valueLabels: 'all' | 'ends' | 'endsAndMiddle' | 'endsAndThirds' | 'endsAndQuarters' | 'sparseOptimal';
   /** Make a value axis longer, by one or two steps, if the labels that valueLabels asks for wouldn't divide it evenly otherwise. An axis whose highest value is set keeps its range, and so does one from 0% to 100%. When an axis can't be divided evenly, only its ends show */
   isExtendedForLabels: boolean;
+  /** While the reader is on a datapoint, by keyboard, pointer, or touch, show the hidden labels (valueLabels) just below and above its value, the further one fainter. Not while the crosshair is on, since that shows the value on the axis */
+  isLabelShownNearDatapoint: boolean;
   /** Hide a value axis's tick marks where valueLabels hides their labels */
   isTickHiddenWithLabel: boolean;
   /** Horizontal axis display and layout. */

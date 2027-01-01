@@ -27,6 +27,7 @@ import { bboxOfBboxes } from '../../../common/utils';
 import { BaseChartInfo } from '../../../chart_types/base_chart';
 import { Bezier, loopParaviewRefresh } from '../../../common';
 import { makeDatapointId } from '../../../state/parastate';
+import { type Datapoint } from '@fizz/chartsignal-internal';
 // Who a popup or crosshair belongs to (popup_store.ts)
 import { type PopupOwner } from '../../../state/popup_store';
 import { ConfigGroup } from '../../../config/config_types';
@@ -330,6 +331,15 @@ export abstract class DataLayer extends PlotLayer {
   datapointView(seriesKey: string, index: number): DatapointView | undefined {
     return this.datapointViews.find(view =>
       view.seriesKey === seriesKey && view.index === index);
+  }
+
+  /**
+   * The datapoints that the pointer is on, given the datapoint view under it,
+   * if any. Overridden by charts where it only has to be near one, or that
+   * draw several as one.
+   */
+  pointedDatapoints(view: DatapointView | null): Datapoint[] {
+    return view ? [view.datapoint] : [];
   }
 
   datapointViewForId(id: string) {

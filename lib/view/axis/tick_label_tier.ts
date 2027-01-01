@@ -46,6 +46,8 @@ export interface TickLabelTierOptions {
   resting: RestingLabels | null;
   /** The id of the gridline at a label, which marks the label as hovered too */
   gridlineIdOfLabel: (index: number) => string | undefined;
+  /** The hidden labels shown near datapoints, by index, and their opacities (Axis.nearLabels) */
+  nearLabels: () => ReadonlyMap<number, number>;
 }
 
 export class LabelOverlapError extends Error {}
@@ -150,6 +152,7 @@ export abstract class TickLabelTier extends Container(View) {
           'tick-label', `tick-label-${this._options.orientation}`,
           this._axisSettings.position as string],
         isHiddenNow: this._restingIndices ? () => this._isLabelHidden(i) : undefined,
+        opacityNow: this._restingIndices ? () => this._labelOpacity(i) : undefined,
         role: 'axislabel',
         text: labelText,
         wrapWidth: this._labelWrapWidth,
@@ -209,15 +212,36 @@ export abstract class TickLabelTier extends Container(View) {
   /** Where a label is along the axis */
   protected abstract _labelSpan(index: number): LabelSpan;
 
+  /** With axis.valueLabels, the labels shown at rest, without any that don't fit */
+  get restingIndices(): readonly number[] {
+    return this._restingIndices ?? [];
+  }
+
+  /** Whether two labels, by index, are too close to show together */
+  isTooClose(index: number, other: number): boolean {
+    const { labels } = this._options.content;
+    // A staggered tier's blanks don't need any room
+    return !!labels[index] && !!labels[other]
+      && !isApart(this._labelSpan(index), this._labelSpan(other), this._axisSettings.ticks.labels.gap);
+  }
+
+  protected _isHovered(index: number): boolean {
+    return this.paraview.paraState.hoveredGridlines.includes(this._options.gridlineIdOfLabel(index) ?? '');
+  }
+
   // With axis.valueLabels, asked at each render, since it follows the
-  // hovered gridlines (ParaView.updatePlotGridlineHover())
+  // hovered gridlines (ParaView.updatePlotGridlineHover()) and datapoints
+  // (Axis.nearLabels)
   protected _isLabelHidden(index: number): boolean {
-    const { hoveredGridlines } = this.paraview.paraState;
-    const hovered = !hoveredGridlines.length ? [] : this._children.map((_, i) => i).filter(i =>
-      // A staggered tier's blanks don't need any room
-      this._options.content.labels[i] && hoveredGridlines.includes(this._options.gridlineIdOfLabel(i) ?? ''));
-    return isLabelHidden(index, this._restingIndices!, hovered, (a, b) =>
-      !isApart(this._labelSpan(a), this._labelSpan(b), this._axisSettings.ticks.labels.gap));
+    const hovered = this.paraview.paraState.hoveredGridlines.length
+      ? this._children.map((_, i) => i).filter(i => this._isHovered(i))
+      : [];
+    return isLabelHidden(index, this._restingIndices!, hovered, this._options.nearLabels(),
+      (a, b) => this.isTooClose(a, b));
+  }
+
+  protected _labelOpacity(index: number): number | undefined {
+    return this._isHovered(index) ? undefined : this._options.nearLabels().get(index);
   }
 
   // GRIDLINE HOVER: show the gridline at this label's place along the axis

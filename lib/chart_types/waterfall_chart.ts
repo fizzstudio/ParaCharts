@@ -80,6 +80,13 @@ export class WaterfallChartInfo extends PlaneChartInfo {
       : computeAxisRange(0, Math.max(...this._cumulativeTotals))
   }
 
+  // Where the running total is after it
+  protected _axisValue(datapoint: Datapoint, facetKey: string): number | null {
+    return facetKey === 'y'
+      ? this._cumulativeTotals[datapoint.datapointIndex]
+      : super._axisValue(datapoint, facetKey);
+  }
+
   navCursorDidChange(cursor: NavNode): void {
   }
 

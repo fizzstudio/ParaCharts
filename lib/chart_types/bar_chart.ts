@@ -180,6 +180,13 @@ export class BarChartInfo extends PlaneChartInfo {
     });
   }
 
+  // The end of the whole stack, which is what the axis measures
+  protected _axisValue(datapoint: Datapoint, facetKey: string): number | null {
+    if (facetKey !== 'y') return super._axisValue(datapoint, facetKey);
+    const stack = this._stackOf(datapoint);
+    return this._isPercent && stack.total ? 100 : stack.total;
+  }
+
   valueLabel(datapoint: Datapoint): string {
     const share = this._isPercent ? this._stackOf(datapoint).shareOf(datapoint.seriesKey) : null;
     return share === null

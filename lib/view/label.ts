@@ -56,6 +56,8 @@ export interface LabelOptions {
   hasBackground?: boolean;
   /** Asked at each render: invisible for now, but keeping its room (.hidden-at-rest) */
   isHiddenNow?: () => boolean;
+  /** Asked at each render: how opaque the text is, if not fully */
+  opacityNow?: () => number | undefined;
   pointerEnter?: (e: PointerEvent) => void;
   pointerLeave?: (e: PointerEvent) => void;
   pointerMove?: (e: PointerEvent) => void;
@@ -629,6 +631,7 @@ export class Label extends View {
         ${ref(this._elRef)}
         class=${Object.keys(classInfo).length ? classMap(classInfo) : nothing}
         role=${this.options.role ?? nothing}
+        fill-opacity=${this.options.opacityNow?.() ?? nothing}
         x=${this.fixedX}
         y=${this.fixedY}
         text-anchor=${this._textAnchor !== 'start' ? this._textAnchor : nothing}

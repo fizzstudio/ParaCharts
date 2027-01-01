@@ -170,15 +170,73 @@ export function labelsThatFit(spans: readonly LabelSpan[], gap: number, zeroInde
   return kept.map(span => span.index).sort((a, b) => a - b);
 }
 
+/** Whether two labels, by index, are too close to show together */
+export type IsTooClose = (index: number, other: number) => boolean;
+
 /**
  * Whether a label is hidden for now. One that isn't shown at rest is, unless
- * it's hovered. One that is shown at rest makes way for a hovered one that's
- * too close to it.
+ * it's hovered or near a datapoint (labelsNear()). Any of them makes way for a
+ * hovered one that's too close to it.
  */
 export function isLabelHidden(index: number, resting: readonly number[], hovered: readonly number[],
-  isTooClose: (index: number, other: number) => boolean): boolean {
+  near: ReadonlyMap<number, number>, isTooClose: IsTooClose): boolean {
   if (hovered.includes(index)) return false;
-  return !resting.includes(index) || hovered.some(other => isTooClose(index, other));
+  return !(resting.includes(index) || near.has(index)) || hovered.some(other => isTooClose(index, other));
+}
+
+export interface NearOptions {
+  /** The labels shown at rest, which always stay */
+  resting: readonly number[];
+  isTooClose: IsTooClose;
+  /** How faint the further label can get: 1 for no fading */
+  minOpacity: number;
+}
+
+/**
+ * The hidden labels to show near these values, by index, and how opaque each
+ * is: for the lowest and the highest value, the labels just below and above,
+ * or the one label that it's exactly at. Two, since the nearer one alone could
+ * be mistaken for the value.
+ *
+ * The nearer one is solid, and the further one fades with its distance, from
+ * solid when the value is halfway between them to `minOpacity`. When labels
+ * are crowded, they're chosen from every second or third, and so on.
+ */
+export function labelsNear(values: readonly number[], range: AxisRangeInfo,
+  { resting, isTooClose, minOpacity }: NearOptions): Map<number, number> {
+  const count = labelCount(range);
+  const indices = Array.from({ length: count }, (_, i) => i);
+  // How far apart labels have to be, in steps, so that none are crowded
+  let spacing = 1;
+  while (spacing < count && indices.slice(spacing).some(i => isTooClose(i - spacing, i))) spacing++;
+
+  const opacities = new Map<number, number>();
+  const add = (index: number, opacity: number) =>
+    opacities.set(index, Math.max(opacity, opacities.get(index) ?? 0));
+  for (const value of values.length ? new Set([Math.min(...values), Math.max(...values)]) : []) {
+    const place = (value - range.interval.start) / range.step;
+    const nearest = Math.round(place);
+    if (Math.abs(place - nearest) < 1e-6) {
+      if (nearest >= 0 && nearest < count) add(nearest, 1);
+      continue;
+    }
+    if (place < 0 || place > count - 1) continue;
+    const below = Math.floor(place / spacing) * spacing;
+    const above = Math.min(below + spacing, count - 1);
+    for (const index of [below, above]) {
+      // From 0, at the value, to 1, at the other label
+      const distance = Math.abs(place - index) / (above - below);
+      add(index, 1 - (1 - minOpacity) * Math.max(0, distance - 0.5) * 2);
+    }
+  }
+
+  const near = new Map<number, number>();
+  for (const [index, opacity] of [...opacities].sort((a, b) => b[1] - a[1])) {
+    if (!resting.includes(index) && ![...resting, ...near.keys()].some(other => isTooClose(index, other))) {
+      near.set(index, opacity);
+    }
+  }
+  return near;
 }
 
 /**

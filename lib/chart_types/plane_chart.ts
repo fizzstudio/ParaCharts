@@ -217,9 +217,28 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
    */
   restingLabels(facetKey: string): RestingLabels | null {
     return this._isValueAxis(facetKey)
-      ? restingLabels(this._shownRange(facetKey, this._numericAxisRange(facetKey)),
-        this._paraState.config.axis.valueLabels)
+      ? restingLabels(this.valueAxisRange(facetKey), this._paraState.config.axis.valueLabels)
       : null;
+  }
+
+  /** The range that a value axis shows */
+  valueAxisRange(facetKey: string): AxisRangeInfo {
+    return this._shownRange(facetKey, this._numericAxisRange(facetKey));
+  }
+
+  /**
+   * Where a datapoint is on a value axis, or null if it has no place there,
+   * such as one in a combo chart's other dataset
+   */
+  valueOnAxis(seriesKey: string, index: number, facetKey: string): number | null {
+    const datapoint = this.model!.atKey(seriesKey)?.datapoints[index];
+    const value = datapoint ? this._axisValue(datapoint, facetKey) : null;
+    return value !== null && Number.isFinite(value) ? value : null;
+  }
+
+  // Overridden by charts that don't draw a datapoint at its own value
+  protected _axisValue(datapoint: Datapoint, facetKey: string): number | null {
+    return datapoint.facetValueAsNumber(facetKey);
   }
 
   get yExtremes(): Interval | null {

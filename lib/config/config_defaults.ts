@@ -55,6 +55,7 @@ export const defaultConfig: Config = {
       },
       valueLabels: "all",
       isExtendedForLabels: true,
+      isLabelShownNearDatapoint: false,
       isTickHiddenWithLabel: true,
       vert: {
         isDrawAxis: true,
