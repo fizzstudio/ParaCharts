@@ -367,6 +367,21 @@
       {
         "json": "$.jim.datasets[0].series[?(@.key=='Solar')].records[*]",
         "note": "From \"Table 3.1.A. Net Generation by Energy Source: Total (All Sectors), 2015 - 2025\", in thousand megawatthours, the column Solar. It covers only utility-scale facilities. The page gives a separate estimate for small-scale solar, which isn't in the chart: 93,041 in 2025, for example."
+      },
+      {
+        "json": "$.jim.datasets[0].series[?(@.key=='Wind and other renewables')].records[*]",
+        "note": "\"Wind and other renewables\" is this chart's name for the column Renewable Sources Excluding Hydroelectric and Solar. The notes on the page list wind among these sources."
+      },
+      {
+        "json": [
+          "$.jim.datasets[0].series[?(@.key=='Coal')].records[*]",
+          "$.jim.datasets[0].series[?(@.key=='Natural gas')].records[*]",
+          "$.jim.datasets[0].series[?(@.key=='Nuclear')].records[*]",
+          "$.jim.datasets[0].series[?(@.key=='Hydroelectric')].records[*]",
+          "$.jim.datasets[0].series[?(@.key=='Solar')].records[*]",
+          "$.jim.datasets[0].series[?(@.key=='Wind and other renewables')].records[*]"
+        ],
+        "note": "The chart leaves out the column Hydroelectric Pumped Storage, because it's negative, so it can't be a part of a whole. Each share is of the total without it, so it differs slightly from a share of the table's own total."
       }
     ],
     "datasets": [
