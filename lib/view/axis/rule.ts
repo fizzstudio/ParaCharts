@@ -35,8 +35,12 @@ export abstract class AxisRule extends View {
   declare protected _parent: TickStrip;
   protected _move?: string;
   protected _line?: string;
-  /** Invisible, as the tick label here is (axis.valueLabels) */
+  /**
+   * Invisible, as the tick label here is (axis.valueLabels), except while
+   * the gridline here, `gridlineId`, is hovered
+   */
   isHiddenAtRest = false;
+  gridlineId = '';
 
   constructor(
     paraview: ViewContext,
@@ -118,13 +122,17 @@ export abstract class AxisRule extends View {
     this.updateSize();
   }
 
+  get isHiddenNow() {
+    return this.isHiddenAtRest && !this.paraview.paraState.hoveredGridlines.includes(this.gridlineId);
+  }
+
   content() {
     const move = this.move;
     const line = this.line;
     return svg`
       <path
         id=${this._id || nothing}
-        class=${classMap({ ...this.classInfo, 'hidden-at-rest': this.isHiddenAtRest })}
+        class=${classMap({ ...this.classInfo, 'hidden-at-rest': this.isHiddenNow })}
         d=${move + ' ' + line}
         stroke-width=${this._strokeWidth}
       ></path>

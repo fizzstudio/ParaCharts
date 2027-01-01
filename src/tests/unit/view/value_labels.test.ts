@@ -2,7 +2,8 @@
 // step that let it show them (lib/view/axis/value_labels.ts)
 import { describe, it, expect } from 'vitest';
 import {
-  fitToLabels, labelCount, labelIndexAtTick, labelsThatFit, restingLabels, type FitOptions, type ValueLabels,
+  fitToLabels, isApart, isLabelHidden, isOverLabels, labelCount, labelIndexAtTick, labelsThatFit, nearestTick,
+  restingLabels, type FitOptions, type ValueLabels,
 } from '../../../../lib/view/axis/value_labels';
 
 const range = (start: number, end: number, step: number) => ({ interval: { start, end }, step });
@@ -157,5 +158,53 @@ describe('labelIndexAtTick', () => {
     expect(labelIndexAtTick(2, 11, true)).toBe(2);
     expect(labelIndexAtTick(0, 11, false)).toBe(10);
     expect(labelIndexAtTick(10, 11, false)).toBe(0);
+  });
+});
+
+describe('isLabelHidden', () => {
+  const resting = [0, 5, 10];
+  // Labels next to each other are too close
+  const isTooClose = (a: number, b: number) => Math.abs(a - b) < 2;
+  const shownWith = (...hovered: number[]) =>
+    Array.from({ length: 11 }, (_, i) => i).filter(i => !isLabelHidden(i, resting, hovered, isTooClose));
+
+  it('shows only the labels at rest when nothing is hovered', () => {
+    expect(shownWith()).toEqual([0, 5, 10]);
+  });
+
+  it('adds the hovered one', () => {
+    expect(shownWith(3)).toEqual([0, 3, 5, 10]);
+    expect(shownWith(5)).toEqual([0, 5, 10]);
+  });
+
+  it('hides a label at rest that is too close to the hovered one', () => {
+    expect(shownWith(4)).toEqual([0, 4, 10]);
+  });
+});
+
+describe('isApart', () => {
+  it('needs the gap, in either order', () => {
+    const [low, high] = [{ index: 0, start: 0, end: 10 }, { index: 1, start: 15, end: 25 }];
+    expect([isApart(low, high, 5), isApart(high, low, 5), isApart(low, high, 6)]).toEqual([true, true, false]);
+  });
+});
+
+describe('isOverLabels', () => {
+  it('is the part of the axis next to the plot, without the title', () => {
+    // On the left: an axis from 0 to 60, with a title in the first 20
+    expect([10, 30, 60].map(x => isOverLabels(x, 0, 60, 40, 60))).toEqual([false, true, true]);
+    // On the right, or below: an axis from 500 to 560
+    expect([490, 510, 550].map(x => isOverLabels(x, 500, 60, 40, 60))).toEqual([false, true, false]);
+  });
+});
+
+describe('nearestTick', () => {
+  it('is the nearest, from whichever end ticks count', () => {
+    expect(nearestTick(130, 400, 5, false)).toBe(1);
+    expect(nearestTick(130, 400, 5, true)).toBe(3);
+  });
+
+  it('goes a little past each end, and no more', () => {
+    expect([-30, 430, -70, 470].map(along => nearestTick(along, 400, 5, false))).toEqual([0, 4, -1, -1]);
   });
 });

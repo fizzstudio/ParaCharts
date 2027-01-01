@@ -24,6 +24,7 @@ import { Label } from '../label';
 import { type AxisLine, HorizAxisLine, VertAxisLine } from './axis_line';
 import { type TickLabelTier, HorizTickLabelTier, VertTickLabelTier } from './tick_label_tier';
 import { type TickStrip, HorizTickStrip, VertTickStrip } from './tick_strip';
+import { isOverLabels } from './value_labels';
 import { type ParaState } from '../../state/parastate';
 import { Popup } from '../popup';
 import { type ViewContext } from '../view_context';
@@ -292,6 +293,22 @@ export abstract class Axis<T extends AxisOrientation> extends Container(View) {
   addGridRules(length: number) {
     this._tickStrip?.addRules(length);
   }
+
+  /**
+   * With axis.valueLabels, the id of the gridline, drawn or not, at the label
+   * nearest `point`, if that's over this axis's labels; otherwise null.
+   * @param point - in the document view's coordinates, as is `plot`
+   */
+  gridlineIdAt(point: { x: number, y: number }, plot: { x: number, y: number }): string | null {
+    const strip = this._tickStrip;
+    if (!strip?.hasHiddenLabels) return null;
+    const sizes = [...this._tickLabelTiers, strip].map(view => this.isHoriz() ? view.paddedHeight : view.paddedWidth);
+    const depth = sizes.reduce((sum, size) => sum + size, 0);
+    const isOver = this.isHoriz()
+      ? isOverLabels(point.y, this.y, this.height, depth, plot.y)
+      : isOverLabels(point.x, this.x, this.width, depth, plot.x);
+    return isOver ? strip.gridlineIdOfNearestLabel(this.isHoriz() ? point.x - plot.x : point.y - plot.y) : null;
+  }
 }
 
 /**
@@ -365,7 +382,8 @@ export class HorizAxis extends Axis<'horiz'> {
           isChartIntertick: this._chartInfo.isIntertick,
           datatype: this.datatype,
           isFacetIndep: this._facet.variableType === 'independent',
-          resting: this._chartInfo.restingLabels(this.coord)
+          resting: this._chartInfo.restingLabels(this.coord),
+          gridlineIdOfLabel: index => this._tickStrip?.gridlineIdOfLabel(index)
         },
         this._isPrimary
       ));
@@ -407,7 +425,8 @@ export class HorizAxis extends Axis<'horiz'> {
       zeroIndex: this._tickLabelTierValues[0].labels.findIndex(label => label === '0'),
       isChartIntertick: this._chartInfo.isIntertick,
       isFacetIndep: this._facet.variableType === 'independent',
-      resting: this._chartInfo.restingLabels(this.coord)
+      resting: this._chartInfo.restingLabels(this.coord),
+      isPrimary: this._isPrimary
     },);
   }
 
@@ -520,7 +539,8 @@ export class VertAxis extends Axis<'vert'> {
         isChartIntertick: this._chartInfo.isIntertick,
         datatype: this.datatype,
         isFacetIndep: this._facet.variableType === 'independent',
-        resting: this._chartInfo.restingLabels(this.coord)
+        resting: this._chartInfo.restingLabels(this.coord),
+        gridlineIdOfLabel: index => this._tickStrip?.gridlineIdOfLabel(index)
       },
         this._isPrimary
       ));
@@ -551,7 +571,8 @@ export class VertAxis extends Axis<'vert'> {
       zeroIndex: this._tickLabelTierValues[0].labels.findIndex(label => label === '0'),
       isChartIntertick: this._chartInfo.isIntertick,
       isFacetIndep: this._facet.variableType === 'independent',
-      resting: this._chartInfo.restingLabels(this.coord)
+      resting: this._chartInfo.restingLabels(this.coord),
+      isPrimary: this._isPrimary
     });
   }
 

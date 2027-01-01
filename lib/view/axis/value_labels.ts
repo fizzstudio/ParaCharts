@@ -141,6 +141,11 @@ export interface LabelSpan {
   end: number;
 }
 
+/** Whether two labels are at least `gap` apart */
+export function isApart(span: LabelSpan, other: LabelSpan, gap: number): boolean {
+  return Math.round(Math.max(span.start - other.end, other.start - span.end)) >= gap;
+}
+
 /**
  * The indices of the labels at rest that fit, at least `gap` apart. Some can
  * be too close on a very short axis, or when zero is next to an end. Zero
@@ -148,8 +153,8 @@ export interface LabelSpan {
  * the labels are evenly spaced; if they don't, the middle one may.
  */
 export function labelsThatFit(spans: readonly LabelSpan[], gap: number, zeroIndex: number): number[] {
-  const fits = (span: LabelSpan, others: readonly LabelSpan[]) => others.every(other => other === span
-    || Math.round(Math.max(span.start - other.end, other.start - span.end)) >= gap);
+  const fits = (span: LabelSpan, others: readonly LabelSpan[]) =>
+    others.every(other => other === span || isApart(span, other, gap));
   const inOrder = [...spans].sort((a, b) => a.index - b.index);
   const kept = inOrder.filter(span => span.index === zeroIndex);
   for (const end of new Set([inOrder[0], inOrder.at(-1)])) {
@@ -166,8 +171,42 @@ export function labelsThatFit(spans: readonly LabelSpan[], gap: number, zeroInde
 }
 
 /**
- * The index of the label at tick position `position`. Ticks and labels can
- * count from opposite ends of the axis.
+ * Whether a label is hidden for now. One that isn't shown at rest is, unless
+ * it's hovered. One that is shown at rest makes way for a hovered one that's
+ * too close to it.
+ */
+export function isLabelHidden(index: number, resting: readonly number[], hovered: readonly number[],
+  isTooClose: (index: number, other: number) => boolean): boolean {
+  if (hovered.includes(index)) return false;
+  return !resting.includes(index) || hovered.some(other => isTooClose(index, other));
+}
+
+/**
+ * Whether a pointer is over an axis's labels and tick marks, the `depth` of
+ * the axis that's nearest the plot, rather than its title. All are measured
+ * across the axis: from the left for a vertical one, and the top for a
+ * horizontal one.
+ */
+export function isOverLabels(pointer: number, axisStart: number, axisSize: number, depth: number,
+  plotStart: number): boolean {
+  const start = axisStart < plotStart ? axisStart + axisSize - depth : axisStart;
+  return pointer >= start && pointer <= start + depth;
+}
+
+/**
+ * The tick position nearest `along`, a place on an axis of this length, or -1
+ * if it's more than half a tick interval past either end.
+ */
+export function nearestTick(along: number, length: number, count: number, isFromEnd: boolean): number {
+  const interval = length / (count - 1);
+  const position = Math.round((isFromEnd ? length - along : along) / interval);
+  // (Adding 0 makes -0, from rounding, a plain 0)
+  return position >= 0 && position < count ? position + 0 : -1;
+}
+
+/**
+ * The index of the label at tick position `position`, or the reverse. Ticks
+ * and labels can count from opposite ends of the axis.
  */
 export function labelIndexAtTick(position: number, count: number, isSameDirection: boolean): number {
   return isSameDirection ? position : count - 1 - position;

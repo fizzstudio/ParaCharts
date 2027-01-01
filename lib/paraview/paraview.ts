@@ -41,7 +41,8 @@ import { isFocusInsideChart } from '../view/layers/focus/focus_layer';
 // The axis gray and the gridlines' color, set as CSS variables (_rootStyles())
 import { axisLineColor, gridColor } from '../view/axis_colors';
 // The gridline widths, at rest and on hover ('0 2')
-import { parseStrokeWidths } from '../view/axis/tick_indices';
+import { isGridlineDrawn, parseStrokeWidths } from '../view/axis/tick_indices';
+import { type TickStrip } from '../view/axis/tick_strip';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
 import { type ViewContext } from '../view/view_context';
@@ -1021,7 +1022,9 @@ export class ParaView extends ParaComponent implements ViewContext {
    * grid.vertStrokeWidth), and un-hover the ones it hovered before. Only
    * for directions whose hover width differs from their rest width (so
    * other charts don't redraw on every pointer move; both 0 isn't drawn,
-   * and so is left out too). Called
+   * and so is left out too), or whose axis has labels hidden at rest
+   * (axis.valueLabels), which appear with their gridlines. Those labels also
+   * appear when the pointer is over the axis, at the nearest one. Called
    * by the pointer manager on each move.
    */
   updatePlotGridlineHover(point: { x: number, y: number } | null) {
@@ -1031,17 +1034,23 @@ export class ParaView extends ParaComponent implements ViewContext {
     const next: string[] = [];
     const layers = documentView?.chartLayers;
     if (point && layers && point.x >= 0 && point.y >= 0 && point.x <= layers.width && point.y <= layers.height) {
-      const changes = (setting: string) => {
+      const changes = (setting: string, strip?: TickStrip | null) => {
         const { rest, hover } = parseStrokeWidths(setting);
-        return rest !== hover;
+        return rest !== hover || (!!strip?.hasHiddenLabels && isGridlineDrawn(setting));
       };
       // Horizontal gridlines belong to the vertical axis, and the reverse
-      if (changes(grid.horizStrokeWidth)) {
+      if (changes(grid.horizStrokeWidth, documentView.vertAxis?.tickStrip)) {
         const id = documentView.vertAxis?.tickStrip?.gridlineIdNear(point.y, REACH);
         if (id) next.push(id);
       }
-      if (changes(grid.vertStrokeWidth)) {
+      if (changes(grid.vertStrokeWidth, documentView.horizAxis?.tickStrip)) {
         const id = documentView.horizAxis?.tickStrip?.gridlineIdNear(point.x, REACH);
+        if (id) next.push(id);
+      }
+    } else if (point && layers) {
+      const inDocument = { x: point.x + layers.x, y: point.y + layers.y };
+      for (const axis of [documentView.horizAxis, documentView.vertAxis, documentView.secondaryVertAxis]) {
+        const id = axis?.gridlineIdAt(inDocument, layers);
         if (id) next.push(id);
       }
     }

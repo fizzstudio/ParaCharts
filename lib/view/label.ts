@@ -54,6 +54,8 @@ export interface LabelOptions {
   wrapWidth?: number;
   lineSpacing?: number;
   hasBackground?: boolean;
+  /** Asked at each render: invisible for now, but keeping its room (.hidden-at-rest) */
+  isHiddenNow?: () => boolean;
   pointerEnter?: (e: PointerEvent) => void;
   pointerLeave?: (e: PointerEvent) => void;
   pointerMove?: (e: PointerEvent) => void;
@@ -616,13 +618,16 @@ export class Label extends View {
 
   render() {
     if (this._tactileLabelMode === 'None') return svg`${nothing}`;
+    const classInfo = this.options.isHiddenNow?.()
+      ? { ...this._classInfo, 'hidden-at-rest': true }
+      : this._classInfo;
     // TODO: figure out why `this._y` is larger here than for single line titles
     // HACK: divide `this._y` by 2 for `y` attribute value
     return svg`
       ${this._renderRect(!!this.options.hasBackground, 'label-bg')}
       <text
         ${ref(this._elRef)}
-        class=${Object.keys(this._classInfo).length ? classMap(this._classInfo) : nothing}
+        class=${Object.keys(classInfo).length ? classMap(classInfo) : nothing}
         role=${this.options.role ?? nothing}
         x=${this.fixedX}
         y=${this.fixedY}
