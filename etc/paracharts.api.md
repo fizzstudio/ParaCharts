@@ -72,6 +72,10 @@ export type AnimationType = 'yAxis' | 'xAxis' | 'none';
 // @public
 export interface AxisConfig extends ConfigGroup {
     horiz: AxisHorizConfig;
+    isExtendedForLabels: boolean;
+    isLabelShownNearDatapoint: boolean;
+    isTickHiddenWithLabel: boolean;
+    valueLabels: 'all' | 'ends' | 'endsAndMiddle' | 'endsAndThirds' | 'endsAndQuarters' | 'sparseOptimal';
     vert: AxisVertConfig;
 }
 

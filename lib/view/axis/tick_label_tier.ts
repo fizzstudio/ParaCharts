@@ -28,6 +28,7 @@ import { type AxisLabelTier } from '../../chart_types';
 import { type AxisHorizConfig, type AxisVertConfig } from '../../config/config_types';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../popup_activation';
+import { isApart, isLabelHidden, labelsThatFit, type LabelSpan, type RestingLabels } from './value_labels';
 
 export interface TickLabelTierOptions {
   orientation: AxisOrientation;
@@ -41,6 +42,12 @@ export interface TickLabelTierOptions {
   isChartIntertick: boolean;
   datatype: Datatype;
   isFacetIndep: boolean;
+  /** The labels shown at rest (axis.valueLabels); null for all of them */
+  resting: RestingLabels | null;
+  /** The id of the gridline at a label, which marks the label as hovered too */
+  gridlineIdOfLabel: (index: number) => string | undefined;
+  /** The hidden labels shown near datapoints, by index, and their opacities (Axis.nearLabels) */
+  nearLabels: () => ReadonlyMap<number, number>;
 }
 
 export class LabelOverlapError extends Error {}
@@ -55,6 +62,12 @@ export abstract class TickLabelTier extends Container(View) {
   /** Distance between label centers (or starts or ends) */
   protected _labelDistance!: number;
   protected _tickDistance!: number;
+  /**
+   * With axis.valueLabels, the indices of the labels shown at rest. The
+   * others are made too, so that the axis keeps the room they need, but are
+   * invisible (.hidden-at-rest) until hovered.
+   */
+  protected _restingIndices: readonly number[] | null = null;
 
   constructor(
     paraview: ViewContext,
@@ -63,6 +76,11 @@ export abstract class TickLabelTier extends Container(View) {
     protected _axisIsPrimary: boolean
   ) {
     super(paraview);
+    if (this._options.resting) {
+      this._restingIndices = this._options.resting.indices;
+      // Make every label: hidden ones don't crowd each other
+      this._options.step = 1;
+    }
     this._updateSizeFromLength(this._options.length);
     this.createTickLabels();
   }
@@ -133,6 +151,8 @@ export abstract class TickLabelTier extends Container(View) {
         classList: [
           'tick-label', `tick-label-${this._options.orientation}`,
           this._axisSettings.position as string],
+        isHiddenNow: this._restingIndices ? () => this._isLabelHidden(i) : undefined,
+        opacityNow: this._restingIndices ? () => this._labelOpacity(i) : undefined,
         role: 'axislabel',
         text: labelText,
         wrapWidth: this._labelWrapWidth,
@@ -175,12 +195,64 @@ export abstract class TickLabelTier extends Container(View) {
 
   addPopup(text: string, index: number): void{}
 
+  /**
+   * With axis.valueLabels, hides any label at rest that would touch another
+   * (labelsThatFit()). It's used instead of _optimizeLabelSpacing(), which
+   * keeps every nth label, and so could drop the highest or the middle one.
+   */
+  protected _fitRestingLabels() {
+    const { indices, zeroIndex } = this._options.resting!;
+    // A staggered tier has blanks where the other tier has labels
+    const spans = indices
+      .filter(i => this._options.content.labels[i])
+      .map(index => this._labelSpan(index));
+    this._restingIndices = labelsThatFit(spans, this._axisSettings.ticks.labels.gap, zeroIndex);
+  }
+
+  /** Where a label is along the axis */
+  protected abstract _labelSpan(index: number): LabelSpan;
+
+  /** With axis.valueLabels, the labels shown at rest, without any that don't fit; null if they all show */
+  get restingIndices(): readonly number[] | null {
+    return this._restingIndices;
+  }
+
+  /** Whether two labels, by index, are too close to show together */
+  isTooClose(index: number, other: number): boolean {
+    const { labels } = this._options.content;
+    // A staggered tier's blanks don't need any room
+    return !!labels[index] && !!labels[other]
+      && !isApart(this._labelSpan(index), this._labelSpan(other), this._axisSettings.ticks.labels.gap);
+  }
+
+  protected _isHovered(index: number): boolean {
+    return this.paraview.paraState.hoveredGridlines.includes(this._options.gridlineIdOfLabel(index) ?? '');
+  }
+
+  // With axis.valueLabels, asked at each render, since it follows the
+  // hovered gridlines (ParaView.updatePlotGridlineHover()) and datapoints
+  // (Axis.nearLabels)
+  protected _isLabelHidden(index: number): boolean {
+    const hovered = this.paraview.paraState.hoveredGridlines.length
+      ? this._children.map((_, i) => i).filter(i => this._isHovered(i))
+      : [];
+    return isLabelHidden(index, this._restingIndices!, hovered, this._options.nearLabels(),
+      (a, b) => this.isTooClose(a, b));
+  }
+
+  protected _labelOpacity(index: number): number | undefined {
+    return this._isHovered(index) ? undefined : this._options.nearLabels().get(index);
+  }
+
   // GRIDLINE HOVER: show the gridline at this label's place along the axis
   // at its hover width while the label is hovered (grid.horizStrokeWidth,
   // grid.vertStrokeWidth). The label and its axis's tick strip share their
   // coordinates along the axis (side by side in the axis's layout), so the
   // gridline is found by position (TickStrip.gridlineIdNear()).
+  // (Not with axis.valueLabels, when the pointer's place along the axis does
+  // this: Axis.gridlineIdAt().)
   protected _hoverGridline(label: Label, hovered: boolean) {
+    if (this._options.resting) return;
     const documentView = this.paraview.documentView;
     const axis = this._options.orientation === 'horiz' ? documentView?.horizAxis : documentView?.vertAxis;
     const position = this._options.orientation === 'horiz' ? label.centerX : label.centerY;
@@ -230,8 +302,15 @@ export class HorizTickLabelTier extends TickLabelTier {
     return this._width;
   }
 
+  protected _labelSpan(index: number) {
+    const { left, right } = this._children[index].bbox;
+    return { index, start: left, end: right };
+  }
+
   protected get _labelWrapWidth() {
-    return this._axisSettings.isWrapLabels ? this._labelDistance : undefined;
+    // With axis.valueLabels, the labels have more room than the distance
+    // between ticks, since most are hidden
+    return this._axisSettings.isWrapLabels && !this._options.resting ? this._labelDistance : undefined;
   }
 
   computeSize(): [number, number] {
@@ -294,7 +373,10 @@ export class HorizTickLabelTier extends TickLabelTier {
     });
     this.updateSize();
     if (checkLabels) {
-      if (this._options.datatype === 'string') {
+      if (this._options.resting) {
+        this._fitRestingLabels();
+        this.createTickLabels(false);
+      } else if (this._options.datatype === 'string') {
         if (this._labelsDoOverlap() && !this._axisSettings.isStaggerLabels) {
           throw new LabelOverlapError();
         }
@@ -389,6 +471,11 @@ export class VertTickLabelTier extends TickLabelTier {
     return this._height;
   }
 
+  protected _labelSpan(index: number) {
+    const { top, bottom } = this._children[index].bbox;
+    return { index, start: top, end: bottom };
+  }
+
   protected get _labelWrapWidth() {
     return undefined;
   }
@@ -442,7 +529,11 @@ export class VertTickLabelTier extends TickLabelTier {
       kid.y = this._tickLabelY(i);
     });
     if (checkLabels) {
-      this._options.step = this._optimizeLabelSpacing();
+      if (this._options.resting) {
+        this._fitRestingLabels();
+      } else {
+        this._options.step = this._optimizeLabelSpacing();
+      }
       this.createTickLabels(false);
     }
   }

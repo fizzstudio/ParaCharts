@@ -20,6 +20,28 @@ The Chart tab groups presentation options that affect the whole chart: titles, l
 - Orientation (select): choose chart orientation where supported (e.g., bar vs. column), changing axis layout.
 - Symbols (toggle): enable or disable point symbols on series lines.
 - Label placement (select): choose whether labels appear inside/outside bars or near series points.
+- Axes & grid (button): open Axes and Grid Options: the axis lines and titles, the gridlines, and which labels the value axis shows (see [Fewer numbers on the value axis](#fewer-numbers-on-the-value-axis)).
+
+### Fewer numbers on the value axis
+
+A long column of numbers can be distracting, or stressful. In Axes and Grid Options, "Value axis labels" chooses how many of them to show. Charts with two value axes, such as scatter plots, use it for both.
+
+| Choice | Setting (`axis.valueLabels`) |
+|---|---|
+| All (the default) | `all` |
+| Lowest and highest | `ends` |
+| Lowest, middle, and highest | `endsAndMiddle` |
+| Lowest, highest, and thirds | `endsAndThirds` |
+| Lowest, highest, and quarters | `endsAndQuarters` |
+| Middle or thirds, whichever fits better | `sparseOptimal` |
+
+Zero also shows whenever it's inside the plot. The other labels are still there: point at the axis, or near a gridline, to see them.
+
+- Lengthen the axis to fit these labels (`axis.isExtendedForLabels`, on by default): adds a step or two when the axis can't be divided evenly. When it's off, those charts show only the lowest and highest.
+- Hide tick marks that have no label (`axis.isTickHiddenWithLabel`, on by default).
+- Show labels near the current datapoint (`axis.isLabelShownNearDatapoint`, off by default): shows the labels just below and above the value of the datapoint you're on, by keyboard, pointer, or touch. With this off, hidden labels appear only for a pointer. No extra labels appear while the crosshair is on.
+
+Turning on low vision mode shows all the labels. You can still choose fewer while it's on.
 
 ## Colors
 

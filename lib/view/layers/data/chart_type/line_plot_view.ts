@@ -27,6 +27,8 @@ import { classMap } from 'lit/directives/class-map.js';
 import { ref } from 'lit/directives/ref.js';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../../../popup_activation';
+import { type PlaneDatapointView } from './plane_plot_view';
+import { type Datapoint } from '@fizz/chartsignal-internal';
 
 /**
  * Class for drawing line charts.
@@ -79,18 +81,30 @@ export class LinePlotView extends PointPlotView {
     return new LineSeriesView(this, seriesKey);
   }
 
-  pointerMove(): void {
+  /** The datapoint nearest the pointer, if that's in the plot, or null */
+  protected _nearestPoint(): PlaneDatapointView | null {
     const coords = this.paraview.paraState.pointerCoords;
+    if (!(coords.x > 0 && coords.x < this.width && coords.y > 0 && coords.y < this.height)) return null;
+    const nearestPoint = this._datapointAtX(coords.x);
+    return nearestPoint.cousins.length > 0
+      ? nearestPoint.withCousins.sort((a, b) => Math.abs(a.y - coords.y) - Math.abs(b.y - coords.y))[0]
+      : nearestPoint;
+  }
+
+  // The one whose popup shows, wherever in the plot the pointer is
+  pointedDatapoints(): Datapoint[] {
+    const nearestPoint = this._nearestPoint();
+    return nearestPoint ? [nearestPoint.datapoint] : [];
+  }
+
+  pointerMove(): void {
     if (this.paraview.paraState.config.chart.isShowPopups
       // Popups on hover? (one shared check: popup_activation.ts)
       && popupsOn(this.paraview.paraState.config, 'onHover')
       && !this.paraview.paraState.config.ui.isTourGuideEnabled
     ) {
-      if (coords.x > 0 && coords.x < this.width && coords.y > 0 && coords.y < this.height) {
-        let nearestPoint = this._datapointAtX(coords.x);
-        if (nearestPoint.cousins.length > 0) {
-          nearestPoint = nearestPoint.withCousins.sort((a, b) => Math.abs(a.y - coords.y) - Math.abs(b.y - coords.y))[0]
-        }
+      const nearestPoint = this._nearestPoint();
+      if (nearestPoint) {
         // Replace the hover popup with the nearest point's. This cleared
         // every popup before (keyboard, selection and annotation popups
         // too, until the next render rebuilt them); only hover's are its own.

@@ -17,6 +17,11 @@ export class HeatMapInfo extends PlaneChartInfo {
     super(type, paraState);
   }
 
+  // Its axes are ranges that the cells divide up, and its values are colors
+  protected _isValueAxis(_facetKey: string): boolean {
+    return false;
+  }
+
   protected _init() {
     this._grid = []
     this._resolution = this._paraState.config.type.heatmap.resolution ?? 20;

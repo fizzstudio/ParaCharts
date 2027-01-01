@@ -12,6 +12,12 @@ export class BubbleChartInfo extends PointChartInfo {
     minZ = 0;
     medZ = 0;
     maxZ = 0;
+
+    // Both axes show amounts
+    protected _isValueAxis(facetKey: string): boolean {
+        return this.model!.getFacet(facetKey)?.datatype === 'number';
+    }
+
     protected _addSettingControls(): void {
         super._addSettingControls();
         const numericVariables = Object.entries(this._paraState.originalManifest!.jim.datasets[0].facets).filter(f =>

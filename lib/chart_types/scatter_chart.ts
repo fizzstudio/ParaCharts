@@ -52,6 +52,11 @@ export class ScatterChartInfo extends PointChartInfo {
     return this._currentCluster;
   }
 
+  // Both axes show amounts
+  protected _isValueAxis(facetKey: string): boolean {
+    return this.model.getFacet(facetKey)?.datatype === 'number';
+  }
+
   protected get _datapointNavNodeType(): DatapointNavNodeType {
     return 'scatterpoint';
   }

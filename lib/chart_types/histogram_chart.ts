@@ -1,4 +1,4 @@
-import { type ChartType, enumerate } from "@fizz/chartsignal-internal";
+import { type ChartType, type Datapoint, enumerate } from "@fizz/chartsignal-internal";
 import { PlaneChartInfo } from './plane_chart';
 import { SettingsManager, type ParaState } from '../state';
 import { DeepReadonly, LegendConfig, type TypeHistogramConfig } from "../config/config_types";
@@ -49,6 +49,11 @@ export class HistogramChartInfo extends PlaneChartInfo {
     super._init();
   }
 
+  // The end of the whole bar, which has every series' count
+  protected _axisValue(datapoint: Datapoint, _facetKey: string): number | null {
+    return this._grid.reduce((total, counts) => total + counts[datapoint.datapointIndex], 0);
+  }
+
   async setup() {
     //this._conciseSummary = 'test';
   }
@@ -68,7 +73,7 @@ export class HistogramChartInfo extends PlaneChartInfo {
       `type.${this.configType}.minYValue`,
       undefined,
       (value: any) => value === 'unset'
-        ? min
+        ? this.yRangeInfo!.interval.start
         : value,
       value => {
         const min = this.config.maxYValue === 'unset'
@@ -84,7 +89,7 @@ export class HistogramChartInfo extends PlaneChartInfo {
       `type.${this.configType}.maxYValue`,
       undefined,
       (value: any) => value === 'unset'
-        ? max
+        ? this.yRangeInfo!.interval.end
         : value,
       value => {
         const max = this.config.minYValue === 'unset'

@@ -5,6 +5,8 @@ import { html, css, nothing } from 'lit';
 
 export interface CheckboxSettingControlOptions {
   instanceID?: string;
+  /** Show the checkbox disabled, when another setting makes it irrelevant */
+  disabled?: boolean;
   /** No visible label; the label names it by aria-label (where headings
    * around it show what it is, as in Text Options) */
   hideLabel?: boolean;
@@ -51,6 +53,7 @@ export class CheckboxSettingControl extends SettingControl<'checkbox'> {
           aria-label=${this.info.options?.hideLabel ? this.label : nothing}
           aria-description=${this.description ?? nothing}
           .checked=${!!this._value}
+          ?disabled=${this.info.options?.disabled}
           @change=${(e: Event) => {
             this._updateSetting(
               this.info.key, (e.target as HTMLInputElement).checked, this.info.instanceID);

@@ -53,6 +53,10 @@ export const defaultConfig: Config = {
           align: "middle",
         },
       },
+      valueLabels: "all",
+      isExtendedForLabels: true,
+      isLabelShownNearDatapoint: false,
+      isTickHiddenWithLabel: true,
       vert: {
         isDrawAxis: true,
         position: "west",

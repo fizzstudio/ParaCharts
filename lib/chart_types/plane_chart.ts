@@ -27,6 +27,7 @@ import { Bezier, loopParaviewRefresh } from '../common';
 import { computeLabels } from '../common';
 import { NOTE_LENGTH } from '../audio/sonifier';
 import { type AxisOrientation } from '../view/axis/axis';
+import { fitToLabels, restingLabels, type RestingLabels } from '../view/axis/value_labels';
 
 // Soni Constants
 export const SONI_PLAY_SPEEDS = [1000, 250, 100, 50, 25];
@@ -62,10 +63,24 @@ export function computeAxisRange(start: number, end: number): AxisRangeInfo {
   };
 }
 
+/**
+ * How many decimal places an axis's labels can have: 5, or more if the step is
+ * so small that they'd be rounded to the wrong numbers, as 0.000015 would be.
+ * No more than three past the step's first digit, so that 0.1 + 0.2 isn't
+ * 0.30000000000000004.
+ */
+function labelDecimalPlaces({ interval: { start }, step }: AxisRangeInfo): number {
+  // No step, such as when every value is the same
+  if (!(step > 0) || !Number.isFinite(start)) return 5;
+  const needed = Math.max(new Decimal(start).decimalPlaces(), new Decimal(step).decimalPlaces());
+  const meaningful = 3 - new Decimal(step).log(10).floor().toNumber();
+  return Math.max(5, Math.min(needed, meaningful, 100));
+}
+
 export function computeAxisLabels(
   rangeInfo: AxisRangeInfo, isPercent: boolean, isGrouping = true, stagger = false
 ): string[][] {
-  const fmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 5, useGrouping: isGrouping });
+  const fmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: labelDecimalPlaces(rangeInfo), useGrouping: isGrouping });
   const length = numberToScaledNumberRounded((rangeInfo.interval.end - rangeInfo.interval.start)/rangeInfo.step + 1, 5).number;
   const labels = new Array(length)
     .fill(0)
@@ -93,9 +108,9 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
   protected _soniSequenceIndex = 0;
   protected _soniNoteIndex = 0;
   protected _soniSpeedRateIndex = 1;
-  /** X-axis interval, if axis is numeric */
+  /** X-axis interval, if axis is numeric, before _shownRange() */
   protected _xRangeInfo!: AxisRangeInfo | null;
-  /** Y-axis interval, if axis is numeric */
+  /** Y-axis interval, if axis is numeric, before _shownRange() */
   protected _yRangeInfo!: AxisRangeInfo | null;
   /** Min and max chart y values, if y is numeric */
   protected _yExtremes!: Interval | null;
@@ -133,7 +148,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
       `type.${this.configType}.minYValue`,
       undefined,
       (value: any) => value === 'unset'
-        ? min
+        ? this.yRangeInfo!.interval.start
         : value,
       value => {
         const min = this.config.maxYValue === 'unset'
@@ -149,7 +164,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
       `type.${this.configType}.maxYValue`,
       undefined,
       (value: any) => value === 'unset'
-        ? max
+        ? this.yRangeInfo!.interval.end
         : value,
       value => {
         const max = this.config.minYValue === 'unset'
@@ -168,11 +183,81 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
   }
 
   get xRangeInfo(): AxisRangeInfo | null {
-    return this._xRangeInfo;
+    return this._xRangeInfo && this._shownRange('x', this._xRangeInfo);
   }
 
   get yRangeInfo(): AxisRangeInfo | null {
-    return this._yRangeInfo;
+    return this._yRangeInfo && this._shownRange('y', this._yRangeInfo);
+  }
+
+  /**
+   * Whether a facet's axis is a value axis, which axis.valueLabels applies to,
+   * not a category or time axis
+   */
+  protected _isValueAxis(facetKey: string): boolean {
+    const facet = this.model!.getFacet(facetKey);
+    return facet?.datatype === 'number' && facet.variableType === 'dependent';
+  }
+
+  /** Whether the chart has a value axis, which a heat map doesn't */
+  get hasValueAxis(): boolean {
+    return !!this.model?.facetKeys.some(key => this._isValueAxis(key));
+  }
+
+  /** A numeric facet's range, before _shownRange() */
+  protected _numericAxisRange(facetKey: string): AxisRangeInfo {
+    return this.model!.getFacet(facetKey)!.variableType === 'independent'
+      ? this._numericXAxisRange(facetKey)
+      : this._numericYAxisRange(facetKey);
+  }
+
+  /**
+   * The range that a facet's axis shows: `range`, changed if it has to be for
+   * the labels that axis.valueLabels asks for (fitToLabels()). Worked out
+   * each time, not saved, so that it follows the settings. The axis's labels
+   * and the data's positions must both use it.
+   */
+  protected _shownRange(facetKey: string, range: AxisRangeInfo): AxisRangeInfo {
+    if (!this._isValueAxis(facetKey)) return range;
+    const { valueLabels, isExtendedForLabels } = this._paraState.config.axis;
+    // minYValue and maxYValue are for the dependent facet's axis, not a
+    // scatter plot's other one. Shares of a whole end at 100%.
+    const isDependent = this.model!.getFacet(facetKey)!.variableType === 'dependent';
+    return fitToLabels(range, valueLabels, {
+      isExtended: isExtendedForLabels,
+      isStartFixed: isDependent && this.config.minYValue !== 'unset',
+      isEndFixed: isDependent && (this.config.maxYValue !== 'unset' || this.isValueAxisPercent)
+    });
+  }
+
+  /**
+   * Called by `Axis` instances to find which labels show at rest
+   * (axis.valueLabels). Null if they all do.
+   */
+  restingLabels(facetKey: string): RestingLabels | null {
+    return this._isValueAxis(facetKey)
+      ? restingLabels(this.valueAxisRange(facetKey), this._paraState.config.axis.valueLabels)
+      : null;
+  }
+
+  /** The range that a value axis shows */
+  valueAxisRange(facetKey: string): AxisRangeInfo {
+    return this._shownRange(facetKey, this._numericAxisRange(facetKey));
+  }
+
+  /**
+   * Where a datapoint is on a value axis, or null if it has no place there,
+   * such as one in a combo chart's other dataset
+   */
+  valueOnAxis(seriesKey: string, index: number, facetKey: string): number | null {
+    const datapoint = this.model!.atKey(seriesKey)?.datapoints[index];
+    const value = datapoint ? this._axisValue(datapoint, facetKey) : null;
+    return value !== null && Number.isFinite(value) ? value : null;
+  }
+
+  // Overridden by charts that don't draw a datapoint at its own value
+  protected _axisValue(datapoint: Datapoint, facetKey: string): number | null {
+    return datapoint.facetValueAsNumber(facetKey);
   }
 
   get yExtremes(): Interval | null {
@@ -265,9 +350,7 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
         return [{ labels: rawVals }];
       }
     } else if (facet.datatype === 'number') {
-      const rangeInfo = facet.variableType === 'independent'
-        ? this._numericXAxisRange(facetKey)
-        : this._numericYAxisRange(facetKey);
+      const rangeInfo = this._shownRange(facetKey, this._numericAxisRange(facetKey));
       const computed = computeAxisLabels(
         rangeInfo, facet.variableType === 'dependent' && this.isValueAxisPercent, true, isStagger);
       const ret: AxisLabelTier[] = [];

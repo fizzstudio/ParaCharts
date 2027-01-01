@@ -30,6 +30,8 @@ import { HoverSpeech } from '../components/aria_live/hover_speech';
 import { readerIsAt } from '../components/aria_live/reader_presence';
 import { hostedVoices, hostedStatusNews, type HostedVoiceStatus } from '../speech/hosted_voice';
 import { type HotkeyEvent } from '../state';
+import { makeDatapointId } from '../state/parastate';
+import { type DatapointView } from '../view/data/datapoint';
 import { AvailableActions } from '../state/action_map';
 import { UserPreferenceManager } from '../state/preference_manager';
 import { ConfigSetting, ViewBox, type ConfigGroup } from '../config/config_types';
@@ -41,7 +43,8 @@ import { isFocusInsideChart } from '../view/layers/focus/focus_layer';
 // The axis gray and the gridlines' color, set as CSS variables (_rootStyles())
 import { axisLineColor, gridColor } from '../view/axis_colors';
 // The gridline widths, at rest and on hover ('0 2')
-import { parseStrokeWidths } from '../view/axis/tick_indices';
+import { isGridlineDrawn, parseStrokeWidths } from '../view/axis/tick_indices';
+import { type TickStrip } from '../view/axis/tick_strip';
 import { type View } from '../view/base_view';
 import { DocumentView } from '../view/document_view';
 import { type ViewContext } from '../view/view_context';
@@ -231,6 +234,15 @@ export class ParaView extends ParaComponent implements ViewContext {
       .tick {
         stroke: var(--label-color);
         stroke-linecap: round;
+      }
+      /* A value axis's labels, tick marks, and gridlines that don't show at
+         rest (axis.valueLabels). Invisible, not removed, so that they keep
+         their room. Two classes each, to win over the opacities above and
+         in forced colors. */
+      .tick-label.hidden-at-rest,
+      .tick.hidden-at-rest,
+      .grid.hidden-at-rest {
+        opacity: 0;
       }
       .chart-title {
         font-size: calc(var(--chart-title-font-size)*var(--chart-font-scale));
@@ -589,6 +601,10 @@ export class ParaView extends ParaComponent implements ViewContext {
         .tick-label-horiz,
         .tick-label-vert  { fill: CanvasText; }
         .tick             { stroke: CanvasText; opacity: 0.25; }
+        /* No fading near a datapoint (axis.isLabelShownNearDatapoint) */
+        .tick-label       { fill-opacity: 1; }
+        .tick,
+        .grid             { stroke-opacity: 1; }
         .datapoint.visited { fill: GrayText; stroke: GrayText; }
         .series-0, .series-1, .series-2, .series-3,
         .series-4, .series-5, .series-6, .series-7,
@@ -1012,7 +1028,9 @@ export class ParaView extends ParaComponent implements ViewContext {
    * grid.vertStrokeWidth), and un-hover the ones it hovered before. Only
    * for directions whose hover width differs from their rest width (so
    * other charts don't redraw on every pointer move; both 0 isn't drawn,
-   * and so is left out too). Called
+   * and so is left out too), or whose axis has labels hidden at rest
+   * (axis.valueLabels), which appear with their gridlines. Those labels also
+   * appear when the pointer is over the axis, at the nearest one. Called
    * by the pointer manager on each move.
    */
   updatePlotGridlineHover(point: { x: number, y: number } | null) {
@@ -1022,17 +1040,23 @@ export class ParaView extends ParaComponent implements ViewContext {
     const next: string[] = [];
     const layers = documentView?.chartLayers;
     if (point && layers && point.x >= 0 && point.y >= 0 && point.x <= layers.width && point.y <= layers.height) {
-      const changes = (setting: string) => {
+      const changes = (setting: string, strip?: TickStrip | null) => {
         const { rest, hover } = parseStrokeWidths(setting);
-        return rest !== hover;
+        return rest !== hover || (!!strip?.hasHiddenLabels && isGridlineDrawn(setting));
       };
       // Horizontal gridlines belong to the vertical axis, and the reverse
-      if (changes(grid.horizStrokeWidth)) {
+      if (changes(grid.horizStrokeWidth, documentView.vertAxis?.tickStrip)) {
         const id = documentView.vertAxis?.tickStrip?.gridlineIdNear(point.y, REACH);
         if (id) next.push(id);
       }
-      if (changes(grid.vertStrokeWidth)) {
+      if (changes(grid.vertStrokeWidth, documentView.horizAxis?.tickStrip)) {
         const id = documentView.horizAxis?.tickStrip?.gridlineIdNear(point.x, REACH);
+        if (id) next.push(id);
+      }
+    } else if (point && layers) {
+      const inDocument = { x: point.x + layers.x, y: point.y + layers.y };
+      for (const axis of [documentView.horizAxis, documentView.vertAxis, documentView.secondaryVertAxis]) {
+        const id = axis?.gridlineIdAt(inDocument, layers);
         if (id) next.push(id);
       }
     }
@@ -1043,6 +1067,24 @@ export class ParaView extends ParaComponent implements ViewContext {
       this._paraState.setGridlineHovered(id, true);
     }
     this._plotHoveredGridlines = next;
+  }
+
+  /**
+   * Note the datapoints that the pointer is on, for the value axis labels near
+   * them (axis.isLabelShownNearDatapoint): `view` finds the one under it, if any.
+   * Only when that's in use, so that other charts don't redraw. Called by the
+   * pointer manager on each move; `view` is null when the pointer leaves.
+   */
+  updateHoveredDatapoints(view: (() => DatapointView | null) | null) {
+    const { valueLabels, isLabelShownNearDatapoint } = this._paraState.config.axis;
+    const dataLayer = this._documentView?.chartLayers?.dataLayer;
+    const ids = view && dataLayer && isLabelShownNearDatapoint && valueLabels !== 'all'
+      ? dataLayer.pointedDatapoints(view()).map(({ seriesKey, datapointIndex }) =>
+        makeDatapointId(seriesKey, datapointIndex))
+      : [];
+    if (ids.join() !== this._paraState.hoveredDatapoints.join()) {
+      this._paraState.hoveredDatapoints = ids;
+    }
   }
 
   // A settings change made by a mode, not the user, so it isn't saved as
@@ -1760,6 +1802,7 @@ export class ParaView extends ParaComponent implements ViewContext {
         @pointerleave=${(ev: PointerEvent) => {
           // The pointer has left the chart: no gridline is near it any more
           this.updatePlotGridlineHover(null);
+          this.updateHoveredDatapoints(null);
           this.requestUpdate();
         }}
         @click=${(ev: PointerEvent | MouseEvent) => this._pointerEventManager?.handleClick(ev)}

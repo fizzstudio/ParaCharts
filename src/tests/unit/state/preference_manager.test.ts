@@ -1432,6 +1432,19 @@ describe('UserPreferenceManager saving against the author\'s values', () => {
       expect(state.config.ui.isFullscreenEnabled).toBe(false);
     });
 
+    it('shows every value axis label, until the reader chooses fewer', () => {
+      const state = load();
+      state.updateConfig(draft => { draft.axis.valueLabels = 'ends'; });
+      lowVisionOn(state);
+      expect(state.config.axis.valueLabels).toBe('all');
+      // Their choice from before is still theirs
+      expect(manager.load().settings?.['axis.valueLabels']).toBe('ends');
+      state.updateConfig(draft => { draft.axis.valueLabels = 'endsAndMiddle'; });
+      expect(state.config.axis.valueLabels).toBe('endsAndMiddle');
+      state.updateConfig(draft => { draft.ui.isLowVisionModeEnabled = false; });
+      expect(state.config.axis.valueLabels).toBe('endsAndMiddle');
+    });
+
     it('follows its own options while it\'s on', () => {
       const state = load();
       lowVisionOn(state);

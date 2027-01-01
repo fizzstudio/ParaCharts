@@ -677,6 +677,11 @@ export class DocumentView extends Container(View) {
     return this._vertAxis;
   }
 
+  /** A combo chart's second vertical axis */
+  get secondaryVertAxis() {
+    return this._secondaryVertAxis;
+  }
+
   get xAxis() {
     return this.getAxisForCoord('x');
   }

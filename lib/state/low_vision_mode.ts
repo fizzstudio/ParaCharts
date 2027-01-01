@@ -27,6 +27,8 @@ import type { ConfigGroup, ConfigSetting } from '../config/config_types';
  *   it in dark mode (palette_choice.ts), if color.lowVisionColorPalette;
  * - vertical gridlines at 1px, if ui.lowVisionIsVertGridlines (low vision
  *   draws gridlines at least 3px anyway, AxisRule._gridStrokeWidth());
+ * - every label on value axes, since ones that only appear on hover are hard
+ *   to find when zoomed in;
  * - its theme (color.lowVisionThemeDefault), marked as a mode's default;
  * - its contrast (color.lowVisionContrastDefault), marked as a mode's
  *   default, with its level when it's custom; none when it's 'system'.
@@ -40,6 +42,7 @@ export function lowVisionValues(config: ConfigGroup): [path: string, value: Conf
     values.push(['color.colorPalette', 'low-vision'], ['color.darkPalette', '']);
   }
   if (get('ui.lowVisionIsVertGridlines')) values.push(['grid.vertStrokeWidth', '1']);
+  values.push(['axis.valueLabels', 'all']);
   values.push(['color.themeMode', get('color.lowVisionThemeDefault')], ['color.themeSource', 'modeDefault']);
   const contrast = get('color.lowVisionContrastDefault');
   if (contrast !== 'system') {

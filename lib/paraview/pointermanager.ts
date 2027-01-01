@@ -118,6 +118,7 @@ export class PointerEventManager {
       this._paraView.documentView?.pointerMove();
       // Gridlines near the pointer drawn at their hover width
       this._paraView.updatePlotGridlineHover(this._paraView.paraState.pointerCoords);
+      this._paraView.updateHoveredDatapoints(() => this._datapointViewOf(target));
     }
     if (target === this._paraView.root || target === this._dataRoot) {
       this._currentTarget = null;
@@ -199,6 +200,17 @@ export class PointerEventManager {
     this._paraView.paraState.chartInfo.didClickBackground();
   }
 
+  /** The view of the datapoint that an element is part of, or null */
+  protected _datapointViewOf(target: SVGGraphicsElement) {
+    const datapointEl = target.closest('[role="datapoint"]');
+    if (!datapointEl) return null;
+    const id = (datapointEl.id.endsWith('-sym')
+      || datapointEl.id.endsWith('-ilb'))  // slice inside label
+      ? datapointEl.id.slice(0, -4)
+      : datapointEl.id;
+    return this._paraView.documentView!.chartLayers.dataLayer.datapointViewForId(id) ?? null;
+  }
+
   /**
    * Set selected element and add a highlight box.
    * @param target - The element to be selected; deselects if absent or `null`.
@@ -206,13 +218,8 @@ export class PointerEventManager {
   protected async _selectElement(target: SVGGraphicsElement, isShift: boolean) {
     if (this._paraView.paraState.config.ui.isTourGuideEnabled) return;
     if (target) {
-      const datapointEl = target.closest('[role="datapoint"]') as SVGElement;
-      if (datapointEl) {
-        const id = (datapointEl.id.endsWith('-sym')
-          || datapointEl.id.endsWith('-ilb'))  // slice inside label
-          ? datapointEl.id.slice(0, -4)
-          : datapointEl.id;
-        const datapointView = this._paraView.documentView!.chartLayers.dataLayer.datapointViewForId(id)!;
+      const datapointView = this._datapointViewOf(target);
+      if (datapointView) {
         this._paraView.paraState.chartInfo.pointerClick(
           datapointView.datasetIndex, datapointView.seriesKey, datapointView.index, isShift);
       } else {

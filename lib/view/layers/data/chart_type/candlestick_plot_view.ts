@@ -21,7 +21,7 @@ import { bboxOfBboxes } from '../../../../common/utils';
 import { type ConfigSetting } from '../../../../config/config_types';
 import { PointDatapointView, PointPlotView, type PointSeriesView } from './point_plot_view';
 import { Datapoint } from '@fizz/chartsignal-internal';
-import { SeriesView } from '../../../data';
+import { type DatapointView, SeriesView } from '../../../data';
 import { RectShape } from '../../../shape';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn } from '../../../popup_activation';
@@ -59,6 +59,11 @@ export class CandlestickPlotView extends PointPlotView {
 
   protected _newDatapointView(seriesView: PointSeriesView, datapoints: Datapoint[]) {
     return new CandlestickPart(seriesView, datapoints);
+  }
+
+  // The whole candle: its open, high, low, and close
+  pointedDatapoints(view: DatapointView | null): Datapoint[] {
+    return view ? this.paraview.paraState.model!.series.map(series => series.datapoints[view.index]) : [];
   }
 
   pointerMove(): void {
