@@ -26,7 +26,7 @@ import { LegendItemsWithPosition } from '../view/legend';
 import { preciseAdd } from '../common/utils';
 import { type ChartColorUse } from '../common/contrast';
 import { mergeInOrder } from '../common/merge_order';
-import { formatAmount, formatShare, percentShares } from '../common/shares';
+import { formatPartOfTotal, formatShare, percentShares } from '../common/shares';
 import { NavMap, type NavNode } from '../view/layers';
 import { populateNavMap } from '../navigation/nav_map_builder';
 
@@ -179,11 +179,12 @@ export class BarChartInfo extends PlaneChartInfo {
     // Not ChartSignal's sentence with the share added: it can say "series
     // high", which goes by amount, of a small share
     const l10n = this._paraState.globalState.l10n;
+    const [amount, total] = formatPartOfTotal(datapoint.facetValueAsNumber('y')!, stack.total, l10n.language);
     return l10n.message('messages.share.datapoint', {
       label: formatXYDatapointX(datapoint, 'statusBar'),
       percent: formatShare(share, l10n.language),
-      amount: formatAmount(datapoint.facetValueAsNumber('y')!, l10n.language),
-      total: formatAmount(stack.total, l10n.language),
+      amount,
+      total,
     });
   }
 
