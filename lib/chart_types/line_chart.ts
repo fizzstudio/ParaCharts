@@ -15,7 +15,8 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { getLogger } from '@fizz/logger';
-import { type ChartType, enumerate, PlaneDatapoint, PlaneModel, formatXYDatapoint } from '@fizz/chartsignal-internal';
+import { enumerate, PlaneDatapoint, PlaneModel, formatXYDatapoint } from '@fizz/chartsignal-internal';
+import { type ChartType } from './chart_type';
 import { PointChartInfo } from './point_chart';
 import { datapointIdToCursor, type ParaState, describeSelections, describeAdjacentDatapoints, getDatapointMinMax, SettingsManager } from '../state';
 import { NavMap, type NavNode } from '../view/layers';

@@ -22,7 +22,7 @@ enablePatches();
 
 import { Logger, getLogger } from '@fizz/logger';
 import {
-  dataFromManifest, type AllSeriesData, type ChartType, isPastryType, isVennType, type Point,
+  dataFromManifest, type AllSeriesData, isPastryType, isVennType, type Point,
   numberToScaledNumberRounded, SequenceInfo, SeriesAnalysis, clusterObject, facetsFromDataset,
   Model, modelFromExternalData, modelFromInlineData, FacetSignature, PlaneDatapoint,
   planeModelFromInlineData, planeModelFromExternalData, PlaneModel, type Datapoint,
@@ -34,6 +34,7 @@ import {
   hasInlineData
 } from '@fizz/chartsignal-internal';
 
+import { type ChartType, manifestForChartSignal } from '../chart_types/chart_type';
 import { BaseState, SettingObserver } from './base_state';
 import {
   FORMAT_CONTEXT_SETTINGS, FormatContext,
@@ -1871,7 +1872,9 @@ export class ParaState extends BaseState {
     this._originalManifest = structuredClone(manifest);
     this._manifest = manifest;
     this.checkManifestFacets(manifest);
-    manifest = this.augmentManifest(manifest);
+    // TEMPORARY, until ChartSignal has area charts (chart_type.ts). Only the
+    // model gets this copy: this._manifest still says 'area'.
+    manifest = manifestForChartSignal(this.augmentManifest(manifest));
     const datasets = manifest.jim.datasets;
     const dataset = firstDataset(this._manifest);
     this._type = dataset.representation.subtype;
@@ -2022,12 +2025,13 @@ export class ParaState extends BaseState {
         }
         return [xFacetKey, yFacetKey, bubbleFacetKey]
       }
-      else if (['line', 'bar', 'column', 'stepline', 'waterfall', 'lollipop', 'combo'].includes(dataset.representation.subtype)) {
+      else if (['line', 'bar', 'column', 'stepline', 'area', 'waterfall', 'lollipop', 'combo'].includes(dataset.representation.subtype)) {
         let yFacetKey: string | undefined = findFacet(facets, ['number']);
         let xFacetKey: string | undefined = findFacet(facets, ['number', 'string', 'date']);
         const chartKind = dataType == 'line' ? 'Line chart' :
           (dataType == 'bar' || dataType == 'column') ? 'Bar chart' :
             dataType == 'stepline' ? 'Step line chart' :
+              (dataType as ChartType) == 'area' ? 'Area chart' :
               dataType == 'waterfall' ? 'Waterfall chart' :
                 dataType == 'lollipop' ? 'Lollipop chart' : 'Combo chart'
         if (xFacetKey == undefined || yFacetKey == undefined) {

@@ -1,4 +1,4 @@
-import { ChartType } from '@fizz/chartsignal-internal';
+import { type ChartType } from './chart_types/chart_type';
 import { type Manifest } from './loader/common';
 
 export type Explainer = {

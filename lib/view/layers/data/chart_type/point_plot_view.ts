@@ -209,13 +209,18 @@ export class PointDatapointView extends PlaneDatapointView {
     return this.chart.height - (datapoint.facetValueNumericized('y')! - yRange.interval.start) * pxPerYUnit;
   }
 
+  /** Where the 'baseline' animation starts. Overridden by AreaSection. */
+  protected get _baselineY(): number {
+    return this.chart.height;
+  }
+
   computeLocation() {
     this._x = this.computeX();
     if (this.paraview.paraState.config.animation.isAnimationEnabled && this.paraview.paraState.config.animation.animationType === 'yAxis') {
       if (this.paraview.paraState.config.animation.animationOrigin === 'initialValue') {
         this._animStartState.y = (this._parent.children[0] as PointDatapointView).computeY();
       } else if (this.paraview.paraState.config.animation.animationOrigin === 'baseline') {
-        this._animStartState.y = this.chart.height;
+        this._animStartState.y = this._baselineY;
       } else if (this.paraview.paraState.config.animation.animationOrigin === 'top') {
         this._animStartState.y = 0;
       } else {

@@ -3,7 +3,7 @@
 import { type SettingsInput } from '../../lib/config/config_types';
 
 import { html, nothing, TemplateResult } from 'lit';
-import { ChartType } from '@fizz/chartsignal-internal';
+import { type ChartType } from '../../lib/chart_types/chart_type';
 import '../../lib';
 
 export interface ChartProps {

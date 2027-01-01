@@ -850,6 +850,8 @@ export interface SonificationConfig extends ConfigGroup {
  * @public
  */
 export interface TypeConfig extends ConfigGroup {
+  /** Area chart settings. The line's width and highlight are the line chart's (type.line). The value axis always includes zero, whatever the minimum and maximum. */
+  area: TypeAreaConfig;
   /** Horizontal bar chart settings. */
   bar: TypeBarConfig;
   /** Shared settings for Cartesian chart types. */
@@ -878,6 +880,14 @@ export interface TypeConfig extends ConfigGroup {
   venn: TypeVennConfig;
   /** Waterfall chart settings. */
   waterfall: TypeWaterfallConfig;
+}
+/**
+ * Area chart settings. The line's width and highlight are the line chart's (type.line). The value axis always includes zero, whatever the minimum and maximum.
+ * @public
+ */
+export interface TypeAreaConfig extends TypePlaneConfig {
+  /** Opacity of the fill between each line and zero, from 0 to 1 */
+  fillOpacity: number;
 }
 /**
  * Horizontal bar chart settings.

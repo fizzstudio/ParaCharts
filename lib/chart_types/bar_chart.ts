@@ -16,8 +16,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { Logger, getLogger } from '@fizz/logger';
 
-import { ChartType, strToId, enumerate, Box, Series, formatBox, formatXYDatapoint,
+import { strToId, enumerate, Box, Series, formatBox, formatXYDatapoint,
   formatXYDatapointX, type Datapoint, type Datatype, type Interval, type PlaneDatapoint } from '@fizz/chartsignal-internal';
+import { type ChartType } from './chart_type';
 import { PlaneChartInfo, computeAxisRange, AxisRangeInfo } from './plane_chart';
 import { datapointIdToCursor, type ParaState, describeAdjacentDatapoints, describeSelections, getDatapointMinMax, SettingsManager } from '../state';
 import { ConfigSetting, DeepReadonly, LegendConfig, TypeBarConfig } from '../config/config_types';

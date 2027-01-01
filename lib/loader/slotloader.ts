@@ -1,5 +1,6 @@
 import { type Datatype } from '@fizz/dataframe';
-import { ChartType, DisplayType, Facet, Manifest, SeriesManifest } from '@fizz/chartsignal-internal';
+import { DisplayType, Facet, Manifest, SeriesManifest } from '@fizz/chartsignal-internal';
+import { type ChartType, asSubtype } from '../chart_types/chart_type';
 import { Logger, getLogger } from '@fizz/logger';
 import { concatenateSeriesLabels, firstDataset } from './common';
 
@@ -121,7 +122,7 @@ export class SlotLoader {
     if (!dataset.representation || !dataset.representation.subtype) {
       dataset.representation = {
         type: 'chart',
-        subtype: this.findManifestType(els, manifest)
+        subtype: asSubtype(this.findManifestType(els, manifest))
       };
     }
     const cols = vars.map(v => [] as string[]);

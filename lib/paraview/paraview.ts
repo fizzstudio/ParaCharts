@@ -21,7 +21,8 @@ import { classMap } from 'lit/directives/class-map.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { Unsubscribe } from '@lit-app/state';
 import { Logger, getLogger } from '@fizz/logger';
-import { type ChartType, isPastryType, strToId } from '@fizz/chartsignal-internal';
+import { isPastryType, strToId } from '@fizz/chartsignal-internal';
+import { type ChartType } from '../chart_types/chart_type';
 import { PointerEventManager } from './pointermanager';
 import { type ParaChart } from '../parachart/parachart';
 import { ParaComponent, type AriaLive } from '../components';
@@ -440,6 +441,12 @@ export class ParaView extends ParaComponent implements ViewContext {
         fill: none;
         /*stroke-width: 3px;*/
         stroke-linecap: round;
+      }
+      /* A tint of the series' color, between its line and zero */
+      .area-fill {
+        stroke: none;
+        fill-opacity: var(--area-fill-opacity);
+        pointer-events: none;
       }
       .range-highlight {
         fill: silver;
@@ -1374,7 +1381,7 @@ export class ParaView extends ParaComponent implements ViewContext {
   // }
 
   async addJIMSeriesSummaries() {
-    if (isPastryType(this._paraState.type)) {
+    if (isPastryType(this._paraState.model!.type)) {
       this._addJIMSliceSummaries();
       return;
     }

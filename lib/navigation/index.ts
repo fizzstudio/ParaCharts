@@ -59,7 +59,7 @@ import heatmapSingleJson from './heatmap_single.json' with { type: 'json' };
 import heatmapMultiJson from './heatmap_multi.json' with { type: 'json' };
 import bubbleSingleJson from './bubble_single.json' with { type: 'json' };
 import bubbleMultiJson from './bubble_multi.json' with { type: 'json' };
-import { ChartType } from '@fizz/chartsignal-internal';
+import { type ChartType } from '../chart_types/chart_type';
 
 export interface NavSchemaPair {
   single: NavSchema;
@@ -111,12 +111,16 @@ export const navSchemas: Partial<Record<ChartType, NavSchemaPair>> = {
     single: bubbleSingleJson as NavSchema,
     multi: bubbleMultiJson as NavSchema
   },
-  // Lollipops are navigated as bars, and step lines as lines
+  // Lollipops are navigated as bars, and step lines and areas as lines
   lollipop: {
     single: barSingleJson as NavSchema,
     multi: barMultiJson as NavSchema
   },
   stepline: {
+    single: lineSingleJson as NavSchema,
+    multi: lineMultiJson as NavSchema
+  },
+  area: {
     single: lineSingleJson as NavSchema,
     multi: lineMultiJson as NavSchema
   }

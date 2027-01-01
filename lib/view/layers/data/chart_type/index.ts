@@ -4,6 +4,7 @@ export * from './bar_plot_view';
 export * from './lollipop_plot_view';
 export * from './line_plot_view';
 export * from './step_line_plot_view';
+export * from './area_plot_view';
 export * from './pastry_plot_view';
 export * from './pie_plot_view';
 export * from './scatter_plot_view';

@@ -16,7 +16,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { getLogger } from '@fizz/logger';
 import { formatXYDatapoint } from '@fizz/chartsignal-internal';
-import { type ChartType, PlaneDatapoint } from '@fizz/chartsignal-internal';
+import { PlaneDatapoint } from '@fizz/chartsignal-internal';
+import { type ChartType } from './chart_type';
 import { PointChartInfo } from './point_chart';
 import { datapointIdToCursor, type ParaState, describeSelections, describeAdjacentDatapoints, getDatapointMinMax } from '../state';
 import { DataSymbols } from '../view/symbol';

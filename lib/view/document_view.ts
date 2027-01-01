@@ -15,7 +15,8 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { svg } from 'lit';
-import { Facet, type ChartType } from '@fizz/chartsignal-internal';
+import { Facet } from '@fizz/chartsignal-internal';
+import { type ChartType } from '../chart_types/chart_type';
 import { Logger, getLogger } from '@fizz/logger';
 import { PlaneChartInfo } from '../chart_types';
 import { View, Container, Padding } from './base_view';

@@ -187,6 +187,11 @@ export const settingRanges: Record<string, NumericRange> = {
   'type.line.leaderLineLength': { min: 0, type: 'int' },
 
   // ============================================
+  // Area Chart Settings
+  // ============================================
+  'type.area.fillOpacity': { min: 0, max: 1, type: 'float' },
+
+  // ============================================
   // Lollipop Chart Settings
   // ============================================
   'type.lollipop.totalLabelGap': { min: 0, type: 'int' },

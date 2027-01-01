@@ -1,4 +1,5 @@
-import { type ChartType, type Datapoint, enumerate } from "@fizz/chartsignal-internal";
+import { type Datapoint, enumerate } from "@fizz/chartsignal-internal";
+import { type ChartType } from './chart_type';
 import { PlaneChartInfo } from './plane_chart';
 import { SettingsManager, type ParaState } from '../state';
 import { DeepReadonly, LegendConfig, type TypeHistogramConfig } from "../config/config_types";

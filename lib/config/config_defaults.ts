@@ -312,6 +312,11 @@ export const defaultConfig: Config = {
       isArpeggiateChords: true,
     },
     type: {
+      area: {
+        minYValue: "unset",
+        maxYValue: "unset",
+        fillOpacity: 0.3,
+      },
       bar: {
         minYValue: "unset",
         maxYValue: "unset",

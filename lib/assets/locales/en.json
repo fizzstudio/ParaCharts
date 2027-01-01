@@ -828,6 +828,7 @@
                     "chart_type_names": {
                         "line": "line",
                         "stepline": "step line",
+                        "area": "area",
                         "bar": "bar",
                         "column": "column",
                         "lollipop": "lollipop",

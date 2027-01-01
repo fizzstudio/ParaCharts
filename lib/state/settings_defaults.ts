@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { SettingsInput } from '../config/config_types';
-import { ChartType } from '@fizz/chartsignal-internal';
+import { type ChartType } from '../chart_types/chart_type';
 
 // Per-chart-type default settings outside of the chart's own setting group.
 // Applied over the general defaults when the config is made, before the
@@ -23,7 +23,7 @@ import { ChartType } from '@fizz/chartsignal-internal';
 // gridline width of '0' turns that direction off. Charts with a value axis and
 // a comparison axis (categories or times) have gridlines only for the value
 // axis: horizontal bar charts have no horizontal ones, and vertical bar,
-// lollipop, line, step line, and waterfall charts no vertical ones.
+// lollipop, line, step line, area, and waterfall charts no vertical ones.
 export const chartTypeDefaults: Partial<{ [Property in ChartType]: SettingsInput }> = {
   bar: {
     'axis.vert.labelOrder': 'northToSouth',
@@ -43,6 +43,9 @@ export const chartTypeDefaults: Partial<{ [Property in ChartType]: SettingsInput
     'grid.vertStrokeWidth': '0'
   },
   stepline: {
+    'grid.vertStrokeWidth': '0'
+  },
+  area: {
     'grid.vertStrokeWidth': '0'
   },
   // // @ts-ignore

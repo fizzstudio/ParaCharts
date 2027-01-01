@@ -1,4 +1,5 @@
-import { ChartType, Facet, PlaneModel } from '@fizz/chartsignal-internal';
+import { Facet, PlaneModel } from '@fizz/chartsignal-internal';
+import { type ChartType } from './chart_type';
 import { BarChartInfo } from './bar_chart';
 import { NavMap } from '../view/layers';
 import { ParaState } from '../state';

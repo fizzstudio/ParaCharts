@@ -15,7 +15,8 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { getLogger } from '@fizz/logger';
-import { type ChartType, type Intersection } from '@fizz/chartsignal-internal';
+import { type Intersection } from '@fizz/chartsignal-internal';
+import { type ChartType } from './chart_type';
 import { LineChartInfo } from './line_chart';
 import { type ParaState } from '../state';
 

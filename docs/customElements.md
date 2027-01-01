@@ -18,6 +18,7 @@ The `para-chart` element has the following properties:
 |------------|---------------|--------------------------------------------------|
 | `line`     | Line Charts   | Displays data as a continuous line over intervals. |
 | `stepline` | Line Charts   | Similar to line chart but with step transitions between points. |
+| `area`     | Area Charts   | A line, with the area between it and zero filled in. |
 | `bar`      | Bar Charts    | Horizontal bars representing categorical data.   |
 | `column`   | Bar Charts    | Vertical bars for comparing values across categories. |
 | `lollipop` | Bar Charts    | Combines a line and a dot to emphasize data points. |
