@@ -27,7 +27,7 @@ import { Bezier, loopParaviewRefresh } from '../common';
 import { computeLabels } from '../common';
 import { NOTE_LENGTH } from '../audio/sonifier';
 import { type AxisOrientation } from '../view/axis/axis';
-import { extendForMiddleLabel, restingLabels, type RestingLabels } from '../view/axis/value_labels';
+import { fitToLabels, restingLabels, type RestingLabels } from '../view/axis/value_labels';
 
 // Soni Constants
 export const SONI_PLAY_SPEEDS = [1000, 250, 100, 50, 25];
@@ -193,22 +193,22 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
   }
 
   /**
-   * The range that a facet's axis shows: one step longer than `range`, if it
-   * needs that for a middle label (axis.isExtendedForMiddleLabel). Worked out
+   * The range that a facet's axis shows: `range`, changed if it has to be for
+   * the labels that axis.valueLabels asks for (fitToLabels()). Worked out
    * each time, not saved, so that it follows the settings. The axis's labels
    * and the data's positions must both use it.
    */
   protected _shownRange(facetKey: string, range: AxisRangeInfo): AxisRangeInfo {
-    const { valueLabels, isExtendedForMiddleLabel } = this._paraState.config.axis;
-    if (valueLabels !== 'endsAndMiddle' || !isExtendedForMiddleLabel || !this._isValueAxis(facetKey)) {
-      return range;
-    }
+    if (!this._isValueAxis(facetKey)) return range;
+    const { valueLabels, isExtendedForLabels } = this._paraState.config.axis;
     // minYValue and maxYValue are for the dependent facet's axis, not a
-    // scatter plot's other one
+    // scatter plot's other one. Shares of a whole end at 100%.
     const isDependent = this.model!.getFacet(facetKey)!.variableType === 'dependent';
-    return extendForMiddleLabel(range,
-      isDependent && this.config.minYValue !== 'unset',
-      isDependent && this.config.maxYValue !== 'unset');
+    return fitToLabels(range, valueLabels, {
+      isExtended: isExtendedForLabels,
+      isStartFixed: isDependent && this.config.minYValue !== 'unset',
+      isEndFixed: isDependent && (this.config.maxYValue !== 'unset' || this.isValueAxisPercent)
+    });
   }
 
   /**

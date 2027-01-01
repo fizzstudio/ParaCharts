@@ -15,21 +15,36 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 // VALUE LABELS: which labels a value axis shows at rest (axis.valueLabels),
-// and the longer range that gives it a middle one. Kept apart from the axis
+// and the range and step that let it show them. Kept apart from the axis
 // classes so it can be tested without drawing anything.
 
 import { Decimal } from 'decimal.js';
 import { type AxisRangeInfo } from '../../chart_types/plane_chart';
+import { type AxisConfig } from '../../config/config_types';
 
 /** axis.valueLabels: which labels a value axis shows at rest */
-export type ValueLabels = 'all' | 'endsAndMiddle' | 'ends';
+export type ValueLabels = AxisConfig['valueLabels'];
+
+/**
+ * How many equal parts the labels divide the axis into, in order of
+ * preference. 'sparseOptimal' takes whichever needs the shorter extension,
+ * and the middle if they need the same.
+ */
+const PARTS: Record<ValueLabels, readonly number[]> = {
+  all: [],
+  ends: [],
+  endsAndMiddle: [2],
+  endsAndThirds: [3],
+  endsAndQuarters: [4],
+  sparseOptimal: [2, 3],
+};
 
 /** The labels that a value axis shows at rest */
 export interface RestingLabels {
   /** Counting from the lowest */
   indices: number[];
-  /** Whether one of them is a zero between the two ends */
-  isZeroInside: boolean;
+  /** The index of a zero between the two ends, or -1 */
+  zeroIndex: number;
 }
 
 /** How many labels an axis with this range has */
@@ -43,48 +58,80 @@ export function zeroInsideIndex({ interval, step }: AxisRangeInfo): number {
 }
 
 /**
- * The range, one step longer if that's what it takes to have a middle label:
- * 0 to 90 becomes 0 to 100, with 50 in the middle. The step goes on the end
- * away from zero, so that a range of negative values doesn't pass zero. A
- * range with zero inside is unchanged, since zero takes the middle label's
- * place.
- * @param isStartSet - the lowest value is set (minYValue), so don't move it
- * @param isEndSet - the highest value is set (maxYValue), so don't move it
+ * How many equal parts labels can divide this range into, of the numbers
+ * that `valueLabels` allows, or 0 if none: each division needs a label, and a
+ * zero inside must be at one of them.
  */
-export function extendForMiddleLabel(
-  range: AxisRangeInfo, isStartSet = false, isEndSet = false
-): AxisRangeInfo {
-  const count = labelCount(range);
-  if (!Number.isFinite(count) || count < 2 || count % 2 === 1 || zeroInsideIndex(range) >= 0) {
-    return range;
-  }
-  const { interval: { start, end }, step } = range;
-  const isNegative = end <= 0;
-  if (isNegative ? isStartSet : isEndSet) return range;
-  // Decimal, so that 0.7 plus 0.1 is 0.8
-  return {
-    interval: isNegative
-      ? { start: new Decimal(start).sub(step).toNumber(), end }
-      : { start, end: new Decimal(end).add(step).toNumber() },
-    step
-  };
+function partsThatFit(range: AxisRangeInfo, valueLabels: ValueLabels): number {
+  const steps = labelCount(range) - 1;
+  const zero = zeroInsideIndex(range);
+  return PARTS[valueLabels].find(parts =>
+    steps % parts === 0 && (zero < 0 || zero % (steps / parts) === 0)) ?? 0;
+}
+
+export interface FitOptions {
+  /** axis.isExtendedForLabels: whether the range can get longer */
+  isExtended?: boolean;
+  /** The lowest value is set (minYValue), so don't move it */
+  isStartFixed?: boolean;
+  /** The highest value is set (maxYValue), so don't move it */
+  isEndFixed?: boolean;
 }
 
 /**
- * The labels shown at rest, or null for all of them. With an even number of
- * labels there's no middle one, so only the ends show.
+ * The range and step that let an axis show the labels `valueLabels` asks for.
+ * It's extended by as few steps as that takes: for a middle label, 0 to 90
+ * becomes 0 to 100. For quarters, the step is halved if that helps: 0 to 100
+ * in tens goes by fives, so that it has 25 and 75, and isn't extended to 120.
+ *
+ * The added steps go on the end away from zero, so that a range of negative
+ * values doesn't pass zero. A range with zero inside isn't extended: if zero
+ * isn't at one of the divisions, only it and the ends show.
+ */
+export function fitToLabels(range: AxisRangeInfo, valueLabels: ValueLabels,
+  { isExtended = true, isStartFixed = false, isEndFixed = false }: FitOptions = {}
+): AxisRangeInfo {
+  const parts = PARTS[valueLabels];
+  const count = labelCount(range);
+  if (!parts.length || !Number.isFinite(count) || count < 2) return range;
+  const { interval: { start, end }, step } = range;
+  const isNegative = end <= 0;
+  const isExtendable = isExtended && zeroInsideIndex(range) < 0 && !(isNegative ? isStartFixed : isEndFixed);
+  // Quarters need up to 1 more step, with halves, and the others up to 2
+  for (let added = 0; added <= (isExtendable ? 2 : 0); added++) {
+    // Decimal, so that 0.7 plus 0.1 is 0.8
+    const more = new Decimal(step).mul(added);
+    const extended = {
+      interval: isNegative
+        ? { start: new Decimal(start).sub(more).toNumber(), end }
+        : { start, end: new Decimal(end).add(more).toNumber() },
+      step
+    };
+    if (partsThatFit(extended, valueLabels)) return extended;
+    if (parts.includes(4)) {
+      const halved = { ...extended, step: new Decimal(step).div(2).toNumber() };
+      if (partsThatFit(halved, valueLabels)) return halved;
+    }
+  }
+  return range;
+}
+
+/**
+ * The labels shown at rest, or null for all of them. If the range can't be
+ * divided as `valueLabels` asks (fitToLabels()), only the ends show, and a
+ * zero inside.
  */
 export function restingLabels(range: AxisRangeInfo, valueLabels: ValueLabels): RestingLabels | null {
   const count = labelCount(range);
   if (valueLabels === 'all' || !Number.isFinite(count) || count < 1) return null;
   const indices = new Set([0, count - 1]);
-  const zero = zeroInsideIndex(range);
-  if (zero >= 0) {
-    indices.add(zero);
-  } else if (valueLabels === 'endsAndMiddle' && count % 2 === 1) {
-    indices.add((count - 1) / 2);
+  const zeroIndex = zeroInsideIndex(range);
+  if (zeroIndex >= 0) indices.add(zeroIndex);
+  const parts = partsThatFit(range, valueLabels);
+  for (let i = 1; i < parts; i++) {
+    indices.add(i * (count - 1) / parts);
   }
-  return { indices: [...indices].sort((a, b) => a - b), isZeroInside: zero >= 0 };
+  return { indices: [...indices].sort((a, b) => a - b), zeroIndex };
 }
 
 /** Where a label is along its axis */
@@ -97,17 +144,23 @@ export interface LabelSpan {
 /**
  * The indices of the labels at rest that fit, at least `gap` apart. Some can
  * be too close on a very short axis, or when zero is next to an end. Zero
- * stays, and the end goes; a middle label goes, and the ends stay.
+ * always stays, then the ends. The others stay only if they all fit, so that
+ * the labels are evenly spaced; if they don't, the middle one may.
  */
-export function labelsThatFit(spans: readonly LabelSpan[], gap: number, isZeroInside: boolean): number[] {
+export function labelsThatFit(spans: readonly LabelSpan[], gap: number, zeroIndex: number): number[] {
+  const fits = (span: LabelSpan, others: readonly LabelSpan[]) => others.every(other => other === span
+    || Math.round(Math.max(span.start - other.end, other.start - span.end)) >= gap);
   const inOrder = [...spans].sort((a, b) => a.index - b.index);
-  const ends = inOrder.length > 1 ? [inOrder[0], inOrder.at(-1)!] : inOrder;
-  const between = inOrder.slice(1, -1);
-  const kept: LabelSpan[] = [];
-  for (const span of isZeroInside ? [...between, ...ends] : [...ends, ...between]) {
-    if (kept.every(other => Math.round(Math.max(span.start - other.end, other.start - span.end)) >= gap)) {
-      kept.push(span);
-    }
+  const kept = inOrder.filter(span => span.index === zeroIndex);
+  for (const end of new Set([inOrder[0], inOrder.at(-1)])) {
+    if (end && !kept.includes(end) && fits(end, kept)) kept.push(end);
+  }
+  const between = inOrder.slice(1, -1).filter(span => span.index !== zeroIndex);
+  if (between.every(span => fits(span, [...kept, ...between]))) {
+    kept.push(...between);
+  } else if (between.length % 2 === 1) {
+    const middle = between[(between.length - 1) / 2];
+    if (fits(middle, kept)) kept.push(middle);
   }
   return kept.map(span => span.index).sort((a, b) => a - b);
 }

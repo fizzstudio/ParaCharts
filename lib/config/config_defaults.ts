@@ -54,7 +54,7 @@ export const defaultConfig: Config = {
         },
       },
       valueLabels: "all",
-      isExtendedForMiddleLabel: true,
+      isExtendedForLabels: true,
       isTickHiddenWithLabel: true,
       vert: {
         isDrawAxis: true,

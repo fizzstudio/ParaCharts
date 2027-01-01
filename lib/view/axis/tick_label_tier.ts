@@ -196,12 +196,12 @@ export abstract class TickLabelTier extends Container(View) {
    * keeps every nth label, and so could drop the highest or the middle one.
    */
   protected _fitRestingLabels(span: (label: Label) => { start: number, end: number }) {
-    const { indices, isZeroInside } = this._options.resting!;
+    const { indices, zeroIndex } = this._options.resting!;
     // A staggered tier has blanks where the other tier has labels
     const spans = indices
       .filter(i => this._options.content.labels[i])
       .map(index => ({ index, ...span(this._children[index]) }));
-    this._restingIndices = labelsThatFit(spans, this._axisSettings.ticks.labels.gap, isZeroInside);
+    this._restingIndices = labelsThatFit(spans, this._axisSettings.ticks.labels.gap, zeroIndex);
   }
 
   // GRIDLINE HOVER: show the gridline at this label's place along the axis

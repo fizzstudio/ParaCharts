@@ -48,7 +48,7 @@ describe.each(['bar', 'column'])('a value axis with no middle label (%s)', type 
 
   it('keeps its length, and only its ends, with that option off', async () => {
     const { chart } = await load(titanic,
-      { ...amounts, ...ENDS_AND_MIDDLE, 'axis.isExtendedForMiddleLabel': false }, type);
+      { ...amounts, ...ENDS_AND_MIDDLE, 'axis.isExtendedForLabels': false }, type);
     expect(shownLabels(chart, 'y')).toEqual(['0', '900']);
     expect(chart.yRangeInfo!.interval).toEqual({ start: 0, end: 900 });
   });
@@ -77,6 +77,27 @@ describe.each(['bar', 'column'])('a value axis with no middle label (%s)', type 
     const { chart } = await load(titanic, { [`type.${type}.stacking`]: 'percent', ...ENDS_AND_MIDDLE }, type);
     expect(shownLabels(chart, 'y')).toEqual(['0%', '50%', '100%']);
   });
+
+  it.each([
+    ['endsAndThirds', ['0', '300', '600', '900'], 900],
+    ['endsAndQuarters', ['0', '250', '500', '750', '1,000'], 1000],
+    ['sparseOptimal', ['0', '300', '600', '900'], 900],
+  ])('shows %s', async (valueLabels, labels, end) => {
+    const { chart } = await load(titanic, { ...amounts, 'axis.valueLabels': valueLabels }, type);
+    expect(shownLabels(chart, 'y')).toEqual(labels);
+    expect(chart.yRangeInfo!.interval).toEqual({ start: 0, end });
+  });
+
+  it.each([
+    ['endsAndThirds', ['0%', '100%']],
+    ['endsAndQuarters', ['0%', '25%', '50%', '75%', '100%']],
+    ['sparseOptimal', ['0%', '50%', '100%']],
+  ])('never passes 100%%, with %s', async (valueLabels, labels) => {
+    const { chart } = await load(titanic,
+      { [`type.${type}.stacking`]: 'percent', 'axis.valueLabels': valueLabels }, type);
+    expect(shownLabels(chart, 'y')).toEqual(labels);
+    expect(chart.yRangeInfo!.interval).toEqual({ start: 0, end: 100 });
+  });
 });
 
 describe('which axes are value axes', () => {
@@ -99,7 +120,7 @@ describe('which axes are value axes', () => {
 
 // Five ticks, whose labels at rest are the lowest, the next (zero), and the highest
 describe('tick marks and gridlines', () => {
-  const resting = { indices: [0, 1, 4], isZeroInside: true };
+  const resting = { indices: [0, 1, 4], zeroIndex: 1 };
 
   function hiddenAt(strip: 'horiz' | 'vert', orthoAxisPosition: string, labelOrder: string, isTickHiddenWithLabel = true) {
     const paraview: any = {

@@ -1,11 +1,18 @@
-// VALUE LABELS: which labels a value axis shows at rest, and the longer range
-// that gives it a middle one (lib/view/axis/value_labels.ts)
+// VALUE LABELS: which labels a value axis shows at rest, and the range and
+// step that let it show them (lib/view/axis/value_labels.ts)
 import { describe, it, expect } from 'vitest';
 import {
-  extendForMiddleLabel, labelCount, labelIndexAtTick, labelsThatFit, restingLabels,
+  fitToLabels, labelCount, labelIndexAtTick, labelsThatFit, restingLabels, type FitOptions, type ValueLabels,
 } from '../../../../lib/view/axis/value_labels';
 
 const range = (start: number, end: number, step: number) => ({ interval: { start, end }, step });
+
+/** The values labeled at rest, once the range is fitted */
+function shown(start: number, end: number, step: number, valueLabels: ValueLabels, options?: FitOptions) {
+  const fitted = fitToLabels(range(start, end, step), valueLabels, options);
+  return restingLabels(fitted, valueLabels)!.indices
+    .map(i => Number((fitted.interval.start + i * fitted.step).toFixed(5)));
+}
 
 describe('labelCount', () => {
   it('counts both ends, whatever the rounding', () => {
@@ -14,46 +21,107 @@ describe('labelCount', () => {
   });
 });
 
-describe('extendForMiddleLabel', () => {
-  it('adds a step at the top when the number of labels is even', () => {
-    expect(extendForMiddleLabel(range(0, 90, 10))).toEqual(range(0, 100, 10));
-    expect(extendForMiddleLabel(range(0, 0.7, 0.1))).toEqual(range(0, 0.8, 0.1));
+describe('all, and ends', () => {
+  it('never change the range', () => {
+    expect(fitToLabels(range(0, 90, 10), 'all')).toEqual(range(0, 90, 10));
+    expect(fitToLabels(range(0, 90, 10), 'ends')).toEqual(range(0, 90, 10));
   });
 
-  it('leaves a range that has a middle label', () => {
-    expect(extendForMiddleLabel(range(0, 100, 10))).toEqual(range(0, 100, 10));
-  });
-
-  it('leaves a range with zero inside, which takes the middle label\'s place', () => {
-    expect(extendForMiddleLabel(range(-20, 50, 10))).toEqual(range(-20, 50, 10));
-  });
-
-  it('extends negative values away from zero', () => {
-    expect(extendForMiddleLabel(range(-90, 0, 10))).toEqual(range(-100, 0, 10));
-  });
-
-  it('never moves an end that was set', () => {
-    expect(extendForMiddleLabel(range(0, 90, 10), false, true)).toEqual(range(0, 90, 10));
-    expect(extendForMiddleLabel(range(-90, 0, 10), true, false)).toEqual(range(-90, 0, 10));
-    expect(extendForMiddleLabel(range(0, 90, 10), true, false)).toEqual(range(0, 100, 10));
+  it('are every label, and two', () => {
+    expect(restingLabels(range(0, 90, 10), 'all')).toBeNull();
+    expect(shown(0, 90, 10, 'ends')).toEqual([0, 90]);
   });
 });
 
-describe('restingLabels', () => {
-  it('is null for all of them', () => {
-    expect(restingLabels(range(0, 100, 10), 'all')).toBeNull();
+describe('endsAndMiddle', () => {
+  it('leaves a range that has a middle label', () => {
+    expect(shown(0, 100, 10, 'endsAndMiddle')).toEqual([0, 50, 100]);
   });
 
-  it('gives the ends, and the middle if there is one', () => {
-    expect(restingLabels(range(0, 100, 10), 'endsAndMiddle')).toEqual({ indices: [0, 5, 10], isZeroInside: false });
-    expect(restingLabels(range(0, 90, 10), 'endsAndMiddle')).toEqual({ indices: [0, 9], isZeroInside: false });
-    expect(restingLabels(range(0, 100, 10), 'ends')).toEqual({ indices: [0, 10], isZeroInside: false });
+  it('adds a step when there is none', () => {
+    expect(shown(0, 90, 10, 'endsAndMiddle')).toEqual([0, 50, 100]);
+    expect(shown(0, 0.7, 0.1, 'endsAndMiddle')).toEqual([0, 0.4, 0.8]);
+    expect(fitToLabels(range(0, 0.7, 0.1), 'endsAndMiddle').interval.end).toBe(0.8);
+  });
+});
+
+describe('endsAndThirds', () => {
+  it('leaves a range that divides into thirds', () => {
+    expect(shown(0, 90, 10, 'endsAndThirds')).toEqual([0, 30, 60, 90]);
   });
 
-  it('always includes a zero inside, in place of the middle', () => {
-    const expected = { indices: [0, 2, 10], isZeroInside: true };
-    expect(restingLabels(range(-20, 80, 10), 'endsAndMiddle')).toEqual(expected);
-    expect(restingLabels(range(-20, 80, 10), 'ends')).toEqual(expected);
+  it('adds one or two steps to one that does not', () => {
+    expect(shown(0, 80, 10, 'endsAndThirds')).toEqual([0, 30, 60, 90]);
+    expect(shown(0, 100, 10, 'endsAndThirds')).toEqual([0, 40, 80, 120]);
+  });
+});
+
+describe('endsAndQuarters', () => {
+  it('leaves a range that divides into quarters', () => {
+    expect(shown(0, 80, 10, 'endsAndQuarters')).toEqual([0, 20, 40, 60, 80]);
+    expect(fitToLabels(range(0, 80, 10), 'endsAndQuarters').step).toBe(10);
+  });
+
+  it('halves the step, and keeps the range, when that is enough', () => {
+    expect(shown(0, 100, 10, 'endsAndQuarters')).toEqual([0, 25, 50, 75, 100]);
+  });
+
+  it('adds no more than one step', () => {
+    expect(shown(0, 90, 10, 'endsAndQuarters')).toEqual([0, 25, 50, 75, 100]);
+    expect(shown(0, 70, 10, 'endsAndQuarters')).toEqual([0, 20, 40, 60, 80]);
+    for (let steps = 4; steps <= 13; steps++) {
+      expect(fitToLabels(range(0, steps, 1), 'endsAndQuarters').interval.end).toBeLessThanOrEqual(steps + 1);
+    }
+  });
+});
+
+describe('sparseOptimal', () => {
+  it('takes the thirds when only they need no extension', () => {
+    expect(shown(0, 90, 10, 'sparseOptimal')).toEqual([0, 30, 60, 90]);
+  });
+
+  it('takes the middle when it needs none, or as few steps as the thirds', () => {
+    expect(shown(0, 100, 10, 'sparseOptimal')).toEqual([0, 50, 100]);
+    expect(shown(0, 60, 10, 'sparseOptimal')).toEqual([0, 30, 60]);
+    expect(shown(0, 50, 10, 'sparseOptimal')).toEqual([0, 30, 60]);
+  });
+
+  it('never needs more than the other two', () => {
+    for (let steps = 4; steps <= 13; steps++) {
+      const end = (valueLabels: ValueLabels) => fitToLabels(range(0, steps, 1), valueLabels).interval.end;
+      expect(end('sparseOptimal')).toBe(Math.min(end('endsAndMiddle'), end('endsAndThirds')));
+    }
+  });
+});
+
+describe('extending', () => {
+  it('takes negative values away from zero', () => {
+    expect(shown(-90, 0, 10, 'endsAndMiddle')).toEqual([-100, -50, 0]);
+  });
+
+  it('never moves an end that was set, and then shows only the ends', () => {
+    expect(shown(0, 90, 10, 'endsAndMiddle', { isEndFixed: true })).toEqual([0, 90]);
+    expect(shown(-90, 0, 10, 'endsAndMiddle', { isStartFixed: true })).toEqual([-90, 0]);
+    expect(shown(0, 90, 10, 'endsAndMiddle', { isStartFixed: true })).toEqual([0, 50, 100]);
+  });
+
+  it('can be off, which still allows a halved step', () => {
+    expect(shown(0, 100, 10, 'endsAndThirds', { isExtended: false })).toEqual([0, 100]);
+    expect(shown(0, 100, 10, 'endsAndQuarters', { isExtended: false })).toEqual([0, 25, 50, 75, 100]);
+  });
+});
+
+describe('zero inside the plot', () => {
+  it('always shows, and the range is not extended', () => {
+    for (const valueLabels of ['ends', 'endsAndMiddle', 'endsAndThirds', 'endsAndQuarters', 'sparseOptimal'] as const) {
+      expect(shown(-20, 90, 10, valueLabels)).toEqual([-20, 0, 90]);
+    }
+  });
+
+  it('is one of the divisions when it can be', () => {
+    expect(shown(-50, 50, 10, 'endsAndQuarters')).toEqual([-50, -25, 0, 25, 50]);
+    expect(shown(-30, 60, 10, 'endsAndThirds')).toEqual([-30, 0, 30, 60]);
+    expect(shown(-30, 60, 10, 'sparseOptimal')).toEqual([-30, 0, 30, 60]);
   });
 });
 
@@ -61,16 +129,26 @@ describe('labelsThatFit', () => {
   const at = (index: number, start: number) => ({ index, start, end: start + 10 });
 
   it('keeps them all when there is room, whichever way they run', () => {
-    expect(labelsThatFit([at(0, 0), at(5, 50), at(10, 100)], 5, false)).toEqual([0, 5, 10]);
-    expect(labelsThatFit([at(0, 100), at(5, 50), at(10, 0)], 5, false)).toEqual([0, 5, 10]);
+    expect(labelsThatFit([at(0, 0), at(5, 50), at(10, 100)], 5, -1)).toEqual([0, 5, 10]);
+    expect(labelsThatFit([at(0, 100), at(5, 50), at(10, 0)], 5, -1)).toEqual([0, 5, 10]);
   });
 
   it('drops a crowded middle label', () => {
-    expect(labelsThatFit([at(0, 0), at(5, 12), at(10, 24)], 5, false)).toEqual([0, 10]);
+    expect(labelsThatFit([at(0, 0), at(5, 12), at(10, 24)], 5, -1)).toEqual([0, 10]);
+  });
+
+  it('goes from quarters to the middle, and from thirds to the ends', () => {
+    expect(labelsThatFit([at(0, 0), at(2, 12), at(4, 24), at(6, 36), at(8, 48)], 5, -1)).toEqual([0, 4, 8]);
+    expect(labelsThatFit([at(0, 0), at(3, 12), at(6, 24), at(9, 36)], 5, -1)).toEqual([0, 9]);
   });
 
   it('keeps zero, and drops the end that crowds it', () => {
-    expect(labelsThatFit([at(0, 0), at(1, 12), at(10, 100)], 5, true)).toEqual([1, 10]);
+    expect(labelsThatFit([at(0, 0), at(1, 12), at(10, 100)], 5, 1)).toEqual([1, 10]);
+  });
+
+  it('copes with one label, or none', () => {
+    expect(labelsThatFit([at(0, 0)], 5, -1)).toEqual([0]);
+    expect(labelsThatFit([], 5, -1)).toEqual([]);
   });
 });
 

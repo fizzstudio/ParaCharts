@@ -3,12 +3,12 @@
     "family": "axis",
     "settings": {
         "valueLabels": {
-            "description": "Which labels a value axis shows at rest: 'all'; 'endsAndMiddle', the lowest, middle, and highest; or 'ends', the lowest and highest. Zero always shows if it's inside the plot, in place of the middle label. Category and time axes aren't affected",
-            "type": "'all' | 'endsAndMiddle' | 'ends'",
+            "description": "Which labels a value axis shows at rest: 'all'; 'ends', the lowest and highest; 'endsAndMiddle', 'endsAndThirds', or 'endsAndQuarters', those and the ones that divide the axis into 2, 3, or 4 equal parts; or 'sparseOptimal', the middle or the thirds, whichever needs the shorter extension (isExtendedForLabels). Zero always shows if it's inside the plot; if it isn't at one of the divisions, only it and the ends show. Category and time axes aren't affected",
+            "type": "'all' | 'ends' | 'endsAndMiddle' | 'endsAndThirds' | 'endsAndQuarters' | 'sparseOptimal'",
             "default": "all"
         },
-        "isExtendedForMiddleLabel": {
-            "description": "With valueLabels 'endsAndMiddle', make a value axis one step longer if it would have no middle label otherwise. An axis whose highest value is set keeps its range",
+        "isExtendedForLabels": {
+            "description": "Make a value axis longer, by one or two steps, if the labels that valueLabels asks for wouldn't divide it evenly otherwise. An axis whose highest value is set keeps its range, and so does one from 0% to 100%. When an axis can't be divided evenly, only its ends show",
             "type": "boolean",
             "default": true
         },
