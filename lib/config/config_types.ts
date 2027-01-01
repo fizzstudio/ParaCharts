@@ -172,7 +172,7 @@ export interface AnimationConfig extends ConfigGroup {
  * @public
  */
 export interface AxisConfig extends ConfigGroup {
-  /** Which labels a value axis shows at rest: 'all'; 'ends', the lowest and highest; 'endsAndMiddle', 'endsAndThirds', or 'endsAndQuarters', those and the ones that divide the axis into 2, 3, or 4 equal parts; or 'sparseOptimal', the middle or the thirds, whichever needs the shorter extension (isExtendedForLabels). Zero always shows if it's inside the plot; if it isn't at one of the divisions, only it and the ends show. Category and time axes aren't affected */
+  /** Which labels a value axis shows at rest: 'all'; 'ends', the lowest and highest; 'endsAndMiddle', 'endsAndThirds', or 'endsAndQuarters', those and the ones that divide the axis into 2, 3, or 4 equal parts; or 'sparseOptimal', the middle or the thirds, whichever needs the shorter extension (isExtendedForLabels). Zero always shows if it's inside the plot; if it isn't at one of the divisions, only it and the ends show. Category and time axes aren't affected. Low vision mode starts with 'all' */
   valueLabels: 'all' | 'ends' | 'endsAndMiddle' | 'endsAndThirds' | 'endsAndQuarters' | 'sparseOptimal';
   /** Make a value axis longer, by one or two steps, if the labels that valueLabels asks for wouldn't divide it evenly otherwise. An axis whose highest value is set keeps its range, and so does one from 0% to 100%. When an axis can't be divided evenly, only its ends show */
   isExtendedForLabels: boolean;

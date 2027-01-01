@@ -185,6 +185,11 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
     return facet?.datatype === 'number' && facet.variableType === 'dependent';
   }
 
+  /** Whether the chart has a value axis, which a heat map doesn't */
+  get hasValueAxis(): boolean {
+    return !!this.model?.facetKeys.some(key => this._isValueAxis(key));
+  }
+
   /** A numeric facet's range, before _shownRange() */
   protected _numericAxisRange(facetKey: string): AxisRangeInfo {
     return this.model!.getFacet(facetKey)!.variableType === 'independent'

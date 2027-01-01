@@ -3,7 +3,9 @@
 // each axis's line and its title ("axis title") side by side, then its
 // tick length, gap between the axis and its ticks, and gap between the
 // ticks and their labels (axis.horiz.*, axis.vert.*); and
-// beside them the horizontal and vertical gridlines' widths, at rest and
+// beside them, which labels value axes show, with its options
+// (axis.valueLabels and so on; only for charts with a value axis); then the
+// horizontal and vertical gridlines' widths, at rest and
 // on hover, 0 hiding them (grid.horizStrokeWidth, grid.vertStrokeWidth),
 // then the gridlines' color
 // and opacity (grid.color, grid.opacity). ParaView redraws the chart when
@@ -20,6 +22,7 @@ import { gridlineWidths, gridlineSetting } from '../gridline_choice';
 // The gridlines' color in effect, to show in the color picker
 import { gridColor } from '../../view/axis_colors';
 import { cssColorToHex } from '../../common/contrast';
+import { PlaneChartInfo } from '../../chart_types/plane_chart';
 
 import * as ui from '../../ui';
 
@@ -32,6 +35,8 @@ import { type ParaState } from '../../state';
 // for display and for Reset
 const HORIZ_VIEW = 'controlPanel.tabs.chart.axes.dialog.horiz';
 const VERT_VIEW = 'controlPanel.tabs.chart.axes.dialog.vert';
+// Which labels value axes show (lib/config/axis/index.json)
+const VALUE_AXIS_VIEW = 'controlPanel.tabs.chart.axes.dialog.valueAxis';
 // The gridlines' color and opacity (lib/config/grid.json); the opacity is a
 // generated control, the color drawn by hand (_gridStyle())
 const GRID_STYLE_VIEW = 'controlPanel.tabs.chart.axes.dialog.gridStyle';
@@ -129,6 +134,10 @@ export class AxesDialog extends SettingControlContainer {
       paraState.settingControls.insert(`axis.${axis}.ticks.offsetGap`);
       paraState.settingControls.insert(`axis.${axis}.ticks.labels.offsetGap`);
     }
+    paraState.settingControls.insert('axis.valueLabels');
+    paraState.settingControls.insert('axis.isExtendedForLabels');
+    paraState.settingControls.insert('axis.isTickHiddenWithLabel');
+    paraState.settingControls.insert('axis.isLabelShownNearDatapoint');
     paraState.settingControls.insert('grid.opacity');
   }
 
@@ -177,12 +186,31 @@ export class AxesDialog extends SettingControlContainer {
             </fieldset>
           </div>
           <div class="column">
+            ${this._valueAxis(key)}
             ${this._gridlines('grid.horizStrokeWidth', key('horiz_gridlines'), key)}
             ${this._gridlines('grid.vertStrokeWidth', key('vert_gridlines'), key)}
             ${this._gridStyle(key)}
           </div>
         </div>
       </fizz-dialog>
+    `;
+  }
+
+  // VALUE AXIS: which labels it shows, and the options that go with hiding
+  // some, disabled while there's nothing for them to do
+  protected _valueAxis(key: (k: string) => string) {
+    const { chartInfo, settingControls: controls } = this._paraState;
+    if (!(chartInfo instanceof PlaneChartInfo) || !chartInfo.hasValueAxis) return nothing;
+    const { valueLabels } = this._paraState.config.axis;
+    const isAll = valueLabels === 'all';
+    return html`
+      <fieldset>
+        <legend>${key('value_axis')}</legend>
+        ${controls.info('axis.valueLabels')?.render()}
+        ${controls.info('axis.isExtendedForLabels')?.render({ disabled: isAll || valueLabels === 'ends' })}
+        ${controls.info('axis.isTickHiddenWithLabel')?.render({ disabled: isAll })}
+        ${controls.info('axis.isLabelShownNearDatapoint')?.render({ disabled: isAll })}
+      </fieldset>
     `;
   }
 
@@ -260,7 +288,7 @@ export class AxesDialog extends SettingControlContainer {
   // as no vertical gridlines on a line chart). UserPreferenceManager then
   // forgets the saved values.
   protected _resetToDefaults() {
-    resetViews(this._paraState, [HORIZ_VIEW, VERT_VIEW, GRID_STYLE_VIEW]);
+    resetViews(this._paraState, [HORIZ_VIEW, VERT_VIEW, VALUE_AXIS_VIEW, GRID_STYLE_VIEW]);
     resetSettings(this._paraState, [...GRIDLINE_PATHS, 'grid.color']);
   }
 
