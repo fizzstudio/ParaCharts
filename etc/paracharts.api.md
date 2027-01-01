@@ -502,9 +502,6 @@ export const FORMAT_CONTEXT_SETTINGS: {
     pieSliceValue: string;
     donutSliceLabel: string;
     gaugeSliceLabel: string;
-    steplinePoint: string;
-    lollipopPoint: string;
-    lollipopCluster: string;
     jimX: string;
     dataTableX: string;
     dataTableY: string;
@@ -1095,7 +1092,7 @@ export interface TypeBarConfig extends TypePlaneConfig {
     isDrawTotalLabels: boolean;
     labelFontSize: string;
     lineWidth: number;
-    stacking: 'none' | 'standard' | string;
+    stacking: 'none' | 'standard' | 'percent' | string;
     stackInsideGap: number;
     stackLabelGap: number;
     totalLabelGap: number;
@@ -1130,7 +1127,7 @@ export interface TypeColumnConfig extends TypePlaneConfig {
     isDrawTotalLabels: boolean;
     labelFontSize: string;
     lineWidth: number;
-    stacking: 'none' | 'standard' | string;
+    stacking: 'none' | 'standard' | 'percent' | string;
     stackInsideGap: number;
     stackLabelGap: number;
     totalLabelGap: number;
@@ -1167,6 +1164,7 @@ export interface TypeConfig extends ConfigGroup {
     heatmap: TypeHeatmapConfig;
     histogram: TypeHistogramConfig;
     line: TypeLineConfig;
+    lollipop: TypeLollipopConfig;
     pie: TypePieConfig;
     scatter: TypeScatterConfig;
     venn: TypeVennConfig;
@@ -1213,6 +1211,22 @@ export interface TypeLineConfig extends TypePlaneConfig {
     lineWidthMax: number;
     lowVisionLineWidth: number;
     seriesLabelPadding: number;
+}
+
+// @public
+export interface TypeLollipopConfig extends TypePlaneConfig {
+    clusterGap: number;
+    colorByDatapoint: boolean;
+    headScale: number;
+    isDrawDataLabels: boolean;
+    isDrawTotalLabels: boolean;
+    labelFontSize: string;
+    lineHighlightScale: number;
+    lineWidth: number;
+    lowVisionLineWidth: number;
+    stacking: 'shared' | 'none' | 'standard' | string;
+    stackInsideGap: number;
+    totalLabelGap: number;
 }
 
 // @public
