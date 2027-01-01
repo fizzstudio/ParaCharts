@@ -325,15 +325,24 @@ export abstract class Axis<T extends AxisOrientation> extends Container(View) {
     return this._near.labels;
   }
 
+  /**
+   * With axis.valueLabels, the indices of the labels shown at rest: without
+   * any that don't fit, which changes with the axis's size. Null if they all show.
+   */
+  get restingIndices(): readonly number[] | null {
+    if (this._paraState.config.axis.valueLabels === 'all') return null;
+    const tiers = this._tickLabelTiers;
+    if (!tiers.length) return this._chartInfo.restingLabels(this.coord)?.indices ?? null;
+    return tiers.some(tier => tier.restingIndices) ? tiers.flatMap(tier => tier.restingIndices ?? []) : null;
+  }
+
   protected _labelsNear(datapointIds: string[]): Map<number, number> {
     const values = datapointIds.map(id => {
       const { seriesKey, index } = datapointIdToCursor(id);
       return this._chartInfo.valueOnAxis(seriesKey, index, this.coord);
     }).filter(value => value !== null);
     return labelsNear(values, this._chartInfo.valueAxisRange(this.coord), {
-      resting: this._tickLabelTiers.length
-        ? this._tickLabelTiers.flatMap(tier => tier.restingIndices)
-        : this._chartInfo.restingLabels(this.coord)!.indices,
+      resting: this.restingIndices!,
       isTooClose: (a, b) => this._tickLabelTiers.some(tier => tier.isTooClose(a, b)),
       // No fading at the highest contrast. (In forced colors, CSS stops it.)
       minOpacity: this._paraState.config.color.contrastLevel >= 1 ? 1 : FAINTEST_NEAR_LABEL
@@ -472,7 +481,7 @@ export class HorizAxis extends Axis<'horiz'> {
       zeroIndex: this._tickLabelTierValues[0].labels.findIndex(label => label === '0'),
       isChartIntertick: this._chartInfo.isIntertick,
       isFacetIndep: this._facet.variableType === 'independent',
-      resting: this._chartInfo.restingLabels(this.coord),
+      restingIndices: () => this.restingIndices,
       nearLabels: () => this.nearLabels,
       isPrimary: this._isPrimary
     },);
@@ -620,7 +629,7 @@ export class VertAxis extends Axis<'vert'> {
       zeroIndex: this._tickLabelTierValues[0].labels.findIndex(label => label === '0'),
       isChartIntertick: this._chartInfo.isIntertick,
       isFacetIndep: this._facet.variableType === 'independent',
-      resting: this._chartInfo.restingLabels(this.coord),
+      restingIndices: () => this.restingIndices,
       nearLabels: () => this.nearLabels,
       isPrimary: this._isPrimary
     });

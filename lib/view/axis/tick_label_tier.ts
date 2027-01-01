@@ -212,9 +212,9 @@ export abstract class TickLabelTier extends Container(View) {
   /** Where a label is along the axis */
   protected abstract _labelSpan(index: number): LabelSpan;
 
-  /** With axis.valueLabels, the labels shown at rest, without any that don't fit */
-  get restingIndices(): readonly number[] {
-    return this._restingIndices ?? [];
+  /** With axis.valueLabels, the labels shown at rest, without any that don't fit; null if they all show */
+  get restingIndices(): readonly number[] | null {
+    return this._restingIndices;
   }
 
   /** Whether two labels, by index, are too close to show together */

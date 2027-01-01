@@ -24,7 +24,7 @@ import { mapn } from '@fizz/chartsignal-internal';
 import {
   horizTickIndices, horizTickXs, isEmphasizedZero, tickMarkStart, nearestIndex, isGridlineDrawn,
 } from './tick_indices';
-import { labelIndexAtTick, nearestTick, type RestingLabels } from './value_labels';
+import { labelIndexAtTick, nearestTick } from './value_labels';
 
 import { svg, type TemplateResult } from 'lit';
 import { HorizGridLine, HorizTick, VertGridLine, VertTick } from './rule';
@@ -46,8 +46,11 @@ export interface TickStripOptions {
   zeroIndex: number;
   isChartIntertick: boolean;
   isFacetIndep: boolean;
-  /** The labels shown at rest (axis.valueLabels); null for all of them */
-  resting: RestingLabels | null;
+  /**
+   * The labels shown at rest now (Axis.restingIndices), by index; null for all
+   * of them. Asked at each render, since it follows the axis's size.
+   */
+  restingIndices: () => readonly number[] | null;
   /** The hidden labels shown near datapoints, by index, and their opacities (Axis.nearLabels) */
   nearLabels: () => ReadonlyMap<number, number>;
   /** Not a combo chart's second vertical axis */
@@ -126,8 +129,8 @@ export abstract class TickStrip extends Container(View) {
 
   /** Whether any labels are hidden at rest (axis.valueLabels) */
   get hasHiddenLabels(): boolean {
-    const { resting, tickCount } = this._options;
-    return !!resting && resting.indices.length < tickCount;
+    const resting = this._options.restingIndices();
+    return !!resting && resting.length < this._options.tickCount;
   }
 
   /** The id of the gridline at a label, drawn or not */
@@ -156,8 +159,8 @@ export abstract class TickStrip extends Container(View) {
   // Whether the label at tick `position` is hidden at rest
   // (axis.valueLabels). Its gridline is hidden with it.
   protected _isLabelHidden(position: number): boolean {
-    const { resting, tickCount } = this._options;
-    return !!resting && !resting.indices.includes(labelIndexAtTick(position, tickCount, this._isInLabelOrder));
+    const resting = this._options.restingIndices();
+    return !!resting && !resting.includes(labelIndexAtTick(position, this._options.tickCount, this._isInLabelOrder));
   }
 
   protected _nearOpacity(position: number): () => number | undefined {
@@ -300,7 +303,7 @@ export class HorizTickStrip extends TickStrip {
       const tick = new HorizTick(
         this._axisSettings.position as VertCardinalDirection,
         this.paraview, idx % this._majorModulus === 0, tickLength);
-      tick.isHiddenAtRest = this._isTickHidden(idx);
+      tick.isHiddenAtRest = () => this._isTickHidden(idx);
       tick.gridlineId = this._gridLineId(idx);
       tick.nearOpacity = this._nearOpacity(idx);
       this.append(tick);
@@ -325,7 +328,7 @@ export class HorizTickStrip extends TickStrip {
         this.paraview, undefined, length, isEmphasizedZero(idx, this._options.zeroIndex, axisPosition,
           this.paraview.paraState.config.grid.zeroLineEmphasis),
         this._gridLineId(idx), this._options.coord);
-      gridline.isHiddenAtRest = this._isLabelHidden(idx);
+      gridline.isHiddenAtRest = () => this._isLabelHidden(idx);
       gridline.gridlineId = this._gridLineId(idx);
       gridline.nearOpacity = this._nearOpacity(idx);
       this.append(gridline);
@@ -428,7 +431,7 @@ export class VertTickStrip extends TickStrip {
       const tick = new VertTick(
         this._axisSettings.position as HorizCardinalDirection,
         this.paraview, i % this._majorModulus === 0, tickLength);
-      tick.isHiddenAtRest = this._isTickHidden(i);
+      tick.isHiddenAtRest = () => this._isTickHidden(i);
       tick.gridlineId = this._gridLineId(i);
       tick.nearOpacity = this._nearOpacity(i);
       this.append(tick);
@@ -452,7 +455,7 @@ export class VertTickStrip extends TickStrip {
         isEmphasizedZero(i, this._options.zeroIndex < 0 ? -1 : this._indices.length - 1 - this._options.zeroIndex,
           this._options.tickCount - 1, this.paraview.paraState.config.grid.zeroLineEmphasis),
         this._gridLineId(i), this._options.coord);
-      gridline.isHiddenAtRest = this._isLabelHidden(i);
+      gridline.isHiddenAtRest = () => this._isLabelHidden(i);
       gridline.gridlineId = this._gridLineId(i);
       gridline.nearOpacity = this._nearOpacity(i);
       this.append(gridline);

@@ -63,10 +63,24 @@ export function computeAxisRange(start: number, end: number): AxisRangeInfo {
   };
 }
 
+/**
+ * How many decimal places an axis's labels can have: 5, or more if the step is
+ * so small that they'd be rounded to the wrong numbers, as 0.000015 would be.
+ * No more than three past the step's first digit, so that 0.1 + 0.2 isn't
+ * 0.30000000000000004.
+ */
+function labelDecimalPlaces({ interval: { start }, step }: AxisRangeInfo): number {
+  // No step, such as when every value is the same
+  if (!(step > 0) || !Number.isFinite(start)) return 5;
+  const needed = Math.max(new Decimal(start).decimalPlaces(), new Decimal(step).decimalPlaces());
+  const meaningful = 3 - new Decimal(step).log(10).floor().toNumber();
+  return Math.max(5, Math.min(needed, meaningful, 100));
+}
+
 export function computeAxisLabels(
   rangeInfo: AxisRangeInfo, isPercent: boolean, isGrouping = true, stagger = false
 ): string[][] {
-  const fmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 5, useGrouping: isGrouping });
+  const fmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: labelDecimalPlaces(rangeInfo), useGrouping: isGrouping });
   const length = numberToScaledNumberRounded((rangeInfo.interval.end - rangeInfo.interval.start)/rangeInfo.step + 1, 5).number;
   const labels = new Array(length)
     .fill(0)

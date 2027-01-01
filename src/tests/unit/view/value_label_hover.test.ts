@@ -31,7 +31,7 @@ function setUp({ gridlines = '1', isPrimary = true, resting = [0, 2, 4] as numbe
   } as any, 1, {
     orientation: 'vert', coord: 'y', length: 400, tickCount: 5, tickStep: 1, orthoAxisPosition: 'south',
     zeroIndex: 0, isChartIntertick: false, isFacetIndep: false, isPrimary,
-    resting: resting && { indices: resting, zeroIndex: -1 }, nearLabels: () => near,
+    restingIndices: () => resting, nearLabels: () => near,
   } as any);
   strip._createTicks();
   const axis = Object.create(Axis.prototype, {

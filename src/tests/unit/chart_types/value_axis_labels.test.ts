@@ -1,12 +1,15 @@
 // VALUE AXIS LABELS in charts (axis.valueLabels): the labels, the data's
 // positions, and the labels at rest must all use the same range, and the
 // analysis must not change. The rules are in view/value_labels.test.ts.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import '../../../../lib/common';
 import '../../../../lib/parachart/parachart';
 import { GlobalState } from '../../../../lib/state';
 import { makeDatapointId, ParaState } from '../../../../lib/state/parastate';
-import { type PlaneChartInfo } from '../../../../lib/chart_types/plane_chart';
+import { computeAxisLabels, computeAxisRange, type PlaneChartInfo } from '../../../../lib/chart_types/plane_chart';
+import { fitToLabels, restingLabels, type ValueLabels } from '../../../../lib/view/axis/value_labels';
+import { Label } from '../../../../lib/view/label';
+import { HorizTickLabelTier, VertTickLabelTier } from '../../../../lib/view/axis/tick_label_tier';
 import { Axis } from '../../../../lib/view/axis/axis';
 import { HorizTickStrip, VertTickStrip } from '../../../../lib/view/axis/tick_strip';
 import titanic from '../../../stories/percent/titanic.json';
@@ -98,6 +101,40 @@ describe.each(['bar', 'column'])('a value axis with no middle label (%s)', type 
       { [`type.${type}.stacking`]: 'percent', 'axis.valueLabels': valueLabels }, type);
     expect(shownLabels(chart, 'y')).toEqual(labels);
     expect(chart.yRangeInfo!.interval).toEqual({ start: 0, end: 100 });
+  });
+});
+
+describe('the numbers on an axis', () => {
+  function numbers(highest: number, valueLabels: ValueLabels) {
+    const range = fitToLabels(computeAxisRange(0, highest), valueLabels);
+    const all = computeAxisLabels(range, false)[0];
+    return { all, shown: (restingLabels(range, valueLabels)?.indices ?? []).map(i => all[i]) };
+  }
+
+  it('have as many decimal places as a very small step needs', () => {
+    const { all, shown } = numbers(0.00006, 'endsAndQuarters');
+    expect(shown).toEqual(['0', '0.000015', '0.00003', '0.000045', '0.00006']);
+    expect(new Set(all).size).toBe(all.length);
+    const smaller = numbers(0.0000007, 'all').all;
+    expect(smaller.slice(0, 2)).toEqual(['0', '0.0000001']);
+    expect(new Set(smaller).size).toBe(smaller.length);
+  });
+
+  it("don't get decimal places from rounding errors, or from a third", () => {
+    const range = { interval: { start: 0.1 + 0.2, end: 0.7 }, step: 0.1 };
+    expect(computeAxisLabels(range, false)[0][0]).toBe('0.3');
+    expect(computeAxisLabels({ interval: { start: 0, end: 1 }, step: 1 / 3 }, false)[0])
+      .toEqual(['0', '0.33333', '0.66667', '1']);
+  });
+
+  it.each([
+    [1, '0 0.5 1', '0 0.4 0.8 1.2', '0 0.25 0.5 0.75 1'],
+    [2, '0 1 2', '0 0.75 1.5 2.25', '0 0.5 1 1.5 2'],
+    [3, '0 1.5 3', '0 1 2 3', '0 0.75 1.5 2.25 3'],
+  ])('are decimals from 0 to %i', (highest, middle, thirds, quarters) => {
+    expect(numbers(highest, 'endsAndMiddle').shown.join(' ')).toBe(middle);
+    expect(numbers(highest, 'endsAndThirds').shown.join(' ')).toBe(thirds);
+    expect(numbers(highest, 'endsAndQuarters').shown.join(' ')).toBe(quarters);
   });
 });
 
@@ -245,7 +282,7 @@ describe('tick marks and gridlines', () => {
     };
     const options: any = {
       orientation: strip, coord: 'y', length: 400, tickCount: 5, tickStep: 1, orthoAxisPosition,
-      zeroIndex: 1, isChartIntertick: false, isFacetIndep: false, resting, nearLabels: () => new Map(),
+      zeroIndex: 1, isChartIntertick: false, isFacetIndep: false, restingIndices: () => resting.indices, nearLabels: () => new Map(),
     };
     const view: any = strip === 'horiz'
       ? new HorizTickStrip(paraview, settings, 1, options)
@@ -253,7 +290,7 @@ describe('tick marks and gridlines', () => {
     view._createTicks();
     view.addRules(300);
     const along = strip === 'horiz' ? 'x' : 'y';
-    const hidden = view.children.map((rule: any) => rule.isHiddenAtRest ? rule[along] : null);
+    const hidden = view.children.map((rule: any) => rule.isHiddenAtRest() ? rule[along] : null);
     const positions = (rules: (number | null)[]) => rules.filter(at => at !== null).sort((a, b) => a! - b!);
     return { ticks: positions(hidden.slice(0, 5)), gridlines: positions(hidden.slice(5)) };
   }
@@ -273,5 +310,80 @@ describe('tick marks and gridlines', () => {
 
   it('keep the tick marks, but not the gridlines, with that option off', () => {
     expect(hiddenAt('vert', 'south', 'southToNorth', false)).toEqual({ ticks: [], gridlines: [100, 200] });
+  });
+});
+
+// Nine labels, with the lowest, the highest, and the quarters at rest. Real
+// labels, tick marks, and gridlines, and the real Axis.restingIndices, but
+// every label measures 20 by 10.
+describe('tick marks and gridlines of labels that do not fit', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function setUp(orientation: 'horiz' | 'vert', isTickHiddenWithLabel = true) {
+    vi.spyOn(Label.prototype, 'computeSize').mockReturnValue([20, 10]);
+    const { state } = await load(titanic, {
+      'axis.valueLabels': 'endsAndQuarters', 'axis.isTickHiddenWithLabel': isTickHiddenWithLabel,
+    }, 'column');
+    const paraview: any = {
+      requestUpdate: () => {}, registerView: () => {}, unregisterView: () => {}, paraState: state,
+    };
+    const labels = ['0', '1', '2', '3', '4', '5', '6', '7', '8'];
+    const isHoriz = orientation === 'horiz';
+    const settings: any = state.config.axis[orientation];
+    const shared = {
+      orientation, length: 400, isChartIntertick: false, isFacetIndep: false, nearLabels: () => new Map(),
+    };
+    const tierOptions: any = {
+      ...shared, content: { labels }, index: 0, step: 1, numTicks: 9, datatype: 'number',
+      resting: { indices: [0, 2, 4, 6, 8], zeroIndex: -1 }, gridlineIdOfLabel: () => undefined,
+    };
+    const tier: any = isHoriz
+      ? new HorizTickLabelTier(paraview, settings, tierOptions, true)
+      : new VertTickLabelTier(paraview, settings, tierOptions, true);
+    const axis = Object.create(Axis.prototype, { _paraState: { value: state }, _tickLabelTiers: { value: [tier] } });
+    const stripOptions: any = {
+      ...shared, coord: 'y', tickCount: 9, tickStep: 1, orthoAxisPosition: isHoriz ? 'west' : 'south',
+      zeroIndex: 0, isPrimary: true, restingIndices: () => axis.restingIndices,
+    };
+    const strip: any = isHoriz
+      ? new HorizTickStrip(paraview, settings, 1, stripOptions)
+      : new VertTickStrip(paraview, settings, 1, stripOptions);
+
+    /** The labels, tick marks, and gridlines that show at this length, by label */
+    return (length: number) => {
+      // The strip first, so that it can't count on the labels having been fitted
+      strip.resize(isHoriz ? length : 5, isHoriz ? 5 : length);
+      strip.addRules(300);
+      tier.resize(isHoriz ? length : 20, isHoriz ? 10 : length);
+      const labelAt = (rule: any) => {
+        const along = Math.round((isHoriz ? rule.x : rule.y) / length * 8);
+        return isHoriz ? along : 8 - along;
+      };
+      const shown = (rules: any[]) => rules.filter(rule => rule.opacityNow > 0).map(labelAt).sort((a, b) => a - b);
+      const count = strip.children.length / 2;
+      return {
+        labels: [...axis.restingIndices], ticks: shown(strip.children.slice(0, count)),
+        gridlines: shown(strip.children.slice(count)),
+      };
+    };
+  }
+
+  const ALL_QUARTERS = [0, 2, 4, 6, 8];
+
+  it.each(['horiz', 'vert'] as const)('go and come back with them (%s)', async orientation => {
+    const showAt = await setUp(orientation);
+    const same = (labels: number[]) => ({ labels, ticks: labels, gridlines: labels });
+    expect(showAt(400)).toEqual(same(ALL_QUARTERS));
+    expect(showAt(orientation === 'horiz' ? 70 : 48)).toEqual(same([0, 4, 8]));
+    expect(showAt(400)).toEqual(same(ALL_QUARTERS));
+  });
+
+  it.each(['horiz', 'vert'] as const)('keep every tick mark with that option off (%s)', async orientation => {
+    const showAt = await setUp(orientation, false);
+    const { ticks, gridlines } = showAt(orientation === 'horiz' ? 70 : 48);
+    expect(ticks).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(gridlines).toEqual([0, 4, 8]);
   });
 });

@@ -39,7 +39,7 @@ export abstract class AxisRule extends View {
    * Invisible, as the tick label here is (axis.valueLabels), except while
    * the gridline here, `gridlineId`, is hovered, or near a datapoint
    */
-  isHiddenAtRest = false;
+  isHiddenAtRest: () => boolean = () => false;
   gridlineId = '';
   /** How opaque the label here is, near a datapoint (labelsNear()) */
   nearOpacity?: () => number | undefined;
@@ -126,7 +126,7 @@ export abstract class AxisRule extends View {
 
   /** How opaque it is now, apart from its style's own opacity: 0 if it's hidden */
   get opacityNow(): number {
-    if (!this.isHiddenAtRest || this.paraview.paraState.hoveredGridlines.includes(this.gridlineId)) return 1;
+    if (!this.isHiddenAtRest() || this.paraview.paraState.hoveredGridlines.includes(this.gridlineId)) return 1;
     return this.nearOpacity?.() ?? 0;
   }
 
