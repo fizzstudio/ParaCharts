@@ -12,6 +12,7 @@ import { MarkerSettingsDialog } from '../dialogs/marker_dialog';
 import { createRef, ref } from 'lit/directives/ref.js';
 import { datapointIdToCursor,  } from '../../state/parastate';
 import { type ConfirmDialog } from '../../ui';
+import { type PlaneChartInfo } from '../../chart_types/plane_chart';
 
 /**
  * The Annotations tab: Add annotation, Marker settings and Advanced (line
@@ -526,8 +527,10 @@ export class AnnotationPanel extends ControlPanelTabPanel {
       const series = this._paraState.model!.series;
       const targetSeries1 = series[intersectionAnnot.series1Index];
       const targetSeries2 = series[intersectionAnnot.series2Index];
-      if (intersectionAnnot.intersection.record.index !== null) {
-        const loc = targetSeries1.datapoints[intersectionAnnot.intersection.record.index].facetBox('x')!.raw;
+      // Where this chart draws it: on a step line chart, always at a datapoint
+      const index = (this._paraState.chartInfo as PlaneChartInfo).crossingIndex(intersectionAnnot.intersection);
+      if (index !== null) {
+        const loc = targetSeries1.datapoints[index].facetBox('x')!.raw;
         return l10n.message('messages.annotation.intersection_at',
           { first: targetSeries1.label, second: targetSeries2.label, place: loc });
       }

@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { getLogger } from '@fizz/logger';
-import { type ChartType } from '@fizz/chartsignal-internal';
+import { type ChartType, type Intersection } from '@fizz/chartsignal-internal';
 import { LineChartInfo } from './line_chart';
 import { type ParaState } from '../state';
 
@@ -33,5 +33,11 @@ export class StepLineChartInfo extends LineChartInfo {
 
   get drawsSeriesLines(): boolean {
     return true;
+  }
+
+  // ChartSignal finds where straight lines would cross. Values hold until the
+  // next datapoint here, so they cross at its jump.
+  crossingIndex({ record }: Intersection): number | null {
+    return record.index ?? record.afterIndex;
   }
 }

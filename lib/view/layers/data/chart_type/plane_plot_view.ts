@@ -30,7 +30,7 @@ import { ConfigSetting } from '../../../../config/config_types';
 import { SeriesView } from '../../../data/series';
 import { type PlaneChartInfo } from '../../../../chart_types/plane_chart';
 import { DatapointView } from '../../../data/datapoint';
-import { PlaneDatapoint } from '@fizz/chartsignal-internal';
+import { PlaneDatapoint, type Intersection } from '@fizz/chartsignal-internal';
 import { type BaseChartInfo } from '../../../../chart_types/base_chart';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn, pointerCrosshairOn } from '../../../popup_activation';
@@ -482,6 +482,28 @@ export abstract class PlanePlotView extends DataLayer {
     this.paraview.paraState.crosshairStore.add('hover', { id: `crosshair-${nearestPoint.id}`, popups: [...labels, vertLine, horizLine] });
   }
 
+
+  /**
+   * Where two series cross, in pixels (before a horizontal bar chart's axes
+   * are swapped). Overridden by StepLinePlotView.
+   */
+  crossingPosition(intersection: Intersection): Vec2 {
+    const { start, end } = (this.chartInfo as PlaneChartInfo).yRangeInfo!.interval;
+    const points = this.paraview.paraState.model!.series[0].datapoints;
+    const first = points[0].facetValueAsNumber('x')!;
+    const last = points.at(-1)!.facetValueAsNumber('x')!;
+    return new Vec2(
+      (intersection.independentValue - first) / (last - first) * this.parent.logicalWidth,
+      this.parent.logicalHeight - (intersection.dependentValue - start) / (end - start) * this.parent.logicalHeight);
+  }
+
+  /**
+   * The corners of the line drawn through some of a series' datapoints.
+   * Overridden by StepLinePlotView.
+   */
+  lineThrough(datapointViews: readonly { x: number, y: number }[]): Vec2[] {
+    return datapointViews.map(({ x, y }) => new Vec2(x, y));
+  }
 
   /**
    * Add a crosshair at a place in the plot (an intersection, a data-space

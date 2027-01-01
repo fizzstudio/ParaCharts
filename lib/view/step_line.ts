@@ -22,3 +22,12 @@ export function stepIndexAt(x: number, stepWidth: number, count: number): number
   }
   return Math.max(0, Math.floor(x / stepWidth));
 }
+
+/**
+ * The corners of a step line through `points`: each value holds until the next
+ * point, then the line jumps
+ */
+export function stepCorners(points: readonly { x: number, y: number }[]): { x: number, y: number }[] {
+  return points.flatMap(({ x, y }, i) =>
+    i ? [{ x, y: points[i - 1].y }, { x, y }] : [{ x, y }]);
+}

@@ -333,28 +333,18 @@ export class AnnotationLayer extends PlotLayer {
     }
     this.group('intersections')!.clearChildren();
     for (let intersection of (this.paraview.paraState.model!.allIntersectionAnnotations)) {
-      const chartInfo = this.paraview.paraState.chartInfo as PlaneChartInfo;
-      const yRange = chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start;
-      const pxPerYUnit = this.parent.logicalHeight / yRange;
-
-      const model = this.paraview.paraState.model as PlaneModel;
       const series1 = this.paraview.paraState.model!.series[intersection.series1Index];
       const series2 = this.paraview.paraState.model!.series[intersection.series2Index];
 
       const sym = DataSymbol.fromType(this.paraview, 'circle.empty', { colorIndex: -1 });
-      const first = model.series[0].datapoints[0].facetValueAsNumber('x')!;
-      const last = model.series[0].datapoints.at(-1)!.facetValueAsNumber('x')!;
-      const xRange = last - first;
-      const pxPerXUnit = this.parent.logicalWidth / xRange;
-      const x = (intersection.intersection.independentValue - first) * pxPerXUnit;
-      const y = this.parent.logicalHeight - (intersection.intersection.dependentValue - chartInfo.yRangeInfo!.interval.start) * pxPerYUnit;
+      const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
+      const { x, y } = planeChart.crossingPosition(intersection.intersection);
       sym.x = x;
       sym.y = y
       sym.scale = 3;
       sym.opacity = 0.5;
       sym.colorIndex = 0;
       sym.fill = 'empty';
-      const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
       // Only intersections marked for a crosshair get one, and their circle.
       // In the crosshair store's 'annotation' group, which only this layer
       // writes (cleared before addIntersections() is called)
@@ -377,12 +367,8 @@ export class AnnotationLayer extends PlotLayer {
     const series2points = chart.chartLandingView.getSeriesView(series2Key)!.children.filter(dpView => dpView.x >= x);
     const vecs = [];
     vecs.push(new Vec2(x, y));
-    for (let point of series1points) {
-      vecs.push(new Vec2(point.x, point.y));
-    }
-    for (let point of series2points.sort((a, b) => b.x - a.x)) {
-      vecs.push(new Vec2(point.x, point.y));
-    }
+    vecs.push(...chart.lineThrough(series1points));
+    vecs.push(...chart.lineThrough(series2points).reverse());
     vecs.push(new Vec2(x, y));
     const fillColor = this.paraview.paraState.colors.palettes[this.paraview.paraState.colors.indexOfPalette('semantic')].colors.find(c => c.name == 'positive');
 

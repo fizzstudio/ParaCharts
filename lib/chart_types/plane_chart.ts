@@ -15,7 +15,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { Decimal } from 'decimal.js';
-import { type ChartType, type Facet, type Interval, numberToScaledNumberRounded, type Datapoint, type PlaneDatapoint, PlaneModel } from '@fizz/chartsignal-internal';
+import { type ChartType, type Facet, type Interval, numberToScaledNumberRounded, type Datapoint, type PlaneDatapoint, type Intersection, PlaneModel } from '@fizz/chartsignal-internal';
 import { BaseChartInfo } from './base_chart';
 import { DatapointNavNodeType, NavNode, NavNodeOptionsType, type NavMap } from '../view/layers/data/navigation';
 import { type ParaState } from '../state';
@@ -262,6 +262,14 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
 
   get yExtremes(): Interval | null {
     return this._yExtremes;
+  }
+
+  /**
+   * The index of the datapoint where two series cross, or null if they cross
+   * between two datapoints. Overridden by StepLineChartInfo.
+   */
+  crossingIndex(intersection: Intersection): number | null {
+    return intersection.record.index;
   }
 
   /** Whether the value axis has percentages that the chart worked out */
