@@ -40,7 +40,14 @@ export interface AxisRangeInfo {
   step: number;
 }
 
+/**
+ * An axis's range and step, with room for everything from `start` to `end`. If
+ * they're the same, it goes from zero to there, or from 0 to 1 if that's zero.
+ */
 export function computeAxisRange(start: number, end: number): AxisRangeInfo {
+  if (start === end) {
+    [start, end] = start === 0 ? [0, 1] : [Math.min(0, start), Math.max(0, start)];
+  }
   const minDec = new Decimal(start);
   const maxDec = new Decimal(end);
   const diff = maxDec.sub(minDec);
@@ -72,7 +79,7 @@ export function computeAxisRange(start: number, end: number): AxisRangeInfo {
  * 0.30000000000000004.
  */
 function labelDecimalPlaces({ interval: { start }, step }: AxisRangeInfo): number {
-  // No step, such as when every value is the same
+  // No range, such as when there are no values
   if (!(step > 0) || !Number.isFinite(start)) return 5;
   const needed = Math.max(new Decimal(start).decimalPlaces(), new Decimal(step).decimalPlaces());
   const meaningful = 3 - new Decimal(step).log(10).floor().toNumber();
