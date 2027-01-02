@@ -7,7 +7,7 @@ import '../../../../lib/parachart/parachart';
 import { CHART_FAMILY_MAP } from '@fizz/chartsignal-internal';
 import { GlobalState } from '../../../../lib/state';
 import { ParaState } from '../../../../lib/state/parastate';
-import { type AreaChartInfo } from '../../../../lib/chart_types/area_chart';
+import { AreaChartInfo } from '../../../../lib/chart_types/area_chart';
 import { manifestForChartSignal } from '../../../../lib/chart_types/chart_type';
 import { chartTypeDefaults } from '../../../../lib/state/settings_defaults';
 import { navSchemas } from '../../../../lib/navigation';
@@ -156,6 +156,24 @@ describe('the value axis of a stack', () => {
     const { interval } = await load('area', [[10, 60], [20, 50], [-5, -30]]);
     expect(interval.end).toBeGreaterThanOrEqual(110);
     expect(interval.start).toBeLessThanOrEqual(-30);
+  });
+
+  // Every series goes through zero at a different place, and each place adds a
+  // corner to all of them
+  it('has room for a stack with more corners than a function can have arguments', () => {
+    const runs = stackAreas([1, 2, 3, 4, 5, 6].map(n =>
+      Array.from({ length: 4000 }, (_, i) => i % 2 ? -1 : n)));
+    expect(runs.flat(2).length).toBeGreaterThan(190_000);
+    const chart = Object.create(AreaChartInfo.prototype, {
+      areas: { value: new Map(runs.map((run, i) => [String(i), run])) },
+      config: { value: { stacking: 'standard', minYValue: 'unset', maxYValue: 'unset' } },
+      _isPercent: { value: false }, _yExtremes: { writable: true },
+    });
+    const { interval } = chart._numericYAxisRange('y');
+    expect(chart.yExtremes).toEqual({ start: -6, end: 21 });
+    expect(interval.start).toBeLessThanOrEqual(-6);
+    expect(interval.end).toBeGreaterThanOrEqual(21);
+    expect(Number.isFinite(interval.end - interval.start)).toBe(true);
   });
 
   it('measures each datapoint to where it is drawn, with the first series on top', async () => {

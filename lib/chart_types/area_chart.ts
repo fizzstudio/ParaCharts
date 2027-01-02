@@ -134,10 +134,20 @@ export class AreaChartInfo extends LineChartInfo {
       this._yExtremes = { start: 0, end: 100 };
       return computeAxisRange(0, 100);
     }
-    const edges = [...this.areas.values()].flat(2).map(({ outer }) => outer);
-    const { start, end } = edges.length
-      ? { start: Math.min(...edges), end: Math.max(...edges) }
-      : this.model!.getFacetInterval(facetKey)!;
+    // One at a time: there can be far more corners than values, and too many to
+    // give to Math.min()
+    let [start, end] = [Infinity, -Infinity];
+    for (const runs of this.areas.values()) {
+      for (const run of runs) {
+        for (const { outer } of run) {
+          start = Math.min(start, outer);
+          end = Math.max(end, outer);
+        }
+      }
+    }
+    if (start > end) {
+      ({ start, end } = this.model!.getFacetInterval(facetKey)!);
+    }
     this._yExtremes = { start, end };
     const { minYValue, maxYValue } = this.config;
     return computeAxisRange(
