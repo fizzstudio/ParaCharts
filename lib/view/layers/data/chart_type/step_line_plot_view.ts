@@ -17,7 +17,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 import { LinePlotView, LineSection } from './line_plot_view';
 import { type PointSeriesView } from './point_plot_view';
 import { type PlaneDatapointView } from './plane_plot_view';
-import { stepIndexAt } from '../../../step_line';
+import { stepCorners, stepIndexAt } from '../../../step_line';
+import { type Intersection } from '@fizz/chartsignal-internal';
+import { Vec2 } from '../../../../common/vector';
 
 /**
  * Class for drawing step line charts. Each value holds until the next
@@ -39,6 +41,18 @@ export class StepLinePlotView extends LinePlotView {
     const points = this.datapointViews;
     const count = this.model.series[0].length;
     return points[stepIndexAt(x, points[0].width, count)];
+  }
+
+  // At the datapoint's jump. Both jumps go through the value that straight
+  // lines would cross at.
+  crossingPosition(intersection: Intersection): Vec2 {
+    const index = this.chartInfo.crossingIndex(intersection)!;
+    const x = this.datapointViews.find(view => view.index === index)!.x;
+    return new Vec2(x, super.crossingPosition(intersection)!.y);
+  }
+
+  lineThrough(datapointViews: readonly { x: number, y: number }[]): Vec2[] {
+    return super.lineThrough(stepCorners(datapointViews));
   }
 }
 

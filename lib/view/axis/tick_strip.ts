@@ -118,6 +118,10 @@ export abstract class TickStrip extends Container(View) {
     super.parent = parent;
   }
 
+  /**
+   * Work out where the ticks go, and draw their marks if ticks.isDrawTicks is
+   * on. The gridlines (addRules()) go in the same places, marks or not.
+   */
   protected abstract _createTicks(): void;
   abstract addRules(length: number): void;
 
@@ -262,7 +266,6 @@ export class HorizTickStrip extends TickStrip {
   // }
 
   protected _createTicks() {
-    if (!this._axisSettings.ticks.isDrawTicks) return;
     const isOrthoEast = this._options.orthoAxisPosition === 'east';
     let tickLength = this._axisSettings.ticks.length;
     // Between the axis line and the ticks' near ends
@@ -281,9 +284,7 @@ export class HorizTickStrip extends TickStrip {
     // Also: the strip's height (computeSize()) doesn't include it, so on the
     // north the ticks may overlap the labels by that much; not checked.
     if (this._axisSettings.position === 'north') {
-      this._ruleY = (this._axisSettings.ticks.isDrawTicks || this._options.isDrawOverhang)
-        ? tickLength + offsetGap + this._axisSettings.ticks.padding
-        : 0;
+      this._ruleY = tickLength + offsetGap + this._axisSettings.ticks.padding;
     }
     const isXIntertick = this._options.isChartIntertick && this._options.isFacetIndep;
     // Which positions get a tick, and where (horizTickIndices() and
@@ -299,6 +300,7 @@ export class HorizTickStrip extends TickStrip {
     });
     this._ruleXs = horizTickXs(this._indices, this._interval, this.width, isOrthoEast,
       this._axisSettings.ticks.isOnDatapoint && isXIntertick);
+    if (!this._axisSettings.ticks.isDrawTicks) return;
     this._indices.forEach((idx, i) => {
       const tick = new HorizTick(
         this._axisSettings.position as VertCardinalDirection,
@@ -310,7 +312,6 @@ export class HorizTickStrip extends TickStrip {
       this._children.at(-1)!.x = this._ruleXs[i];
       this._children.at(-1)!.y = tickMarkStart(this._ruleY, offsetGap,
         this._axisSettings.position === 'north');
-      //this._children.at(-1)!.hidden = !this._axisSettings.ticks.isDrawTicks;
     });
   }
 
@@ -403,7 +404,6 @@ export class VertTickStrip extends TickStrip {
   // }
 
   protected _createTicks() {
-    if (!this._axisSettings.ticks.isDrawTicks) return;
     const isNorth = this._options.orthoAxisPosition === 'north';
     const tickLength = this._axisSettings.ticks.length;
     // Between the axis line and the ticks' near ends
@@ -427,6 +427,7 @@ export class VertTickStrip extends TickStrip {
     this._ruleYs = this._indices.map(i => isNorth
       ? this.height - i * this._interval
       : i * this._interval + yOffset);
+    if (!this._axisSettings.ticks.isDrawTicks) return;
     this._indices.forEach(i => {
       const tick = new VertTick(
         this._axisSettings.position as HorizCardinalDirection,
@@ -438,7 +439,6 @@ export class VertTickStrip extends TickStrip {
       this._children.at(-1)!.x = tickMarkStart(this._ruleX, offsetGap,
         this._axisSettings.position !== 'east');
       this._children.at(-1)!.y = this._ruleYs[i];
-      //this._children.at(-1)!.hidden = !this._axisSettings.ticks.isDrawTicks;
     });
   }
 

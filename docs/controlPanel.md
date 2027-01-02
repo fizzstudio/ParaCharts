@@ -40,6 +40,7 @@ Zero also shows whenever it's inside the plot. The other labels are still there:
 - Lengthen the axis to fit these labels (`axis.isExtendedForLabels`, on by default): adds a step or two when the axis can't be divided evenly. When it's off, those charts show only the lowest and highest.
 - Hide tick marks that have no label (`axis.isTickHiddenWithLabel`, on by default).
 - Show labels near the current datapoint (`axis.isLabelShownNearDatapoint`, off by default): shows the labels just below and above the value of the datapoint you're on, by keyboard, pointer, or touch. With this off, hidden labels appear only for a pointer. No extra labels appear while the crosshair is on.
+- Show the axis line when there's a zero line (`axis.isLineDrawnWithZeroLine`, off by default): when zero is inside the plot, its line takes the place of the axis line at the plot's edge, where only the tick marks and labels stay. Turn this on to have both.
 
 Turning on low vision mode shows all the labels. You can still choose fewer while it's on.
 

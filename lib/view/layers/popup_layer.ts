@@ -1,4 +1,5 @@
-import { ChartType, DatapointAnnotation, formatBox, type PlaneDatapoint } from "@fizz/chartsignal-internal";
+import { type ChartType } from '../../chart_types/chart_type';
+import { DatapointAnnotation, formatBox, type PlaneDatapoint } from "@fizz/chartsignal-internal";
 import { type ViewContext } from '../view_context';
 import { datapointIdToCursor, describeRun, makeDatapointId, makeSequenceId, trendName } from "../../state";
 import { Container, View } from "../base_view";

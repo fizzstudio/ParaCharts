@@ -32,6 +32,7 @@ import PopupJson from "./popup.json" with { type: "json" };
 import ScrollytellingJson from "./scrollytelling.json" with { type: "json" };
 import SonificationJson from "./sonification.json" with { type: "json" };
 import TypeJson from "./type/index.json" with { type: "json" };
+import TypeAreaJson from "./type/area.json" with { type: "json" };
 import TypeBarJson from "./type/bar.json" with { type: "json" };
 import TypeBubbleJson from "./type/bubble.json" with { type: "json" };
 import TypeCandlestickJson from "./type/candlestick.json" with { type: "json" };
@@ -94,6 +95,7 @@ export const configMetadata: ConfigMetadata = {
   'scrollytelling': ScrollytellingJson as unknown as ConfigGroupMetadata,
   'sonification': SonificationJson as unknown as ConfigGroupMetadata,
   'type': TypeJson as unknown as ConfigGroupMetadata,
+  'type.area': TypeAreaJson as unknown as ConfigGroupMetadata,
   'type.bar': TypeBarJson as unknown as ConfigGroupMetadata,
   'type.bubble': TypeBubbleJson as unknown as ConfigGroupMetadata,
   'type.candlestick': TypeCandlestickJson as unknown as ConfigGroupMetadata,

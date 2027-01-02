@@ -22,6 +22,7 @@ import { FacetSignature } from '@fizz/chartsignal-internal';
 import { FormatType } from '@fizz/chartsignal-internal';
 import { Highlight as Highlight_2 } from '@fizz/chartsignal-internal';
 import { HighlightedSummary } from '@fizz/chartsignal-internal';
+import { Intersection } from '@fizz/chartsignal-internal';
 import { Interval } from '@fizz/chartsignal-internal';
 import { Jimerator } from '@fizz/chartsignal-internal';
 import { LangTag } from '@fizz/chartsignal-internal';
@@ -74,6 +75,7 @@ export interface AxisConfig extends ConfigGroup {
     horiz: AxisHorizConfig;
     isExtendedForLabels: boolean;
     isLabelShownNearDatapoint: boolean;
+    isLineDrawnWithZeroLine: boolean;
     isTickHiddenWithLabel: boolean;
     valueLabels: 'all' | 'ends' | 'endsAndMiddle' | 'endsAndThirds' | 'endsAndQuarters' | 'sparseOptimal';
     vert: AxisVertConfig;
@@ -863,8 +865,10 @@ export class ParaChart extends ParaComponent {
     enableScrollytelling(options?: ScrollytellerOptions): void;
     // (undocumented)
     protected _followDefaultOpen(): void;
+    // Warning: (ae-forgotten-export) The symbol "ChartType_2" needs to be exported by the entry point index.d.ts
+    //
     // (undocumented)
-    accessor forcecharttype: ChartType | undefined;
+    accessor forcecharttype: ChartType_2 | undefined;
     // (undocumented)
     get hasFocus(): boolean;
     // (undocumented)
@@ -952,7 +956,7 @@ export class ParaChart extends ParaComponent {
     // @internal (undocumented)
     translateBraille(text: string, grade: BrailleGrade): string;
     // (undocumented)
-    type?: ChartType;
+    type?: ChartType_2;
     voicesAllowInsecureHttp: boolean;
     voicesModelsUrl: string;
     voicesRuntimeUrl: string;
@@ -1083,6 +1087,12 @@ export type SourceKind = 'fizz-chart-data' | 'url' | 'content';
 export type TabLabelStyle = 'icon' | 'iconLabel' | 'label';
 
 // @public
+export interface TypeAreaConfig extends TypePlaneConfig {
+    fillOpacity: number;
+    stacking: 'standard' | 'percent';
+}
+
+// @public
 export interface TypeBarConfig extends TypePlaneConfig {
     barGap: number;
     barWidth: number;
@@ -1159,6 +1169,7 @@ export interface TypeComboConfig extends TypePlaneConfig {
 
 // @public
 export interface TypeConfig extends ConfigGroup {
+    area: TypeAreaConfig;
     bar: TypeBarConfig;
     bubble: TypeBubbleConfig;
     candlestick: TypeCandlestickConfig;

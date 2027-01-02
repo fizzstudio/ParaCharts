@@ -25,6 +25,7 @@ import { type AxisLine, HorizAxisLine, VertAxisLine } from './axis_line';
 import { type TickLabelTier, HorizTickLabelTier, VertTickLabelTier } from './tick_label_tier';
 import { type TickStrip, HorizTickStrip, VertTickStrip } from './tick_strip';
 import { isOverLabels, labelsNear } from './value_labels';
+import { isGridlineDrawn } from './tick_indices';
 import { datapointIdToCursor, type ParaState } from '../../state/parastate';
 import { Popup } from '../popup';
 import { type ViewContext } from '../view_context';
@@ -208,10 +209,27 @@ export abstract class Axis<T extends AxisOrientation> extends Container(View) {
     }
     this._tickStrip = this._createTickStrip();
     this._appendTickStrip();
-    if (this.config.line.isDrawAxisLine) {
+    if (this.config.line.isDrawAxisLine && !this._isZeroLineInstead()) {
       this._createAxisLine();
       this._appendAxisLine();
     }
+  }
+
+  /**
+   * Whether the other axis's zero line is drawn inside the plot, and this
+   * axis's line is left out because of it (axis.isLineDrawnWithZeroLine). The
+   * two are parallel, so the zero line has the gridline setting for this
+   * axis's direction.
+   */
+  protected _isZeroLineInstead(): boolean {
+    const { axis, grid } = this._paraState.config;
+    const otherAxis = this.orientation === 'horiz' ? axis.vert : axis.horiz;
+    const gridlines = this.orientation === 'horiz' ? grid.horizStrokeWidth : grid.vertStrokeWidth;
+    return !axis.isLineDrawnWithZeroLine
+      && otherAxis.isDrawAxis
+      && grid.zeroLineEmphasis !== 'never'
+      && isGridlineDrawn(gridlines)
+      && this._chartInfo.isZeroAboveStart(this.coord === 'x' ? 'y' : 'x');
   }
 
   layoutComponents() {

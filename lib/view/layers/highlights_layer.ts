@@ -101,24 +101,17 @@ export class HighlightsLayer extends PlotLayer {
   }
 
   protected _processIntersection(index: number, overlays: (DataSymbol | Shape)[]) {
-    const chartInfo = this.paraview.paraState.chartInfo as PlaneChartInfo;
-    const yRange = chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start;
-    const pxPerYUnit = this.parent.logicalHeight / yRange;
-
     const model = this.paraview.paraState.model as PlaneModel;
     const isect = model.intersections[index];
 
     const sym = DataSymbol.fromType(this.paraview, 'circle.empty', { colorIndex: -1 });
-    const first = model.series[0].datapoints[0].facetValueAsNumber('x')!;
-    const last = model.series[0].datapoints.at(-1)!.facetValueAsNumber('x')!;
-    const xRange = last - first;
-    const pxPerXUnit = this.parent.logicalWidth / xRange;
-    const x = (isect.independentValue - first) * pxPerXUnit;
-    const y = this.parent.logicalHeight - (isect.dependentValue - chartInfo.yRangeInfo!.interval.start) * pxPerYUnit;
+    const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
+    const position = planeChart.crossingPosition(isect);
+    if (!position) return;
+    const { x, y } = position;
     sym.x = x;
     sym.y = y
     overlays.push(sym);
-    const planeChart = this.paraview.documentView?.chartLayers.dataLayer as PlanePlotView;
     // In the crosshair store's 'highlight' group, which only this layer
     // writes (content() clears it first)
     planeChart.makeCrosshairsAtPixelsCoords(x, y, `intersection-${index}`, 'highlight');

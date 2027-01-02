@@ -1,4 +1,5 @@
-import { ChartType, Dataset, Manifest, type Datatype, type AllSeriesData, hasInlineData, DatasetManifest } from '@fizz/chartsignal-internal';
+import { Dataset, Manifest, type Datatype, type AllSeriesData, hasInlineData, DatasetManifest } from '@fizz/chartsignal-internal';
+import { type ChartType, asSubtype } from '../chart_types/chart_type';
 
 import papa from 'papaparse';
 
@@ -248,7 +249,7 @@ function applyManifestOverrides(
   if (chartType) {
     dataset.representation = {
       type: 'chart',
-      subtype: chartType
+      subtype: asSubtype(chartType)
     };
   }
   if (description) {
@@ -565,7 +566,7 @@ export function buildManifestFromCsv(input: ManifestBuilderInput): Manifest {
         {
           representation: {
             type: 'chart',
-            subtype: manifestTypeMap[chartType]
+            subtype: asSubtype(manifestTypeMap[chartType])
           },
           title: chartTitle,
           ...(datasetTopic && { topic: datasetTopic }),

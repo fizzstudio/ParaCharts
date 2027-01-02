@@ -22,6 +22,7 @@ import { Label } from '../../../label';
 import { BarStack, BarChartInfo } from '../../../../chart_types/bar_chart';
 import { formatDatapointValue } from '../../../../common';
 import { ConfigSetting } from '../../../../config/config_types';
+import { barSpan } from '../../../bar_stack';
 import { PlanePlotView, PlaneSeriesView, PlaneDatapointView } from './plane_plot_view';
 import { type BaseChartInfo } from '../../../../chart_types/base_chart';
 
@@ -204,10 +205,11 @@ export class BarPlotView extends PlanePlotView {
 
       for (const [clusterKey, cluster] of Object.entries(this._chartInfo.clusteredData)) {
         for (const [stackKey, stack] of Object.entries(cluster.stacks)) {
-          const bar0 = Object.values(stack.bars).at(-1)!;
+          const sum = stack.total;
+          // Beyond the outermost bar on the total's side of the baseline
+          const bar0 = Object.values(stack.bars).findLast(bar => (bar.value.value < 0) === (sum < 0))!;
           const seriesView = seriesViews.find(sv => sv.seriesKey === bar0.series)!;
           const barView = seriesView.children[bar0.index];
-          const sum = stack.total;
           this._totalLabels.push(new Label(this.paraview, {
             text: String(sum),
             classList: [`${this.paraview.paraState.type}-total-label`],
@@ -225,7 +227,11 @@ export class BarPlotView extends PlanePlotView {
             label.centerY = barView.centerY;
           } else {
             label.centerX = barView.centerX;
-            label.bottom = barView.top - this._chartInfo.config.totalLabelGap;
+            if (sum < 0) {
+              label.top = barView.bottom + this._chartInfo.config.totalLabelGap;
+            } else {
+              label.bottom = barView.top - this._chartInfo.config.totalLabelGap;
+            }
           }
         }
       }
@@ -412,44 +418,26 @@ export class Bar extends PlaneDatapointView {
     const chartInfo = this.chart.chartInfo as BarChartInfo;
     const horizontal = this.chart.isHorizontal;
     const valueAxisLength = horizontal ? this.chart.width : this.chart.height;
-    const orderIdx = Object.keys(this._stack.bars).indexOf(this.series.key);
-    const numBars = Object.keys(this._stack.bars).length;
-    const extra = (numBars - 1) * chartInfo.config.stackInsideGap;
-    const delta = extra/numBars;
-    const yRange = chartInfo.yRangeInfo!.interval.end - chartInfo.yRangeInfo!.interval.start;
-    const pxPerYUnit = valueAxisLength / yRange;
-    const distFromXAxis = Object.values(this._stack.bars).slice(0, orderIdx)
-      .map(bar => chartInfo.lengthOf(this._stack, bar.series) * pxPerYUnit - delta)
-      .reduce((a, b) => a + b, 0);
-    const zeroOffset = valueAxisLength - (chartInfo.yRangeInfo!.interval.end * valueAxisLength / yRange);
-    const value = chartInfo.lengthOf(this._stack, this.series.key);
-    const barLength = progress === 0
-      ? 0
-      : Math.max(1, Math.abs(value * pxPerYUnit * progress) - delta);
+    const range = chartInfo.yRangeInfo!.interval;
+    const pxPerYUnit = valueAxisLength / (range.end - range.start);
+    const baseline = -range.start * pxPerYUnit;
+    const seriesKeys = Object.keys(this._stack.bars);
+    const lengths = seriesKeys.map(key => chartInfo.lengthOf(this._stack, key));
+    const index = seriesKeys.indexOf(this.series.key);
+    const { start, length } = barSpan(lengths, index, pxPerYUnit, chartInfo.config.stackInsideGap, progress);
+    // From the left or bottom edge of the plot
+    const from = lengths[index] < 0 ? baseline - start - length : baseline + start;
     if (horizontal) {
-      this._width = barLength;
-      this._x = value < 0
-        ? distFromXAxis * progress + zeroOffset - barLength
-        // Percent bars have the whole gap between them, as vertical bars do, or
-        // they'd end just short of 100%
-        : distFromXAxis * progress + zeroOffset
-          + orderIdx * (chartInfo.isPercent ? chartInfo.config.stackInsideGap : delta);
+      this._width = length;
+      this._x = from;
     } else {
-      this._height = barLength;
-      if (value < 0) {
-        this._y = this.chart.height - distFromXAxis * progress - zeroOffset;
-      } else {
-        this._y = this.chart.height
-          - this.height
-          - distFromXAxis * progress
-          - zeroOffset
-          - orderIdx * chartInfo.config.stackInsideGap;
-      }
+      this._height = length;
+      this._y = this.chart.height - from - length;
     }
     if (chartInfo.isPercent) {
       // A part too small to draw is drawn 1 pixel long, which mustn't put the
       // end of its stack past 100%
-      this._x = horizontal ? Math.min(this._x, this.chart.width - barLength) : this._x;
+      this._x = horizontal ? Math.min(this._x, this.chart.width - length) : this._x;
       this._y = horizontal ? this._y : Math.max(this._y, 0);
     }
   }

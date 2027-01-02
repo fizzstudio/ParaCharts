@@ -16,8 +16,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { Logger, getLogger } from '@fizz/logger';
 
-import { ChartType, strToId, enumerate, Box, Series, formatBox, formatXYDatapoint,
+import { strToId, enumerate, Box, Series, formatBox, formatXYDatapoint,
   formatXYDatapointX, type Datapoint, type Datatype, type Interval, type PlaneDatapoint } from '@fizz/chartsignal-internal';
+import { type ChartType } from './chart_type';
 import { PlaneChartInfo, computeAxisRange, AxisRangeInfo } from './plane_chart';
 import { datapointIdToCursor, type ParaState, describeAdjacentDatapoints, describeSelections, getDatapointMinMax, SettingsManager } from '../state';
 import { ConfigSetting, DeepReadonly, LegendConfig, TypeBarConfig } from '../config/config_types';
@@ -26,7 +27,7 @@ import { LegendItemsWithPosition } from '../view/legend';
 import { preciseAdd } from '../common/utils';
 import { type ChartColorUse } from '../common/contrast';
 import { mergeInOrder } from '../common/merge_order';
-import { formatAmount, formatShare, percentShares } from '../common/shares';
+import { formatShare, percentShares } from '../common/shares';
 import { NavMap, type NavNode } from '../view/layers';
 import { populateNavMap } from '../navigation/nav_map_builder';
 
@@ -86,6 +87,13 @@ export class BarStack {
   /** All of its bars' values, added up */
   get total(): number {
     return Object.values(this.bars).reduce((total, bar) => preciseAdd(total, bar.value.value), 0);
+  }
+
+  /** How far its bars reach: the negative values added up, and the positive ones */
+  get ends(): Interval {
+    const sum = (values: number[]) => values.reduce((total, value) => preciseAdd(total, value), 0);
+    const values = Object.values(this.bars).map(bar => bar.value.value);
+    return { start: sum(values.filter(v => v < 0)), end: sum(values.filter(v => v >= 0)) };
   }
 
   /** A bar's share of the stack, from 0 to 100, or null if it has none */
@@ -169,22 +177,16 @@ export class BarChartInfo extends PlaneChartInfo {
     if (stack === null || share === null) {
       return super.datapointText(datapoint);
     }
-    // Not ChartSignal's sentence with the share added: it can say "series
-    // high", which goes by amount, of a small share
-    const l10n = this._paraState.globalState.l10n;
-    return l10n.message('messages.share.datapoint', {
-      label: formatXYDatapointX(datapoint, 'statusBar'),
-      percent: formatShare(share, l10n.language),
-      amount: formatAmount(datapoint.facetValueAsNumber('y')!, l10n.language),
-      total: formatAmount(stack.total, l10n.language),
-    });
+    return this._shareText(datapoint, share, stack.total);
   }
 
-  // The end of the whole stack, which is what the axis measures
+  // The end of the whole stack, on the datapoint's side of the baseline, which
+  // is what the axis measures
   protected _axisValue(datapoint: Datapoint, facetKey: string): number | null {
     if (facetKey !== 'y') return super._axisValue(datapoint, facetKey);
     const stack = this._stackOf(datapoint);
-    return this._isPercent && stack.total ? 100 : stack.total;
+    if (this._isPercent && stack.total) return 100;
+    return datapoint.facetValueAsNumber('y')! < 0 ? stack.ends.start : stack.ends.end;
   }
 
   valueLabel(datapoint: Datapoint): string {
@@ -320,13 +322,13 @@ export class BarChartInfo extends PlaneChartInfo {
     return this._isPercent ? this._amountRange(false).interval : super.analysisInterval;
   }
 
+  // Room for every bar: a stack can reach further than its total, if it has
+  // both positive and negative values. Always with the baseline.
   protected _amountRange(isShown = true): AxisRangeInfo {
-    const yValues = Object.values(this._clusteredData).flatMap(c =>
-      Object.values(c.stacks).map(s =>
-        Object.values(s.bars).map(item => item.value.value).reduce((a, b) => a + b, 0)
-      ));
-    const minY = Math.min(0, ...yValues);
-    const maxY = Math.max(...yValues);
+    const ends = Object.values(this._clusteredData).flatMap(cluster =>
+      Object.values(cluster.stacks).map(stack => stack.ends));
+    const minY = Math.min(...ends.map(({ start }) => start));
+    const maxY = Math.max(...ends.map(({ end }) => end));
     if (isShown) {
       this._yExtremes = { start: minY, end: maxY };
     }

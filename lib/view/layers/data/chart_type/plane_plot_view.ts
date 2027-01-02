@@ -30,7 +30,7 @@ import { ConfigSetting } from '../../../../config/config_types';
 import { SeriesView } from '../../../data/series';
 import { type PlaneChartInfo } from '../../../../chart_types/plane_chart';
 import { DatapointView } from '../../../data/datapoint';
-import { PlaneDatapoint } from '@fizz/chartsignal-internal';
+import { PlaneDatapoint, type Intersection } from '@fizz/chartsignal-internal';
 import { type BaseChartInfo } from '../../../../chart_types/base_chart';
 // The one check of popup.activation (see popup_activation.ts)
 import { popupsOn, pointerCrosshairOn } from '../../../popup_activation';
@@ -94,6 +94,14 @@ export abstract class PlanePlotView extends DataLayer {
   }
 
   /**
+   * Which of the datapoints at one place a pointer at `x`, `y` is on, for
+   * charts where that's the nearest. Overridden by AreaPlotView.
+   */
+  protected _closestInY(points: PlaneDatapointView[], _x: number, y: number): PlaneDatapointView {
+    return points.toSorted((a, b) => Math.abs(a.y - y) - Math.abs(b.y - y))[0];
+  }
+
+  /**
    * Which of the vertical bars at one place a pointer at `y` is on.
    * Overridden by LollipopPlotView.
    */
@@ -153,7 +161,7 @@ export abstract class PlanePlotView extends DataLayer {
             )[0];
           }
           else {
-            nearestPoint = nearestPoint.withCousins.sort((a, b) => Math.abs(a.y - coords.y) - Math.abs(b.y - coords.y))[0];
+            nearestPoint = this._closestInY(nearestPoint.withCousins, coords.x, coords.y);
           }
         }
         if (showCrosshair) {
@@ -482,6 +490,39 @@ export abstract class PlanePlotView extends DataLayer {
     this.paraview.paraState.crosshairStore.add('hover', { id: `crosshair-${nearestPoint.id}`, popups: [...labels, vertLine, horizLine] });
   }
 
+
+  /**
+   * Where two series cross, in pixels (before a horizontal bar chart's axes
+   * are swapped), or null if they don't cross where they're drawn. Overridden
+   * by StepLinePlotView and AreaPlotView.
+   */
+  crossingPosition(intersection: Intersection): Vec2 | null {
+    const { start, end } = (this.chartInfo as PlaneChartInfo).yRangeInfo!.interval;
+    const points = this.paraview.paraState.model!.series[0].datapoints;
+    const first = points[0].facetValueAsNumber('x')!;
+    const last = points.at(-1)!.facetValueAsNumber('x')!;
+    return new Vec2(
+      (intersection.independentValue - first) / (last - first) * this.width,
+      this.height - (intersection.dependentValue - start) / (end - start) * this.height);
+  }
+
+  /**
+   * How far down a trend line's end is, at one of a series' datapoints.
+   * Overridden by AreaPlotView.
+   */
+  lineY(seriesKey: string, index: number): number {
+    const { start, end } = (this.chartInfo as PlaneChartInfo).yRangeInfo!.interval;
+    const value = this.paraview.paraState.model!.atKey(seriesKey)!.datapoints[index].facetValueNumericized('y')!;
+    return this.height - (value - start) / (end - start) * this.height;
+  }
+
+  /**
+   * The corners of the line drawn through some of a series' datapoints.
+   * Overridden by StepLinePlotView.
+   */
+  lineThrough(datapointViews: readonly { x: number, y: number }[]): Vec2[] {
+    return datapointViews.map(({ x, y }) => new Vec2(x, y));
+  }
 
   /**
    * Add a crosshair at a place in the plot (an intersection, a data-space

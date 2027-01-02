@@ -15,7 +15,8 @@ You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
 
 import { Decimal } from 'decimal.js';
-import { type ChartType, type Facet, type Interval, numberToScaledNumberRounded, type Datapoint, type PlaneDatapoint, PlaneModel } from '@fizz/chartsignal-internal';
+import { type Facet, type Interval, numberToScaledNumberRounded, type Datapoint, type PlaneDatapoint, type Intersection, PlaneModel, formatXYDatapointX } from '@fizz/chartsignal-internal';
+import { type ChartType } from './chart_type';
 import { BaseChartInfo } from './base_chart';
 import { DatapointNavNodeType, NavNode, NavNodeOptionsType, type NavMap } from '../view/layers/data/navigation';
 import { type ParaState } from '../state';
@@ -25,6 +26,7 @@ import { type TypePlaneConfig, type HorizDirection } from '../config/config_type
 
 import { Bezier, loopParaviewRefresh } from '../common';
 import { computeLabels } from '../common';
+import { formatPartOfTotal, formatShare } from '../common/shares';
 import { NOTE_LENGTH } from '../audio/sonifier';
 import { type AxisOrientation } from '../view/axis/axis';
 import { fitToLabels, restingLabels, type RestingLabels } from '../view/axis/value_labels';
@@ -38,7 +40,14 @@ export interface AxisRangeInfo {
   step: number;
 }
 
+/**
+ * An axis's range and step, with room for everything from `start` to `end`. If
+ * they're the same, it goes from zero to there, or from 0 to 1 if that's zero.
+ */
 export function computeAxisRange(start: number, end: number): AxisRangeInfo {
+  if (start === end) {
+    [start, end] = start === 0 ? [0, 1] : [Math.min(0, start), Math.max(0, start)];
+  }
   const minDec = new Decimal(start);
   const maxDec = new Decimal(end);
   const diff = maxDec.sub(minDec);
@@ -70,7 +79,7 @@ export function computeAxisRange(start: number, end: number): AxisRangeInfo {
  * 0.30000000000000004.
  */
 function labelDecimalPlaces({ interval: { start }, step }: AxisRangeInfo): number {
-  // No step, such as when every value is the same
+  // No range, such as when there are no values
   if (!(step > 0) || !Number.isFinite(start)) return 5;
   const needed = Math.max(new Decimal(start).decimalPlaces(), new Decimal(step).decimalPlaces());
   const meaningful = 3 - new Decimal(step).log(10).floor().toNumber();
@@ -199,6 +208,16 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
     return facet?.datatype === 'number' && facet.variableType === 'dependent';
   }
 
+  /**
+   * Whether a facet's axis is a value axis with zero above its lowest value, so
+   * that its zero line is away from the other axis's line. Goes by the label,
+   * as the zero line does.
+   */
+  isZeroAboveStart(facetKey: string): boolean {
+    return this._isValueAxis(facetKey)
+      && this.computeAxisLabelTiers(facetKey, false)[0].labels.indexOf('0') > 0;
+  }
+
   /** Whether the chart has a value axis, which a heat map doesn't */
   get hasValueAxis(): boolean {
     return !!this.model?.facetKeys.some(key => this._isValueAxis(key));
@@ -264,9 +283,31 @@ export abstract class PlaneChartInfo extends BaseChartInfo {
     return this._yExtremes;
   }
 
+  /**
+   * The index of the datapoint where two series cross, or null if they cross
+   * between two datapoints. Overridden by StepLineChartInfo.
+   */
+  crossingIndex(intersection: Intersection): number | null {
+    return intersection.record.index;
+  }
+
   /** Whether the value axis has percentages that the chart worked out */
   get isValueAxisPercent(): boolean {
     return false;
+  }
+
+  // What a datapoint says when the chart shows shares of a whole. Not
+  // ChartSignal's sentence with the share added: it can say "series high",
+  // which goes by amount, of a small share.
+  protected _shareText(datapoint: Datapoint, share: number, whole: number): string {
+    const l10n = this._paraState.globalState.l10n;
+    const [amount, total] = formatPartOfTotal(datapoint.facetValueAsNumber('y')!, whole, l10n.language);
+    return l10n.message('messages.share.datapoint', {
+      label: formatXYDatapointX(datapoint as PlaneDatapoint, 'statusBar'),
+      percent: formatShare(share, l10n.language),
+      amount,
+      total,
+    });
   }
 
   /** The range of the data's own values, for analyzing its trends */

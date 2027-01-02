@@ -1,5 +1,6 @@
 import { PointChartInfo } from './point_chart';
-import { type ChartType, type clusterObject, Datapoint, PlaneModel } from '@fizz/chartsignal-internal';
+import { type clusterObject, Datapoint, PlaneModel } from '@fizz/chartsignal-internal';
+import { type ChartType } from './chart_type';
 import { type ParaState } from '../state/parastate';
 import { DatapointNavNodeType, NavMap, type NavNode, NavNodeOptionsType, ScatterPointNavNodeOptions } from '../view/layers/data/navigation';
 import { DataSymbols } from '../view/symbol';

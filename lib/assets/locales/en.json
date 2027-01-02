@@ -828,6 +828,7 @@
                     "chart_type_names": {
                         "line": "line",
                         "stepline": "step line",
+                        "area": "area",
                         "bar": "bar",
                         "column": "column",
                         "lollipop": "lollipop",
@@ -919,6 +920,7 @@
                         "value_labels": "value axis labels",
                         "extend_for_labels": "lengthen the axis to fit these labels",
                         "hide_ticks": "hide tick marks that have no label",
+                        "line_with_zero_line": "show the axis line when there's a zero line",
                         "label_near_datapoint": "show labels near the current datapoint",
                         "grid_style": "gridline style",
                         "grid_color": "color",

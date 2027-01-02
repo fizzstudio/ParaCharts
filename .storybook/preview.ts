@@ -52,8 +52,10 @@ const preview: Preview = {
             'Bar Charts', [
               'Single Bar Charts',
               'Multi Bar Charts',
+              '100% Bar Charts',
               'Single Column Charts',
               'Multi Column Charts',
+              '100% Column Charts',
               'Single Lollipop Charts',
               'Multi Lollipop Charts',
             ],
@@ -62,6 +64,11 @@ const preview: Preview = {
               'Multi Line Charts',
               'Single Stepline Charts',
               'Multi Stepline Charts'
+            ],
+            'Area Charts', [
+              'Single Area Charts',
+              'Multi Area Charts',
+              '100% Area Charts',
             ],
             'Scatter Charts',
             'Histograms',

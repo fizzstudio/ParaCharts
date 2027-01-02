@@ -1,6 +1,7 @@
 import { BaseChartInfo } from './base_chart';
 import { LineChartInfo } from './line_chart';
 import { StepLineChartInfo } from './step_line_chart';
+import { AreaChartInfo } from './area_chart';
 import { BarChartInfo } from './bar_chart';
 import { LollipopChartInfo } from './lollipop_chart';
 import { PastryChartInfo } from './pastry_chart';
@@ -12,7 +13,7 @@ import { HistogramChartInfo } from './histogram_chart';
 import { BubbleChartInfo } from './bubble_chart';
 import { CandlestickChartInfo } from './candlestick_chart';
 import { ComboChartInfo } from './combo_chart';
-import { ChartType } from '@fizz/chartsignal-internal';
+import { type ChartType } from './chart_type';
 import { ParaState } from '../state';
 
 export * from './base_chart';
@@ -20,6 +21,8 @@ export * from './plane_chart';
 export * from './point_chart';
 export * from './line_chart';
 export * from './step_line_chart';
+export * from './area_chart';
+export { type ChartType } from './chart_type';
 export * from './lollipop_chart';
 export * from './pastry_chart';
 export * from './scatter_chart';
@@ -46,6 +49,7 @@ export const chartInfoClasses: Record<ChartType, ChartInfoConstructor> = {
   graph: LineChartInfo,
   // gauge: BarChart, //GaugeChart,
   stepline: StepLineChartInfo,
+  area: AreaChartInfo,
   lollipop: LollipopChartInfo,
   venn: VennDiagramInfo,
   candlestick: CandlestickChartInfo,

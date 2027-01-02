@@ -20,7 +20,7 @@ import { createRef, ref } from 'lit/directives/ref.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { Logger, getLogger } from '@fizz/logger';
-import { type ChartType } from '@fizz/chartsignal-internal'
+import { type ChartType } from '../chart_types/chart_type';
 import { ParaComponent } from '../components';
 import { ConfigSetting, SettingsInput } from '../config/config_types';
 import { GlobalState } from '../state';
@@ -544,6 +544,7 @@ export class ParaChart extends ParaComponent {
       '--bar-label-font-size': () => this._paraState.config.type.bar.labelFontSize,
       '--column-label-font-size': () => this._paraState.config.type.column.labelFontSize,
       '--lollipop-label-font-size': () => this._paraState.config.type.lollipop.labelFontSize,
+      '--area-fill-opacity': () => this._paraState.config.type.area.fillOpacity,
       '--waterfall-label-font-size': () => this._paraState.config.type.waterfall.labelFontSize,
       // CAPTION: consumed by ParaCaptionBox styles (caption.ts)
       // FONT UNIFICATION (Plan A): stacks now come from lib/common/fonts.ts

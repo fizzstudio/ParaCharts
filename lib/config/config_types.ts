@@ -180,6 +180,8 @@ export interface AxisConfig extends ConfigGroup {
   isLabelShownNearDatapoint: boolean;
   /** Hide a value axis's tick marks where valueLabels hides their labels */
   isTickHiddenWithLabel: boolean;
+  /** Draw the axis line at the edge of the plot even if the value axis's zero line (grid.zeroLineEmphasis) is drawn inside it. Otherwise, only the axis's tick marks and labels are at the edge, since the zero line is what the values are measured from. No effect if the axis line is off (axis.*.line.isDrawAxisLine) */
+  isLineDrawnWithZeroLine: boolean;
   /** Horizontal axis display and layout. */
   horiz: AxisHorizConfig;
   /** Vertical axis display and layout. */
@@ -850,6 +852,8 @@ export interface SonificationConfig extends ConfigGroup {
  * @public
  */
 export interface TypeConfig extends ConfigGroup {
+  /** Area chart settings. The line's width and highlight are the line chart's (type.line). The value axis always includes zero, whatever the minimum and maximum. */
+  area: TypeAreaConfig;
   /** Horizontal bar chart settings. */
   bar: TypeBarConfig;
   /** Shared settings for Cartesian chart types. */
@@ -878,6 +882,16 @@ export interface TypeConfig extends ConfigGroup {
   venn: TypeVennConfig;
   /** Waterfall chart settings. */
   waterfall: TypeWaterfallConfig;
+}
+/**
+ * Area chart settings. The line's width and highlight are the line chart's (type.line). The value axis always includes zero, whatever the minimum and maximum.
+ * @public
+ */
+export interface TypeAreaConfig extends TypePlaneConfig {
+  /** How several series are stacked. 'percent' makes the whole stack the same height everywhere, and shows each series' share of it */
+  stacking: 'standard' | 'percent';
+  /** Opacity of the fill between each line and zero, from 0 to 1 */
+  fillOpacity: number;
 }
 /**
  * Horizontal bar chart settings.

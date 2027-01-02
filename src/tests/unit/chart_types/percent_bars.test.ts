@@ -74,6 +74,14 @@ describe.each(['bar', 'column'] as const)('100%% bars (%s)', type => {
     expect(chart.datapointText(points[0][1])).toContain('41%');
   });
 
+  it('says small amounts, not "0 of 0"', async () => {
+    const { chart, points } = await load(type, 'percent', series =>
+      series.forEach(({ records }, i) => { records[0].y = ['0.001', '0.002'][i]; }));
+    expect(chart.datapointText(points[0][0])).toBe('First class: 33%, 0.001 of 0.003.');
+    expect(chart.datapointText(points[1][0])).toBe('First class: 67%, 0.002 of 0.003.');
+    expect(chart.totalLabels[0]).toBe('0.003');
+  });
+
   it('changes nothing for ordinary stacking', async () => {
     const { chart, points } = await load(type, 'standard');
     expect(chart.datapointText(points[0][0])).toMatch(/^First class, 203\./);

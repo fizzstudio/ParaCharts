@@ -2,7 +2,7 @@
 import { Datapoint, Model, Series, clusterObject } from '@fizz/chartsignal-internal';
 import { NavIter, NavSchemaLayer, NavSchema, navSchemas, NavSchemaTransition } from '.';
 import { DatapointNavNodeType, NavLayer, NavNode, NavNodeType, type NavMap } from '../view/layers';
-import { ChartType } from '@fizz/chartsignal-internal';
+import { type ChartType } from '../chart_types/chart_type';
 import { Direction, PlaneDirection } from '../config/config_types';
 import { ParaState } from '../state';
 

@@ -1,5 +1,6 @@
 # .gitignore
 _ignore/
+.claude/
 # Cache files  
 .eslintcache
 .npm

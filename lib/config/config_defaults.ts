@@ -57,6 +57,7 @@ export const defaultConfig: Config = {
       isExtendedForLabels: true,
       isLabelShownNearDatapoint: false,
       isTickHiddenWithLabel: true,
+      isLineDrawnWithZeroLine: false,
       vert: {
         isDrawAxis: true,
         position: "west",
@@ -312,6 +313,12 @@ export const defaultConfig: Config = {
       isArpeggiateChords: true,
     },
     type: {
+      area: {
+        minYValue: "unset",
+        maxYValue: "unset",
+        stacking: "standard",
+        fillOpacity: 0.3,
+      },
       bar: {
         minYValue: "unset",
         maxYValue: "unset",
