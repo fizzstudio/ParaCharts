@@ -1,0 +1,352 @@
+{
+  "jim": {
+    "sources": [
+      {
+        "id": "bls-cpsaat01",
+        "title": "Employment status of the civilian noninstitutional population, 1955 to date",
+        "publisher": {
+          "name": "US Bureau of Labor Statistics"
+        },
+        "url": "https://www.bls.gov/cps/cpsaat01.htm",
+        "updated": "2026-02-20",
+        "accessed": "2027-01-01"
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='2015')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "bls-cpsaat01",
+            "selector": {
+              "type": "text-quote",
+              "match": "2015 250,801 157,130 62.7 148,834 59.3 2,422 146,411 8,296 5.3 93,671"
+            }
+          }
+        ],
+        "note": "From the table \"1. Employment status of the civilian noninstitutional population, 1955 to date\". The quotation is the row for 2015. Its eighth number is the count of unemployed people, in thousands, and its ninth is that as a percentage of the labor force."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='2016')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "bls-cpsaat01",
+            "selector": {
+              "type": "text-quote",
+              "match": "2016 253,538 159,187 62.8 151,436 59.7 2,460 148,976 7,751 4.9 94,351"
+            }
+          }
+        ],
+        "note": "From the table \"1. Employment status of the civilian noninstitutional population, 1955 to date\". The quotation is the row for 2016. Its eighth number is the count of unemployed people, in thousands, and its ninth is that as a percentage of the labor force."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='2017')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "bls-cpsaat01",
+            "selector": {
+              "type": "text-quote",
+              "match": "2017 255,079 160,320 62.9 153,337 60.1 2,454 150,883 6,982 4.4 94,759"
+            }
+          }
+        ],
+        "note": "From the table \"1. Employment status of the civilian noninstitutional population, 1955 to date\". The quotation is the row for 2017. Its eighth number is the count of unemployed people, in thousands, and its ninth is that as a percentage of the labor force."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='2018')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "bls-cpsaat01",
+            "selector": {
+              "type": "text-quote",
+              "match": "2018 257,791 162,075 62.9 155,761 60.4 2,425 153,336 6,314 3.9 95,716"
+            }
+          }
+        ],
+        "note": "From the table \"1. Employment status of the civilian noninstitutional population, 1955 to date\". The quotation is the row for 2018. Its eighth number is the count of unemployed people, in thousands, and its ninth is that as a percentage of the labor force."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='2019')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "bls-cpsaat01",
+            "selector": {
+              "type": "text-quote",
+              "match": "2019 259,175 163,539 63.1 157,538 60.8 2,425 155,113 6,001 3.7 95,636"
+            }
+          }
+        ],
+        "note": "From the table \"1. Employment status of the civilian noninstitutional population, 1955 to date\". The quotation is the row for 2019. Its eighth number is the count of unemployed people, in thousands, and its ninth is that as a percentage of the labor force."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='2020')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "bls-cpsaat01",
+            "selector": {
+              "type": "text-quote",
+              "match": "2020 260,329 160,742 61.7 147,795 56.8 2,349 145,446 12,947 8.1 99,587"
+            }
+          }
+        ],
+        "note": "From the table \"1. Employment status of the civilian noninstitutional population, 1955 to date\". The quotation is the row for 2020. Its eighth number is the count of unemployed people, in thousands, and its ninth is that as a percentage of the labor force."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='2021')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "bls-cpsaat01",
+            "selector": {
+              "type": "text-quote",
+              "match": "2021 261,445 161,204 61.7 152,581 58.4 2,291 150,290 8,623 5.3 100,241"
+            }
+          }
+        ],
+        "note": "From the table \"1. Employment status of the civilian noninstitutional population, 1955 to date\". The quotation is the row for 2021. Its eighth number is the count of unemployed people, in thousands, and its ninth is that as a percentage of the labor force."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='2022')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "bls-cpsaat01",
+            "selector": {
+              "type": "text-quote",
+              "match": "2022 263,973 164,287 62.2 158,291 60.0 2,290 156,001 5,996 3.6 99,686"
+            }
+          }
+        ],
+        "note": "From the table \"1. Employment status of the civilian noninstitutional population, 1955 to date\". The quotation is the row for 2022. Its eighth number is the count of unemployed people, in thousands, and its ninth is that as a percentage of the labor force."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='2023')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "bls-cpsaat01",
+            "selector": {
+              "type": "text-quote",
+              "match": "2023 266,942 167,116 62.6 161,037 60.3 2,264 158,772 6,080 3.6 99,826"
+            }
+          }
+        ],
+        "note": "From the table \"1. Employment status of the civilian noninstitutional population, 1955 to date\". The quotation is the row for 2023. Its eighth number is the count of unemployed people, in thousands, and its ninth is that as a percentage of the labor force."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='2024')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "bls-cpsaat01",
+            "selector": {
+              "type": "text-quote",
+              "match": "2024 268,571 168,106 62.6 161,346 60.1 2,254 159,091 6,761 4.0 100,465"
+            }
+          }
+        ],
+        "note": "From the table \"1. Employment status of the civilian noninstitutional population, 1955 to date\". The quotation is the row for 2024. Its eighth number is the count of unemployed people, in thousands, and its ninth is that as a percentage of the labor force."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='2025')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "bls-cpsaat01",
+            "selector": {
+              "type": "text-quote",
+              "match": "2025 273,653 170,807 62.4 163,493 59.7 2,225 161,268 7,314 4.3 102,846"
+            }
+          }
+        ],
+        "note": "From the table \"1. Employment status of the civilian noninstitutional population, 1955 to date\". The quotation is the row for 2025. Its eighth number is the count of unemployed people, in thousands, and its ninth is that as a percentage of the labor force. The source says that its estimates for 2025 are averages of 11 months, without October, and aren't strictly comparable with other years."
+      }
+    ],
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column"
+        },
+        "title": "US unemployment, 2015 to 2025",
+        "topic": {
+          "baseQuantity": "unemployed people",
+          "baseKind": "number"
+        },
+        "facets": {
+          "x": {
+            "label": "Year",
+            "variableType": "independent",
+            "measure": "interval",
+            "datatype": "date",
+            "units": "year",
+            "displayType": {
+              "type": "axis",
+              "orientation": "horizontal"
+            }
+          },
+          "y": {
+            "label": "Unemployed people (thousands)",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "displayType": {
+              "type": "axis",
+              "orientation": "vertical"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Unemployed people",
+            "topic": {
+              "baseQuantity": "unemployed people",
+              "baseKind": "number"
+            },
+            "records": [
+              {
+                "x": "2015",
+                "y": "8296"
+              },
+              {
+                "x": "2016",
+                "y": "7751"
+              },
+              {
+                "x": "2017",
+                "y": "6982"
+              },
+              {
+                "x": "2018",
+                "y": "6314"
+              },
+              {
+                "x": "2019",
+                "y": "6001"
+              },
+              {
+                "x": "2020",
+                "y": "12947"
+              },
+              {
+                "x": "2021",
+                "y": "8623"
+              },
+              {
+                "x": "2022",
+                "y": "5996"
+              },
+              {
+                "x": "2023",
+                "y": "6080"
+              },
+              {
+                "x": "2024",
+                "y": "6761"
+              },
+              {
+                "x": "2025",
+                "y": "7314"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "line"
+        },
+        "title": "US unemployment rate, 2015 to 2025",
+        "topic": {
+          "baseQuantity": "unemployment rate",
+          "baseKind": "proportion"
+        },
+        "facets": {
+          "x": {
+            "label": "Year",
+            "variableType": "independent",
+            "measure": "interval",
+            "datatype": "date",
+            "units": "year",
+            "displayType": {
+              "type": "axis",
+              "orientation": "horizontal"
+            }
+          },
+          "y": {
+            "label": "Unemployment rate (% of the labor force)",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "displayType": {
+              "type": "axis",
+              "orientation": "vertical"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Unemployment rate",
+            "topic": {
+              "baseQuantity": "unemployment rate",
+              "baseKind": "proportion"
+            },
+            "records": [
+              {
+                "x": "2015",
+                "y": "5.3"
+              },
+              {
+                "x": "2016",
+                "y": "4.9"
+              },
+              {
+                "x": "2017",
+                "y": "4.4"
+              },
+              {
+                "x": "2018",
+                "y": "3.9"
+              },
+              {
+                "x": "2019",
+                "y": "3.7"
+              },
+              {
+                "x": "2020",
+                "y": "8.1"
+              },
+              {
+                "x": "2021",
+                "y": "5.3"
+              },
+              {
+                "x": "2022",
+                "y": "3.6"
+              },
+              {
+                "x": "2023",
+                "y": "3.6"
+              },
+              {
+                "x": "2024",
+                "y": "4.0"
+              },
+              {
+                "x": "2025",
+                "y": "4.3"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

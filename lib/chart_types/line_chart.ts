@@ -43,6 +43,12 @@ export class LineChartInfo extends PointChartInfo {
     return this._paraState.type === 'line';
   }
 
+  // A lone datapoint goes in the middle of the plot, as a bar would, and not on
+  // the value axis, unless the category axis has numbers to place it by
+  get isIntertick(): boolean {
+    return this.model!.series[0].length === 1 && !this.xRangeInfo;
+  }
+
   protected _addSettingControls(): void {
     if (!this._paraState.comboModel) {
       super._addSettingControls();

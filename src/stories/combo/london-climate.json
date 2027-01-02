@@ -1,0 +1,428 @@
+{
+  "jim": {
+    "sources": [
+      {
+        "id": "met-office-heathrow",
+        "title": "Heathrow Location-specific long-term averages",
+        "publisher": {
+          "name": "Met Office"
+        },
+        "url": "https://www.metoffice.gov.uk/research/climate/maps-and-data/location-specific-long-term-averages/gcpsvg3nc",
+        "accessed": "2027-01-01"
+      }
+    ],
+    "provenance": [
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='January')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "January 8.42 2.68 6.80 61.09 58.83 11.53 8.15"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for January. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='February')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "February 8.98 2.65 6.20 78.81 44.96 9.50 7.81"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for February. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='March')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "March 11.73 4.14 2.93 124.45 38.78 8.47 7.67"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for March. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='April')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "April 15.00 6.03 0.80 176.67 42.31 8.80 7.05"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for April. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='May')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "May 18.37 9.08 0.03 207.49 45.91 8.00 7.26"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for May. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='June')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "June 21.57 12.03 0.00 208.39 47.25 8.33 7.08"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for June. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='July')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "July 23.89 14.18 0.00 217.81 45.80 7.90 7.19"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for July. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='August')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "August 23.40 14.06 0.00 202.12 52.78 8.43 6.91"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for August. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='September')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "September 20.22 11.62 0.00 157.11 49.61 7.90 6.73"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for September. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='October')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "October 15.81 8.78 0.33 115.17 65.07 10.80 7.13"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for October. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='November')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "November 11.47 5.26 2.73 70.74 66.63 11.23 7.01"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for November. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      },
+      {
+        "json": "$.jim.datasets[*].series[*].records[?(@.x=='December')]",
+        "method": "published",
+        "sources": [
+          {
+            "source": "met-office-heathrow",
+            "selector": {
+              "type": "text-quote",
+              "match": "December 8.79 3.08 7.17 54.96 57.05 10.77 7.77"
+            }
+          }
+        ],
+        "note": "From the table for Heathrow, 1991-2020. The quotation is the row for December. Its first number is the maximum temperature (°C), its second the minimum temperature (°C), and its fifth the rainfall (mm)."
+      }
+    ],
+    "datasets": [
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "column"
+        },
+        "title": "Average weather at Heathrow, London, 1991 to 2020",
+        "topic": {
+          "baseQuantity": "rainfall",
+          "baseKind": "dimensioned"
+        },
+        "facets": {
+          "x": {
+            "label": "Month",
+            "variableType": "independent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "axis",
+              "orientation": "horizontal"
+            }
+          },
+          "y": {
+            "label": "Rainfall (mm)",
+            "variableType": "dependent",
+            "measure": "ratio",
+            "datatype": "number",
+            "displayType": {
+              "type": "axis",
+              "orientation": "vertical"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Rainfall",
+            "topic": {
+              "baseQuantity": "rainfall",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "January",
+                "y": "58.83"
+              },
+              {
+                "x": "February",
+                "y": "44.96"
+              },
+              {
+                "x": "March",
+                "y": "38.78"
+              },
+              {
+                "x": "April",
+                "y": "42.31"
+              },
+              {
+                "x": "May",
+                "y": "45.91"
+              },
+              {
+                "x": "June",
+                "y": "47.25"
+              },
+              {
+                "x": "July",
+                "y": "45.80"
+              },
+              {
+                "x": "August",
+                "y": "52.78"
+              },
+              {
+                "x": "September",
+                "y": "49.61"
+              },
+              {
+                "x": "October",
+                "y": "65.07"
+              },
+              {
+                "x": "November",
+                "y": "66.63"
+              },
+              {
+                "x": "December",
+                "y": "57.05"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "representation": {
+          "type": "chart",
+          "subtype": "line"
+        },
+        "title": "Average temperatures at Heathrow, London, 1991 to 2020",
+        "topic": {
+          "baseQuantity": "temperature",
+          "baseKind": "dimensioned"
+        },
+        "facets": {
+          "x": {
+            "label": "Month",
+            "variableType": "independent",
+            "measure": "nominal",
+            "datatype": "string",
+            "displayType": {
+              "type": "axis",
+              "orientation": "horizontal"
+            }
+          },
+          "y": {
+            "label": "Temperature (°C)",
+            "variableType": "dependent",
+            "measure": "interval",
+            "datatype": "number",
+            "displayType": {
+              "type": "axis",
+              "orientation": "vertical"
+            }
+          }
+        },
+        "series": [
+          {
+            "key": "Average high",
+            "topic": {
+              "baseQuantity": "high temperature",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "January",
+                "y": "8.42"
+              },
+              {
+                "x": "February",
+                "y": "8.98"
+              },
+              {
+                "x": "March",
+                "y": "11.73"
+              },
+              {
+                "x": "April",
+                "y": "15.00"
+              },
+              {
+                "x": "May",
+                "y": "18.37"
+              },
+              {
+                "x": "June",
+                "y": "21.57"
+              },
+              {
+                "x": "July",
+                "y": "23.89"
+              },
+              {
+                "x": "August",
+                "y": "23.40"
+              },
+              {
+                "x": "September",
+                "y": "20.22"
+              },
+              {
+                "x": "October",
+                "y": "15.81"
+              },
+              {
+                "x": "November",
+                "y": "11.47"
+              },
+              {
+                "x": "December",
+                "y": "8.79"
+              }
+            ]
+          },
+          {
+            "key": "Average low",
+            "topic": {
+              "baseQuantity": "low temperature",
+              "baseKind": "dimensioned"
+            },
+            "records": [
+              {
+                "x": "January",
+                "y": "2.68"
+              },
+              {
+                "x": "February",
+                "y": "2.65"
+              },
+              {
+                "x": "March",
+                "y": "4.14"
+              },
+              {
+                "x": "April",
+                "y": "6.03"
+              },
+              {
+                "x": "May",
+                "y": "9.08"
+              },
+              {
+                "x": "June",
+                "y": "12.03"
+              },
+              {
+                "x": "July",
+                "y": "14.18"
+              },
+              {
+                "x": "August",
+                "y": "14.06"
+              },
+              {
+                "x": "September",
+                "y": "11.62"
+              },
+              {
+                "x": "October",
+                "y": "8.78"
+              },
+              {
+                "x": "November",
+                "y": "5.26"
+              },
+              {
+                "x": "December",
+                "y": "3.08"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

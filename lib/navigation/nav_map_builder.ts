@@ -82,8 +82,8 @@ export function populateNavMap(navMap: NavMap, ctx: NavMapBuilderContext) {
           const fromLayer = navMap.layer(transition.from, i)!;
           const fromNodes = fromLayer.query('datapoint');
           const toLayer = navMap.layer(transition.to, i);
-          const analysis = ctx.paraState.seriesAnalyses[series.key]!;
-          analysis.sequences.forEach((seqInfo, j) => {
+          const sequences = ctx.paraState.seriesAnalyses[series.key]?.sequences ?? [];
+          sequences.forEach((seqInfo, j) => {
             const to = toLayer!.nodes[j];
             fromNodes.slice(seqInfo.start, seqInfo.end).forEach((from) => {
               _dirs(transition).forEach((d: Direction) => {
@@ -96,8 +96,8 @@ export function populateNavMap(navMap: NavMap, ctx: NavMapBuilderContext) {
         const fromLayer = navMap.layer(transition.from, 0)!;
         const fromNodes = fromLayer.query('datapoint');
         const toLayer = navMap.layer(transition.to, 0);
-        const analysis = ctx.paraState.seriesAnalyses[ctx.model!.seriesKeys[0]]!;
-        analysis.sequences.forEach((seqInfo, i) => {
+        const sequences = ctx.paraState.seriesAnalyses[ctx.model!.seriesKeys[0]]?.sequences ?? [];
+        sequences.forEach((seqInfo, i) => {
           const to = toLayer!.nodes[i];
           fromNodes.slice(seqInfo.start, seqInfo.end).forEach((from) => {
             _dirs(transition).forEach((d: Direction) => {
@@ -345,8 +345,9 @@ function _createSingleSeriesSequenceLayer(
   nodes: Map<string, NavNode>,
 ) {
   const seqLayer = navMap.newLayer('sequences');
-  const analysis = ctx.paraState.seriesAnalyses[ctx.model!.seriesKeys[0]]!;
-  const seqNodes: NavNode<'sequence'>[] = analysis.sequences.map((seq, i) => {
+  // None if the series has only one datapoint
+  const sequences = ctx.paraState.seriesAnalyses[ctx.model!.seriesKeys[0]]?.sequences ?? [];
+  const seqNodes: NavNode<'sequence'>[] = sequences.map((seq, i) => {
     const seqNode = seqLayer.newNode(
       'sequence',
       {
@@ -369,9 +370,9 @@ function _createMultiSeriesSequenceLayer(
 ) {
   ctx.seriesInNavOrder().forEach((series, i) => {
     const seqLayer = navMap.newLayer('sequences');
-    const analysis = ctx.paraState.seriesAnalyses[series.key]!;
+    const sequences = ctx.paraState.seriesAnalyses[series.key]?.sequences ?? [];
     const seqNodes: NavNode<'sequence'>[] = [];
-    analysis.sequences.forEach((seq, j) => {
+    sequences.forEach((seq, j) => {
       const seqNode = seqLayer.newNode(
         'sequence',
         {

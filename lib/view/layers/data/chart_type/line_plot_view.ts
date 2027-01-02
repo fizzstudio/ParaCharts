@@ -176,9 +176,19 @@ export class LineSection extends PointDatapointView {
   }
 
   protected get _axisDivisions() {
-    return this.paraview.paraState.comboModel
+    return this.paraview.paraState.comboModel || this._isAlone
       ? this.chart.model.series[0].length
       : this.chart.model.series[0].length - 1;
+  }
+
+  /** Whether this is its series' only datapoint, which has no line */
+  protected get _isAlone(): boolean {
+    return this.chart.model.series[0].length === 1;
+  }
+
+  // With no line, the symbol is all there is to see
+  protected get _isSymbolShown(): boolean {
+    return super._isSymbolShown || this._isAlone;
   }
 
   get seriesProps(): SeriesProperties {
@@ -196,7 +206,12 @@ export class LineSection extends PointDatapointView {
   }
 
   computeX() {
-    return this.paraview.paraState.comboModel
+    const { xRangeInfo, isIntertick } = this.chart.chartInfo;
+    if (this._isAlone && xRangeInfo && !this.paraview.paraState.comboModel) {
+      const { start, end } = xRangeInfo.interval;
+      return this.width * (this.datapoint.facetValueAsNumber('x')! - start) / (end - start);
+    }
+    return this.paraview.paraState.comboModel || isIntertick
       ? (this.width * this.index + this.width / 2)
       : (this.width * this.index);
   }

@@ -219,8 +219,10 @@ export class WaterfallBarView extends PlaneDatapointView {
     super.completeLayout();
     const total = this._parent.children.slice(0, -1)
       .map(view => view.datapoint.facetValueAsNumber('y')!)
-      .reduce((a, b) => a + b);
-    const text = this.isLast
+      .reduce((a, b) => a + b, 0);
+    // The last bar is the total, unless it's the only one
+    const isTotal = this.isLast && this.index > 0;
+    const text = isTotal
       // XXX needs formatting
       ? total.toString()
       : formatXYDatapointY(this.datapoint, 'raw');
@@ -240,7 +242,7 @@ export class WaterfallBarView extends PlaneDatapointView {
         this._label.top = this.top;
       } else if (this.chart.chartInfo.config.labelPosition === 'base') {
         this._label.bottom = this.bottom;
-      } else if (this.isLast) {
+      } else if (isTotal) {
         if (total >= 0) {
           this._label.bottom = this.top - this.chart.chartInfo.config.barLabelGap;
         } else {
