@@ -88,6 +88,7 @@ import { Legend } from '../view/legend';
 import { Threshold } from '../view/layers/annotation/threshold';
 import { resolveLanguages, browserLanguages, type ResolvedLanguages } from '../l10n/languages';
 import { isSeriesDimmed as isSeriesDimmedBy } from './series_dimming';
+import { withoutLoneTrends } from './lone_datapoints';
 import { ArrowShape } from '../view/shape/arrow';
 
 export type DataState = 'initial' | 'pending' | 'complete' | 'error';
@@ -1912,9 +1913,9 @@ export class ParaState extends BaseState {
       if (isPastryType(this._type) || isVennType(this._type)) {
         this._model = modelFromInlineData(manifest);
       } else {
-        this._model = planeModelFromInlineData(manifest);
+        this._model = withoutLoneTrends(planeModelFromInlineData(manifest));
         if (datasets.length > 1) {
-          this._comboModel = planeModelFromInlineData(manifest, true);
+          this._comboModel = withoutLoneTrends(planeModelFromInlineData(manifest, true));
         }
       }
       this.createChartInfo();
@@ -1930,14 +1931,14 @@ export class ParaState extends BaseState {
       if (isPastryType(this._type) || isVennType(this._type)) {
         this._model = modelFromExternalData(data, manifest);
       } else {
-        this._model = planeModelFromExternalData(data, manifest);
+        this._model = withoutLoneTrends(planeModelFromExternalData(data, manifest));
         if (datasets.length > 1) {
-          this._comboModel = planeModelFromExternalData(
+          this._comboModel = withoutLoneTrends(planeModelFromExternalData(
             // XXX should be datasets[1] data
             data,
             manifest,
             true
-          );
+          ));
         }
       }
       this.createChartInfo();
@@ -3335,14 +3336,13 @@ export class ParaState extends BaseState {
         : null;
     }
     const length = this.model!.series[0].length - 1;
-    let relevantSequences = seriesAnalysis?.sequences;
-    for (let sequence of relevantSequences!) {
+    for (let sequence of seriesAnalysis?.sequences ?? []) {
       this.clearRangeHighlight(sequence.start / length, (sequence.end - 1) / length);
     }
 
-    if (seriesKey !== null) {
-      this.removeModelLineBreaks(seriesAnalysis!.sequences, seriesKey);
-      this.removeModelTrendLines(seriesAnalysis!.sequences, seriesKey);
+    if (seriesKey !== null && seriesAnalysis) {
+      this.removeModelLineBreaks(seriesAnalysis.sequences, seriesKey);
+      this.removeModelTrendLines(seriesAnalysis.sequences, seriesKey);
     }
     this.model?.removeAnnotation("trend-analysis-annotation")
   }

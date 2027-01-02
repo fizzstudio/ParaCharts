@@ -93,9 +93,12 @@ const interpolateBinLinear = ({
   max: number;
   bins: number;
 }) => {
-  const pct = (point - min) / (max - min);
-  return Math.floor(bins * pct);
+  return Math.floor(bins * portionOf(point, min, max));
 };
+
+/** How far `value` is from `min` to `max`, from 0 to 1, or halfway if they're the same */
+const portionOf = (value: number, min: number, max: number) =>
+  max === min ? 0.5 : (value - min) / (max - min);
 
 const interpolateBinLog = ({
   pointRaw,
@@ -227,7 +230,7 @@ export class Sonifier {
       if (isUnplayable(y, soniPoint.yMin, soniPoint.yMax)) return;
       if (cont) {
         let hertzMin = Math.min(...hertzes)
-        const pct = (y - soniPoint.yMin) / soniPoint.yRange;
+        const pct = portionOf(y, soniPoint.yMin, soniPoint.yMax);
         const hz = hertzMin * (1.05946 ** (pct * hertzes.length));
         // let pan = calcPan((x - this._chartInfo.axisInfo!.xLabelInfo.min!)
         //   / this._chartInfo.axisInfo!.xLabelInfo.range!);
@@ -243,7 +246,7 @@ export class Sonifier {
           scale: 'linear'
         });
         const duration = durationVariable
-          ? (0.1 + (origY - soniPoint.yMin)/soniPoint.yRange)
+          ? (0.1 + portionOf(origY, soniPoint.yMin, soniPoint.yMax))
           : NOTE_LENGTH;
         this._audioEngine!.playDataPoint(hertzes[yBin], xPan, duration);
         maxDuration = Math.max(maxDuration, duration);

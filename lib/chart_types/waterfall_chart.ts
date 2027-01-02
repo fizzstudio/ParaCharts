@@ -43,10 +43,14 @@ export class WaterfallChartInfo extends PlaneChartInfo {
 
   protected _init(): void {
     // XXX HACK Cumulative totals must be computed before calling _init()
-    // Assume the final point is a total column
-    this._cumulativeTotals = this._paraState.model!.series[0].datapoints.slice(0, -1).map(dp =>
+    // Assume the final point is a total column, unless it's the only one
+    const { datapoints } = this._paraState.model!.series[0];
+    const hasTotal = datapoints.length > 1;
+    this._cumulativeTotals = (hasTotal ? datapoints.slice(0, -1) : datapoints).map(dp =>
       this._cumulativeTotalForDatapoint(dp));
-    this._cumulativeTotals.push(this._cumulativeTotals.at(-1)!);
+    if (hasTotal) {
+      this._cumulativeTotals.push(this._cumulativeTotals.at(-1)!);
+    }
     super._init();
     const xValues = this._paraState.model!.series[0].datapoints.map(dp => formatXYDatapointX(dp, 'raw'));
     const yValues: number[] = [...this._cumulativeTotals];
